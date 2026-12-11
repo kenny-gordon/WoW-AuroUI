@@ -16,6 +16,9 @@ The sibling `WoW-LibAuro` directory is the separate library source project.
 Neither directory is an installable addon folder. Releases will place addon
 folders at the root of their archives.
 
+[Docs/Parity.md](Docs/Parity.md) tracks each EverSuit 0.4.1 feature, the AuroUI
+addon that owns it and its status.
+
 The suite and library are separate Git repositories. The suite repository
 contains the current `AuroEngine`, `AuroFrames` and `AuroBars` addon folders.
 These were copied from the live `AddOns` directory; changes in either location

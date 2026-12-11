@@ -1,0 +1,414 @@
+# EverSuit parity checklist
+
+This is the traceable feature inventory called for by step 1 of the
+[ecosystem plan](AuroUI-Ecosystem-Plan.md). It lists what EverSuit 0.4.1 does,
+which AuroUI addon owns each capability, and how far AuroUI has got. Use it to
+choose what to build next and to record deliberate differences before a feature
+is dropped or redesigned.
+
+**Reference:** WoW-EverSuit branch `eversuit/0.4.1-beta`, commit `615c967`
+(EverCore README, module READMEs and `dev/docs`). In this workspace, read the
+reference with `git -C <AddOns> show eversuit/0.4.1-beta:<path>`.
+
+A row's ID (for example `ENG-12`) stays fixed. Cite it in commits, tests and
+acceptance notes. Add new rows at the end of a section; do not renumber.
+
+## Status key
+
+| Status | Meaning |
+| --- | --- |
+| **Done** | Implemented in AuroUI with offline tests. Not yet validated in game unless noted. |
+| **Partial** | Some of the behavior exists; the note says what is missing. |
+| **—** | Not started. |
+| **Differs** | AuroUI intentionally behaves differently; the note gives the reason. |
+| **Decide** | Needs a decision before work starts (see [Open decisions](#open-decisions)). |
+| **Dropped** | Deliberately not carried over. |
+
+No row is **Done** in the release sense until it passes the real Forever
+checks in [Acceptance](#acceptance).
+
+## Module map
+
+| EverSuit | AuroUI | Status | Summary of the gap |
+| --- | --- | --- | --- |
+| EverCore | AuroEngine | Partial | Lifecycle, profiles, `/auro`, options window and comm router exist. No shared layout, appearance, media, diagnostics, launcher or version check yet. |
+| EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers and movers. No group, boss, auras, portraits, prediction or class resources. |
+| EverBars | AuroBars | Partial | Short hotkey text only. |
+| EverClick | AuroClick | — | |
+| EverPlates | AuroPlates | — | |
+| EverBags | AuroBags | — | |
+| EverTips | AuroTips | — | |
+| EverPanel | AuroPanel | — | |
+| EverMaps | AuroMaps | — | |
+| EverChat | AuroChat | — | |
+| EverMeter | AuroMeter | — | |
+| EverAlts | AuroAlts | — | |
+| EverGuild | AuroGuild | — | Needs AuroComm guild sync contracts (plan step 4). |
+| EverFishing | AuroFishing | — | Needs secure click contracts (plan step 4). |
+| LibEverComm | LibAuro (AuroComm etc.) | Partial | Renamed library embedded; real-client validation outstanding. |
+
+## AuroEngine (EverCore)
+
+### Lifecycle and modules
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-01 | Module registration; setup runs once after login, in load order | Done | `AuroEngine:RegisterModule` |
+| ENG-02 | `secure` setups wait for combat to end | Done | |
+| ENG-03 | A failing setup is reported and does not stop other modules | Done | |
+| ENG-04 | Known conflicting addons pause a module; **Run alongside** per profile | Done | `/auro allow <module>` |
+| ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
+| ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
+| ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | — | Needed before party/raid frames so two providers never build the same grid. |
+| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | — | Shape depends on Decide D2. |
+| ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | — | Used by panel/maps/bars (clock, addon button, panel edge, progress edge). |
+| ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
+| ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
+| ENG-12 | Restricted-value helpers in one place (`IsSecret`, `SafeNumber`, `SafeString`, restricted tables) | Partial | `AuroClient-1.0.Secret.IsSecret` is used directly by modules. No SafeNumber/SafeString or test that bans direct `issecretvalue`. |
+
+### Profiles and saved data
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-20 | Fresh saved variables with a schema marker; reject unknown or future schemas without overwriting | Done | `AuroEngineDB` schema 2 (migrates 1); other or invalid data raises an error without being changed. |
+| ENG-21 | Per-character profile assignment; shared profiles | Done | |
+| ENG-22 | Switching, creating or copying a profile takes effect after reload | Done | |
+| ENG-23 | Delete a profile with confirmation; protect Default, active and assigned profiles | Done | EverSuit also reassigns references to a chosen replacement. AuroUI refuses instead. |
+| ENG-24 | Reset active profile (`/ever reset`) | — | |
+| ENG-25 | Per-module reset of all settings, confirmed, reload required | — | |
+| ENG-26 | Profile changes refused in combat or while a reload is pending | — | No combat check today. Lower risk because switches apply on reload, but copy/delete still write during combat. |
+| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | — | |
+| ENG-28 | Shared specialization service and change event | — | AuroClick needs it for per-spec bindings. |
+| ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | — | Needed by AuroPanel gold, AuroAlts, AuroGuild. |
+| ENG-30 | `/ever db` persistence status | — | |
+
+### Settings window
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-40 | `/auro` toggles a flat settings window | Done | |
+| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Partial | Flat module list. |
+| ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
+| ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
+| ENG-44 | Option types `select`, `color`, `text`, `custom` | — | Color pickers need `color`; most modules need `select`. |
+| ENG-45 | Advanced settings hidden until **Show advanced settings** | — | |
+| ENG-46 | Disabled controls explain why | — | |
+| ENG-47 | Footer: last change, changes queued for combat, **Reload UI** when needed | — | |
+| ENG-48 | Window remembers size/position, fits the screen, minimises to a restore bar | — | |
+| ENG-49 | Destructive buttons need a second click within three seconds | — | |
+| ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | — | |
+| ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | — | |
+| ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | — | Depends on Decide D3. |
+
+### Layout and movers
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-60 | Shared layout service owns every module's positions (`Place`, `BeginMove`, `FinishMove`, `Save`, `Forget`) | — | AuroFrames has its own `Movers.lua`. Move it into the engine before a second module needs movers. |
+| ENG-61 | `/auro unlock` / `lock` for all modules; toolbar; Escape to finish | — | |
+| ENG-62 | Alignment grid, grid snapping, alignment with nearby frames and guide lines | — | |
+| ENG-63 | Select and nudge with arrow keys; typed X/Y offsets; size readout | — | |
+| ENG-64 | Overlap warnings | — | |
+| ENG-65 | Undo (50 steps) and revert | — | |
+| ENG-66 | Reset all positions or one module's (`/ever positions`) | Partial | AuroFrames only (`/auro frames reset`). |
+| ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Decide | D5. Large. |
+| ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | — | |
+| ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Partial | AuroFrames hides movers in combat. |
+| ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | — | Needed by AuroBars and AuroMaps. |
+| ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | — | Needed by AuroPanel. |
+| ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | — | |
+
+### Appearance and media
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-80 | Palettes (Charcoal, Graphite, Obsidian, Slate, Steel, Midnight, Forest, Crimson, Mocha, Plum) | — | |
+| ENG-81 | Accents incl. class, role and custom color; border color | — | |
+| ENG-82 | Surface opacity 35–100% | — | |
+| ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | — | |
+| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | Decide | D3 (LibSharedMedia) and D4 (bundled fonts). |
+| ENG-85 | Text outline and shadow settings | — | |
+| ENG-86 | Bar textures and bar background mode | — | |
+| ENG-87 | Icon zoom and cooldown sweep darkness | — | |
+| ENG-88 | Per-module appearance source: suite or custom | — | |
+| ENG-89 | Bar text contrast (adaptive black/white, adaptive background) | — | |
+| ENG-90 | Unit colors: reaction (8 levels), power, secondary power, dispel | Partial | AuroFrames has fixed class/reaction/power colors; not configurable. |
+| ENG-91 | Blizzard UI scale −1% / +1% controls | — | |
+| ENG-92 | Restyle Blizzard shared fonts (opt-in) | — | |
+| ENG-93 | Font load failure handling: retry, fallback, warning, **Retry fonts** | — | |
+| ENG-94 | Readability presets: Compact / Comfortable with preview | — | |
+| ENG-95 | Flat icon glyphs (Material Symbols, MDI) and `UI.IconButton`, `UI.SearchBox` | — | |
+
+### Diagnostics, version and communication
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-100 | Retained diagnostics log (500 entries / 256 KiB) in its own saved variable; viewer with filter and copy | — | |
+| ENG-101 | `Log:Action/Warn/Error/Debug`, `Protect`; BugGrabber integration | — | |
+| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | — | Useful for the Forever validation gate. |
+| ENG-103 | `/ever cpu` memory/CPU per addon | — | |
+| ENG-104 | Local version mismatch check between engine and modules | — | |
+| ENG-105 | Peer version notices (guild/group), opt-out | — | Route through the `AUROUI` endpoint, not a separate prefix. |
+| ENG-106 | Shared communication transport | Done | Typed router on `AUROUI` protocol 1 (`RegisterMessageType`, `SendMessage`). |
+| ENG-107 | Receipts and version queries in the router | — | |
+
+### Blizzard UI services
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ENG-120 | Cleaner: hide/restore named Blizzard frames safely | — | AuroFrames leaves Blizzard frames visible today. |
+| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | — | EverCore owned this so plates and frames shared it. Decide where it lives (D6). |
+| ENG-122 | Shared aura rows / AuraContainer service | — | |
+| ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
+| ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
+| ENG-125 | Click-frame registry (`ClickFrames:Register/Unregister`) | — | Required for AuroClick (plan step 4). |
+
+## AuroFrames (EverFrames)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| FRM-01 | Player, target, focus, pet, target-of-target, focus-target frames | Done | |
+| FRM-02 | Health and power bars; class/reaction and power-type colors | Done | |
+| FRM-03 | Health text formats incl. current / percentage, abbreviated | Partial | Current/max only, on/off. |
+| FRM-04 | Power text | — | |
+| FRM-05 | Offline / dead / ghost / feign death status | Done | AFK, DND, resurrection pending not yet. |
+| FRM-06 | Raid target markers | Done | |
+| FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | No empowered stages, no "Interrupted" feedback. |
+| FRM-08 | Standalone player cast bar replacing Blizzard's | — | |
+| FRM-09 | Movers and position reset | Done | Should move onto ENG-60. |
+| FRM-10 | Per-frame visibility, width and height | Done | |
+| FRM-11 | Display mode Ever / Blizzard / Both / Hidden | Differs | Blizzard frames always stay visible during the preview. Revisit with ENG-120. |
+| FRM-12 | Health color modes: class, dark, gradient; missing-health color | — | |
+| FRM-13 | Name length limit and ellipsis | — | |
+| FRM-14 | 2D portraits, portrait combat feedback | — | |
+| FRM-15 | Health overlays: incoming heals, shields, heal absorbs, max-health loss | — | |
+| FRM-16 | Level, leader, PvP (with timer), combat and resting icons | — | |
+| FRM-17 | Group role icons and role text | — | |
+| FRM-18 | Out-of-combat fader | — | |
+| FRM-19 | Vehicle switching | — | |
+| FRM-20 | Unit-frame auras (client-drawn AuraContainer in combat); only-my-debuffs | — | |
+| FRM-21 | Player buff and debuff boxes replacing BuffFrame/DebuffFrame | — | |
+| FRM-22 | Class resources: native reparenting and flat segments | — | |
+| FRM-23 | Party grid | — | Needs ENG-07. |
+| FRM-24 | Raid grid (10/20/40), compact cells, sorting, layout options | — | |
+| FRM-25 | Main tank / assist list | — | |
+| FRM-26 | Boss frames with side cast bars | — | |
+| FRM-27 | Party and raid pets | — | |
+| FRM-28 | Dispel/aggro/target highlights; debuff type badge; boss debuff in centre | — | |
+| FRM-29 | Private aura anchors | — | |
+| FRM-30 | Power bars for all or healers only; out-of-range opacity | — | |
+| FRM-31 | Per-frame tooltip mode (always, out of combat, Shift, never) | Partial | Standard tooltip always shown. |
+| FRM-32 | Fit text on compact frames; minimum text size | — | |
+| FRM-33 | Raid tools drawer (markers, ready/role check, pull timer) | — | |
+| FRM-34 | Commands: `enable`, `disable`, `unlock`, `lock`, `reset`, `values` | Done | |
+
+## AuroBars (EverBars)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| BAR-01 | Short localized hotkeys (modifiers, mouse 4–31, wheel, numpad, navigation) | Done | |
+| BAR-02 | Flat 1px button skin, cropped icons, hide bar art | — | |
+| BAR-03 | Range tint (icon or hotkey) and out-of-power tint | — | |
+| BAR-04 | Equipped-item border; hide unbound dot; cooldown number font | — | |
+| BAR-05 | Compact centered layout (rows, button size, spacing, bottom offset) | — | |
+| BAR-06 | Position individual native bars with the layout editor | — | Needs ENG-60, ENG-70. |
+| BAR-07 | Fading per group (always, mouseover, combat, target) with timing | — | |
+| BAR-08 | XP, reputation and honor bars (above bars or along the panel) | — | Needs ENG-124. |
+| BAR-09 | Skin and position micro menu and bag buttons; game-icon micro buttons | — | |
+| BAR-10 | Skin vehicle/override/possess/extra-action/zone buttons | — | |
+| BAR-11 | Quick Keybind entry (`bind`) | — | |
+| BAR-12 | Masque support | Decide | D3. |
+| BAR-13 | Edit Mode handoff and post-combat layout reconciliation | — | |
+| BAR-14 | Press-and-hold casting option | — | |
+
+## AuroClick (EverClick)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| CLK-01 | Bind mouse 1–5 with modifiers on registered unit frames | — | Needs ENG-125. |
+| CLK-02 | Friendly / hostile / in-combat / out-of-combat / fallback sets via secure remapping | — | |
+| CLK-03 | Keyboard and wheel bindings while hovering a unit frame | — | |
+| CLK-04 | Spell picker, key capture, custom actions (item, macro, target, menu, focus, assist, nothing) | — | |
+| CLK-05 | Class healing starter presets; add missing heals | — | |
+| CLK-06 | Separate bindings per specialization | — | Needs ENG-28. |
+| CLK-07 | `ClickCastFrames`, `ClickCastHeader`, Grid2/oUF/ElvUI/Cell discovery | — | |
+| CLK-08 | Per-profile frame exclusions | — | |
+| CLK-09 | Guard against other casting engines and native click bindings | — | |
+| CLK-10 | Chat commands: `bind`, `unbind`, `bindings` with context prefixes | — | |
+
+## AuroPlates (EverPlates)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| PLT-01 | Flat plates; display Ever / Blizzard / Hidden | — | |
+| PLT-02 | Target highlight, target size, other plates' opacity, mouseover highlight | — | |
+| PLT-03 | Role-aware threat colors, off-tank color, tapped gray; editable colors | — | |
+| PLT-04 | Health gradient; execute marker and execute-range color | — | |
+| PLT-05 | Level/classification badge | — | |
+| PLT-06 | Cast bars (Ever or Blizzard style), cast target name | — | |
+| PLT-07 | Auras: Blizzard display or Ever row; priority highlight | — | |
+| PLT-08 | Health overlays (shared prediction renderer) | — | |
+| PLT-09 | Outline enemies targeting you | — | |
+| PLT-10 | Name-only idle enemies; NPC titles | — | |
+| PLT-11 | Client nameplate CVar settings | — | |
+| PLT-12 | Native widgets, PvP classification, soft-target and CC kept | — | |
+
+## AuroBags (EverBags)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| BAG-01 | One-window bags on native item buttons; follows Blizzard open/close | — | |
+| BAG-02 | Search with keywords (type, quality, ilvl) | — | |
+| BAG-03 | Filter tabs and saved-search tabs | — | |
+| BAG-04 | Compression, collapse empty slots, by-type order | — | |
+| BAG-05 | Specialty bag tints; item level; quality, quest, junk, new-item cues | — | |
+| BAG-06 | Footer bag bar, counts, money | — | |
+| BAG-07 | Junk selling (manual and automatic), marking, `/protect` | — | |
+| BAG-08 | Sort via Blizzard cleanup | — | |
+| BAG-09 | Classic bank window, bank bag bar, buy slot | — | |
+| BAG-10 | Move shown items between bags and bank | — | |
+| BAG-11 | Restock list from the bank | — | |
+| BAG-12 | Keyring option | — | |
+
+## AuroTips (EverTips)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| TIP-01 | Flat tooltip skin that survives native refreshes; covers load-on-demand tooltips | — | |
+| TIP-02 | Keep tooltip surfaces opaque | — | |
+| TIP-03 | Class/reaction and item-quality borders; class-colored names | — | |
+| TIP-04 | Target line; item/spell/NPC ID lines (`ids`) | — | |
+| TIP-05 | Health bar visibility, formats and height | — | |
+| TIP-06 | Anchor: follow cursor or one of nine fixed points with offsets | — | |
+| TIP-07 | Hide in combat by type with modifier override; scale; title size | — | |
+| TIP-08 | Manual rescan (`scan`) | — | |
+
+## AuroPanel (EverPanel)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| PNL-01 | Top or bottom bar; height, font, labels, value color; fit-content widths | — | |
+| PNL-02 | Readouts: zone, XP, friends, guild, gold, bags, durability, performance, time | — | |
+| PNL-03 | Menu and Addons readouts | — | |
+| PNL-04 | Hover tooltips and click actions per readout | — | |
+| PNL-05 | Gold per character, account-wide | — | Needs ENG-29. |
+| PNL-06 | LibDataBroker feeds (opt-in) | — | D3. |
+| PNL-07 | Reserve screen-edge space | — | Needs ENG-71. |
+| PNL-08 | Progress strips (XP, reputation, honor) | — | Needs ENG-124. |
+| PNL-09 | Shared values: `panelClock`, `panelAddons`, `panelEdge`, `progressEdge` | — | Needs ENG-09. |
+
+## AuroMaps (EverMaps)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| MAP-01 | Square minimap, flat border, wheel zoom, auto zoom-out | — | |
+| MAP-02 | Zone text, coordinates, difficulty badge | — | |
+| MAP-03 | LibDBIcon button drawer; optional collection of other buttons | — | D3. |
+| MAP-04 | Flat tracking, calendar, mail icons; right/middle-click menus | — | |
+| MAP-05 | Ping names | — | |
+| MAP-06 | Minimap clock (automatic with panel) | — | |
+| MAP-07 | Addon compartment button: minimap, hidden or in panel | — | |
+| MAP-08 | Rotate map; custom size; position with layout editor | — | |
+
+## AuroChat (EverChat)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| CHT-01 | Docked main chat panel with reserved edit-box area | — | |
+| CHT-02 | Flat tabs, edit box, scroll bar and buttons (Material Symbols) | — | |
+| CHT-03 | Short channel names; URL links; copy window | — | |
+| CHT-04 | Timestamps; class-colored names | — | |
+| CHT-05 | Keyword highlighting with sound | — | |
+| CHT-06 | Message fading; sticky channels; Shift+wheel to top/bottom | — | |
+| CHT-07 | Per-character chat history (100 lines) | — | |
+| CHT-08 | Chat buttons on mouseover / always / hidden | — | |
+| CHT-09 | Main chat message size | — | |
+
+## AuroMeter (EverMeter)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| MTR-01 | Window over `C_DamageMeter`: damage, healing, absorbs, taken, avoidable, interrupts, dispels | — | |
+| MTR-02 | Threat display with tank marker and aggro warning | — | |
+| MTR-03 | Current, overall and past segments | — | |
+| MTR-04 | Spell-breakdown tooltips; pinned own bar; scrolling | — | |
+| MTR-05 | Visibility rules; resize; background opacity; hide Blizzard meter | — | |
+| MTR-06 | `report [count] [channel]` | — | |
+
+## AuroAlts (EverAlts)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| ALT-01 | Per-character records: gold, currencies, bags, bank, worn, mail, professions, recipes | — | Needs ENG-29. |
+| ALT-02 | Tracker tabs: Overview, Inventory, Currencies, Professions, Recipes, Lockouts | — | |
+| ALT-03 | Item tooltips: counts per character, who can craft, recipe learnability | — | |
+| ALT-04 | Hide and forget characters | — | |
+| ALT-05 | Gold history (90 days) | — | |
+| ALT-06 | Commands: `recipes`, `lockouts`, `hide`, `gold`, `find`, `minimap`, `delete` | — | |
+
+## AuroGuild (EverGuild)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| GLD-01 | Guild-bank log scanning (auto on bank open, manual refresh) | — | |
+| GLD-02 | Dashboard: Overview, Members, Ledger, Items | — | |
+| GLD-03 | Advisory seven-day gold budget | — | |
+| GLD-04 | Opt-in guild sharing of ledger snapshots | — | Must use the `AUROUI` typed router (ENG-106), not a separate prefix. |
+| GLD-05 | Per-guild history, 10,000 entries | — | Needs ENG-29. |
+
+## AuroFishing (EverFishing)
+
+| ID | EverSuit behavior | Status | Notes |
+| --- | --- | --- | --- |
+| FSH-01 | Click-to-cast: button, single/double click, delay | — | |
+| FSH-02 | Auto-lure with smart / weakest / strongest strategy | — | |
+| FSH-03 | Auto-loot while a rod is equipped | — | |
+| FSH-04 | Pause in combat, while moving or looting; `pause` / `resume` | — | |
+| FSH-05 | `status` command | — | |
+
+## Acceptance
+
+Each delivered module must pass these offline before it is called done, and
+in game on Forever before a release.
+
+| ID | Case |
+| --- | --- |
+| ACC-01 | First run with no `AuroEngineDB`: engine alone starts, `/auro` opens, nothing errors. |
+| ACC-02 | Engine plus each single module, alone. |
+| ACC-03 | Representative pairs and the full suite. |
+| ACC-04 | Add and remove a module across reloads; the others keep working and keep their settings. |
+| ACC-05 | Settings persist across `/reload` and a full logout. |
+| ACC-06 | Secure changes made in combat apply when combat ends; nothing taints or is blocked. |
+| ACC-07 | Default positions do not overlap in standalone and full-suite layouts at 1080p. |
+| ACC-08 | No collisions with EverSuit names: saved variables, globals, frame names, slash commands, prefixes. |
+| ACC-09 | Two-client communication test for any feature that sends data. |
+
+## Open decisions
+
+| ID | Question | Why it matters |
+| --- | --- | --- |
+| D1 | **Build order.** Which module comes next after the engine foundations? | Suggested below; your call. |
+| D2 | **Event API.** CallbackHandler (as EverCore) or a small engine-owned callback list? | Affects ENG-08 and third-party integration. |
+| D3 | **Shared libraries.** Embed LibSharedMedia, LibDataBroker, LibDBIcon, CallbackHandler, Masque support? EverCore embedded these plus Ace3. | Fonts/textures, the launcher, panel feeds, minimap drawer and Masque all depend on it. |
+| D4 | **Bundled fonts and textures.** Carry over EverCore's OFL fonts and Ever textures, or start with Blizzard media only? | Licensing files and asset size. |
+| D5 | **Layout presets.** Rebuild Ever/Classic/Modern presets, or start with stock default positions only? | ENG-67 was one of EverCore's largest and most fragile parts. |
+| D6 | **Shared unit-frame code.** Keep the unit-frame builder in AuroFrames, or move it into the engine so AuroPlates can reuse it (as EverCore did)? | Affects AuroFrames' structure now. |
+| D7 | **Retail.** Forever only for now (plan), so Midnight-specific paths are dropped until reviewed? | Simplifies restricted-value handling. |
+
+## Suggested order
+
+This follows dependencies, not preference; adjust under D1.
+
+1. **Engine foundations** that every later module uses: ENG-60/61/66 (move
+   AuroFrames' movers into a shared layout service), ENG-80–83 and ENG-86
+   (palette, accent, opacity, flat skin, textures), ENG-44 (`select`, `color`),
+   ENG-100/101 (diagnostics), ENG-07 (capabilities) and ENG-120 (cleaner).
+2. **AuroFrames to a usable solo set:** FRM-08, 11, 12, 15, 16, 20, 21, then
+   group frames FRM-23/24 on top of ENG-07.
+3. **AuroTips** (small, self-contained, exercises the skin service), then
+   **AuroBars** (BAR-02–08, needs ENG-70 and ENG-124).
+4. **AuroClick** once ENG-125 exists; then **AuroMaps** and **AuroPanel**
+   together (they share ENG-09/71); then **AuroChat**, **AuroBags**,
+   **AuroPlates**, **AuroMeter**.
+5. **AuroAlts**, **AuroGuild** and **AuroFishing** after ENG-29 and the
+   communication and secure-click contracts they need.
