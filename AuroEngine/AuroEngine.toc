@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: AuroEngine
+## Notes: Shared runtime for AuroUI (in development).
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## SavedVariables: AuroEngineDB
+
+Libs\LibAuro\LibStub\LibStub.lua
+Libs\LibAuro\AuroThrottle-1.0\AuroThrottle-1.0.xml
+Libs\LibAuro\AuroComm-1.0\AuroComm-1.0.xml
+Libs\LibAuro\AuroCodec-1.0\AuroCodec-1.0.xml
+Libs\LibAuro\AuroEvents-1.0\AuroEvents-1.0.xml
+Libs\LibAuro\AuroClient-1.0\AuroClient-1.0.xml
+
+Core.lua
+Database.lua
+Modules.lua
+Secure.lua
+Communication.lua
+ModuleOptions.lua
+Options.lua
+Commands.lua

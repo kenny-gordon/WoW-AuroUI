@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: AuroBars
+## Notes: Optional native action-bar hotkey formatting for AuroUI (in development).
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+
+Hotkeys.lua
+Core.lua

@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: AuroFrames
+## Notes: Optional unit-frame previews for AuroUI (in development).
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+
+Frame.lua
+Color.lua
+Cast.lua
+Movers.lua
+Core.lua
