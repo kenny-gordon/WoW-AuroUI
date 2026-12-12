@@ -187,6 +187,9 @@ end
 
 -- Removes everything the module registered through its handle.
 function engine:ReleaseModule(module)
+    -- Blizzard frames the module hid or placed go back to Blizzard.
+    if self.Cleaner then self.Cleaner:ReleaseOwner(module.name) end
+    if self.Layout and self.Layout.ReleaseNativeOwner then self.Layout:ReleaseNativeOwner(module.name) end
     local resources = module.owned
     if not resources then return end
     for event in pairs(resources.events) do removeHandler(event, module) end

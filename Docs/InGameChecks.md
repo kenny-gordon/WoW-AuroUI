@@ -153,3 +153,29 @@ New libraries and textures: **restart the game client**.
   Blizzard popup; Cancel and Escape change nothing.
 - [ ] `/auro controls` shows the Dialog button and a color swatch.
 - [ ] Nothing in BugSack during any of the above.
+
+## M4a: Blizzard frames
+
+`/reload` is enough; no restart. Keep BugSack open throughout.
+
+- [ ] `/auro blizzard` lists every group with its frames, marked `[park]` or
+  `[silence]` (buffs). Missing frames say "none on this client".
+- [ ] `/auro blizzard hide all`: the player, target, focus, pet, party and
+  raid frames, the cast bar, buffs, action bars, bag bar, micro menu and the
+  raid manager disappear. Open the bags: Blizzard's bag windows stay hidden.
+- [ ] Target something that has a target: with only
+  `/auro blizzard hide target`, the target of target frame stays visible.
+- [ ] `/auro blizzard restore all`: everything comes back **working**. Health,
+  buffs and the cast bar update; action bars page and show cooldowns; the bags
+  open; the raid manager opens in a group.
+- [ ] Hide `buffs`, fight a target dummy, leave combat, restore `buffs`: no
+  "secret number" error, and the buff frame updates again.
+- [ ] With `/auro blizzard hide player`, open Edit Mode: the player frame shows
+  and can be moved. Close Edit Mode: it hides again. `/auro unlock` is refused
+  while Edit Mode is open.
+- [ ] Enter combat, then `/auro blizzard hide player`: it hides when combat
+  ends.
+- [ ] At the bank, buy a bank tab (or open its purchase dialog if you cannot
+  afford one): it is not blocked.
+- [ ] `/reload` after a hide: everything is back (hiding by hand does not
+  persist).

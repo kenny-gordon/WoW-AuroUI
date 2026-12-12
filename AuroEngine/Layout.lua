@@ -244,6 +244,9 @@ end
 function Layout:SetUnlocked(value)
     value = not not value
     if value and InCombatLockdown() then return nil, "Frames cannot be moved during combat." end
+    if value and engine.EditMode and engine.EditMode:IsActive() then
+        return nil, "Close Blizzard's Edit Mode first."
+    end
     if value and not settings() then return nil, "Settings are not initialized." end
     if unlocked == value then return true end
     unlocked = value

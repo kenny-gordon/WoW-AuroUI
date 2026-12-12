@@ -116,9 +116,9 @@ checks in [Acceptance](#acceptance).
 | ENG-65 | Undo (50 steps) and revert | — | |
 | ENG-66 | Reset all positions or one module's (`/ever positions`) | Done | `/auro positions [module]`, Layout page buttons (confirmed). |
 | ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Differs | D5: Ever layout ships as every module's default positions; Classic and Modern are not planned. |
-| ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | — | |
+| ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | Done | M4a: `EditMode.Enter/Exit` plus the manager's show and hide; exit waits one frame; hidden unit frames show for Edit Mode; `EditModeChanged` event. In-game check pending. |
 | ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
-| ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | — | Needed by AuroBars and AuroMaps. |
+| ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | Done | M4a: one owner per frame; Base methods watched; no Edit Mode metadata writes (the EverSuit taint). Unowned frames following insets come with ENG-71. In-game check pending. |
 | ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | — | Needed by AuroPanel. |
 | ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | Partial | `AuroEngine.Pixel:RegisterWindow/FitWindow`, used by the engine's windows. Module window helpers (positions, strata) in M4. |
 
@@ -160,7 +160,7 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-120 | Cleaner: hide/restore named Blizzard frames safely | — | AuroFrames leaves Blizzard frames visible today. |
+| ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. In-game check pending. |
 | ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | — | EverCore owned this so plates and frames shared it. D6: moves into the engine during M5. |
 | ENG-122 | Shared aura rows / AuraContainer service | — | |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |

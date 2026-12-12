@@ -52,6 +52,7 @@ lua dev\tests\comm.lua
 lua dev\tests\layout.lua
 lua dev\tests\widgets.lua
 lua dev\tests\appearance.lua
+lua dev\tests\blizzard.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -295,6 +296,30 @@ also locks. `/auro grid` toggles the screen-centred alignment grid, whose
 spacing (8-64) also sets snapping. `/auro positions [module]` resets every
 module's positions or one module's. Unlocking and resets are refused in combat;
 entering combat closes the editor and discards an unfinished drag.
+
+**Blizzard frames.** A module that replaces a Blizzard frame hides it with
+`module:HideBlizzard(group)` and gets it back with `module:RestoreBlizzard(group)`.
+Groups are `player`, `target`, `targettarget`, `focus`, `focustarget`, `pet`,
+`boss`, `party`, `raid`, `castbar`, `raidManager`, `buffs`, `bars`, `bags` and
+`containerFrames`. A frame stays hidden while any module wants it hidden, and a
+module that turns off gives back everything it hid. Hidden frames are parked
+under a hidden parent with their events intact, so they come back working. The
+buff frames also have their aura events paused, and the same events are
+registered again on restore. AuroUI never writes to a Blizzard frame: no
+fields, no replaced methods. Changes wait for combat to end. Unit frames
+reappear while Blizzard's Edit Mode is open so it can move them.
+`/auro blizzard` lists the groups and their frames on this client;
+`/auro blizzard hide|restore <group|all>` tries them by hand until `/reload`.
+
+A module that moves a Blizzard frame instead of rebuilding it calls
+`module:PlaceNative(frame, {point, relPoint, x, y})` (anchored to UIParent) and
+`module:ReleaseNative(frame)`. `Layout:CaptureNativePosition(frame)` reads the
+frame's current position for a default. When Blizzard re-anchors a placed frame
+(after a loading screen or an Edit Mode update), it is put back one frame
+later, or after combat if it is protected. While Edit Mode is open, placed
+frames sit at Blizzard's position and AuroUI's movers stay locked. When it
+closes, Edit Mode's position becomes the frame's native one and modules get
+the `EditModeChanged(active)` engine event.
 
 **Appearance.** `AuroEngine.Skin:Flat(frame, fill, border)` gives a
 `BackdropTemplate` frame a flat fill and an exact 1px border, and

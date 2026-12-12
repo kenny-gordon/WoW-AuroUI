@@ -55,10 +55,15 @@ function methods:RegisterEvent(event) self.events[event] = true end
 function methods:RegisterUnitEvent(event, unit) self.events[event] = unit or true end
 function methods:UnregisterEvent(event) self.events[event] = nil end
 function methods:UnregisterAllEvents() self.events = {} end
-function methods:IsEventRegistered(event) return self.events[event] ~= nil end
+function methods:IsEventRegistered(event)
+    local unit = self.events[event]
+    if unit == nil then return false end
+    return true, unit ~= true and unit or nil
+end
 function methods:GetObjectType() return self.kind end
 function methods:GetName() return self.name end
 function methods:GetParent() return self.parent end
+function methods:SetParent(parent) self.parent = parent end
 function methods:IsForbidden() return false end
 -- A test helper: click as the player would.
 function methods:Click(mouseButton)
@@ -95,8 +100,13 @@ function methods:SetHeight(height) self.height = height end
 function methods:GetWidth() return self.width or 100 end
 function methods:GetHeight() return self.height or 20 end
 function methods:GetSize() return self.width, self.height end
+-- As in the client, setting an anchor point that is already set replaces it.
 function methods:SetPoint(...)
     self.points = self.points or {}
+    local point = ...
+    for i, existing in ipairs(self.points) do
+        if existing[1] == point then table.remove(self.points, i); break end
+    end
     self.points[#self.points + 1] = { ... }
     self.point = { ... }
 end

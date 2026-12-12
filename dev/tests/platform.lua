@@ -21,6 +21,7 @@ local function start(options)
         end
         function frame:UnregisterEvent(event) self.events[event] = nil end
         function frame:SetScript(_, handler) self.handler = handler end
+        function frame:Hide() end
         state.frames[#state.frames + 1] = frame
         return frame
     end

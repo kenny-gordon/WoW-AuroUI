@@ -39,6 +39,9 @@ Widgets.lua
 Dialogs.lua
 AppearanceOptions.lua
 Layout.lua
+Cleaner.lua
+Native.lua
+EditMode.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua

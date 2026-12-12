@@ -57,6 +57,43 @@ local function profileCommand(rest)
     engine:RefreshOptions()
 end
 
+-- /auro blizzard: hide and restore the Cleaner's groups by hand, for checking
+-- in game that hiding and restoring leaves Blizzard's frames working. Lasts
+-- until /reload; modules' own requests are not affected.
+local BLIZZARD_OWNER = "/auro blizzard"
+local function blizzardCommand(rest)
+    local action, group = rest:match("^(%S*)%s*(%S*)")
+    action = action:lower()
+    if action == "hide" or action == "restore" then
+        local groups = {}
+        if group:lower() == "all" then
+            for name in pairs(engine.Cleaner.groups) do groups[#groups + 1] = name end
+            table.sort(groups)
+        elseif engine.Cleaner.groups[group] then
+            groups[1] = group
+        else
+            say("use /auro blizzard " .. action .. " <group|all>; /auro blizzard lists the groups.")
+            return
+        end
+        for _, name in ipairs(groups) do
+            if action == "hide" then engine.Cleaner:Hide(BLIZZARD_OWNER, name)
+            else engine.Cleaner:Restore(BLIZZARD_OWNER, name) end
+        end
+        say((action == "hide" and "hid " or "restored ") .. table.concat(groups, ", ")
+            .. (InCombatLockdown() and " after combat." or "."))
+        return
+    end
+    for _, row in ipairs(engine.Cleaner:Describe()) do
+        local frames = {}
+        for _, frame in ipairs(row.frames) do
+            if frame.exists then frames[#frames + 1] = frame.name .. (frame.where ~= "native" and " (" .. frame.where .. ")" or "") end
+        end
+        say(row.group .. " [" .. row.strategy .. "]: " .. (#frames > 0 and table.concat(frames, ", ") or "none on this client")
+            .. (#row.owners > 0 and "; hidden by " .. table.concat(row.owners, ", ") or ""))
+    end
+    say("use /auro blizzard hide|restore <group|all> to check hiding by hand (until /reload).")
+end
+
 SLASH_AUROENGINE1 = "/auro"
 SlashCmdList.AUROENGINE = function(message)
     local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -69,6 +106,7 @@ SlashCmdList.AUROENGINE = function(message)
             .. " /auro allow <module> runs one that a conflict paused.")
         say("/auro export shows this profile as text to share; /auro import adds a pasted profile.")
         say("/auro minimap shows or hides the minimap button; /auro controls shows every AuroUI control.")
+        say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro version lists versions;"
             .. " /auro db shows saved-settings status.")
         return
@@ -152,6 +190,8 @@ SlashCmdList.AUROENGINE = function(message)
         for _, entry in ipairs(engine:GetVersions()) do
             say(entry.name .. " " .. entry.version .. (entry.matches and "" or " (does not match AuroEngine)"))
         end
+    elseif command == "blizzard" then
+        blizzardCommand(rest)
     elseif command == "allow" then
         report(engine:AllowModule(rest))
     elseif command == "profile" then

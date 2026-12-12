@@ -20,6 +20,7 @@ env.CreateFrame = function()
     function frame:RegisterEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
     function frame:SetScript(name, fn) self.scripts[name] = fn end
+    function frame:Hide() end
     events[#events + 1] = frame
     return frame
 end
