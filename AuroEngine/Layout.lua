@@ -1,6 +1,10 @@
 -- Shared layout editor. Modules register their movable frames here; the
 -- engine owns movers, the alignment grid and resets, while each module keeps
 -- its positions in its own profile settings and repositions its own frames.
+--
+-- Movers are overlays at centre offsets from UIParent's centre, in UIParent
+-- units, so selection, alignment, nudging, overlaps and undo are arithmetic
+-- on one rectangle per mover. History lasts one editing session.
 local _, engine = ...
 local Layout = {}
 engine.Layout = Layout
@@ -8,8 +12,16 @@ engine.Layout = Layout
 local entries, order = {}, {}
 local movers = {}
 local unlocked = false
-local toolbar, grid
+local toolbar, grid, guides
 local events = CreateFrame("Frame")
+
+local ALIGN_DISTANCE = 8
+local HISTORY_LIMIT = 50
+local NUDGE_KEYS = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
+
+local history, sessionStart = {}, {} -- { entry, before }; entry id -> position when the session began
+local selected, hovered, lastAligned
+local overlapping = {}               -- entry id -> label of a frame it partly covers
 
 local function settings()
     return engine.settings and engine.settings.layout
@@ -22,6 +34,11 @@ local function gridSize()
     return 32
 end
 
+local function aligning()
+    local saved = settings()
+    return saved and saved.align ~= false and not saved.snap
+end
+
 local function isActive(entry)
     return entry.spec.isActive == nil or entry.spec.isActive()
 end
@@ -29,6 +46,14 @@ end
 local function applyEntry(entry)
     engine:Fire("LayoutChanged", entry.owner, entry.key)
     return engine:WhenSafe("Layout:" .. entry.id, entry.spec.apply)
+end
+
+local function label(entry)
+    return entry.owner .. ": " .. entry.spec.label
+end
+
+local function key(down)
+    return type(down) == "function" and down() and true or false
 end
 
 function Layout:Place(frame, position)
@@ -78,32 +103,378 @@ function Layout:IsUnlocked()
     return unlocked
 end
 
+function Layout:GetEntry(id)
+    return entries[id]
+end
+
+-- Geometry -----------------------------------------------------------------------
+
+-- Left, centre and right (x) and bottom, centre and top (y) of an entry's
+-- mover at position, in centre offsets.
+local function bounds(entry, position)
+    local width, height = entry.spec.size()
+    width, height = engine.SafeNumber(width, 0), engine.SafeNumber(height, 0)
+    local x, y = position.x, position.y
+    return { x - width / 2, x, x + width / 2 }, { y - height / 2, y, y + height / 2 }
+end
+
+local function visibleEntries()
+    local list = {}
+    for _, entry in ipairs(order) do
+        local mover = movers[entry.id]
+        if mover and mover:IsShown() then list[#list + 1] = entry end
+    end
+    return list
+end
+
+-- Edges meet edges (flush or side by side) and centres meet centres.
+local function closest(best, mine, theirs, name)
+    for i = 1, 3 do
+        for j = 1, 3 do
+            if (i == 2) == (j == 2) then
+                local delta = theirs[j] - mine[i]
+                if math.abs(delta) <= ALIGN_DISTANCE and (not best or math.abs(delta) < math.abs(best.delta)) then
+                    best = { delta = delta, label = name, at = theirs[j] }
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- The nearest edge or centre within reach on each axis for entry at position.
+function Layout:FindAlignment(entry, position)
+    if not aligning() then return nil end
+    local xs, ys = bounds(entry, position)
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    local bestX = closest(nil, xs, { -width / 2, 0, width / 2 }, "the screen")
+    local bestY = closest(nil, ys, { -height / 2, 0, height / 2 }, "the screen")
+    for _, other in ipairs(visibleEntries()) do
+        if other ~= entry then
+            local ox, oy = bounds(other, other.spec.get())
+            bestX = closest(bestX, xs, ox, label(other))
+            bestY = closest(bestY, ys, oy, label(other))
+        end
+    end
+    return bestX, bestY
+end
+
+local function partlyCovers(a, b)
+    local ax, ay = bounds(a, a.spec.get())
+    local bx, by = bounds(b, b.spec.get())
+    local w = math.min(ax[3], bx[3]) - math.max(ax[1], bx[1])
+    local h = math.min(ay[3], by[3]) - math.max(ay[1], by[1])
+    if w <= 1 or h <= 1 then return false end
+    local inside = (ax[1] >= bx[1] and ax[3] <= bx[3] and ay[1] >= by[1] and ay[3] <= by[3])
+        or (bx[1] >= ax[1] and bx[3] <= ax[3] and by[1] >= ay[1] and by[3] <= ay[3])
+    return not inside
+end
+
+local function refreshOverlaps()
+    overlapping = {}
+    local list = visibleEntries()
+    for i = 1, #list do
+        for j = i + 1, #list do
+            local a, b = list[i], list[j]
+            if partlyCovers(a, b) then
+                overlapping[a.id] = overlapping[a.id] or label(b)
+                overlapping[b.id] = overlapping[b.id] or label(a)
+            end
+        end
+    end
+end
+
+function Layout:GetOverlap(entry)
+    return entry and overlapping[entry.id]
+end
+
+-- Guide lines ----------------------------------------------------------------------
+
+local function guideLine(parent)
+    local texture = parent:CreateTexture(nil, "OVERLAY")
+    if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+    engine.Skin:Texture(texture, "accent", 0.9)
+    texture:Hide()
+    return texture
+end
+
+-- Lines at the x and y a frame aligns to: held while dragging, briefly after a drop.
+function Layout:ShowGuides(x, y, hold)
+    if not guides then
+        guides = CreateFrame("Frame", nil, UIParent)
+        guides:SetAllPoints(UIParent)
+        guides:SetFrameStrata("FULLSCREEN")
+        guides:EnableMouse(false)
+        guides.vertical, guides.horizontal = guideLine(guides), guideLine(guides)
+        self.guides = guides
+    end
+    local thickness = engine.Pixel:Px(1, guides)
+    if x then
+        guides.vertical:ClearAllPoints()
+        guides.vertical:SetPoint("TOP", UIParent, "TOP", x, 0)
+        guides.vertical:SetPoint("BOTTOM", UIParent, "BOTTOM", x, 0)
+        guides.vertical:SetWidth(thickness)
+    end
+    if y then
+        guides.horizontal:ClearAllPoints()
+        guides.horizontal:SetPoint("LEFT", UIParent, "LEFT", 0, y)
+        guides.horizontal:SetPoint("RIGHT", UIParent, "RIGHT", 0, y)
+        guides.horizontal:SetHeight(thickness)
+    end
+    guides.vertical:SetShown(x ~= nil)
+    guides.horizontal:SetShown(y ~= nil)
+    guides:SetShown(x ~= nil or y ~= nil)
+    local token = {}
+    guides.token = token
+    if not hold then
+        C_Timer.After(1.5, function() if guides.token == token then guides:Hide() end end)
+    end
+end
+
+function Layout:HideGuides()
+    if guides then
+        guides.token = nil
+        guides:Hide()
+    end
+end
+
+-- Painting and the toolbar --------------------------------------------------------------
+
+local function editTarget()
+    local id = hovered or selected
+    local entry = id and entries[id]
+    if entry and movers[id] and movers[id]:IsShown() then return entry end
+end
+
+-- Plain: accent edge. Hovered: lighter fill. Selected: lighter fill, white
+-- edge. Partly covering another frame: orange edge. The size shows while
+-- hovered, selected or dragged.
+local function paint(entry)
+    local mover = movers[entry.id]
+    if not mover then return end
+    local isSelected, isHovered = selected == entry.id, hovered == entry.id
+    local border = overlapping[entry.id] and "warning" or isSelected and "text" or "accent"
+    local active = isSelected or isHovered or mover.dragging
+    engine.Skin:Flat(mover, active and "hover" or "control", border)
+    if active then
+        local width, height = entry.spec.size()
+        mover.size:SetText(string.format("%d x %d", math.floor(engine.SafeNumber(width, 0) + 0.5),
+            math.floor(engine.SafeNumber(height, 0) + 0.5)))
+    end
+    mover.size:SetShown(active and true or false)
+end
+
+local function paintAll()
+    for _, entry in ipairs(order) do paint(entry) end
+end
+
+local function setBox(box, value)
+    if box:HasFocus() then return end
+    box:SetText(value and tostring(math.floor(value + 0.5)) or "")
+    box:UpdatePlaceholder()
+end
+
+local function updateToolbar()
+    if not toolbar or not unlocked then return end
+    local saved = settings() or {}
+    toolbar.grid:SetText(saved.grid and "Grid: on" or "Grid: off")
+    toolbar.snap:SetText(saved.snap and "Snap: on" or "Snap: off")
+    toolbar.align:SetText(saved.align ~= false and "Align: on" or "Align: off")
+    toolbar.align:SetEnabled(not saved.snap)
+    toolbar.undo:SetEnabled(#history > 0)
+    toolbar.revert:SetEnabled(next(sessionStart) ~= nil)
+    local entry = editTarget()
+    local position = entry and entry.spec.get()
+    if entry then
+        local text = label(entry) .. string.format("  x %d  y %d", math.floor(position.x + 0.5),
+            math.floor(position.y + 0.5))
+        if lastAligned and lastAligned.id == entry.id then text = text .. "  -  aligned with " .. lastAligned.label end
+        if overlapping[entry.id] then text = text .. "  -  overlaps " .. overlapping[entry.id] end
+        toolbar.info:SetText(text)
+    else
+        toolbar.info:SetText("Click a frame to select it; arrow keys nudge it, Ctrl+Z undoes.")
+    end
+    setBox(toolbar.x, position and position.x)
+    setBox(toolbar.y, position and position.y)
+    toolbar.x:EnableMouse(entry ~= nil)
+    toolbar.y:EnableMouse(entry ~= nil)
+end
+
+local function refreshEditor()
+    refreshOverlaps()
+    paintAll()
+    updateToolbar()
+end
+
+-- Moving and history ---------------------------------------------------------------------
+
+local function same(a, b)
+    return a and b and math.abs(a.x - b.x) < 0.01 and math.abs(a.y - b.y) < 0.01
+end
+
+-- Every move goes through here: save, apply through the module, re-place the
+-- mover, and (record) remember where it was for undo.
+local function commit(entry, x, y, record)
+    local position = entry.spec.get()
+    local before = { x = position.x, y = position.y }
+    position.x, position.y = x, y
+    local mover = movers[entry.id]
+    if mover then Layout:Place(mover, position) end
+    if same(before, position) then
+        refreshEditor()
+        return true
+    end
+    applyEntry(entry)
+    if record then
+        sessionStart[entry.id] = sessionStart[entry.id] or before
+        history[#history + 1] = { entry = entry, before = before }
+        if #history > HISTORY_LIMIT then table.remove(history, 1) end
+    end
+    refreshEditor()
+    return true
+end
+
+local function clearHistory()
+    history, sessionStart, lastAligned = {}, {}, nil
+end
+
+function Layout:CanUndo() return #history > 0 end
+function Layout:HasSessionMoves() return next(sessionStart) ~= nil end
+
+function Layout:Undo()
+    while #history > 0 do
+        local step = table.remove(history)
+        local entry = step.entry
+        if entries[entry.id] == entry then
+            commit(entry, step.before.x, step.before.y, false)
+            local pending = false
+            for _, other in ipairs(history) do
+                if other.entry == entry then pending = true; break end
+            end
+            if not pending then sessionStart[entry.id] = nil end
+            lastAligned = nil
+            refreshEditor()
+            return true
+        end
+    end
+    refreshEditor()
+    return false
+end
+
+-- One frame back to where it stood when the editor opened.
+function Layout:RevertEntry(entry)
+    local start = entry and sessionStart[entry.id]
+    if not start then return false end
+    commit(entry, start.x, start.y, false)
+    sessionStart[entry.id] = nil
+    for i = #history, 1, -1 do
+        if history[i].entry == entry then table.remove(history, i) end
+    end
+    refreshEditor()
+    return true
+end
+
+function Layout:Revert()
+    local count = 0
+    for _, entry in ipairs(order) do
+        if self:RevertEntry(entry) then count = count + 1 end
+    end
+    return count
+end
+
+function Layout:Nudge(entry, dx, dy)
+    if not unlocked or not entry then return false end
+    local saved = settings() or {}
+    local step = saved.snap and gridSize() or (key(IsShiftKeyDown) and 10 or 1)
+    local position = entry.spec.get()
+    lastAligned = nil
+    return commit(entry, position.x + dx * step, position.y + dy * step, true)
+end
+
+-- A typed offset for the edited frame ("x" or "y"); whole numbers within the screen.
+function Layout:SetOffset(entry, axis, value)
+    value = tonumber(value)
+    if not unlocked or not entry or (axis ~= "x" and axis ~= "y") then return nil, "Select a frame first." end
+    local limit = (axis == "x" and UIParent:GetWidth() or UIParent:GetHeight()) / 2
+    if not value or value ~= value or math.abs(value) > limit then
+        return nil, string.format("Enter a number from %d to %d.", -math.floor(limit), math.floor(limit))
+    end
+    local position = entry.spec.get()
+    value = math.floor(value + 0.5)
+    lastAligned = nil
+    return commit(entry, axis == "x" and value or position.x, axis == "y" and value or position.y, true)
+end
+
+function Layout:Select(entry)
+    local id = entry and entry.id
+    local previous = selected and movers[selected]
+    selected = id
+    if previous and previous.EnableKeyboard then previous:EnableKeyboard(false) end
+    local mover = id and movers[id]
+    if mover and mover.EnableKeyboard and not InCombatLockdown() then mover:EnableKeyboard(true) end
+    refreshEditor()
+end
+
+function Layout:GetSelected()
+    return selected and entries[selected]
+end
+
+-- Movers -----------------------------------------------------------------------------------
+
+local function droppedPosition(mover)
+    local x, y = mover:GetCenter()
+    local parentX, parentY = UIParent:GetCenter()
+    if not x or not y or not parentX or not parentY then return nil end
+    local ratio = mover:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return { x = x * ratio - parentX, y = y * ratio - parentY }
+end
+
 local function stopDrag(mover, save)
     if not mover.dragging then return end
     mover.dragging = false
+    mover:SetScript("OnUpdate", nil)
     mover:StopMovingOrSizing()
+    Layout:HideGuides()
     local entry = mover.entry
-    local position = entry.spec.get()
-    if save then
-        local x, y = mover:GetCenter()
-        local parentX, parentY = UIParent:GetCenter()
-        if not x or not y or not parentX or not parentY then
-            Layout:Place(mover, position)
-            error("AuroEngine: could not determine where " .. entry.spec.label .. " was dropped; it was not moved.")
-        end
-        local ratio = mover:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        x, y = x * ratio - parentX, y * ratio - parentY
-        local saved = settings()
-        if saved and saved.snap then
-            local size = gridSize()
-            x, y = math.floor(x / size + 0.5) * size, math.floor(y / size + 0.5) * size
-        else
-            x, y = math.floor(x + 0.5), math.floor(y + 0.5)
-        end
-        position.x, position.y = x, y
+    if not save then
+        Layout:Place(mover, entry.spec.get())
+        paint(entry)
+        return
     end
-    Layout:Place(mover, position)
-    if save then applyEntry(entry) end
+    local dropped = droppedPosition(mover)
+    if not dropped then
+        Layout:Place(mover, entry.spec.get())
+        error("AuroEngine: could not determine where " .. entry.spec.label .. " was dropped; it was not moved.")
+    end
+    local saved = settings()
+    local x, y
+    if saved and saved.snap then
+        local size = gridSize()
+        x, y = math.floor(dropped.x / size + 0.5) * size, math.floor(dropped.y / size + 0.5) * size
+    else
+        x, y = math.floor(dropped.x + 0.5), math.floor(dropped.y + 0.5)
+    end
+    lastAligned = nil
+    local bestX, bestY = Layout:FindAlignment(entry, { x = x, y = y })
+    if bestX or bestY then
+        x, y = x + (bestX and bestX.delta or 0), y + (bestY and bestY.delta or 0)
+        Layout:ShowGuides(bestX and bestX.at, bestY and bestY.at)
+        local name = bestX and bestY and bestX.label ~= bestY.label and (bestX.label .. " and " .. bestY.label)
+            or (bestX or bestY).label
+        lastAligned = { id = entry.id, label = name }
+    end
+    commit(entry, x, y, true)
+end
+
+-- While dragging, the guides show what the frame would meet.
+local function preview(mover, elapsed)
+    mover.previewElapsed = (mover.previewElapsed or 0) + (elapsed or 0)
+    if mover.previewElapsed < 0.05 then return end
+    mover.previewElapsed = 0
+    local dropped = droppedPosition(mover)
+    local bestX, bestY
+    if dropped then bestX, bestY = Layout:FindAlignment(mover.entry, dropped) end
+    if bestX or bestY then Layout:ShowGuides(bestX and bestX.at, bestY and bestY.at, true) else Layout:HideGuides() end
 end
 
 local function createMover(entry)
@@ -114,19 +485,59 @@ local function createMover(entry)
     mover:SetClampedToScreen(true)
     mover:EnableMouse(true)
     mover:RegisterForDrag("LeftButton")
+    mover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     engine.Skin:Flat(mover, "control", "accent")
     mover.label = engine.UI.Text(mover, "", "body", "text")
     mover.label:SetPoint("CENTER")
-    mover:SetScript("OnEnter", function(self) engine.Skin:Flat(self, "hover", "accent") end)
-    mover:SetScript("OnLeave", function(self) engine.Skin:Flat(self, "control", "accent") end)
+    mover.size = engine.UI.Text(mover, "", "small", "muted")
+    mover.size:SetPoint("BOTTOM", mover, "BOTTOM", 0, 2)
+    mover.size:Hide()
+    mover:SetScript("OnEnter", function(self)
+        hovered = self.entry.id
+        paint(self.entry)
+        updateToolbar()
+    end)
+    mover:SetScript("OnLeave", function(self)
+        if hovered == self.entry.id then hovered = nil end
+        paint(self.entry)
+        updateToolbar()
+    end)
     mover:SetScript("OnDragStart", function(self)
         if InCombatLockdown() or not unlocked then return end
+        Layout:Select(self.entry)
         self.dragging = true
+        self.previewElapsed = 1
+        self:SetScript("OnUpdate", preview)
         self:StartMoving()
+        paint(self.entry)
     end)
     mover:SetScript("OnDragStop", function(self) stopDrag(self, true) end)
+    -- Left-click selects; right-click returns the frame to where it stood when the editor opened.
+    mover:SetScript("OnClick", function(self, button)
+        if self.dragging then return end
+        if button == "RightButton" then Layout:RevertEntry(self.entry) else Layout:Select(self.entry) end
+    end)
+    mover:SetScript("OnKeyDown", function(self, pressed)
+        local delta = NUDGE_KEYS[pressed]
+        local undo = pressed == "Z" and key(IsControlKeyDown)
+        -- Everything else (Escape, movement, chat) reaches the game.
+        if self.SetPropagateKeyboardInput and not InCombatLockdown() then
+            self:SetPropagateKeyboardInput(not (delta or undo))
+        end
+        if undo then
+            Layout:Undo()
+        elseif delta then
+            Layout:Nudge(editTarget() or self.entry, delta[1], delta[2])
+        end
+    end)
+    mover:SetScript("OnHide", function(self)
+        if hovered == self.entry.id then hovered = nil end
+        if self.EnableKeyboard then self:EnableKeyboard(false) end
+    end)
     return mover
 end
+
+-- The alignment grid ---------------------------------------------------------------------
 
 local function line(parent, accent)
     local texture = parent:CreateTexture(nil, "BACKGROUND")
@@ -171,15 +582,34 @@ local function refreshGrid()
     grid:Show()
 end
 
+-- The toolbar -------------------------------------------------------------------------
+
 local function toolbarButton(parent, text, x, action)
     local control = engine.UI.Button(parent, text, 72, 22, action)
-    control:SetPoint("RIGHT", parent, "RIGHT", x, 0)
+    control:SetPoint("TOPRIGHT", parent, "TOPRIGHT", x, -8)
     return control
+end
+
+local function offsetBox(parent, axis, x)
+    local box = engine.UI.EditBox(parent, 64, 22, axis:upper())
+    box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", x, 8)
+    box:SetMaxLetters(6)
+    box:SetScript("OnEnterPressed", function(self)
+        local ok, failure = Layout:SetOffset(editTarget(), axis, self:GetText())
+        if not ok and failure then print("AuroUI: " .. failure) end
+        self:ClearFocus()
+        updateToolbar()
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        updateToolbar()
+    end)
+    return box
 end
 
 local function createToolbar()
     local frame = CreateFrame("Frame", "AuroEngineLayoutToolbar", UIParent)
-    frame:SetSize(420, 32)
+    frame:SetSize(700, 66)
     frame:SetPoint("TOP", UIParent, "TOP", 0, -80)
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
     frame:SetMovable(true)
@@ -191,10 +621,19 @@ local function createToolbar()
     engine.Skin:Flat(frame, "opaque", "accent")
     engine.Skin:Shadow(frame)
     frame.title = engine.UI.Text(frame, "", "label", "accent")
-    frame.title:SetPoint("LEFT", 12, 0)
+    frame.title:SetPoint("TOPLEFT", 12, -12)
     frame.lock = toolbarButton(frame, "Lock", -8, function() Layout:SetUnlocked(false) end)
-    frame.snap = toolbarButton(frame, "Snap", -84, function() Layout:SetOption("snap") end)
-    frame.grid = toolbarButton(frame, "Grid", -160, function() Layout:SetOption("grid") end)
+    frame.revert = toolbarButton(frame, "Revert", -84, function() Layout:Revert() end)
+    frame.undo = toolbarButton(frame, "Undo", -160, function() Layout:Undo() end)
+    frame.align = toolbarButton(frame, "Align", -236, function() Layout:SetOption("align") end)
+    frame.snap = toolbarButton(frame, "Snap", -312, function() Layout:SetOption("snap") end)
+    frame.grid = toolbarButton(frame, "Grid", -388, function() Layout:SetOption("grid") end)
+    frame.y = offsetBox(frame, "y", -8)
+    frame.x = offsetBox(frame, "x", -78)
+    frame.info = engine.UI.Text(frame, "", "body", "muted")
+    frame.info:SetPoint("BOTTOMLEFT", 12, 12)
+    frame.info:SetPoint("RIGHT", frame.x, "LEFT", -10, 0)
+    frame.info:SetWordWrap(false)
     frame:Hide()
     -- Escape hides the toolbar through UISpecialFrames; that finishes editing.
     -- Set after the initial Hide so creating the toolbar does not lock.
@@ -211,11 +650,9 @@ local function refreshToolbar(count)
         return
     end
     toolbar = toolbar or createToolbar()
-    local saved = settings() or {}
     toolbar.title:SetText(count > 0 and "AuroUI layout - drag to move" or "AuroUI layout - nothing to move")
-    toolbar.grid:SetText(saved.grid and "Grid: on" or "Grid: off")
-    toolbar.snap:SetText(saved.snap and "Snap: on" or "Snap: off")
     toolbar:Show()
+    updateToolbar()
 end
 
 function Layout:Refresh()
@@ -227,7 +664,7 @@ function Layout:Refresh()
             movers[entry.id] = mover
             local width, height = entry.spec.size()
             mover:SetSize(width, height)
-            mover.label:SetText(entry.owner .. ": " .. entry.spec.label)
+            mover.label:SetText(label(entry))
             if not mover.dragging then self:Place(mover, entry.spec.get()) end
             mover:Show()
             count = count + 1
@@ -236,7 +673,10 @@ function Layout:Refresh()
             mover:Hide()
         end
     end
+    if selected and not (movers[selected] and movers[selected]:IsShown()) then selected = nil end
     refreshGrid()
+    refreshOverlaps()
+    paintAll()
     refreshToolbar(count)
     engine:RefreshOptions()
 end
@@ -250,20 +690,28 @@ function Layout:SetUnlocked(value)
     if value and not settings() then return nil, "Settings are not initialized." end
     if unlocked == value then return true end
     unlocked = value
+    clearHistory()
+    if not value then
+        self:Select(nil)
+        self:HideGuides()
+    end
     -- Re-measure the grid each time editing starts, in case the screen size changed.
     if value and grid then grid.size = nil end
     self:Refresh()
     return true
 end
 
--- Toggles a boolean layout option ("grid" or "snap") or sets the grid size.
-function Layout:SetOption(key, value)
+-- Toggles a boolean layout option ("grid", "snap" or "align") or sets the grid size.
+function Layout:SetOption(name, value)
     local saved = settings()
     if not saved then return nil, "Settings are not initialized." end
-    if key == "grid" or key == "snap" then
-        if value == nil then value = not saved[key] end
-        saved[key] = not not value
-    elseif key == "gridSize" then
+    if name == "grid" or name == "snap" then
+        if value == nil then value = not saved[name] end
+        saved[name] = not not value
+    elseif name == "align" then
+        if value == nil then value = saved.align == false end
+        saved.align = not not value
+    elseif name == "gridSize" then
         if type(value) ~= "number" or value < 8 or value > 64 or value % 1 ~= 0 then
             return nil, "Grid spacing must be a whole number from 8 to 64."
         end
@@ -276,7 +724,7 @@ function Layout:SetOption(key, value)
 end
 
 -- Restores default positions for one owner, or every owner when nil.
--- Returns the number of frames reset.
+-- Returns the number of frames reset. Resets are not undone (they are confirmed).
 function Layout:Reset(owner)
     if InCombatLockdown() then return nil, "Positions cannot be reset during combat." end
     local count = 0
@@ -291,6 +739,7 @@ function Layout:Reset(owner)
         end
     end
     if owner and count == 0 then return nil, "No movable frames are registered for " .. owner .. "." end
+    clearHistory()
     self:Refresh()
     return count
 end
@@ -300,7 +749,8 @@ function engine:BuildLayoutSettings()
     local result = {
         { type = "header", label = "Move mode" },
         { type = "toggle", label = "Unlock frames",
-          description = "Show a labeled mover for every frame AuroUI can move. Escape or Lock finishes. "
+          description = "Show a labeled mover for every frame AuroUI can move. Click one to select it; arrow keys "
+              .. "nudge it (Shift for 10), Ctrl+Z undoes, right-click returns it. Escape or Lock finishes. "
               .. "Combat closes the editor without saving an unfinished drag.",
           get = function() return Layout:IsUnlocked() end,
           set = function(value)
@@ -320,6 +770,11 @@ function engine:BuildLayoutSettings()
           description = "A dropped frame's centre lands on the nearest grid point.",
           get = function() return saved.snap end,
           set = function(value) assert(Layout:SetOption("snap", value)) end },
+        { type = "toggle", label = "Align with nearby frames",
+          description = "A dropped frame's edges meet other frames' and the screen's edges, and centres meet "
+              .. "centres, when within 8 units. Guide lines show where. Off while snapping to the grid.",
+          get = function() return saved.align ~= false end,
+          set = function(value) assert(Layout:SetOption("align", value)) end },
         { type = "header", label = "Reset positions" },
         { type = "button", label = "Reset all positions", confirm = true,
           description = "Return every module's frames to their default positions.",
@@ -346,11 +801,25 @@ events:SetScript("OnEvent", function()
     if not unlocked then return end
     for _, mover in pairs(movers) do stopDrag(mover, false) end
     unlocked = false
+    clearHistory()
+    selected, hovered = nil, nil
+    Layout:HideGuides()
     Layout:Refresh()
     print("AuroUI: layout editing closed for combat; unfinished moves were not saved.")
+end)
+
+-- Another profile's positions are other tables: history cannot apply to them.
+engine:On("ProfileChanged", function()
+    clearHistory()
+    if unlocked then Layout:Refresh() end
 end)
 
 engine.Skin:OnChange(function()
     if grid then grid.size = nil end
     refreshGrid()
+    if guides then
+        engine.Skin:Texture(guides.vertical, "accent", 0.9)
+        engine.Skin:Texture(guides.horizontal, "accent", 0.9)
+    end
+    paintAll()
 end)

@@ -149,6 +149,38 @@ module turns off (M2b's lifecycle), so the Cleaner has to be fully reversible.
   heal-prediction and aura-route probes move to AuroFrames (M5), which
   needs them.
 
+## M4c decisions
+
+EverCore's editor (`Movers.lua`) worked on the real frames and their anchor
+points, so each feature had to convert between anchors, scales and Edit Mode
+overrides. AuroUI's movers are overlays at centre offsets in UIParent units,
+so the same features are plain arithmetic on one rectangle per mover.
+
+- **Keep:**
+  - **Alignment (ENG-62).** On a drop, the frame's edges meet other frames'
+    edges and the screen's, and centres meet centres, within 8 units. Accent
+    guide lines show where while dragging and for a moment after the drop. An
+    **Align** toolbar toggle turns it off. Grid snapping wins when it is on.
+  - **Selection and nudging (ENG-63).** Click selects a mover; the hovered
+    mover, else the selected one, is what the toolbar and keys act on. Arrow
+    keys move 1 unit, Shift+arrow 10, or one grid step while snapping. Other
+    keys pass through to the game, so Escape still closes the editor. X and Y
+    boxes in the toolbar take typed offsets. The selected or hovered mover
+    shows its size.
+  - **Overlap warning (ENG-64).** A mover that partly covers another gets an
+    orange border, and the toolbar names what it overlaps. A frame entirely
+    inside another is allowed.
+  - **Undo and revert (ENG-65).** Up to 50 steps (drags, nudges, typed
+    offsets) with Undo and Ctrl+Z. **Revert** returns every frame moved since
+    the editor opened, and right-clicking a mover returns just that one.
+- **Fix:**
+  - **History ends with the session.** EverCore kept history across a profile
+    switch, so an undo could write one profile's position into another. The
+    history is cleared on lock, on reset and on a profile change.
+  - **Keyboard capture is limited.** Only the selected mover takes keys, and
+    only while the editor is open, which never happens in combat (the editor
+    closes when combat starts).
+
 ## Open questions
 
 None. The fixes remove the causes EverSuit's own changelog and audits name.

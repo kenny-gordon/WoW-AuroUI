@@ -200,3 +200,28 @@ commands.
   error).
 - [ ] After `/reload`, the probe is in
   `WTF/Account/<account>/SavedVariables/AuroEngine.lua`, in `AuroEngineDB` under `global` then `probe`.
+
+## M4c: Layout editor
+
+`/reload`, then turn on AuroFrames (`/auro enable AuroFrames`) so there are
+frames to move, and `/auro unlock`.
+
+- [ ] The toolbar shows Grid, Snap, Align, Undo, Revert and Lock, an info
+  line and X and Y boxes.
+- [ ] Drag the target frame close to the player frame's edge: accent guide
+  lines appear while dragging, and on the drop it sits flush. The info line
+  says "aligned with". **Align: off** stops it; with **Snap** on, Align is
+  greyed out.
+- [ ] Click a frame: it gets a white edge and shows its size. Arrow keys
+  move it by 1, Shift+arrow by 10. While a frame is selected, W, A, S and D
+  still move the character, and Escape still closes the editor.
+- [ ] Type a number in X, press Enter: the frame moves there. Letters are
+  refused with a chat message.
+- [ ] Drag one frame partly over another: both get an orange edge, and the
+  info line says what it overlaps.
+- [ ] Ctrl+Z and **Undo** step back through the moves; right-clicking a frame
+  returns it to where it was when the editor opened; **Revert** returns
+  everything.
+- [ ] Lock, unlock: Undo and Revert are greyed out (history is per session).
+- [ ] Enter combat while unlocked: the editor closes; arrow keys move the
+  character again.

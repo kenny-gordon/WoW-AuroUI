@@ -130,7 +130,9 @@ local toolbar = env.AuroEngineLayoutToolbar
 assert(toolbar and not toolbar.hidden and toolbar.title.text:find("drag to move", 1, true))
 assert(toolbar.grid:GetText() == "Grid: off" and toolbar.snap:GetText() == "Snap: off")
 local accent = engine.Skin.colors.accent
-assert(select(2, engine.Skin:GetRoles(one)) == "accent" and toolbar.template == nil and one.template == nil)
+-- The two test frames partly overlap where they start, so both get the warning edge.
+assert(select(2, engine.Skin:GetRoles(one)) == "warning" and toolbar.template == nil and one.template == nil)
+assert(engine.Layout:GetOverlap(engine.Layout:GetEntry("Example:one")) == "Example: Second")
 
 -- Inactive entries lose their mover; refresh brings it back.
 db.shown = false

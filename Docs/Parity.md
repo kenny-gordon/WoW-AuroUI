@@ -110,10 +110,10 @@ checks in [Acceptance](#acceptance).
 | --- | --- | --- | --- |
 | ENG-60 | Shared layout service owns every module's positions (`Place`, `BeginMove`, `FinishMove`, `Save`, `Forget`) | Done | `AuroEngine.Layout:Register/Place/Refresh/Reset`; positions stay in each module's profile. AuroFrames uses it. |
 | ENG-61 | `/auro unlock` / `lock` for all modules; toolbar; Escape to finish | Done | Toolbar has Grid, Snap and Lock; also `/auro layout`. |
-| ENG-62 | Alignment grid, grid snapping, alignment with nearby frames and guide lines | Partial | Grid (8-64, accent centre lines) and snapping done. Aligning with nearby frames and guide lines not yet. |
-| ENG-63 | Select and nudge with arrow keys; typed X/Y offsets; size readout | — | |
-| ENG-64 | Overlap warnings | — | |
-| ENG-65 | Undo (50 steps) and revert | — | |
+| ENG-62 | Alignment grid, grid snapping, alignment with nearby frames and guide lines | Done | Grid (8-64, accent centre lines) and snapping; M4c: edges and centres align within 8 units with guide lines, **Align** toggle. In-game check pending. |
+| ENG-63 | Select and nudge with arrow keys; typed X/Y offsets; size readout | Done | M4c: only the selected mover takes keys; other keys reach the game. In-game check pending. |
+| ENG-64 | Overlap warnings | Done | M4c: orange edge and a toolbar note for partial overlaps; a frame inside another is allowed. |
+| ENG-65 | Undo (50 steps) and revert | Done | M4c: Undo, Ctrl+Z, Revert, right-click revert. History ends on lock, reset and profile change (EverCore kept it across profiles). |
 | ENG-66 | Reset all positions or one module's (`/ever positions`) | Done | `/auro positions [module]`, Layout page buttons (confirmed). |
 | ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Differs | D5: Ever layout ships as every module's default positions; Classic and Modern are not planned. |
 | ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | Done | M4a: `EditMode.Enter/Exit` plus the manager's show and hide; exit waits one frame; hidden unit frames show for Edit Mode; `EditModeChanged` event. In-game check pending. |

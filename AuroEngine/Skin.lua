@@ -134,6 +134,8 @@ local function newRoles()
         text = { 1, 1, 1, 1 },
         muted = { 0.6, 0.6, 0.6, 1 },
         accent = { 1, 0.75, 0.25, 1 },
+        -- Problems the player should notice (overlapping frames in the layout editor).
+        warning = { 1, 0.55, 0.2, 1 },
         -- Settings and editor windows stay fully opaque whatever the surface opacity.
         opaque = { 0.05, 0.05, 0.05, 1 },
     }

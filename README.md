@@ -54,6 +54,7 @@ lua dev\tests\widgets.lua
 lua dev\tests\appearance.lua
 lua dev\tests\blizzard.lua
 lua dev\tests\coordination.lua
+lua dev\tests\editor.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -297,6 +298,17 @@ also locks. `/auro grid` toggles the screen-centred alignment grid, whose
 spacing (8-64) also sets snapping. `/auro positions [module]` resets every
 module's positions or one module's. Unlocking and resets are refused in combat;
 entering combat closes the editor and discards an unfinished drag.
+
+While editing, a dropped frame aligns with nearby frames and the screen: edges
+meet edges and centres meet centres within 8 units, with accent guide lines
+while dragging (**Align** toggles it; grid snapping replaces it). Click a
+frame to select it: its size shows, arrow keys nudge it by 1 (Shift 10, or a
+grid step while snapping), and the toolbar's X and Y boxes take typed
+offsets. Frames that partly cover each other get an orange edge, and the
+toolbar names the overlap. **Undo** (or Ctrl+Z) steps back through up to 50
+moves; **Revert** returns every frame moved since the editor opened, and
+right-clicking a frame returns just that one. History ends when the editor
+locks, positions are reset or the profile changes.
 
 **Working together.** Modules that could build the same thing declare it,
 for example `provides = { raidFrames = 100 }`, and build it only while
