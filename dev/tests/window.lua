@@ -22,6 +22,7 @@ local function widget()
     function object:SetWidth() end
     function object:SetJustifyH() end
     function object:SetWordWrap() end
+    function object:SetTextColor(...) self.textColor = { ... } end
     function object:SetFrameStrata() end
     function object:SetClampedToScreen() end
     function object:SetMovable() end
@@ -84,7 +85,7 @@ local pending = { name = "AuroPending", status = "pending", options = {
 local modules = { example, pending }
 function engine:GetModules() return modules end
 function engine:GetModuleByCommand() end
-for _, file in ipairs({ "Database", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs({ "Database", "Skin", "ModuleOptions", "Options", "Commands" }) do
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))

@@ -17,6 +17,8 @@ Core.lua
 Database.lua
 Modules.lua
 Secure.lua
+Skin.lua
+Layout.lua
 Communication.lua
 ModuleOptions.lua
 Options.lua

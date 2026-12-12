@@ -8,6 +8,37 @@ SlashCmdList.AUROENGINE = function(message)
         engine:ToggleOptions()
     elseif command == "help" then
         print("AuroUI: /auro opens settings; use /auro modules, /auro profile, or /auro allow <module>.")
+        print("AuroUI: /auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
+            .. " /auro positions [module] resets positions.")
+    elseif command == "unlock" or command == "layout" or command == "lock" then
+        local ok, failure = engine.Layout:SetUnlocked(command ~= "lock")
+        if not ok then print("AuroUI: " .. failure) end
+    elseif command == "grid" then
+        local ok, failure = engine.Layout:SetOption("grid")
+        if not ok then
+            print("AuroUI: " .. failure)
+        else
+            print("AuroUI: alignment grid " .. (engine.settings.layout.grid and "on" or "off")
+                .. (engine.Layout:IsUnlocked() and "." or "; it shows while frames are unlocked."))
+        end
+    elseif command == "positions" then
+        local owner
+        if rest ~= "" then
+            for _, name in ipairs(engine.Layout:GetOwners()) do
+                if name:lower() == rest:lower() then owner = name; break end
+            end
+            if not owner then
+                print("AuroUI: no movable frames are registered for " .. rest .. ".")
+                return
+            end
+        end
+        local count, failure = engine.Layout:Reset(owner)
+        if not count then
+            print("AuroUI: " .. failure)
+        else
+            print("AuroUI: reset " .. count .. " frame position" .. (count == 1 and "" or "s")
+                .. (owner and (" for " .. owner) or "") .. ".")
+        end
     elseif command == "modules" then
         local modules = engine:GetModules()
         if #modules == 0 then print("AuroUI: no modules are installed.") end

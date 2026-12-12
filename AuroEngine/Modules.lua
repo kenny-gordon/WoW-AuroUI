@@ -3,12 +3,44 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, help = true, modules = true, options = true, profile = true }
+local reserved = { allow = true, grid = true, help = true, layout = true, lock = true, modules = true,
+    options = true, positions = true, profile = true, unlock = true }
+local reservedNames = { AuroEngine = true, Overview = true, Layout = true, Appearance = true }
 local running = false
+
+function engine:ValidateSettings(settings)
+    for _, setting in ipairs(settings) do
+        assert(type(setting) == "table" and type(setting.label) == "string" and setting.label ~= "",
+            "AuroEngine: settings require a label.")
+        assert(setting.description == nil or type(setting.description) == "string",
+            "AuroEngine: setting descriptions must be text.")
+        if setting.type == "toggle" or setting.type == "range" then
+            assert(type(setting.get) == "function" and type(setting.set) == "function",
+                "AuroEngine: settings require get and set functions.")
+            if setting.type == "range" then
+                assert(setting.format == nil or type(setting.format) == "function",
+                    "AuroEngine: range format must be a function.")
+                assert(type(setting.min) == "number" and type(setting.max) == "number"
+                    and type(setting.step) == "number" and setting.min < setting.max and setting.step > 0,
+                    "AuroEngine: invalid setting range.")
+            end
+        elseif setting.type == "select" then
+            assert(type(setting.get) == "function" and type(setting.set) == "function"
+                and (type(setting.choices) == "table" or type(setting.choices) == "function"),
+                "AuroEngine: select settings require choices, get and set.")
+        elseif setting.type == "button" then
+            assert(type(setting.action) == "function", "AuroEngine: setting buttons require an action.")
+            assert(setting.confirm == nil or type(setting.confirm) == "boolean",
+                "AuroEngine: button confirm must be a boolean.")
+        else
+            assert(setting.type == "header", "AuroEngine: unknown setting type.")
+        end
+    end
+end
 
 function engine:RegisterModule(name, options)
     assert(type(name) == "string" and name ~= "", "AuroEngine: a module name is required.")
-    assert(name ~= "AuroEngine", "AuroEngine: the engine name is reserved.")
+    assert(not reservedNames[name], "AuroEngine: the module name is reserved: " .. name)
     assert(type(options) == "table" and type(options.setup) == "function",
         "AuroEngine: module setup must be a function.")
     assert(not self.modules[name], "AuroEngine: module already registered: " .. name)
@@ -33,25 +65,7 @@ function engine:RegisterModule(name, options)
     end
     assert(options.settings == nil or type(options.settings) == "table",
         "AuroEngine: module settings must be a list.")
-    for _, setting in ipairs(options.settings or {}) do
-        assert(type(setting) == "table" and type(setting.label) == "string" and setting.label ~= "",
-            "AuroEngine: settings require a label.")
-        assert(setting.description == nil or type(setting.description) == "string",
-            "AuroEngine: setting descriptions must be text.")
-        if setting.type == "toggle" or setting.type == "range" then
-            assert(type(setting.get) == "function" and type(setting.set) == "function",
-                "AuroEngine: settings require get and set functions.")
-            if setting.type == "range" then
-                assert(type(setting.min) == "number" and type(setting.max) == "number"
-                    and type(setting.step) == "number" and setting.min < setting.max and setting.step > 0,
-                    "AuroEngine: invalid setting range.")
-            end
-        elseif setting.type == "button" then
-            assert(type(setting.action) == "function", "AuroEngine: setting buttons require an action.")
-        else
-            assert(setting.type == "header", "AuroEngine: unknown setting type.")
-        end
-    end
+    self:ValidateSettings(options.settings or {})
     for _, conflict in ipairs(options.conflicts or {}) do
         assert(type(conflict) == "string" and conflict ~= "", "AuroEngine: invalid conflict name.")
     end
@@ -84,7 +98,12 @@ end
 function engine:OnLogin()
     if self.loggedIn then return end
     assert(self.db, "AuroEngine: cannot start modules without a valid database.")
-    self.settings = self:GetModuleDB("AuroEngine", { allowConflicts = {} })
+    self.settings = self:GetModuleDB("AuroEngine", {
+        allowConflicts = {},
+        appearance = { palette = "charcoal", accent = "gold", opacity = 1 },
+        layout = { grid = false, gridSize = 32, snap = false },
+    })
+    self.Skin:Apply()
     self.loggedIn = true
     self.events:UnregisterEvent("PLAYER_LOGIN")
     self:RunPendingModules()

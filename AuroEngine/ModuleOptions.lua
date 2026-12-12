@@ -1,5 +1,19 @@
 local _, engine = ...
 local nextSlider = 0
+local CONFIRM_SECONDS = 3
+
+function engine:GetSettingChoices(setting)
+    local choices = setting.choices
+    if type(choices) == "function" then choices = choices() end
+    assert(type(choices) == "table", "AuroEngine: select choices must be a list.")
+    return choices
+end
+
+local function formatValue(setting, value)
+    if setting.format then return setting.format(value) end
+    if value % 1 == 0 then return tostring(value) end
+    return (string.format("%.2f", value):gsub("0+$", ""))
+end
 
 local function matches(haystack, tokens)
     haystack = haystack:lower()
@@ -71,9 +85,50 @@ local function createRow(parent, kind)
         row.control:SetSize(230, 24)
         row.control:SetPoint("TOPLEFT", 0, -2)
         row.description = text(row, "GameFontHighlightSmall", 0, -32, 520)
-        row.control:SetScript("OnClick", function()
+        row.control:SetScript("OnClick", function(self)
             if not row.module or row.module.status ~= "ready" then return end
-            row.setting.action()
+            local setting = row.setting
+            if setting.confirm and not (row.armedUntil and GetTime() <= row.armedUntil) then
+                row.armedUntil = GetTime() + CONFIRM_SECONDS
+                self:SetText("Click again to confirm")
+                local armedKey = row.boundKey
+                if C_Timer and C_Timer.After then
+                    C_Timer.After(CONFIRM_SECONDS, function()
+                        if row.boundKey == armedKey and row.armedUntil and GetTime() >= row.armedUntil then
+                            row.armedUntil = nil
+                            self:SetText(row.setting.label)
+                        end
+                    end)
+                end
+                return
+            end
+            row.armedUntil = nil
+            setting.action()
+            engine:RefreshOptions()
+        end)
+    elseif kind == "select" then
+        row.label = text(row, "GameFontHighlight", 0, -6, 260)
+        row.control = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        row.control:SetSize(220, 24)
+        row.control:SetPoint("TOPLEFT", 270, -2)
+        row.control:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row.description = text(row, "GameFontHighlightSmall", 0, -32, 520)
+        row.control:SetScript("OnClick", function(_, mouseButton)
+            if not row.module or row.module.status ~= "ready" then return end
+            local setting = row.setting
+            local choices = engine:GetSettingChoices(setting)
+            if #choices == 0 then return end
+            local current = setting.get()
+            local index = 0
+            for i, choice in ipairs(choices) do
+                if choice.value == current then index = i; break end
+            end
+            if mouseButton == "RightButton" then
+                index = index <= 1 and #choices or index - 1
+            else
+                index = index >= #choices and 1 or index + 1
+            end
+            setting.set(choices[index].value)
             engine:RefreshOptions()
         end)
     else
@@ -90,6 +145,8 @@ local function createRow(parent, kind)
             value = math.max(setting.min, math.min(setting.max, value))
             value = setting.min + math.floor((value - setting.min) / setting.step + 0.5) * setting.step
             value = math.max(setting.min, math.min(setting.max, value))
+            value = tonumber(string.format("%.4f", value))
+            if value == setting.get() then return end
             setting.set(value)
             engine:RefreshOptions()
         end)
@@ -141,10 +198,20 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
         if setting.type == "toggle" then
             row.control:SetChecked(setting.get())
         elseif setting.type == "button" then
-            row.control:SetText(setting.label)
+            local key = module.name .. " " .. setting.label
+            if row.boundKey ~= key then row.armedUntil = nil end
+            row.boundKey = key
+            local armed = row.armedUntil and GetTime() <= row.armedUntil
+            row.control:SetText(armed and "Click again to confirm" or setting.label)
+        elseif setting.type == "select" then
+            local current, shown = setting.get(), nil
+            for _, choice in ipairs(engine:GetSettingChoices(setting)) do
+                if choice.value == current then shown = choice.label; break end
+            end
+            row.control:SetText(shown or "No choices available")
         elseif setting.type == "range" then
             local value = setting.get()
-            row.value:SetText(tostring(value))
+            row.value:SetText(formatValue(setting, value))
             row.syncing = true
             row.control:SetMinMaxValues(setting.min, setting.max)
             row.control:SetValueStep(setting.step)

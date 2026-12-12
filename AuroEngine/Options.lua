@@ -4,6 +4,27 @@ local selectedPage
 local searchText = ""
 local previousPage
 
+-- Engine-owned pages shown before the modules. Their settings are rebuilt on
+-- each refresh because some depend on which modules have registered frames.
+local pages = {
+    { name = "Layout", status = "ready", builtin = true,
+      options = { description = "Move every module's frames, align them to a grid and reset positions.",
+          settings = {} },
+      build = function() return engine:BuildLayoutSettings() end },
+    { name = "Appearance", status = "ready", builtin = true,
+      options = { description = "Colors and surfaces shared by every AuroUI module.", settings = {} },
+      build = function() return engine:BuildAppearanceSettings() end },
+}
+
+local function pagesAndModules()
+    local result = {}
+    if engine.settings then
+        for _, page in ipairs(pages) do result[#result + 1] = page end
+    end
+    for _, module in ipairs(engine:GetModules()) do result[#result + 1] = module end
+    return result
+end
+
 function engine:RequestDeleteProfile(name, onResult)
     local allowed, failure = self:CanDeleteProfile(name)
     if not allowed then return nil, failure end
@@ -83,11 +104,11 @@ end
 function engine:SelectOptionsPage(name)
     if name then
         local found = false
-        for _, module in ipairs(self:GetModules()) do
+        for _, module in ipairs(pagesAndModules()) do
             if module.name == name then found = true; break end
         end
         if not found then
-            print("AuroUI: unknown module " .. tostring(name) .. ".")
+            print("AuroUI: unknown settings page " .. tostring(name) .. ".")
             return
         end
     end
@@ -125,8 +146,15 @@ function engine:RefreshOptions()
     end
     window.profiles:SetText("Profiles: " .. table.concat(names, ", "))
     local modules = self:GetModules()
+    if self.settings then
+        for _, page in ipairs(pages) do
+            local settings = page.build()
+            self:ValidateSettings(settings)
+            page.options.settings = settings
+        end
+    end
     local matches, filtered = {}, {}
-    for _, module in ipairs(modules) do
+    for _, module in ipairs(pagesAndModules()) do
         local settings, matched = self:FindModuleSettings(module, searchText)
         if matched then
             matches[#matches + 1] = module
@@ -214,13 +242,11 @@ local function createWindow()
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    frame:SetBackdropColor(0.08, 0.08, 0.08, 0.98)
-    frame:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
+    engine.Skin:Flat(frame, "opaque", "line")
     CreateFrame("Button", nil, frame, "UIPanelCloseButton"):SetPoint("TOPRIGHT", -2, -2)
     local title = label(frame, "GameFontNormalLarge", 18, -16)
     title:SetText("AuroUI")
+    engine.Skin:Text(title, "accent")
     local searchLabel = label(frame, "GameFontHighlightSmall", 18, -44)
     searchLabel:SetText("Search settings")
     frame.search = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")

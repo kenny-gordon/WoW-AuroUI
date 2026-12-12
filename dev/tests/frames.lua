@@ -3,6 +3,8 @@ env._G = env
 env.UIParent, env.UISpecialFrames, env.SlashCmdList = {}, {}, {}
 function env.UIParent:GetCenter() return 500, 300 end
 function env.UIParent:GetEffectiveScale() return 1 end
+function env.UIParent:GetWidth() return 1000 end
+function env.UIParent:GetHeight() return 600 end
 env.GetUnitName = function() return "Test Character" end
 env.IsLoggedIn = function() return false end
 local state = { combat = false, errors = {}, failHealth = false, names = { target = "First" } }
@@ -89,7 +91,6 @@ local function widget()
     function object:SetAttribute(key, value) self.attributes[key] = value end
     function object:RegisterForClicks() end
     function object:SetBackdrop() end
-    function object:SetBackdropColor() end
     function object:SetBackdropBorderColor() end
     function object:SetStatusBarTexture() end
     function object:SetTexture(texture) self.texture = texture end
@@ -118,6 +119,9 @@ local function widget()
     function object:GetText() return self.text end
     function object:SetJustifyH() end
     function object:SetWordWrap() end
+    function object:SetTextColor(...) self.textColor = { ... } end
+    function object:SetColorTexture(...) self.colorTexture = { ... } end
+    function object:SetBackdropColor(...) self.backdropColor = { ... } end
     function object:SetScript(name, fn) self.scripts[name] = fn end
     function object:RegisterEvent(name) self.events[name] = true end
     function object:RegisterUnitEvent(name, unit)
@@ -172,13 +176,12 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine, frames = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 load("AuroFrames/Frame.lua", "AuroFrames", frames)
 load("AuroFrames/Color.lua", "AuroFrames", frames)
 load("AuroFrames/Cast.lua", "AuroFrames", frames)
-load("AuroFrames/Movers.lua", "AuroFrames", frames)
 load("AuroFrames/Core.lua", "AuroFrames", frames)
 if arg[1] == "both" then
     local bars = {}
@@ -375,7 +378,7 @@ assert(not env.GameTooltip.visible)
 options.rows[1].buttons[2].scripts.OnClick()
 assert(options.rows[1].buttons[2].text == "Lock")
 assert(controls[2].label() == "Lock")
-assert(#movers == 6 and not movers[1].hidden and movers[1].unit == "player")
+assert(#movers == 6 and not movers[1].hidden and movers[1].key == "player")
 assert(movers[1].width == 250 and movers[1].height == 50)
 local focusTarget = env.AuroFramesFocusTarget
 assert(focusTarget.watched and focusTarget.attributes.unit == "focustarget")
@@ -403,8 +406,10 @@ state.combat = true
 for _, frame in ipairs(allFrames) do
     if frame.events.PLAYER_REGEN_DISABLED then frame.scripts.OnEvent(frame, "PLAYER_REGEN_DISABLED") end
 end
-assert(mover.hidden and not mover.moving and positions.player.x == 150)
+-- Combat closes the editor and discards the unfinished drag (EverSuit behavior).
+assert(mover.hidden and not mover.moving and positions.player.x == 110)
 assert(player.point[4] == 110 and player.point[5] == -55)
+assert(not engine.Layout:IsUnlocked())
 state.combat = false
 events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
 for _, frame in ipairs(allFrames) do
@@ -412,7 +417,16 @@ for _, frame in ipairs(allFrames) do
         frame.scripts.OnEvent(frame, "PLAYER_REGEN_ENABLED")
     end
 end
-assert(not mover.hidden and player.point[4] == 150 and player.point[5] == -100)
+assert(mover.hidden and player.point[4] == 110 and player.point[5] == -55)
+env.SlashCmdList.AUROENGINE("frames unlock")
+assert(not mover.hidden)
+-- Unit frames follow the shared skin and repaint when it changes.
+local surface = engine.Skin.colors.surface
+assert(player.backdropColor[1] == surface[1] and player.backdropColor[4] == surface[4])
+assert(engine.Skin:Set("palette", "forest"))
+assert(player.backdropColor[1] == 0.045 and player.backdropColor[2] == 0.075)
+assert(engine.Skin:Set("opacity", 0.5) and player.backdropColor[4] == 0.5)
+assert(not engine.Skin:Set("palette", "neon") and engine.Skin:Get("palette") == "forest")
 mover.scripts.OnDragStart(mover)
 mover.centerX, mover.centerY = 700, 100
 env.SlashCmdList.AUROENGINE("frames reset")
@@ -514,13 +528,12 @@ markerSetting.set(false)
 castSetting.set(false)
 local saved = env.AuroEngineDB
 local reloadedEngine, reloadedFrames = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", reloadedEngine)
 end
 load("AuroFrames/Frame.lua", "AuroFrames", reloadedFrames)
 load("AuroFrames/Color.lua", "AuroFrames", reloadedFrames)
 load("AuroFrames/Cast.lua", "AuroFrames", reloadedFrames)
-load("AuroFrames/Movers.lua", "AuroFrames", reloadedFrames)
 load("AuroFrames/Core.lua", "AuroFrames", reloadedFrames)
 local reloadEvents = reloadedEngine.events
 reloadEvents.scripts.OnEvent(reloadEvents, "ADDON_LOADED", "AuroEngine")

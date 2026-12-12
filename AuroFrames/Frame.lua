@@ -15,8 +15,7 @@ local warnedMarker
 local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
 
 function frames:Position(frame, position)
-    frame:ClearAllPoints()
-    frame:SetPoint("CENTER", UIParent, "CENTER", position.x, position.y)
+    AuroEngine.Layout:Place(frame, position)
 end
 
 function frames:ApplyPositions(settings)
@@ -166,10 +165,7 @@ local function makeFrame(info, position)
     frame:SetAttribute("*type1", "target")
     frame:SetAttribute("*type2", "togglemenu")
     frame:RegisterForClicks("AnyUp")
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    frame:SetBackdropColor(0.08, 0.08, 0.08, 0.95)
-    frame:SetBackdropBorderColor(0.2, 0.2, 0.2, 1)
+    AuroEngine.Skin:Flat(frame, "surface", "border")
 
     local health = CreateFrame("StatusBar", nil, frame)
     health:SetPoint("TOPLEFT", 1, -1)

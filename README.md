@@ -2,7 +2,8 @@
 
 AuroUI is a new modular interface for WoW: Forever, informed by EverSuit.
 It is in development and is not ready for use: AuroEngine currently provides
-initial profile storage, a module lifecycle and a basic `/auro` window.
+profile storage, a module lifecycle, the `/auro` window, a shared layout editor
+and shared palettes.
 AuroFrames has an opt-in early unit-frame preview; it is not feature-complete.
 AuroBars has an opt-in native hotkey-formatting preview; it is not
 feature-complete.
@@ -71,10 +72,54 @@ Modules may register up to three `controls` with `label` and `action`
 functions. The options window shows those controls only when the module is
 ready; callbacks are owned by the module and must handle combat restrictions.
 Modules may also provide a `settings` list for their sidebar page. Supported
-entries are `header`, `toggle`, `range`, and `button`; toggles and ranges use
-module-owned `get` and `set` callbacks, while buttons use an `action` callback.
-Ranges declare `min`, `max`, and `step`; descriptions are optional. Settings
-are shown only for ready modules.
+entries are `header`, `toggle`, `range`, `select` and `button`; toggles, ranges
+and selects use module-owned `get` and `set` callbacks, while buttons use an
+`action` callback. Ranges declare `min`, `max`, and `step`, plus an optional
+`format(value)` for the displayed value. Selects declare `choices`, a list (or a
+function returning a list) of `{ value, label }`; left-click picks the next
+choice and right-click the previous one. Buttons with `confirm = true` need a
+second click within three seconds. Descriptions are optional. Settings are
+shown only for ready modules.
+
+The sidebar starts with the engine's **Layout** and **Appearance** pages, then
+the modules.
+
+**Layout (engine API 2).** Modules never build their own movers. Register each
+movable frame once, from setup:
+
+```lua
+AuroEngine.Layout:Register("MyModule", "key", {
+    label = "Readable name",
+    default = { x = 0, y = -100 },               -- centre offset from UIParent's centre
+    get = function() return db.positions.key end, -- the module's saved { x, y } table
+    size = function() return width, height end,   -- mover size
+    isActive = function() return db.enabled end,  -- optional: show a mover only when true
+    apply = function() MyModule:Reposition() end, -- run through WhenSafe after a drop or reset
+})
+```
+
+`Layout:Place(frame, position)` anchors a frame at a saved position.
+`Layout:Refresh()` updates movers after a module changes sizes or visibility;
+`Layout:Reset(owner)` restores defaults. Positions stay in each module's own
+profile settings. `/auro unlock` (or `/auro layout`) shows a labeled mover for
+every active frame and a toolbar with **Grid**, **Snap** and **Lock**; Escape
+also locks. `/auro grid` toggles the screen-centred alignment grid, whose
+spacing (8-64) also sets snapping. `/auro positions [module]` resets every
+module's positions or one module's. Unlocking and resets are refused in combat;
+entering combat closes the editor and discards an unfinished drag.
+
+**Appearance.** `AuroEngine.Skin:Flat(frame, fill, border)` gives a
+`BackdropTemplate` frame a flat fill and an exact 1px border, and
+`Skin:Text(fontString, role)` colors text. Roles are `window`, `surface`,
+`panel`, `control`, `hover`, `line`, `border`, `text`, `muted`, `accent` and
+`opaque` (an always-opaque window fill for settings and editors). Registered
+surfaces repaint in place when the palette, accent or surface opacity changes,
+including in combat; geometry never changes. Read live colors from
+`Skin.colors` and use `Skin:OnChange(fn)` for anything a module paints itself
+(it returns a function that removes the listener). The Appearance page offers
+ten palettes (Charcoal by default), ten accents plus Class color (Gold by
+default) and surface opacity from 35%. An invalid saved choice shows the
+default without overwriting the saved value. The palettes come from EverSuit.
 The sidebar search matches module names and descriptions, setting labels and
 descriptions, and section headings. Matching settings retain their headings;
 unavailable modules can be found without evaluating their setting callbacks.
@@ -118,11 +163,10 @@ not implemented yet.
 Use `/auro frames enable` or `/auro frames
 disable`; secure changes wait until combat ends. Group frames, further
 configuration, and the rest of EverFrames' functionality are not implemented yet.
-Use `/auro frames unlock` to drag independent frame-position overlays, then
-`/auro frames lock` to hide them. Positions are stored in the active profile;
-`/auro frames reset` restores the default positions. Movers hide during combat,
-and protected frame changes wait until combat ends. Frames must be enabled
-before movers can be unlocked.
+Move the frames from **Layout** or with `/auro unlock` (`/auro frames unlock`
+does the same once the preview is enabled). Positions are stored in the active
+profile; `/auro frames reset` or **Reset positions** on the AuroFrames page
+restores the defaults. The frames use the shared Appearance colors.
 The `/auro` window also provides enable/disable, move/lock and health-text
 controls, plus individual visibility, width and height settings for each unit.
 Changes to protected frames wait until combat ends. `/auro frames values`

@@ -7,7 +7,16 @@ local function start(saved, isLoggedIn, character)
     function frame:RegisterEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
     function frame:SetScript(_, handler) self.handler = handler end
-    env.CreateFrame = function() return frame end
+    local others = {}
+    env.CreateFrame = function()
+        if not frame.created then frame.created = true; return frame end
+        local other = { events = {} }
+        function other:RegisterEvent(event) self.events[event] = true end
+        function other:UnregisterEvent(event) self.events[event] = nil end
+        function other:SetScript(_, handler) self.handler = handler end
+        others[#others + 1] = other
+        return other
+    end
     local state = { combat = false, output = {}, errors = {}, loaded = {} }
     env.print = function(message) state.output[#state.output + 1] = message end
     env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
@@ -23,7 +32,7 @@ local function start(saved, isLoggedIn, character)
     end
 
     local engine = {}
-    for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Options", "Commands" }) do
+    for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "Options", "Commands" }) do
         local chunk
         if setfenv then
             chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))

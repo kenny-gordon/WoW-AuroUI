@@ -31,7 +31,7 @@ checks in [Acceptance](#acceptance).
 
 | EverSuit | AuroUI | Status | Summary of the gap |
 | --- | --- | --- | --- |
-| EverCore | AuroEngine | Partial | Lifecycle, profiles, `/auro`, options window and comm router exist. No shared layout, appearance, media, diagnostics, launcher or version check yet. |
+| EverCore | AuroEngine | Partial | Lifecycle, profiles, `/auro`, options window, comm router, shared layout editor and palettes exist. No fonts/textures, diagnostics, launcher or version check yet. |
 | EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers and movers. No group, boss, auras, portraits, prediction or class resources. |
 | EverBars | AuroBars | Partial | Short hotkey text only. |
 | EverClick | AuroClick | — | |
@@ -90,12 +90,12 @@ checks in [Acceptance](#acceptance).
 | ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Partial | Flat module list. |
 | ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
 | ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
-| ENG-44 | Option types `select`, `color`, `text`, `custom` | — | Color pickers need `color`; most modules need `select`. |
+| ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select` done (left/right-click cycling). `color`, `text`, `custom` not yet. |
 | ENG-45 | Advanced settings hidden until **Show advanced settings** | — | |
 | ENG-46 | Disabled controls explain why | — | |
 | ENG-47 | Footer: last change, changes queued for combat, **Reload UI** when needed | — | |
 | ENG-48 | Window remembers size/position, fits the screen, minimises to a restore bar | — | |
-| ENG-49 | Destructive buttons need a second click within three seconds | — | |
+| ENG-49 | Destructive buttons need a second click within three seconds | Done | `confirm = true` on button settings. |
 | ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | — | |
 | ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | — | |
 | ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | — | Depends on Decide D3. |
@@ -104,16 +104,16 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-60 | Shared layout service owns every module's positions (`Place`, `BeginMove`, `FinishMove`, `Save`, `Forget`) | — | AuroFrames has its own `Movers.lua`. Move it into the engine before a second module needs movers. |
-| ENG-61 | `/auro unlock` / `lock` for all modules; toolbar; Escape to finish | — | |
-| ENG-62 | Alignment grid, grid snapping, alignment with nearby frames and guide lines | — | |
+| ENG-60 | Shared layout service owns every module's positions (`Place`, `BeginMove`, `FinishMove`, `Save`, `Forget`) | Done | `AuroEngine.Layout:Register/Place/Refresh/Reset`; positions stay in each module's profile. AuroFrames uses it. |
+| ENG-61 | `/auro unlock` / `lock` for all modules; toolbar; Escape to finish | Done | Toolbar has Grid, Snap and Lock; also `/auro layout`. |
+| ENG-62 | Alignment grid, grid snapping, alignment with nearby frames and guide lines | Partial | Grid (8-64, accent centre lines) and snapping done. Aligning with nearby frames and guide lines not yet. |
 | ENG-63 | Select and nudge with arrow keys; typed X/Y offsets; size readout | — | |
 | ENG-64 | Overlap warnings | — | |
 | ENG-65 | Undo (50 steps) and revert | — | |
-| ENG-66 | Reset all positions or one module's (`/ever positions`) | Partial | AuroFrames only (`/auro frames reset`). |
+| ENG-66 | Reset all positions or one module's (`/ever positions`) | Done | `/auro positions [module]`, Layout page buttons (confirmed). |
 | ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Decide | D5. Large. |
 | ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | — | |
-| ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Partial | AuroFrames hides movers in combat. |
+| ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
 | ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | — | Needed by AuroBars and AuroMaps. |
 | ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | — | Needed by AuroPanel. |
 | ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | — | |
@@ -122,10 +122,10 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-80 | Palettes (Charcoal, Graphite, Obsidian, Slate, Steel, Midnight, Forest, Crimson, Mocha, Plum) | — | |
-| ENG-81 | Accents incl. class, role and custom color; border color | — | |
-| ENG-82 | Surface opacity 35–100% | — | |
-| ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | — | |
+| ENG-80 | Palettes (Charcoal, Graphite, Obsidian, Slate, Steel, Midnight, Forest, Crimson, Mocha, Plum) | Done | Values carried over from EverCore. |
+| ENG-81 | Accents incl. class, role and custom color; border color | Partial | Ten accents plus class color. Role accent needs ENG-28; custom accent and border color need the `color` option type. |
+| ENG-82 | Surface opacity 35–100% | Done | Settings and editor windows use an always-opaque role. |
+| ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | Partial | `Skin:Flat`, `Skin:Text`, `Skin.colors`, `Skin:OnChange` with live repaint. Soft shadows and generic hover/pressed states not yet. |
 | ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | Decide | D3 (LibSharedMedia) and D4 (bundled fonts). |
 | ENG-85 | Text outline and shadow settings | — | |
 | ENG-86 | Bar textures and bar background mode | — | |
@@ -175,7 +175,7 @@ checks in [Acceptance](#acceptance).
 | FRM-06 | Raid target markers | Done | |
 | FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | No empowered stages, no "Interrupted" feedback. |
 | FRM-08 | Standalone player cast bar replacing Blizzard's | — | |
-| FRM-09 | Movers and position reset | Done | Should move onto ENG-60. |
+| FRM-09 | Movers and position reset | Done | On the engine layout service (ENG-60). |
 | FRM-10 | Per-frame visibility, width and height | Done | |
 | FRM-11 | Display mode Ever / Blizzard / Both / Hidden | Differs | Blizzard frames always stay visible during the preview. Revisit with ENG-120. |
 | FRM-12 | Health color modes: class, dark, gradient; missing-health color | — | |

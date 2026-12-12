@@ -1,6 +1,6 @@
 local addonName, engine = ...
 _G.AuroEngine = engine
-engine.apiVersion = 1
+engine.apiVersion = 2
 
 local events = CreateFrame("Frame")
 engine.events = events

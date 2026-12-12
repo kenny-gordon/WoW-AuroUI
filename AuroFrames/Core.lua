@@ -9,7 +9,16 @@ end
 
 local function apply()
     frames:Apply(db)
-    frames:RefreshMovers()
+    engine.Layout:Refresh()
+end
+
+local function report(ok, failure)
+    if not ok then print("AuroFrames: " .. failure) end
+    return ok
+end
+
+local function resetPositions()
+    if report(engine.Layout:Reset(addonName)) then print("AuroFrames: positions reset.") end
 end
 
 local function onCommand(rest)
@@ -20,14 +29,16 @@ local function onCommand(rest)
         else
             db.enabled = command == "enable"
         end
-        frames:RefreshMovers()
         local applied = engine:WhenSafe(addonName .. ":enabled", apply)
         print("AuroFrames: " .. (applied and "updated." or "change will apply after combat."))
     elseif command == "unlock" or command == "lock" then
-        frames:SetMoversUnlocked(command == "unlock")
+        if command == "unlock" and not db.enabled then
+            print("AuroFrames: enable the preview before moving its frames.")
+            return
+        end
+        report(engine.Layout:SetUnlocked(command == "unlock"))
     elseif command == "reset" then
-        frames:ResetPositions()
-        print("AuroFrames: positions reset" .. (InCombatLockdown() and "; changes will apply after combat." or "."))
+        resetPositions()
     else
         print("AuroFrames: use /auro frames enable, disable, values, unlock, lock, or reset. Blizzard frames remain visible.")
     end
@@ -43,15 +54,14 @@ local settings = {
       description = "Show current and maximum health. Unit status remains visible when known.",
       get = function() return db.showHealthText end,
       set = function(value) if db.showHealthText ~= value then onCommand("values") end end },
-    { type = "toggle", label = "Unlock frame movers",
-      description = "Move each enabled frame independently. Movers hide during combat.",
-      get = function() return frames:AreMoversUnlocked() end,
-      set = function(value) frames:SetMoversUnlocked(value) end },
+    { type = "button", label = "Reset positions", confirm = true,
+      description = "Return AuroFrames' frames to their default positions. Move them from the Layout page or /auro unlock.",
+      action = resetPositions },
 }
 local function setUnitSetting(unit, key, value)
     db.units[unit][key] = value
-    frames:RefreshMovers()
     engine:WhenSafe(addonName .. ":enabled", apply)
+    engine.Layout:Refresh()
 end
 for _, info in ipairs(frames.units) do
     local unit = info.unit
@@ -94,7 +104,7 @@ settings[#settings + 1] = {
 }
 
 engine:RegisterModule(addonName, {
-    minApi = 1,
+    minApi = 2,
     secure = true,
     defaults = { enabled = false, showHealthText = true, showRaidTarget = true, showCastBars = true,
         positions = positions, units = unitDefaults },
@@ -104,8 +114,8 @@ engine:RegisterModule(addonName, {
     controls = {
         { label = function() return db.enabled and "Disable" or "Enable" end,
           action = function() onCommand(db.enabled and "disable" or "enable") end },
-        { label = function() return frames:AreMoversUnlocked() and "Lock" or "Move" end,
-          action = function() onCommand(frames:AreMoversUnlocked() and "lock" or "unlock") end },
+        { label = function() return engine.Layout:IsUnlocked() and "Lock" or "Move" end,
+          action = function() onCommand(engine.Layout:IsUnlocked() and "lock" or "unlock") end },
         { label = function() return db.showHealthText and "Hide HP" or "Show HP" end,
           action = function() onCommand("values") end },
     },
@@ -117,7 +127,17 @@ engine:RegisterModule(addonName, {
                 "AuroFrames: invalid saved dimensions for " .. info.unit .. ".")
         end
         db = settings
-        frames:InitializeMovers(db)
+        for _, info in ipairs(frames.units) do
+            local unit = info.unit
+            engine.Layout:Register(addonName, unit, {
+                label = info.label or info.name,
+                default = { x = info.x, y = info.y },
+                get = function() return db.positions[unit] end,
+                size = function() return db.units[unit].width, db.units[unit].height end,
+                isActive = function() return db.enabled and db.units[unit].enabled end,
+                apply = function() frames:ApplyPositions(db) end,
+            })
+        end
         apply()
     end,
     onCommand = onCommand,
