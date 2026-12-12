@@ -225,3 +225,39 @@ frames to move, and `/auro unlock`.
 - [ ] Lock, unlock: Undo and Revert are greyed out (history is per session).
 - [ ] Enter combat while unlocked: the editor closes; arrow keys move the
   character again.
+
+## M5a: Solo unit frames
+
+`/reload`, then `/auro enable AuroFrames`. Until M5d, Blizzard's player frame
+is hidden with its class resources (combo points, runes, holy power) and the
+target frame with its auras; set a frame's type to **Both** to keep them.
+
+- [ ] Player, target, focus, pet, target of target and focus target frames
+  show at Blizzard's sizes: player and target either side of the screen
+  centre just above the action bars, pet and target of target under them,
+  focus above the target. Blizzard's frames are gone; no error appears.
+- [ ] The names use Blizzard's font with its soft shadow, not an outline.
+  **Text style** switches to Inter with shadow, Inter outlined and Follow
+  Appearance live.
+- [ ] Health text shows missing health (for example -1.2k) and nothing at
+  full health, in and out of combat. Try each **Health text** choice, and
+  Custom with `[cur] / [max] ([perc]%)`, on a target in combat: numbers
+  still show (restricted values), never an error.
+- [ ] Health color Dark and Green to red work on a mob you are fighting.
+- [ ] A dead or offline party member's frame reads Dead or Offline in grey.
+- [ ] Left-click targets, right-click opens the unit menu, in combat too.
+- [ ] Enter a vehicle (or a mount with a vehicle UI): the player frame shows
+  the vehicle and the pet frame shows you; leaving swaps back.
+- [ ] Tooltip **While Shift is held**: hovering shows nothing until Shift is
+  pressed.
+- [ ] Turn on **Fade player and pet out of combat**: with no target and full
+  health they fade to 30%; hovering, targeting, casting and combat bring
+  them back.
+- [ ] Set the target's **Frame type** to Blizzard, Both and Hidden: Blizzard's
+  target frame comes back, both show, then neither.
+- [ ] `/auro unlock`: movers show at the frames. Move the player frame and
+  lock; `/reload`: it stays. **Reset positions** puts it back.
+- [ ] Turn AuroFrames off: every Blizzard frame comes back and works (health
+  updates, clicks target), with no `/reload`.
+- [ ] Switch to a new profile: AuroFrames is off there and Blizzard's frames
+  show; switching back brings AuroUI's frames back.

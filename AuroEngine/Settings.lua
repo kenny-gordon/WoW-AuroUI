@@ -7,7 +7,9 @@
 -- combat ends; reload = true saves the value and asks for /reload instead.
 -- Types: header, toggle, range, select, color ({ r, g, b }, each 0-1), text
 -- (a string; optional maxLetters and validate(text) -> ok, reason) and button.
--- advanced, disabled and disabledReason are accepted for the settings window.
+-- advanced, disabled, disabledReason and hidden (a boolean or function; hidden
+-- settings are left off the page except while searching) are accepted for the
+-- settings window.
 -- engine:SetOption(module, key, value) behaves exactly like the window.
 local _, engine = ...
 
@@ -37,6 +39,8 @@ function engine:ValidateSettings(settings)
             "AuroEngine: setting disabled must be a boolean or function.")
         assert(setting.disabledReason == nil or type(setting.disabledReason) == "string"
             or type(setting.disabledReason) == "function", "AuroEngine: disabledReason must be text or a function.")
+        assert(setting.hidden == nil or type(setting.hidden) == "boolean" or type(setting.hidden) == "function",
+            "AuroEngine: setting hidden must be a boolean or function.")
         local kind = setting.type
         if kind == "toggle" or kind == "range" or kind == "select" or kind == "color" or kind == "text" then
             if setting.key ~= nil and not setting.keyBound then

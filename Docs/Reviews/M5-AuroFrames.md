@@ -149,7 +149,7 @@ created mid-fight.
 Each part ends with tests, its Parity rows and an in-game checklist, and is
 committed.
 
-1. **M5a, engine builder and solo frames:**
+1. **M5a, engine builder and solo frames (done; in-game check pending):**
    - the engine unit frame builder (bars, text, colors, name, status, range,
      vehicle swap, tooltip modes);
    - the six solo frames at Blizzard sizes on the Ever layout, with screen-edge

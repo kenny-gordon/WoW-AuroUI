@@ -60,7 +60,7 @@ checks in [Acceptance](#acceptance).
 | ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
 | ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
 | ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | Done | M4b: only running modules own (EverCore counted turned-off ones); `CapabilityChanged` hands over live. |
-| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Partial | `engine:On`/`Fire` on CallbackHandler (D2): `ProfileChanged`, `SpecChanged`, `ModuleReady`, `ModuleFailed`, `ModuleEnabled`, `ModuleDisabled`, `SkinChanged`, `LayoutChanged`, `OptionChanged`. Media, mover-saved and shared-layout events come with M3/M4. |
+| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Partial | `engine:On`/`Fire` on CallbackHandler (D2): `ProfileChanged`, `SpecChanged`, `ModuleReady`, `ModuleFailed`, `ModuleEnabled`, `ModuleDisabled`, `SkinChanged`, `LayoutChanged`, `OptionChanged`. Media, mover-saved and shared-layout events come with M3/M4. M5a: `LayoutUnlocked`. |
 | ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | Done | M4b: a name belongs to its publisher until cleared; cleared when the module turns off. Bottom stack kept (`SetBottomStack`). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
 | ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
@@ -108,7 +108,7 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-60 | Shared layout service owns every module's positions (`Place`, `BeginMove`, `FinishMove`, `Save`, `Forget`) | Done | `AuroEngine.Layout:Register/Place/Refresh/Reset`; positions stay in each module's profile. AuroFrames uses it. |
+| ENG-60 | Shared layout service owns every module's positions (`Place`, `BeginMove`, `FinishMove`, `Save`, `Forget`) | Done | `AuroEngine.Layout:Register/Place/Refresh/Reset`; positions stay in each module's profile. AuroFrames uses it. M5a: positions can name an anchor (`point`, `relPoint`) and follow the bottom action stack (`stack`); the editor converts to and from centres. |
 | ENG-61 | `/auro unlock` / `lock` for all modules; toolbar; Escape to finish | Done | Toolbar has Grid, Snap and Lock; also `/auro layout`. |
 | ENG-62 | Alignment grid, grid snapping, alignment with nearby frames and guide lines | Done | Grid (8-64, accent centre lines) and snapping; M4c: edges and centres align within 8 units with guide lines, **Align** toggle. In-game check pending. |
 | ENG-63 | Select and nudge with arrow keys; typed X/Y offsets; size readout | Done | M4c: only the selected mover takes keys; other keys reach the game. In-game check pending. |
@@ -161,7 +161,7 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. In-game check pending. |
-| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | — | EverCore owned this so plates and frames shared it. D6: moves into the engine during M5. |
+| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). Details, portrait and prediction come with M5b. |
 | ENG-122 | Shared aura rows / AuraContainer service | — | |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
 | ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
@@ -173,25 +173,25 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| FRM-01 | Player, target, focus, pet, target-of-target, focus-target frames | Done | |
-| FRM-02 | Health and power bars; class/reaction and power-type colors | Done | |
-| FRM-03 | Health text formats incl. current / percentage, abbreviated | Partial | Current/max only, on/off. |
-| FRM-04 | Power text | — | |
-| FRM-05 | Offline / dead / ghost / feign death status | Done | AFK, DND, resurrection pending not yet. |
-| FRM-06 | Raid target markers | Done | |
-| FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | No empowered stages, no "Interrupted" feedback. |
+| FRM-01 | Player, target, focus, pet, target-of-target, focus-target frames | Done | M5a: on the engine builder at Blizzard's sizes (player 187 x 60, target 189 x 58, focus 141 x 44, the rest 115 x 37), on the Ever layout. In-game check pending. |
+| FRM-02 | Health and power bars; class/reaction and power-type colors | Done | M5a: restricted values go to the bars directly. In-game check pending. |
+| FRM-03 | Health text formats incl. current / percentage, abbreviated | Done | M5a: Hidden, Missing (default), Current, Maximum, Current / maximum, Percentage, Current / percentage, Custom (`[cur] [max] [missing] [perc]`); short or full numbers. Restricted values are format arguments; restricted full health fades by a client curve. In-game check pending. |
+| FRM-04 | Power text | Done | M5a: the same formats on power bars 8 or more high. In-game check pending. |
+| FRM-05 | Offline / dead / ghost / feign death status | Done | M5a: also AFK and DND; dead and offline grey the text, offline dims the frame. Resurrection pending comes with M5b. In-game check pending. |
+| FRM-06 | Raid target markers | Done | M5a: beside the frame, away from the screen centre (EverSuit's side rule). In-game check pending. |
+| FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | Above the target and focus frames since M5a. No empowered stages or "Interrupted" feedback (M5c). |
 | FRM-08 | Standalone player cast bar replacing Blizzard's | — | |
 | FRM-09 | Movers and position reset | Done | On the engine layout service (ENG-60). |
-| FRM-10 | Per-frame visibility, width and height | Done | |
-| FRM-11 | Display mode Ever / Blizzard / Both / Hidden | Differs | Blizzard frames always stay visible during the preview. Revisit with ENG-120. |
-| FRM-12 | Health color modes: class, dark, gradient; missing-health color | — | |
-| FRM-13 | Name length limit and ellipsis | — | |
+| FRM-10 | Per-frame visibility, width and height | Done | M5a: frame type, width, height and power bar height per frame. In-game check pending. |
+| FRM-11 | Display mode Ever / Blizzard / Both / Hidden | Done | M5a: per frame, through the Cleaner; a frame that cannot draw health brings Blizzard's back until the next change. Turning AuroFrames off restores every Blizzard frame. In-game check pending. |
+| FRM-12 | Health color modes: class, dark, gradient; missing-health color | Done | M5a: class or reaction, dark, gradient (painted by client curves when health is restricted); missing-health color darker, near black or dimmed class. In-game check pending. |
+| FRM-13 | Name length limit and ellipsis | Done | M5a: UTF-8 aware; a restricted name shows whole. In-game check pending. |
 | FRM-14 | 2D portraits, portrait combat feedback | — | |
 | FRM-15 | Health overlays: incoming heals, shields, heal absorbs, max-health loss | — | |
 | FRM-16 | Level, leader, PvP (with timer), combat and resting icons | — | |
 | FRM-17 | Group role icons and role text | — | |
-| FRM-18 | Out-of-combat fader | — | |
-| FRM-19 | Vehicle switching | — | |
+| FRM-18 | Out-of-combat fader | Done | M5a: player and pet, optionally focus; event-driven (EverSuit polled every 0.2 s). Group fading with M5e. In-game check pending. |
+| FRM-19 | Vehicle switching | Done | M5a: secure attribute driver on the player and pet frames; cast bars follow the unit. In-game check pending. |
 | FRM-20 | Unit-frame auras (client-drawn AuraContainer in combat); only-my-debuffs | — | |
 | FRM-21 | Player buff and debuff boxes replacing BuffFrame/DebuffFrame | — | |
 | FRM-22 | Class resources: native reparenting and flat segments | — | |
@@ -203,10 +203,10 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-28 | Dispel/aggro/target highlights; debuff type badge; boss debuff in centre | — | |
 | FRM-29 | Private aura anchors | — | |
 | FRM-30 | Power bars for all or healers only; out-of-range opacity | — | |
-| FRM-31 | Per-frame tooltip mode (always, out of combat, Shift, never) | Partial | Standard tooltip always shown. |
+| FRM-31 | Per-frame tooltip mode (always, out of combat, Shift, never) | Done | M5a: always, out of combat, with Shift, never; follows Shift and combat while hovered. In-game check pending. |
 | FRM-32 | Fit text on compact frames; minimum text size | — | |
 | FRM-33 | Raid tools drawer (markers, ready/role check, pull timer) | — | |
-| FRM-34 | Commands: `enable`, `disable`, `unlock`, `lock`, `reset`, `values` | Done | |
+| FRM-34 | Commands: `enable`, `disable`, `unlock`, `lock`, `reset`, `values` | Done | `values` toggles every frame's health and power text. |
 
 ## AuroBars (EverBars)
 

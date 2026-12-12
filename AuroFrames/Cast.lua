@@ -180,3 +180,10 @@ function frames:ConfigureCastBar(bar, enabled)
     end
     self:UpdateCastBar(bar)
 end
+
+-- The cast bar follows its frame's unit (the vehicle while the player drives one).
+function frames:SetCastUnit(bar, unit)
+    if bar.unit == unit then return end
+    bar.unit = unit
+    if bar.enabled then self:ConfigureCastBar(bar, true) end
+end

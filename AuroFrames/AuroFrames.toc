@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: AuroFrames
-## Notes: Optional unit-frame previews for AuroUI (in development).
+## Notes: Unit frames for AuroUI: player, target, focus, pet and their targets.
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.0.0
 ## Dependencies: AuroEngine
 
 Frame.lua
-Color.lua
 Cast.lua
+Fader.lua
 Core.lua

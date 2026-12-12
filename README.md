@@ -4,7 +4,7 @@ AuroUI is a new modular interface for WoW: Forever, informed by EverSuit.
 It is in development and is not ready for use: AuroEngine currently provides
 profile storage, a module lifecycle, the `/auro` window, a shared layout editor
 and shared palettes.
-AuroFrames has an opt-in early unit-frame preview; it is not feature-complete.
+AuroFrames (opt-in) replaces Blizzard's solo unit frames; portraits, auras and group frames are not implemented yet.
 AuroBars has an opt-in native hotkey-formatting preview; it is not
 feature-complete.
 
@@ -421,32 +421,28 @@ game is keeping AuroUI's settings between sessions. If saved settings cannot
 be read, AuroUI does not start, leaves them unchanged, and `/auro db`
 explains why.
 
-The early AuroFrames preview shows basic player, target, focus, pet,
-target-of-target and focus-target health and power bars, with current and maximum
-health text, class/reaction colors and power-type colors. It leaves all Blizzard frames visible to preserve
-their information and controls, and shows the standard unit tooltip on hover.
-When available, offline, ghost, feign-death and dead states appear in place of
-health values, including when numerical health text is disabled.
-Raid target markers appear above the preview frames and can be disabled in
-the AuroFrames settings.
-Optional cast bars show casts, channels, their remaining time and known
-interruptibility below the preview frames. Restricted or unavailable progress
-is shown as unknown rather than calculated from restricted values. Blizzard's
-cast bars remain visible; empowered-stage and interruption-hold displays are
-not implemented yet.
-Use `/auro frames enable` or `/auro frames
-disable` (or `/auro enable AuroFrames`); the preview is off by default and its
-on/off choice is saved per profile. Secure changes wait until combat ends.
-Group frames, further configuration, and the rest of EverFrames' functionality
-are not implemented yet.
-Move the frames from **Layout** or with `/auro unlock` (`/auro frames unlock`
-does the same once the preview is enabled). Positions are stored in the active
-profile; `/auro frames reset` or **Reset positions** on the AuroFrames page
-restores the defaults. The frames use the shared Appearance colors.
-The `/auro` window also provides enable/disable, move/lock and health-text
-controls, plus individual visibility, width and height settings for each unit.
-Changes to protected frames wait until combat ends. `/auro frames values`
-toggles health text for the active profile.
+AuroFrames replaces Blizzard's player, target, focus, pet, target-of-target
+and focus-target frames. It is off by default: turn it on with
+`/auro frames enable` (or `/auro enable AuroFrames`); the choice is saved per
+profile, and turning it off gives Blizzard's frames back without a reload.
+The frames take Blizzard's sizes and sit around the action bars, measured from
+the bars' top so they follow it. Each frame has a **Frame type** (AuroUI,
+Blizzard, Both or Hidden), size, health text (missing health by default, seven
+other formats or a custom text such as `[cur] / [max] ([perc]%)`) and health
+color (class or reaction, dark, or green to red). Advanced settings add power
+text, number style, the missing-health color, power bar height, text size,
+name length and the tooltip mode (always, out of combat, with Shift, never).
+Text uses Blizzard's font by default; **Text style** offers Inter with a
+shadow, Inter outlined or the Appearance font. Restricted values still show in
+combat; anything that cannot be shown reads "?". The player and pet frames
+follow vehicles. **Fade player and pet out of combat** fades them while nothing
+needs them. Cast bars show above the target and focus frames.
+Move the frames from **Layout** or with `/auro unlock`; `/auro frames reset`
+restores the positions, and `/auro frames values` hides or shows every number.
+Secure changes wait until combat ends. Until later milestones, the player's
+class resources and the target's auras hide with Blizzard's frames (choose
+**Both** to keep them); portraits, group frames and the standalone player cast
+bar are not implemented yet.
 
 The early AuroBars preview shortens modifier prefixes and common mouse, keypad
 and navigation key names on native action-button hotkeys, including localized

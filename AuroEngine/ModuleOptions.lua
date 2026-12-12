@@ -291,10 +291,14 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
     page.info:SetText(message)
     local all = module.status == "ready" and (filteredSettings or module.options.settings) or {}
     local advanced = self:ShowsAdvancedSettings()
+    -- A search shows every match; otherwise hidden settings stay off the page.
+    local searching = filteredSettings ~= nil and filteredSettings ~= module.options.settings
     -- Advanced settings, and headers left with nothing under them, stay hidden.
     local settings = {}
     for _, setting in ipairs(all or {}) do
-        if advanced or not setting.advanced then settings[#settings + 1] = setting end
+        if (advanced or not setting.advanced) and (searching or value(setting.hidden) ~= true) then
+            settings[#settings + 1] = setting
+        end
     end
     for i = #settings, 1, -1 do
         if settings[i].type == "header" and (i == #settings or settings[i + 1].type == "header") then

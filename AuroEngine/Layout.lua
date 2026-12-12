@@ -2,9 +2,17 @@
 -- engine owns movers, the alignment grid and resets, while each module keeps
 -- its positions in its own profile settings and repositions its own frames.
 --
--- Movers are overlays at centre offsets from UIParent's centre, in UIParent
--- units, so selection, alignment, nudging, overlaps and undo are arithmetic
--- on one rectangle per mover. History lasts one editing session.
+-- A saved position is a centre offset {x, y} from UIParent's centre, or an
+-- anchored one {point, relPoint, x, y, stack}: the frame's point sits at
+-- UIParent's relPoint plus the offset, so a frame near a screen edge stays
+-- near it on any screen shape. With stack, a bottom anchor is measured from
+-- the top of the bottom action stack (Shared.lua) instead of the screen
+-- bottom, so the frame follows the action bars' height.
+--
+-- The editor works on frame centres (UIParent units from its centre), so
+-- selection, alignment, nudging, overlaps and undo are arithmetic on one
+-- rectangle per mover; saving converts back to the entry's own anchor.
+-- History lasts one editing session.
 local _, engine = ...
 local Layout = {}
 engine.Layout = Layout
@@ -16,6 +24,11 @@ local toolbar, grid, guides
 local events = CreateFrame("Frame")
 
 local ALIGN_DISTANCE = 8
+-- The stack top when no module reports one: about three rows of action
+-- buttons above the screen bottom (EverSuit's stock stack).
+local STACK_FALLBACK = 160
+local POINTS = { CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,
+    TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true }
 local HISTORY_LIMIT = 50
 local NUDGE_KEYS = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
 
@@ -56,17 +69,67 @@ local function key(down)
     return type(down) == "function" and down() and true or false
 end
 
+-- Anchors ---------------------------------------------------------------------------
+
+local function horizontal(point) return point:find("LEFT") and -1 or point:find("RIGHT") and 1 or 0 end
+local function vertical(point) return point:find("BOTTOM") and -1 or point:find("TOP") and 1 or 0 end
+
+-- The top of the bottom action stack, in UIParent units from the screen bottom.
+function Layout:StackTop()
+    local top = self.GetBottomStack and self:GetBottomStack()
+    if top then return top end
+    return STACK_FALLBACK + (self.GetInset and self:GetInset("BOTTOM") or 0)
+end
+
+-- How far a position's y is lifted by the stack (0 unless stack applies).
+local function lift(position)
+    local relative = position.relPoint or position.point
+    if position.stack and relative and vertical(relative) < 0 then return Layout:StackTop() end
+    return 0
+end
+
+local function round(value)
+    return math.floor(value * 1000 + 0.5) / 1000
+end
+
+-- The centre of a width x height frame at position, as an offset from UIParent's centre.
+function Layout:CentreOf(position, width, height)
+    if not position.point then return position.x, position.y end
+    local relative = position.relPoint or position.point
+    local x = horizontal(relative) * UIParent:GetWidth() / 2 + position.x - horizontal(position.point) * width / 2
+    local y = vertical(relative) * UIParent:GetHeight() / 2 + lift(position) + position.y
+        - vertical(position.point) * height / 2
+    return x, y
+end
+
+-- The offsets that put the centre of a width x height frame at (x, y) under position's anchor.
+function Layout:OffsetsFor(position, x, y, width, height)
+    if not position.point then return x, y end
+    local cx, cy = self:CentreOf({ point = position.point, relPoint = position.relPoint, stack = position.stack,
+        x = 0, y = 0 }, width, height)
+    return round(x - cx), round(y - cy)
+end
+
 function Layout:Place(frame, position)
     frame:ClearAllPoints()
-    frame:SetPoint("CENTER", UIParent, "CENTER", position.x, position.y)
+    if position.point then
+        frame:SetPoint(position.point, UIParent, position.relPoint or position.point, position.x,
+            position.y + lift(position))
+    else
+        frame:SetPoint("CENTER", UIParent, "CENTER", position.x, position.y)
+    end
 end
 
 local function validPosition(position)
     return type(position) == "table" and type(position.x) == "number" and type(position.y) == "number"
+        and (position.point == nil or POINTS[position.point] == true)
+        and (position.relPoint == nil or (position.point ~= nil and POINTS[position.relPoint] == true))
+        and (position.stack == nil or type(position.stack) == "boolean")
 end
+Layout.IsValidPosition = function(_, position) return validPosition(position) end
 
--- spec: label, get() -> saved {x, y} table (centre offsets from UIParent's
--- centre), default {x, y}, size() -> width, height, apply() to reposition the
+-- spec: label, get() -> the saved position table (see the top of this file),
+-- default (a position), size() -> width, height, apply() to reposition the
 -- module's frame, optional isActive() -> whether a mover is shown.
 function Layout:Register(owner, key, spec)
     assert(type(owner) == "string" and owner ~= "", "AuroEngine: a layout owner is required.")
@@ -109,11 +172,22 @@ end
 
 -- Geometry -----------------------------------------------------------------------
 
+local function sizeOf(entry)
+    local width, height = entry.spec.size()
+    return engine.SafeNumber(width, 0), engine.SafeNumber(height, 0)
+end
+
+-- An entry's centre now, as {x, y} from UIParent's centre.
+local function centre(entry)
+    local width, height = sizeOf(entry)
+    local x, y = Layout:CentreOf(entry.spec.get(), width, height)
+    return { x = x, y = y }
+end
+
 -- Left, centre and right (x) and bottom, centre and top (y) of an entry's
 -- mover at position, in centre offsets.
 local function bounds(entry, position)
-    local width, height = entry.spec.size()
-    width, height = engine.SafeNumber(width, 0), engine.SafeNumber(height, 0)
+    local width, height = sizeOf(entry)
     local x, y = position.x, position.y
     return { x - width / 2, x, x + width / 2 }, { y - height / 2, y, y + height / 2 }
 end
@@ -151,7 +225,7 @@ function Layout:FindAlignment(entry, position)
     local bestY = closest(nil, ys, { -height / 2, 0, height / 2 }, "the screen")
     for _, other in ipairs(visibleEntries()) do
         if other ~= entry then
-            local ox, oy = bounds(other, other.spec.get())
+            local ox, oy = bounds(other, centre(other))
             bestX = closest(bestX, xs, ox, label(other))
             bestY = closest(bestY, ys, oy, label(other))
         end
@@ -160,8 +234,8 @@ function Layout:FindAlignment(entry, position)
 end
 
 local function partlyCovers(a, b)
-    local ax, ay = bounds(a, a.spec.get())
-    local bx, by = bounds(b, b.spec.get())
+    local ax, ay = bounds(a, centre(a))
+    local bx, by = bounds(b, centre(b))
     local w = math.min(ax[3], bx[3]) - math.max(ax[1], bx[1])
     local h = math.min(ay[3], by[3]) - math.max(ay[1], by[1])
     if w <= 1 or h <= 1 then return false end
@@ -312,15 +386,17 @@ local function same(a, b)
     return a and b and math.abs(a.x - b.x) < 0.01 and math.abs(a.y - b.y) < 0.01
 end
 
--- Every move goes through here: save, apply through the module, re-place the
--- mover, and (record) remember where it was for undo.
+-- Every move goes through here: x, y is the new centre. Save it in the
+-- entry's own anchor, apply through the module, re-place the mover, and
+-- (record) remember where it was for undo.
 local function commit(entry, x, y, record)
     local position = entry.spec.get()
-    local before = { x = position.x, y = position.y }
-    position.x, position.y = x, y
+    local before = centre(entry)
+    local width, height = sizeOf(entry)
+    position.x, position.y = Layout:OffsetsFor(position, x, y, width, height)
     local mover = movers[entry.id]
     if mover then Layout:Place(mover, position) end
-    if same(before, position) then
+    if same(before, centre(entry)) then
         refreshEditor()
         return true
     end
@@ -386,23 +462,31 @@ function Layout:Nudge(entry, dx, dy)
     if not unlocked or not entry then return false end
     local saved = settings() or {}
     local step = saved.snap and gridSize() or (key(IsShiftKeyDown) and 10 or 1)
-    local position = entry.spec.get()
+    local position = centre(entry)
     lastAligned = nil
     return commit(entry, position.x + dx * step, position.y + dy * step, true)
 end
 
--- A typed offset for the edited frame ("x" or "y"); whole numbers within the screen.
+-- A typed offset for the edited frame ("x" or "y"), in its own anchor's
+-- terms: a whole number that keeps the frame's centre on the screen.
 function Layout:SetOffset(entry, axis, value)
     value = tonumber(value)
     if not unlocked or not entry or (axis ~= "x" and axis ~= "y") then return nil, "Select a frame first." end
+    local saved = entry.spec.get()
+    local copy = { point = saved.point, relPoint = saved.relPoint, stack = saved.stack, x = saved.x, y = saved.y }
+    copy[axis] = 0
+    local width, height = sizeOf(entry)
+    local baseX, baseY = self:CentreOf(copy, width, height)
+    local base = axis == "x" and baseX or baseY
     local limit = (axis == "x" and UIParent:GetWidth() or UIParent:GetHeight()) / 2
-    if not value or value ~= value or math.abs(value) > limit then
-        return nil, string.format("Enter a number from %d to %d.", -math.floor(limit), math.floor(limit))
+    local low, high = math.ceil(-limit - base), math.floor(limit - base)
+    if not value or value ~= value or value < low or value > high then
+        return nil, string.format("Enter a number from %d to %d.", low, high)
     end
-    local position = entry.spec.get()
-    value = math.floor(value + 0.5)
+    copy[axis] = math.floor(value + 0.5)
+    local x, y = self:CentreOf(copy, width, height)
     lastAligned = nil
-    return commit(entry, axis == "x" and value or position.x, axis == "y" and value or position.y, true)
+    return commit(entry, x, y, true)
 end
 
 function Layout:Select(entry)
@@ -698,6 +782,7 @@ function Layout:SetUnlocked(value)
     -- Re-measure the grid each time editing starts, in case the screen size changed.
     if value and grid then grid.size = nil end
     self:Refresh()
+    engine:Fire("LayoutUnlocked", value)
     return true
 end
 
@@ -732,8 +817,9 @@ function Layout:Reset(owner)
         if owner == nil or entry.owner == owner then
             local mover = movers[entry.id]
             if mover then stopDrag(mover, false) end
-            local position = entry.spec.get()
-            position.x, position.y = entry.spec.default.x, entry.spec.default.y
+            local position, default = entry.spec.get(), entry.spec.default
+            position.x, position.y = default.x, default.y
+            position.point, position.relPoint, position.stack = default.point, default.relPoint, default.stack
             applyEntry(entry)
             count = count + 1
         end
@@ -805,7 +891,25 @@ events:SetScript("OnEvent", function()
     selected, hovered = nil, nil
     Layout:HideGuides()
     Layout:Refresh()
+    engine:Fire("LayoutUnlocked", false)
     print("AuroUI: layout editing closed for combat; unfinished moves were not saved.")
+end)
+
+-- Frames measured from the action stack follow it when it grows or shrinks.
+local function followStack()
+    local moved = false
+    for _, entry in ipairs(order) do
+        local position = entry.spec.get()
+        if type(position) == "table" and position.stack and isActive(entry) then
+            applyEntry(entry)
+            moved = true
+        end
+    end
+    if moved and unlocked then Layout:Refresh() end
+end
+engine:On("BottomStackChanged", followStack)
+engine:On("InsetsChanged", function(edge)
+    if edge == "BOTTOM" and not (Layout.GetBottomStack and Layout:GetBottomStack()) then followStack() end
 end)
 
 -- Another profile's positions are other tables: history cannot apply to them.

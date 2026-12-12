@@ -1,184 +1,135 @@
+-- M5a: AuroFrames' solo frames on the engine unit frame builder: formats and
+-- the custom text, colors, names, status, restricted values, frame types
+-- through the Cleaner, vehicle, tooltips, the fader, anchored positions that
+-- follow the action stack, settings, combat deferral, reload, profiles,
+-- migration from the preview and repair of damaged settings.
+-- Usage: lua dev/tests/frames.lua [both]   (both: AuroBars loads too)
 local client = dofile("dev/tests/support/client.lua")
 local env = setmetatable({}, { __index = _G })
 env._G = env
-env.UIParent, env.UISpecialFrames, env.SlashCmdList = {}, {}, {}
-function env.UIParent:GetCenter() return 500, 300 end
-function env.UIParent:GetEffectiveScale() return 1 end
-function env.UIParent:GetWidth() return 1000 end
-function env.UIParent:GetHeight() return 600 end
-env.GetUnitName = function() return "Test Character" end
+env.SlashCmdList = {}
 env.IsLoggedIn = function() return false end
-local state = { combat = false, errors = {}, failHealth = false, names = { target = "First" } }
-state.now, state.casts = 100, {}
-local secretHealth = {}
+env.print = function() end
+local secret = setmetatable({}, { __tostring = function() return "secret" end })
+local state = { combat = false, errors = {}, now = 100, casts = {}, names = { target = "First" },
+    health = { default = 40 }, maxHealth = 100, exists = {}, markers = {} }
+env.InCombatLockdown = function() return state.combat end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.GetTime = function() return state.now end
+env.C_Timer = { After = function() end }
+
+env.UIParent = client.widget("Frame", "UIParent")
+env.UIParent.width, env.UIParent.height = 1000, 600
+local created = client.install(env)
 local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 env.LibStub = function(name, silent)
     if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
-    return { Secret = { IsSecret = function(value) return value == secretHealth end } }
+    return { Secret = { IsSecret = function(value) return value == secret end } }
 end
-env.RAID_CLASS_COLORS = { MAGE = { r = 0.1, g = 0.2, b = 0.9 } }
-env.FACTION_BAR_COLORS = { [2] = { r = 0.9, g = 0.1, b = 0.2 } }
-env.PowerBarColor = { RAGE = { r = 0.8, g = 0.2, b = 0.1 }, [0] = { r = 0, g = 0, b = 1 } }
-env.UnitIsPlayer = function(unit) return unit == "player" end
+
+-- Widget extras this suite reads.
+client.methods.SetAlpha = function(self, value) self.alpha = value end
+client.methods.SetFormattedText = function(self, format, ...)
+    if self.failFormat then error("restricted text") end
+    self.format, self.arguments = format, { ... }
+    for i = 1, select("#", ...) do
+        if select(i, ...) == secret then self.text = "secret:" .. format; return end
+    end
+    self.text = string.format(format, ...)
+end
+-- Status bars take restricted values as they are, as the client's do.
+local setValue = client.methods.SetValue
+client.methods.SetValue = function(self, value)
+    if value == secret then self.value = value; return end
+    return setValue(self, value)
+end
+client.methods.SetSpriteSheetCell = function(self, index) self.marker = index end
+client.methods.SetWordWrap = function() end
+
+-- Units.
+local function healthOf(unit)
+    if state.failHealth then error("restricted health") end
+    local value = state.health[unit] or state.health.default
+    return value
+end
+env.UnitExists = function(unit) return state.exists[unit] ~= false end
+env.UnitHealth = healthOf
+env.UnitHealthMax = function() return state.maxHealth end
+env.UnitHealthMissing = function(unit)
+    local value = healthOf(unit)
+    if value == secret then return secret end
+    return state.maxHealth - value
+end
+env.UnitPower, env.UnitPowerMax = function() return 20 end, function() return 50 end
+env.UnitPowerType = function() return 0, state.powerType or "MANA" end
+env.UnitName = function(unit) return state.names[unit] or unit end
+env.GetUnitName = function(unit) return state.names[unit] or unit end
+env.UnitIsUnit = function(a, b) return a == b end
+env.UnitIsPlayer = function(unit) return unit == "player" or unit == "vehicle" end
 env.UnitClass = function() return "Mage", state.class or "MAGE" end
 env.UnitIsTapDenied = function() return state.denied or false end
-env.UnitIsConnected = function() if state.disconnected then return false end; return state.connected == nil and true or state.connected end
-env.UnitIsGhost = function() return state.ghost end
-env.UnitIsFeignDeath = function() return state.feign end
-env.UnitIsDeadOrGhost = function() return state.dead end
-env.GetRaidTargetIndex = function(unit)
-    if state.failMarker then error("marker unavailable") end
-    return state.markers and state.markers[unit]
-end
 env.UnitReaction = function() return state.reaction or 2 end
-env.UnitPowerType = function() return 0, state.powerType or "RAGE" end
-env.GetTime = function() return state.now end
+env.UnitIsConnected = function() return not state.offline end
+env.UnitIsGhost = function() return state.ghost or false end
+env.UnitIsFeignDeath = function() return state.feign or false end
+env.UnitIsDeadOrGhost = function() return state.dead or false end
+env.UnitIsAFK = function() return state.afk or false end
+env.UnitIsDND = function() return false end
+env.GetRaidTargetIndex = function(unit) return state.markers[unit] end
+env.RAID_CLASS_COLORS = { MAGE = { r = 0.1, g = 0.2, b = 0.9 } }
+env.FACTION_BAR_COLORS = { [2] = { r = 0.9, g = 0.1, b = 0.2 } }
+env.PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, RAGE = { r = 0.8, g = 0.2, b = 0.1 } }
 env.UnitCastingInfo = function(unit)
     local cast = state.casts[unit]
-    if cast and cast.kind == "cast" then
-        return cast.name, cast.text, cast.texture, cast.start, cast.finish, nil, nil, cast.blocked
+    if cast then return cast.name, cast.name, 1, cast.start, cast.finish, nil, nil, false end
+end
+env.UnitChannelInfo = function() end
+env.IsShiftKeyDown = function() return state.shift or false end
+-- Client color curves evaluate at the unit's health fraction.
+env.CreateColor = function(r, g, b, a) return { r, g, b, a } end
+env.C_CurveUtil = { CreateColorCurve = function()
+    local curve = { points = {} }
+    function curve:AddPoint(at, color) self.points[#self.points + 1] = { at, color } end
+    return curve
+end }
+env.UnitHealthPercent = function(unit, _, curve)
+    local fraction = state.curveFraction or 0.25
+    local color = curve.points[1][2]
+    for _, point in ipairs(curve.points) do
+        if fraction >= point[1] then color = point[2] end
     end
+    return { GetRGB = function() return color[1], color[2], color[3] end,
+        GetRGBA = function() return color[1], color[2], color[3], color[4] end }
 end
-env.UnitChannelInfo = function(unit)
-    local cast = state.casts[unit]
-    if cast and cast.kind == "channel" then
-        return cast.name, cast.text, cast.texture, cast.start, cast.finish, nil, cast.blocked
-    end
+-- Unit watching shows a frame whose unit exists; the attribute driver is recorded.
+env.RegisterUnitWatch = function(frame)
+    frame.watched = true
+    if env.UnitExists(frame.unit) then frame:Show() end
 end
-env.InCombatLockdown = function() return state.combat end
-env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
-env.print = function() end
-env.UnitName = function(unit) return state.names[unit] or unit end
-env.UnitHealthMax = function() return 100 end
-env.UnitPowerMax = function() return 50 end
-env.UnitPower = function() return 20 end
-env.UnitHealth = function()
-    if state.failHealth then error("restricted health") end
-    if state.secretHealth then return secretHealth end
-    return 40
-end
-env.RegisterUnitWatch = function(frame) frame.watched = true end
 env.UnregisterUnitWatch = function(frame) frame.watched = false end
-env.GameTooltip = {}
-function env.GameTooltip:SetOwner(owner, anchor) self.owner, self.anchor = owner, anchor end
+env.RegisterAttributeDriver = function(frame, attribute, condition) frame.driver = { attribute, condition } end
+env.UnregisterAttributeDriver = function(frame) frame.driver = nil end
+env.GameTooltip = client.widget("GameTooltip", "GameTooltip")
+function env.GameTooltip:SetOwner(owner) self.owner = owner end
 function env.GameTooltip:GetOwner() return self.owner end
 function env.GameTooltip:SetUnit(unit) self.unit = unit end
-function env.GameTooltip:Show() self.visible = true end
-function env.GameTooltip:Hide() self.visible = false end
+function env.GameTooltip:Show() self.shown = true end
+function env.GameTooltip:Hide() self.shown = false; self.owner = nil end
 
-local function widget()
-    local object = { scripts = {}, events = {}, attributes = {} }
-    function object:SetSize(width, height) self.width, self.height = width, height end
-    function object:SetAllPoints() end
-    function object:SetFrameLevel(level) self.level = level end
-    function object:GetFrameLevel() return self.level or 1 end
-    function object:SetHeight() end
-    function object:SetWidth() end
-    function object:SetScrollChild(child) self.scrollChild = child end
-    function object:SetVerticalScroll(value) self.scroll = value end
-    function object:SetAutoFocus() end
-    function object:SetMaxLetters() end
-    function object:ClearFocus() end
-    function object:SetPoint(...) self.point = {...} end
-    function object:ClearAllPoints() self.point = nil end
-    function object:GetCenter() return self.centerX or 500, self.centerY or 300 end
-    function object:GetEffectiveScale() return 1 end
-    function object:SetClampedToScreen() end
-    function object:SetFrameStrata() end
-    function object:SetMovable() end
-    function object:EnableMouse() end
-    function object:RegisterForDrag() end
-    function object:StartMoving() self.moving = true end
-    function object:StopMovingOrSizing() self.moving = false end
-    function object:SetAttribute(key, value) self.attributes[key] = value end
-    function object:RegisterForClicks() end
-    function object:SetBackdrop() end
-    function object:SetBackdropBorderColor() end
-    function object:SetStatusBarTexture() end
-    function object:SetTexture(texture) self.texture = texture end
-    function object:SetTexCoord(...) self.texCoord = {...} end
-    function object:SetSpriteSheetCell(index, columns, rows)
-        if index == secretHealth and state.failSecretMarker then error("no marker") end
-        self.marker, self.columns, self.rows = index, columns, rows
-    end
-    function object:SetStatusBarColor(...) self.color = { ... } end
-    function object:SetMinMaxValues(minimum, maximum) self.minimum, self.maximum = minimum, maximum end
-    function object:SetValueStep(value) self.step = value end
-    function object:SetObeyStepOnDrag() end
-    function object:SetChecked(value) self.checked = value end
-    function object:GetChecked() return self.checked end
-    function object:SetValue(value)
-        self.value = value
-        if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, value) end
-    end
-    function object:SetAlpha(value) self.alpha = value end
-    function object:SetText(value) self.text = value end
-    function object:SetFormattedText(format, ...)
-        if self.failFormat then error("restricted text") end
-        self.formatArguments = { ... }
-        self.text = state.secretHealth and "secret" or string.format(format, ...)
-    end
-    function object:GetText() return self.text end
-    function object:SetJustifyH() end
-    function object:SetWordWrap() end
-    function object:SetTextColor(...) self.textColor = { ... } end
-    function object:SetColorTexture(...) self.colorTexture = { ... } end
-    function object:SetBackdropColor(...) self.backdropColor = { ... } end
-    function object:SetScript(name, fn) self.scripts[name] = fn end
-    function object:RegisterEvent(name) self.events[name] = true end
-    function object:RegisterUnitEvent(name, unit)
-        if state.failUnitEvent == name then error("unit filtering unavailable") end
-        self.events[name] = unit
-    end
-    function object:UnregisterEvent(name) self.events[name] = nil end
-    function object:UnregisterAllEvents() self.events = {} end
-    function object:Hide() self.hidden = true end
-    function object:Show()
-        self.hidden = false
-        if self.scripts.OnShow then self.scripts.OnShow(self) end
-    end
-    function object:IsShown() return not self.hidden end
-    function object:CreateFontString() return widget() end
-    function object:CreateTexture(_, layer)
-        local texture = widget()
-        texture.layer = layer
-        self.textures = self.textures or {}
-        self.textures[#self.textures + 1] = texture
-        return texture
-    end
-    return client.extend(object)
+-- Blizzard's frames, for the Cleaner.
+local blizzard = {}
+for _, name in ipairs({ "PlayerFrame", "TargetFrame", "FocusFrame", "PetFrame" }) do
+    blizzard[name] = client.widget("Frame", name, env.UIParent)
+    env[name] = blizzard[name]
 end
-client.extend(env.GameTooltip)
-local allFrames = {}
--- Movers are the frames the layout editor gives an entry.
-local function findMovers()
-    local found = {}
-    for _, frame in ipairs(allFrames) do
-        if frame.entry then found[#found + 1] = frame end
-    end
-    return found
-end
-local movers = setmetatable({}, {
-    __index = function(_, index) return findMovers()[index] end,
-    __len = function() return #findMovers() end,
-})
-env.CreateFrame = function(kind, name, _, template)
-    if template and template:find("SecureUnitButtonTemplate", 1, true) then assert(not state.combat) end
-    local frame = widget()
-    allFrames[#allFrames + 1] = frame
-    if name then env[name] = frame end
-    return frame
-end
-env.PlayerFrame, env.TargetFrame = {}, {}
+env.TargetFrameToT = client.widget("Frame", "TargetFrameToT", env.TargetFrame)
+env.FocusFrameToT = client.widget("Frame", "FocusFrameToT", env.FocusFrame)
 if arg[1] == "both" then
     env.hooksecurefunc = function(object, method, callback)
         local original = object[method]
-        object[method] = function(self, ...)
-            original(self, ...)
-            callback(self, ...)
-        end
+        object[method] = function(self, ...) original(self, ...); callback(self, ...) end
     end
-    local hotkey = widget()
+    local hotkey = client.widget("FontString")
     hotkey:SetText("SHIFT-1")
     env.ActionButton1 = { HotKey = hotkey }
 end
@@ -193,413 +144,495 @@ local function load(path, addon, namespace)
     end
     chunk(addon, namespace)
 end
-local engine, frames = {}, {}
-for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
-    load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
+-- Loads the engine and AuroFrames (and AuroBars for "both") as a login would.
+local function boot(withBars)
+    -- A reload gives Blizzard's frames back their own parents.
+    for name in pairs(blizzard) do env[name]:SetParent(env.UIParent) end
+    env.TargetFrameToT:SetParent(env.TargetFrame)
+    env.FocusFrameToT:SetParent(env.FocusFrame)
+    local e, f = {}, {}
+    for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+        load("AuroEngine/" .. file .. ".lua", "AuroEngine", e)
+    end
+    for _, file in ipairs({ "Frame", "Cast", "Fader", "Core" }) do
+        load("AuroFrames/" .. file .. ".lua", "AuroFrames", f)
+    end
+    if withBars then
+        local bars = {}
+        load("AuroBars/Hotkeys.lua", "AuroBars", bars)
+        load("AuroBars/Core.lua", "AuroBars", bars)
+    end
+    e.events.scripts.OnEvent(e.events, "ADDON_LOADED", "AuroEngine")
+    e.events.scripts.OnEvent(e.events, "PLAYER_LOGIN")
+    return e, f
 end
-load("AuroFrames/Frame.lua", "AuroFrames", frames)
-load("AuroFrames/Color.lua", "AuroFrames", frames)
-load("AuroFrames/Cast.lua", "AuroFrames", frames)
-load("AuroFrames/Core.lua", "AuroFrames", frames)
-if arg[1] == "both" then
-    local bars = {}
-    load("AuroBars/Hotkeys.lua", "AuroBars", bars)
-    load("AuroBars/Core.lua", "AuroBars", bars)
+local engine, frames = boot(arg[1] == "both")
+local function afterCombat()
+    state.combat = false
+    engine.events.scripts.OnEvent(engine.events, "PLAYER_REGEN_ENABLED")
 end
-local events = engine.events
-events.scripts.OnEvent(events, "ADDON_LOADED", "AuroEngine")
-events.scripts.OnEvent(events, "PLAYER_LOGIN")
+local function profile() return env.AuroEngineDB.namespaces.AuroFrames.profiles.Default end
+local function set(key, value)
+    local ok, failure = engine:SetOption("AuroFrames", key, value)
+    assert(ok, failure)
+end
+local UnitFrame = engine.UnitFrame
+local hidden = engine.Cleaner.hiddenParent
+
+-- Off by default: nothing is built and Blizzard's frames stay.
 assert(engine.modules.AuroFrames.status == "ready" and not env.AuroFramesPlayer)
+assert(env.PlayerFrame:GetParent() == env.UIParent)
 local controls = engine.modules.AuroFrames.options.controls
 assert(controls[1].label() == "Enable" and controls[2].label() == "Move")
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
-assert(options and options.rows[1].label.text == "AuroFrames - ready")
+assert(options.rows[1].label.text == "AuroFrames - ready")
 options.rows[1].buttons[1]:Click()
-assert(options.rows[1].buttons[1]:GetText() == "Disable")
 assert(controls[1].label() == "Disable")
 if arg[1] == "both" then
     env.SlashCmdList.AUROENGINE("bars enable")
     assert(env.ActionButton1.HotKey:GetText() == "S1")
 end
-local player, target = env.AuroFramesPlayer, env.AuroFramesTarget
-assert(player and target and player.watched and target.watched)
-assert(player.attributes.unit == "player" and player.attributes["*type1"] == "target")
-assert(player.attributes["*type2"] == "togglemenu" and player.point[2] == env.UIParent)
+
+-- Six frames at Blizzard's sizes, secure attributes, unit watching; Blizzard's
+-- frames are parked by the Cleaner; the targets of targets are lifted out first.
+local player, target, focus = env.AuroFramesPlayer, env.AuroFramesTarget, env.AuroFramesFocus
+local pet, tot, focusTarget = env.AuroFramesPet, env.AuroFramesTargetTarget, env.AuroFramesFocusTarget
+assert(player and target and focus and pet and tot and focusTarget)
+assert(player.template == "SecureUnitButtonTemplate" and player.watched and not player.hidden)
+assert(player.attributes.unit == "player" and player.attributes["*type1"] == "target"
+    and player.attributes["*type2"] == "togglemenu")
+assert(player.width == 187 and player.height == 60 and target.width == 189 and target.height == 58)
+assert(focus.width == 141 and focus.height == 44 and pet.width == 115 and tot.height == 37)
+for name in pairs(blizzard) do assert(env[name]:GetParent() == hidden, name .. " parked") end
+assert(env.TargetFrameToT:GetParent() == hidden and env.FocusFrameToT:GetParent() == hidden)
+
+-- Positions keep their screen edge and sit on the action stack (160 when no
+-- bar module reports one): player and target 12 above it, either side.
+local function point(frame) return frame.points[1] end
+assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[2] == env.UIParent and point(player)[3] == "BOTTOM")
+assert(point(player)[4] == -250 and point(player)[5] == 172)
+assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 250 and point(target)[5] == 172)
+assert(point(pet)[1] == "TOPRIGHT" and point(pet)[5] == 160 and point(focusTarget)[4] == 403)
+engine.Layout:SetBottomStack("Test", 200)
+assert(point(player)[5] == 212 and point(target)[5] == 212, "frames follow the stack")
+engine.Layout:SetBottomStack("Test", nil)
+assert(point(player)[5] == 172)
+
+-- Text: Blizzard's font with its soft shadow, no outline (the user's M5 choice).
+assert(player.nameText.font[1] == env.STANDARD_TEXT_FONT and player.nameText.font[2] == 11
+    and player.nameText.font[3] == "")
+assert(player.nameText.shadowOffset[1] == 1 and pet.nameText.font[2] == 10)
+assert(engine.Appearance:Set(nil, "outline", "thick"))
+assert(player.nameText.font[3] == "", "the fixed style ignores the Appearance outline")
+assert(engine.Appearance:Set(nil, "outline", "auto"))
+
+-- Health text formats. Missing is the default; full health shows nothing.
 assert(player.health.value == 40 and player.health.maximum == 100)
-assert(player.healthText.text == "40 / 100")
+assert(player.valueText.text == "-60" and player.nameText.text == "player")
 assert(player.power.value == 20 and player.power.maximum == 50)
-assert(target.raidTarget.hidden and target.events.RAID_TARGET_UPDATE)
-state.markers = {target = 8}
+local function format(name, unit)
+    set("units." .. (unit or "player") .. ".healthFormat", name)
+    return (unit and frames.created[unit] or player).valueText.text
+end
+assert(format("current") == "40" and format("maximum") == "100" and format("currentMax") == "40 / 100")
+assert(format("percent") == "40%" and format("currentPercent") == "40 / 40%")
+state.maxHealth, state.health.default = 250000, 123456
+player.scripts.OnEvent(player, "UNIT_HEALTH", "player")
+assert(player.valueText.text == "123.5k / 49%")
+set("units.player.numberStyle", "full")
+assert(player.valueText.text == "123456 / 49%")
+state.maxHealth, state.health.default = 100, 40
+set("units.player.numberStyle", "short")
+assert(engine:SetOption("AuroFrames", "units.player.healthCustom", "[cur] of [max]") == nil,
+    "custom text is disabled until Custom is chosen")
+assert(format("custom") == "40 / 100", "the default custom text")
+set("units.player.healthCustom", "[cur] of [max] ([perc]%) [missing] [bad] 100%")
+assert(player.valueText.text == "40 of 100 (40%) 60 [bad] 100%")
+assert(format("none") == "" and player.valueText.hidden)
+assert(format("missing") == "-60" and not player.valueText.hidden)
+state.health.player = 100
+player.scripts.OnEvent(player, "UNIT_HEALTH", "player")
+assert(player.valueText.text == "")
+state.health.player = nil
+
+-- Restricted health: bars take the value, text gets it as an argument, and
+-- the client fades restricted "missing" text at full health.
+state.health.target = secret
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.health.value == secret and target.valueText.text == "secret:-%d")
+state.curveFraction = 1
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.valueText.textColor[4] == 0, "full restricted health fades")
+state.curveFraction = 0.5
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.valueText.textColor[4] == 1)
+assert(format("currentMax", "target") == "secret:%d / %d")
+assert(format("custom", "target") == "secret:%d / %d")
+state.health.target = nil
+assert(format("missing", "target") == "-60" and target.valueText.textColor[4] == nil,
+    "readable again: the bar text color is back")
+target.valueText.failFormat = true
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.valueText.text == "?")
+local warnings = engine.Log:Count("warn")
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(engine.Log:Count("warn") == warnings, "one warning until it works again")
+target.valueText.failFormat = false
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.valueText.text == "-60")
+
+-- Power text shows on power bars 8 or more high.
+set("units.player.powerFormat", "currentMax")
+assert(player.powerText.text == "20 / 50" and not player.powerText.hidden)
+assert(pet.powerText.hidden, "a 6-high power bar has no text")
+set("units.player.powerHeight", 0)
+assert(player.power.hidden)
+set("units.player.height", 20)
+assert(profile().units.player.powerHeight == 0)
+set("units.player.powerHeight", 30)
+assert(profile().units.player.powerHeight == 12, "the health bar keeps 8")
+set("units.player.height", 60)
+set("units.player.powerHeight", 10)
+set("units.player.powerFormat", "none")
+
+-- Status replaces the value; dead and offline text greys, offline dims.
+state.dead = true
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.valueText.text == "Dead" and target.nameText.textColor[1] == 0.6)
+state.ghost = true
+target.scripts.OnEvent(target, "UNIT_FLAGS", "target")
+assert(target.valueText.text == "Ghost")
+state.offline = true
+target.scripts.OnEvent(target, "UNIT_CONNECTION", "target")
+assert(target.valueText.text == "Offline" and target.alpha == 0.5)
+state.offline, state.ghost, state.dead, state.afk = nil, nil, nil, true
+target.scripts.OnEvent(target, "PLAYER_FLAGS_CHANGED", "target")
+assert(target.valueText.text == "AFK" and target.alpha == 1 and target.nameText.textColor[1] == 1)
+state.afk = nil
+target.scripts.OnEvent(target, "PLAYER_FLAGS_CHANGED", "target")
+assert(target.valueText.text == "-60")
+target.scripts.OnEvent(target, "UNIT_HEALTH", "player")
+assert(target.valueText.text == "-60", "other units' events are ignored")
+
+-- Colors: class, reaction, tapped grey, dark, gradient (readable and by curve).
+assert(player.health.barColor[1] == 0.1 and player.health.barColor[3] == 0.9)
+assert(target.health.barColor[1] == 0.9 and target.health.barColor[2] == 0.1)
+assert(player.power.barColor[3] == 1)
+state.denied = true
+target.scripts.OnEvent(target, "UNIT_FLAGS", "target")
+assert(target.health.barColor[1] == 0.5 and target.health.barColor[2] == 0.5)
+state.denied = nil
+state.class, state.reaction, state.powerType = secret, secret, secret
+player.scripts.OnEvent(player, "UNIT_FACTION", "player")
+assert(player.health.barColor[1] == 0.2 and player.health.barColor[2] == 0.55)
+state.class, state.reaction, state.powerType = nil, nil, nil
+set("units.target.healthColor", "dark")
+assert(target.health.barColor[1] == 0.16 and target.health.bg.colorTexture[1] == 0.9 * 0.75)
+set("units.target.healthColor", "gradient")
+local r, g = UnitFrame:HealthGradient(0.4)
+assert(target.health.barColor[1] == r and target.health.barColor[2] == g)
+state.health.target, state.curveFraction = secret, 0.5
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+local half = { UnitFrame:HealthGradient(0.5) }
+assert(target.health.barColor[1] == half[1] and target.health.barColor[2] == half[2], "the client paints the gradient")
+state.health.target = nil
+set("units.target.healthColor", "class")
+set("units.target.healthBackground", "black")
+assert(target.health.bg.colorTexture[1] == 0.06)
+set("units.target.healthBackground", "auto")
+
+-- Names: surnames as Blizzard shows them, cut to a length (UTF-8 aware).
+state.names.target = "Ünïcode Name"
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+assert(target.nameText.text == "Ünïcode Name")
+set("units.target.nameLength", 3)
+assert(target.nameText.text == "Ünï")
+assert(UnitFrame:ShortName(secret, 3) == secret)
+set("units.target.nameLength", 0)
+
+-- Raid markers sit outside the frame, away from the screen centre.
+assert(target.raidTarget.hidden and target.raidTarget.points[1][1] == "LEFT")
+assert(player.raidTarget.points[1][1] == "RIGHT" and player.raidTarget.points[1][3] == "LEFT")
+state.markers.target = 8
 target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
 assert(not target.raidTarget.hidden and target.raidTarget.marker == 8)
-state.markers.target = 3
-target.scripts.OnEvent(target, "PLAYER_TARGET_CHANGED")
-assert(target.raidTarget.marker == 3)
-state.markers.target = secretHealth
+state.markers.target = secret
 target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-assert(not target.raidTarget.hidden and target.raidTarget.marker == secretHealth)
-state.failSecretMarker = true
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
+assert(not target.raidTarget.hidden and target.raidTarget.marker == secret)
+set("showRaidTarget", false)
 assert(target.raidTarget.hidden)
-state.failSecretMarker = nil
-state.markers.target = 2
-local markerSetting
-for _, setting in ipairs(engine.modules.AuroFrames.options.settings) do
-    if setting.label == "Show raid target markers" then markerSetting = setting end
-end
-assert(markerSetting.label == "Show raid target markers")
-markerSetting.set(false)
-assert(target.raidTarget.hidden)
-state.combat = true
-markerSetting.set(true)
-assert(target.raidTarget.hidden)
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-assert(not target.raidTarget.hidden and target.raidTarget.marker == 2)
+set("showRaidTarget", true)
 state.markers.target = nil
 target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
 assert(target.raidTarget.hidden)
+
+-- Cast bars: above the target and focus; none on the player (M5c).
 local cast = target.castBar
-assert(cast.hidden and cast.events.UNIT_SPELLCAST_START == "target")
-state.casts.target = {kind = "cast", name = "Fireball", text = "Fireball", texture = 123,
-    start = 99000, finish = 105000}
+assert(cast and focus.castBar and player.castBar == false)
+assert(cast.points[1][1] == "BOTTOMLEFT" and cast.points[1][3] == "TOPLEFT")
+assert(cast.events.UNIT_SPELLCAST_START == "target")
+state.casts.target = { name = "Fireball", start = 99000, finish = 105000 }
 cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_START", "target")
-assert(not cast.hidden and cast.label.text == "Fireball" and cast.icon.texture == 123)
-assert(cast.value == 1 and cast.time.text == "5.0" and cast.shield.text == "")
-state.now = 102
-cast.scripts.OnUpdate(cast, 0.1)
-assert(cast.value == 3 and cast.time.text == "3.0")
-state.casts.target = {kind = "channel", name = "Channel", text = "Channel", texture = 456,
-    start = 101000, finish = 106000, blocked = true}
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_CHANNEL_START", "target")
-assert(cast.channel and cast.value == 4 and cast.time.text == "4.0" and cast.shield.text == "X")
-state.now = 106
-cast.scripts.OnUpdate(cast, 0.1)
-assert(cast.hidden and not cast.scripts.OnUpdate)
-state.now = 102
+assert(not cast.hidden and cast.label.text == "Fireball")
 state.casts.target = nil
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_CHANNEL_STOP", "target")
-assert(cast.hidden and not cast.scripts.OnUpdate)
-state.casts.target = {kind = "cast", name = "Changed", start = 101000, finish = 106000}
-target.scripts.OnEvent(target, "PLAYER_TARGET_CHANGED")
-assert(not cast.hidden and cast.label.text == "Changed")
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_STOP", "other")
-assert(not cast.hidden)
-local castSetting
-for _, setting in ipairs(engine.modules.AuroFrames.options.settings) do
-    if setting.label == "Show cast bars" then castSetting = setting end
-end
-assert(castSetting)
-state.combat = true
-castSetting.set(false)
-assert(not cast.hidden)
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
+set("showCastBars", false)
 assert(cast.hidden and next(cast.events) == nil)
-castSetting.set(true)
-assert(not cast.hidden and cast.events.UNIT_SPELLCAST_START == "target")
-state.casts.target = nil
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_STOP", "target")
-assert(player.health.color[1] == 0.1 and player.health.color[3] == 0.9)
-assert(target.health.color[1] == 0.9 and target.health.color[2] == 0.1)
-assert(player.power.color[1] == 0.8 and player.power.color[2] == 0.2)
-assert(target.label.text == "First")
-engine:SelectOptionsPage("AuroFrames")
-assert(options.page:IsShown() and options.page.rows[7].setting.label == "Width")
-local width, height = options.page.rows[7].control, options.page.rows[8].control
-width:SetValue(1000)
-assert(player.width == 400)
-width:SetValue(1)
-assert(player.width == 150)
-state.combat = true
-width:SetValue(250)
-assert(engine.db.namespaces.AuroFrames.profiles.Default.units.player.width == 250 and player.width == 150)
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-assert(player.width == 250)
-height:SetValue(50)
-assert(player.height == 50)
-local focusToggle = options.page.rows[26].control
-assert(options.page.rows[26].setting.label == "Show Focus target frame")
-focusToggle:Click()
-assert(not env.AuroFramesFocusTarget.watched and player.watched)
-focusToggle:Click()
-assert(env.AuroFramesFocusTarget.watched)
-state.combat = true
-focusToggle:Click()
-assert(env.AuroFramesFocusTarget.watched)
-focusToggle:Click()
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-assert(env.AuroFramesFocusTarget.watched and player.watched)
-if arg[1] == "both" then
-    engine:SelectOptionsPage("AuroBars")
-    local barToggle = options.page.rows[2].control
-    assert(barToggle.mark:IsShown())
-    barToggle:Click()
-    assert(env.ActionButton1.HotKey:GetText() == "SHIFT-1" and player.watched)
-    barToggle:Click()
-    assert(env.ActionButton1.HotKey:GetText() == "S1")
-    engine:SelectOptionsPage("AuroFrames")
-    assert(options.page.rows[7].control.value == 250 and options.page.rows[8].control.value == 50)
-end
-engine:SelectOptionsPage(nil)
-assert(options.rows[1].buttons[3]:GetText() == "Hide HP")
-options.rows[1].buttons[3]:Click()
-assert(options.rows[1].buttons[3]:GetText() == "Show HP" and player.healthText.hidden)
-state.combat = true
-options.rows[1].buttons[3]:Click()
-assert(options.rows[1].buttons[3]:GetText() == "Hide HP" and player.healthText.hidden)
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-assert(not player.healthText.hidden and player.healthText.text == "40 / 100")
-assert(target.events.UNIT_CONNECTION == "target")
-state.dead = true
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.healthText.text == "Dead")
-state.ghost = true
-target.scripts.OnEvent(target, "UNIT_FLAGS", "target")
-assert(target.healthText.text == "Ghost")
-state.disconnected = true
-target.scripts.OnEvent(target, "UNIT_CONNECTION", "target")
-assert(target.healthText.text == "Offline")
-state.disconnected, state.ghost, state.dead, state.feign = nil, nil, nil, true
-target.scripts.OnEvent(target, "UNIT_FLAGS", "target")
-assert(target.healthText.text == "Feign Death")
-state.feign, state.connected, state.dead = nil, secretHealth, secretHealth
-target.scripts.OnEvent(target, "UNIT_CONNECTION", "target")
-assert(target.healthText.text == "40 / 100")
-state.connected, state.dead = nil, nil
-options.rows[1].buttons[3]:Click()
-assert(target.healthText.hidden)
-state.dead = true
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(not target.healthText.hidden and target.healthText.text == "Dead")
-state.dead = nil
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.healthText.hidden)
-options.rows[1].buttons[3]:Click()
-assert(not target.healthText.hidden and target.healthText.text == "40 / 100")
-target.scripts.OnEnter(target)
-assert(env.GameTooltip.owner == target and env.GameTooltip.unit == "target" and env.GameTooltip.visible)
-player.scripts.OnLeave(player)
-assert(env.GameTooltip.visible)
-target.scripts.OnHide(target)
-assert(not env.GameTooltip.visible)
-options.rows[1].buttons[2]:Click()
-assert(options.rows[1].buttons[2]:GetText() == "Lock")
-assert(controls[2].label() == "Lock")
-assert(#movers == 6 and not movers[1].hidden and movers[1].key == "player")
-assert(movers[1].width == 250 and movers[1].height == 50)
-local focusTarget = env.AuroFramesFocusTarget
-assert(focusTarget.watched and focusTarget.attributes.unit == "focustarget")
-assert(focusTarget.events.UNIT_TARGET == "focus" and focusTarget.events.PLAYER_FOCUS_CHANGED)
-state.names.focustarget = "Focus target"
-focusTarget.scripts.OnEvent(focusTarget, "UNIT_TARGET", "focus")
-assert(focusTarget.label.text == "Focus target")
-local mover = movers[1]
-mover.scripts.OnDragStart(mover)
-assert(mover.moving)
-mover.centerX, mover.centerY = 610, 245
-mover.scripts.OnDragStop(mover)
-local positions = engine.db.namespaces.AuroFrames.profiles.Default.positions
-assert(positions.player.x == 110 and positions.player.y == -55)
-assert(player.point[4] == 110 and player.point[5] == -55)
-env.SlashCmdList.AUROENGINE("frames lock")
-assert(mover.hidden)
-env.SlashCmdList.AUROENGINE("frames disable")
-env.SlashCmdList.AUROENGINE("frames enable")
-assert(player.point[4] == 110 and player.point[5] == -55)
-env.SlashCmdList.AUROENGINE("frames unlock")
-mover.scripts.OnDragStart(mover)
-mover.centerX, mover.centerY = 650, 200
-state.combat = true
-for _, frame in ipairs(allFrames) do
-    if frame.events.PLAYER_REGEN_DISABLED then frame.scripts.OnEvent(frame, "PLAYER_REGEN_DISABLED") end
-end
--- Combat closes the editor and discards the unfinished drag (EverSuit behavior).
-assert(mover.hidden and not mover.moving and positions.player.x == 110)
-assert(player.point[4] == 110 and player.point[5] == -55)
-assert(not engine.Layout:IsUnlocked())
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-for _, frame in ipairs(allFrames) do
-    if frame.events.PLAYER_REGEN_ENABLED and frame ~= events then
-        frame.scripts.OnEvent(frame, "PLAYER_REGEN_ENABLED")
-    end
-end
-assert(mover.hidden and player.point[4] == 110 and player.point[5] == -55)
-env.SlashCmdList.AUROENGINE("frames unlock")
-assert(not mover.hidden)
--- Unit frames follow the shared skin and repaint when it changes.
-local surface = engine.Skin.colors.surface
-local function fillColor(frame)
-    for _, texture in ipairs(frame.textures) do
-        if texture.layer == "BACKGROUND" then return texture.colorTexture end
-    end
-end
-assert(fillColor(player)[1] == surface[1] and fillColor(player)[4] == surface[4])
-assert(engine.Skin:Set("palette", "forest"))
-assert(fillColor(player)[1] == 0.045 and fillColor(player)[2] == 0.075)
-assert(engine.Skin:Set("opacity", 0.5) and fillColor(player)[4] == 0.5)
-assert(not engine.Skin:Set("palette", "neon") and engine.Skin:Get("palette") == "forest")
-mover.scripts.OnDragStart(mover)
-mover.centerX, mover.centerY = 700, 100
-env.SlashCmdList.AUROENGINE("frames reset")
-assert(positions.player.x == -230 and positions.player.y == -140)
-assert(player.point[4] == -230 and player.point[5] == -140)
-env.SlashCmdList.AUROENGINE("frames lock")
-state.names.target = "Second"
+set("showCastBars", true)
+
+-- A unit that is gone clears its text; tokens without events are polled.
+state.exists.target = false
 target.scripts.OnEvent(target, "PLAYER_TARGET_CHANGED")
-assert(target.label.text == "Second")
+assert(target.nameText.text == "" and target.valueText.text == "")
+state.exists.target = nil
+state.names.targettarget = "Polled"
+assert(tot.events.UNIT_TARGET == "target" and tot.events.PLAYER_TARGET_CHANGED and tot.scripts.OnUpdate)
+tot.scripts.OnUpdate(tot, 0.1)
+assert(tot.nameText.text ~= "Polled")
+tot.scripts.OnUpdate(tot, 0.2)
+assert(tot.nameText.text == "Polled" and not target.scripts.OnUpdate)
+assert(focusTarget.events.UNIT_TARGET == "focus" and focusTarget.events.PLAYER_FOCUS_CHANGED)
+assert(pet.events.UNIT_PET == "player")
+
+-- Vehicles: a secure driver swaps the player frame's unit; events and the
+-- cast bar follow it.
+assert(player.driver[1] == "unit" and player.driver[2] == "[vehicleui] vehicle; player")
+assert(pet.driver[2] == "[vehicleui] player; pet" and not target.driver)
+player:SetAttribute("unit", "vehicle")
+player.scripts.OnAttributeChanged(player, "unit", "vehicle")
+assert(player.unit == "vehicle" and player.events.UNIT_HEALTH == "vehicle" and player.nameText.text == "vehicle")
+player:SetAttribute("unit", "player")
+player.scripts.OnAttributeChanged(player, "unit", "player")
+assert(player.unit == "player" and player.events.UNIT_HEALTH == "player")
+
+-- Tooltips: always, out of combat, with Shift, never; Shift and combat
+-- changes refresh the hovered frame's tooltip.
+target.scripts.OnEnter(target)
+assert(env.GameTooltip.owner == target and env.GameTooltip.unit == "target" and env.GameTooltip.shown)
+target.scripts.OnLeave(target)
+assert(not env.GameTooltip.shown)
+set("units.target.tooltip", "modifier")
+target.scripts.OnEnter(target)
+assert(not env.GameTooltip.shown)
+state.shift = true
+local tooltipDriver
+for _, frame in ipairs(created) do
+    if frame.events.MODIFIER_STATE_CHANGED and frame.scripts.OnEvent and not frame.unit then tooltipDriver = frame end
+end
+tooltipDriver.scripts.OnEvent(tooltipDriver, "MODIFIER_STATE_CHANGED")
+assert(env.GameTooltip.shown and env.GameTooltip.owner == target)
+state.shift = false
+target.scripts.OnLeave(target)
+set("units.target.tooltip", "notCombat")
+state.combat = true
+target.scripts.OnEnter(target)
+assert(not env.GameTooltip.shown)
+target.scripts.OnLeave(target)
+afterCombat()
+set("units.target.tooltip", "never")
+target.scripts.OnEnter(target)
+assert(not env.GameTooltip.shown)
+target.scripts.OnLeave(target)
+set("units.target.tooltip", "always")
+
+-- Frame types per frame, through the Cleaner.
+assert(engine.ClickFrames:IsRegistered(target) and engine.ClickFrames:Count() == 6)
+set("units.target.display", "blizzard")
+assert(target.hidden and not target.watched and env.TargetFrame:GetParent() == env.UIParent)
+assert(not engine.ClickFrames:IsRegistered(target), "click-casting only binds shown frames")
+assert(next(target.events) == nil and next(cast.events) == nil)
+assert(env.TargetFrameToT:GetParent() == hidden, "the target of target stays replaced")
+set("units.target.display", "both")
+assert(not target.hidden and target.watched and env.TargetFrame:GetParent() == env.UIParent)
+set("units.target.display", "hidden")
+assert(target.hidden and env.TargetFrame:GetParent() == hidden)
+set("units.target.display", "ever")
+assert(not target.hidden and env.TargetFrame:GetParent() == hidden and cast.events.UNIT_SPELLCAST_START)
+
+-- A frame that cannot draw health gives Blizzard's back until the next change.
 state.failHealth = true
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.health.alpha == 0 and target.healthText.text == "?" and #state.errors == 1)
+assert(target.health.alpha == 0 and env.TargetFrame:GetParent() == env.UIParent)
 state.failHealth = false
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.health.alpha == 1 and target.health.value == 40 and target.healthText.text == "40 / 100")
+assert(target.health.alpha == 1)
+set("units.target.width", 190)
+assert(env.TargetFrame:GetParent() == hidden and target.width == 190)
+
+-- Secure changes wait for combat to end.
+state.combat = true
+set("units.player.width", 220)
+assert(profile().units.player.width == 220 and player.width == 187)
+set("units.focus.display", "blizzard")
+assert(not focus.hidden and env.FocusFrame:GetParent() == hidden)
+afterCombat()
+assert(player.width == 220 and focus.hidden and env.FocusFrame:GetParent() == env.UIParent)
+set("units.focus.display", "ever")
+
+-- The fader: player and pet fade when nothing needs them.
+set("fader.enabled", true)
+assert(player.alpha == 1, "a target is selected")
+state.exists.target = false
+state.health.player = 100
+target.scripts.OnEvent(target, "PLAYER_TARGET_CHANGED")
+frames:UpdateFader()
+assert(player.alpha == 0.3 and pet.alpha == 0.3 and focus.alpha == 1)
+set("fader.focus", true)
+assert(focus.alpha == 0.3)
+player.mouseOver = true
+player.scripts.OnEnter(player)
+assert(player.alpha == 1 and pet.alpha == 0.3)
+player.mouseOver = false
+player.scripts.OnLeave(player)
+assert(player.alpha == 0.3)
+state.casts.player = { name = "Frostbolt", start = 1, finish = 2 }
+frames:UpdateFader()
+assert(player.alpha == 1, "casting")
+state.casts.player = nil
+state.combat = true
+frames:UpdateFader()
+assert(player.alpha == 1, "combat")
+afterCombat()
+frames:UpdateFader()
+assert(player.alpha == 0.3)
+state.offline = true
+player.scripts.OnEvent(player, "UNIT_CONNECTION", "player")
+assert(player.alpha == 0.3, "offline never brightens past the fader")
+state.offline = nil
+player.scripts.OnEvent(player, "UNIT_CONNECTION", "player")
+set("fader.alpha", 50)
+assert(player.alpha == 0.5)
+set("fader.enabled", false)
+assert(player.alpha == 1 and focus.alpha == 1)
+set("fader.focus", false)
+state.exists.target, state.health.player = nil, nil
+
+-- Movers: anchored positions are saved from their own anchor.
+assert(engine.Layout:SetOption("align", false))
+env.SlashCmdList.AUROENGINE("frames unlock")
+local movers = {}
+for _, frame in ipairs(created) do
+    if frame.entry and frame.entry.owner == "AuroFrames" then movers[frame.key] = frame end
+end
+local mover = movers.player
+assert(mover and not mover.hidden and mover.width == 220 and mover.height == 60)
+assert(point(mover)[1] == "BOTTOMRIGHT" and point(mover)[5] == 172)
+mover.scripts.OnDragStart(mover)
+mover.centerX, mover.centerY = 300, 250
+mover.scripts.OnDragStop(mover)
+local positions = profile().positions
+assert(positions.player.point == "BOTTOMRIGHT" and positions.player.stack)
+assert(positions.player.x == -90 and positions.player.y == 60, positions.player.x .. " " .. positions.player.y)
+assert(point(player)[4] == -90 and point(player)[5] == 220)
+engine.Layout:SetBottomStack("Test", 100)
+assert(point(player)[5] == 160 and point(mover)[5] == 160, "a moved frame still follows the stack")
+engine.Layout:SetBottomStack("Test", nil)
+assert(engine.Layout:SetOffset(engine.Layout:GetEntry("AuroFrames:player"), "y", 30))
+assert(positions.player.y == 30 and point(player)[5] == 190)
+local ok, failure = engine.Layout:SetOffset(engine.Layout:GetEntry("AuroFrames:player"), "y", 500)
+assert(not ok and failure:find("Enter a number from %-190 to 410"), failure)
+env.SlashCmdList.AUROENGINE("frames reset")
+assert(positions.player.x == -250 and positions.player.y == 12 and point(player)[5] == 172)
+set("units.focus.display", "blizzard")
+assert(movers.focus.hidden, "no mover for a Blizzard frame")
+set("units.focus.display", "ever")
+env.SlashCmdList.AUROENGINE("frames lock")
+assert(mover.hidden)
+assert(engine.Layout:SetOption("align", true))
+
+-- The page shows one frame at a time; a search shows every frame.
+engine:SelectOptionsPage("AuroFrames")
+local function rows()
+    local list = {}
+    for _, row in ipairs(options.page.rows) do list[#list + 1] = row.setting end
+    return list
+end
+local function find(label, key)
+    for _, setting in ipairs(rows()) do
+        if setting.label == label and (not key or setting.key == key) then return setting end
+    end
+end
+assert(find("Frame type", "units.player.display") and not find("Frame type", "units.target.display"))
+assert(not find("Power bar height"), "advanced settings stay hidden")
+find("Edit frame").set("target")
+assert(find("Frame type", "units.target.display") and not find("Frame type", "units.player.display"))
+assert(find("Target frame"))
+engine:SelectOptionsPage(nil)
+
+-- The values command hides every number; status still shows.
+env.SlashCmdList.AUROENGINE("frames values")
+assert(player.valueText.text == "" and player.valueText.hidden)
+state.dead = true
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
+assert(target.valueText.text == "Dead" and not target.valueText.hidden)
+state.dead = nil
+env.SlashCmdList.AUROENGINE("frames values")
+assert(player.valueText.text == "-60")
+
+-- Text styles.
+set("textStyle", "outline")
+assert(player.nameText.font[1]:find("Inter", 1, true) and player.nameText.font[3] == "OUTLINE")
+assert(player.nameText.shadowOffset[1] == 0)
+set("textStyle", "shadow")
+assert(player.nameText.font[3] == "" and player.nameText.shadowOffset[1] == 1)
+set("textStyle", "appearance")
+assert(engine.Appearance:Set(nil, "outline", "thick"))
+assert(player.nameText.font[3] == "THICKOUTLINE")
+assert(engine.Appearance:Set(nil, "outline", "auto"))
+
+-- Turning AuroFrames off (deferred in combat) gives every Blizzard frame back.
 state.combat = true
 options.rows[1].buttons[1]:Click()
-assert(options.rows[1].buttons[1]:GetText() == "Enable")
-assert(player.watched and events.events.PLAYER_REGEN_ENABLED)
-state.combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
-assert(not player.watched and player.hidden and next(player.events) == nil)
-assert(not env.PlayerFrame.hidden and not env.TargetFrame.hidden)
+assert(player.watched)
+afterCombat()
+assert(player.hidden and not player.watched and next(player.events) == nil and not player.driver)
+for name in pairs(blizzard) do assert(env[name]:GetParent() == env.UIParent, name .. " restored") end
+assert(env.TargetFrameToT:GetParent() == env.TargetFrame)
 if arg[1] == "both" then assert(env.ActionButton1.HotKey:GetText() == "S1") end
-state.failUnitEvent = "UNIT_HEALTH"
 env.SlashCmdList.AUROENGINE("frames enable")
-assert(player.watched and player.events.UNIT_HEALTH == true)
-assert(#state.errors == 2 and state.errors[2]:find("unfiltered", 1, true))
-state.names.player = "Changed"
-player.scripts.OnEvent(player, "UNIT_HEALTH", "target")
-assert(player.label.text == "player")
-player.scripts.OnEvent(player, "UNIT_HEALTH", "player")
-assert(player.label.text == "Changed")
-state.secretHealth = true
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.health.value == secretHealth and target.healthText.formatArguments[1] == secretHealth)
-state.secretHealth = false
-target.healthText.failFormat = true
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.health.alpha == 1 and target.healthText.text == "?")
-assert(#state.errors == 3 and state.errors[3]:find("health text", 1, true))
-target.healthText.failFormat = false
-target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
-assert(target.healthText.text == "40 / 100")
-state.denied = true
-target.scripts.OnEvent(target, "UNIT_FLAGS", "target")
-assert(target.health.color[1] == 0.5 and target.health.color[2] == 0.5)
-state.denied = false
-state.class, state.reaction, state.powerType = secretHealth, secretHealth, secretHealth
-player.scripts.OnEvent(player, "UNIT_DISPLAYPOWER", "player")
-assert(player.health.color[1] == 0.2 and player.health.color[2] == 0.55)
-assert(player.power.color[1] == 0 and player.power.color[3] == 1)
-state.class, state.reaction, state.powerType = nil, nil, nil
-player.scripts.OnEvent(player, "UNIT_FACTION", "player")
-assert(player.health.color[1] == 0.1 and player.power.color[1] == 0.8)
-local sprite = target.raidTarget.SetSpriteSheetCell
-target.raidTarget.SetSpriteSheetCell = false
-state.markers.target = 8
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-assert(not target.raidTarget.hidden and target.raidTarget.texCoord[1] == 0.75)
-state.markers.target = secretHealth
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-assert(target.raidTarget.hidden and #state.errors == 4 and state.errors[4]:find("restricted raid target", 1, true))
-target.raidTarget.SetSpriteSheetCell = sprite
-state.failMarker = true
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-assert(target.raidTarget.hidden and #state.errors == 5 and state.errors[5]:find("raid target update failed", 1, true))
-state.failMarker, state.markers.target = nil, nil
-target.scripts.OnEvent(target, "RAID_TARGET_UPDATE")
-state.casts.target = {kind = "cast", name = "Secret", start = secretHealth, finish = secretHealth,
-    blocked = secretHealth}
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_START", "target")
-assert(not cast.hidden and cast.time.text == "?" and cast.shield.text == "?")
-assert(#state.errors == 6 and state.errors[6]:find("cast progress", 1, true))
-local duration = { GetRemainingDuration = function() return 2.5 end }
-env.Enum = { StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 } }
-env.UnitCastingDuration = function() return duration end
-cast.SetTimerDuration = function(self, value, _, direction)
-    self.timer, self.direction = value, direction
-end
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_START", "target")
-assert(cast.timer == duration and cast.direction == 0 and cast.time.text == "2.5")
-env.UnitCastingDuration = function() return secretHealth end
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_START", "target")
-assert(cast.timer == secretHealth and cast.time.text == "?" and not cast.scripts.OnUpdate)
-state.casts.target = nil
-cast.scripts.OnEvent(cast, "UNIT_SPELLCAST_STOP", "target")
-if arg[1] == "both" then
-    env.SlashCmdList.AUROENGINE("bars disable")
-    assert(env.ActionButton1.HotKey:GetText() == "SHIFT-1" and player.watched)
-end
-positions.player.x, positions.player.y = 42, -24
-engine.db.namespaces.AuroFrames.profiles.Default.showHealthText = false
-markerSetting.set(false)
-castSetting.set(false)
-local saved = env.AuroEngineDB
-local reloadedEngine, reloadedFrames = {}, {}
-for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
-    load("AuroEngine/" .. file .. ".lua", "AuroEngine", reloadedEngine)
-end
-load("AuroFrames/Frame.lua", "AuroFrames", reloadedFrames)
-load("AuroFrames/Color.lua", "AuroFrames", reloadedFrames)
-load("AuroFrames/Cast.lua", "AuroFrames", reloadedFrames)
-load("AuroFrames/Core.lua", "AuroFrames", reloadedFrames)
-local reloadEvents = reloadedEngine.events
-reloadEvents.scripts.OnEvent(reloadEvents, "ADDON_LOADED", "AuroEngine")
-reloadEvents.scripts.OnEvent(reloadEvents, "PLAYER_LOGIN")
-assert(env.AuroEngineDB == saved)
-assert(env.AuroFramesPlayer.point[4] == 42 and env.AuroFramesPlayer.point[5] == -24)
-assert(env.AuroFramesPlayer.healthText.hidden)
-assert(env.AuroFramesPlayer.raidTarget.hidden and not saved.namespaces.AuroFrames.profiles.Default.showRaidTarget)
-assert(env.AuroFramesPlayer.castBar.hidden and not saved.namespaces.AuroFrames.profiles.Default.showCastBars)
-assert(env.AuroFramesPlayer.width == 250 and env.AuroFramesPlayer.height == 50)
-local savedSettings = saved.namespaces.AuroFrames.profiles.Default
-savedSettings.units.player.width = 401
-local valid, failure = pcall(reloadedEngine.modules.AuroFrames.options.setup, savedSettings)
-assert(not valid and tostring(failure):find("invalid saved dimensions", 1, true))
-savedSettings.units.player.width = 250
+assert(not player.hidden and player.width == 220)
 
--- Profiles switch live: a new profile shows default sizes and positions, and
--- switching back restores the saved ones.
-local created, why = reloadedEngine:CreateProfile("Second")
-assert(created, why)
-assert(reloadedEngine.profileName == "Second")
--- The new profile starts with the preview off, as a new install would.
-assert(not reloadedEngine:IsModuleEnabled("AuroFrames") and not reloadedEngine.modules.AuroFrames.active)
+-- Reload: everything comes back from saved settings.
+set("units.target.healthFormat", "percent")
+positions.player.x = -300
+local saved = env.AuroEngineDB
+engine, frames = boot()
+hidden = engine.Cleaner.hiddenParent
+assert(env.AuroEngineDB == saved)
+player, target = env.AuroFramesPlayer, env.AuroFramesTarget
+assert(player.width == 220 and point(player)[4] == -300 and target.valueText.text == "40%")
+
+-- Profiles switch live; a new profile starts with AuroFrames off.
+assert(engine:CreateProfile("Second"))
+assert(not engine:IsModuleEnabled("AuroFrames") and env.PlayerFrame:GetParent() == env.UIParent)
 env.SlashCmdList.AUROENGINE("frames enable")
-assert(env.AuroFramesPlayer.width == 200 and env.AuroFramesPlayer.height == 36)
-assert(not env.AuroFramesPlayer.healthText.hidden and env.AuroFramesPlayer.point[4] ~= 42)
-assert(reloadedEngine:SetProfile("Default"))
-assert(env.AuroFramesPlayer.width == 250 and env.AuroFramesPlayer.point[4] == 42)
-assert(env.AuroFramesPlayer.healthText.hidden)
+assert(player.width == 187 and point(player)[4] == -250 and target.valueText.text == "-60")
+assert(engine:SetProfile("Default"))
+assert(player.width == 220 and point(player)[4] == -300)
 state.combat = true
-assert(not reloadedEngine:SetProfile("Second") and env.AuroFramesPlayer.width == 250)
+assert(not engine:SetProfile("Second") and player.width == 220)
 state.combat = false
 
--- Settings saved by version 1 kept the on/off flag in AuroFrames' own data; it
--- moves to the engine's per-profile module state.
-assert(reloadedEngine:SetProfile("Default"))
-local oldFrames = saved.namespaces.AuroFrames.profiles.Default
-oldFrames._version, oldFrames.enabled = 1, true
-saved.profiles.Default.modules.AuroFrames = nil
-local migratedEngine, migratedFrames = {}, {}
-for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
-    load("AuroEngine/" .. file .. ".lua", "AuroEngine", migratedEngine)
-end
-for _, file in ipairs({ "Frame", "Color", "Cast", "Core" }) do
-    load("AuroFrames/" .. file .. ".lua", "AuroFrames", migratedFrames)
-end
-migratedEngine.events.scripts.OnEvent(migratedEngine.events, "ADDON_LOADED", "AuroEngine")
-migratedEngine.events.scripts.OnEvent(migratedEngine.events, "PLAYER_LOGIN")
-assert(migratedEngine.modules.AuroFrames.status == "ready" and migratedEngine.modules.AuroFrames.active)
-assert(oldFrames._version == 2 and oldFrames.enabled == nil)
-assert(saved.profiles.Default.modules.AuroFrames == true)
-print("AuroFrames: preview, movers, reload persistence and combat deferral passed")
+-- Damaged settings return to their defaults instead of stopping the module.
+local data = saved.namespaces.AuroFrames.profiles.Default
+data.units.player.width, data.units.pet.display, data.positions.focus = 9999, "nonsense", { x = "far" }
+data.units.target.powerHeight, data.textStyle = 70, "comic"
+local fixed = frames:Repair(data)
+assert(#fixed == 5 and data.units.player.width == 187 and data.units.pet.display == "ever")
+assert(data.positions.focus.point == "BOTTOMLEFT" and data.units.target.powerHeight == 10 and data.textStyle == "blizzard")
+
+-- Version 2 (the preview) moves to the Ever layout and sizes; a hidden
+-- preview frame keeps Blizzard's; health text off stays off.
+data._version = 2
+data.showHealthText = false
+data.units.focus.enabled = false
+data.units.player.width, data.units.player.height = 200, 36
+data.positions.player = { x = -230, y = -140 }
+engine, frames = boot()
+hidden = engine.Cleaner.hiddenParent
+assert(engine.modules.AuroFrames.status == "ready" and data._version == 3)
+assert(data.showHealthText == nil and data.units.player.healthFormat == "none" and data.units.focus.display == "blizzard")
+assert(data.units.focus.enabled == nil and data.units.player.width == 187 and data.positions.player.point == "BOTTOMRIGHT")
+assert(env.FocusFrame:GetParent() == env.UIParent and env.PlayerFrame:GetParent() == hidden)
+print("AuroFrames: solo frames, formats, colors, status, frame types, vehicle, tooltips, fader, anchored "
+    .. "positions, settings, combat deferral, reload, profiles, repair and migration passed")

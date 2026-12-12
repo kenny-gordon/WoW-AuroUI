@@ -238,6 +238,9 @@ function Media:GetContrastColor(r, g, b)
 end
 
 local function shadowFor(object, owner, flags, adaptive)
+    local entry = tracked[object]
+    -- A fixed style keeps its own shadow: one UI unit, as Blizzard's fonts.
+    if entry and entry.fixed then return entry.shadow and 1 or 0 end
     local mode = Appearance:Get(owner, "shadow")
     local shadowed = mode == "on" or (mode ~= "off" and (adaptive or not flags:find("OUTLINE", 1, true)))
     local size = shadowed and engine.Pixel:Px(1, object) or 0
@@ -269,9 +272,10 @@ local function apply(object, entry)
         local numberFont = Appearance:Get(owner, "numberFont")
         if numberFont ~= "same" then name = numberFont end
     end
-    local path = Media:GetFont(name, owner)
+    local gameFont = type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+    local path = entry.game and gameFont or Media:GetFont(name, owner)
     local size = Media:Size(entry.size)
-    local flags = OUTLINE_FLAGS[Appearance:Get(owner, "outline")] or entry.flags
+    local flags = entry.fixed and entry.flags or OUTLINE_FLAGS[Appearance:Get(owner, "outline")] or entry.flags
     if try(object, path, size, flags) then
         object.auroFallback = nil
     else
@@ -281,8 +285,7 @@ local function apply(object, entry)
             engine.Log:Warn(addonName, "media.font", "Could not load the font " .. path
                 .. "; using the game's font. New font files can need a full client restart.")
         end
-        local fallback = type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-        pcall(object.SetFont, object, fallback, size, flags)
+        pcall(object.SetFont, object, gameFont, size, flags)
     end
     local shadow = shadowFor(object, owner, flags, false)
     if object.SetShadowColor then object:SetShadowColor(0, 0, 0, 1) end
@@ -296,6 +299,18 @@ end
 -- name pins a specific font.
 function Media:SetFont(object, size, flags, name)
     local entry = { size = size or "label", flags = flags or "", name = name }
+    tracked[object] = entry
+    apply(object, entry)
+    return object
+end
+
+-- A fixed text style that ignores the Appearance font, outline and shadow
+-- choices (unit frames' Text style): name pins a font (nil: the game's own
+-- font, STANDARD_TEXT_FONT), flags the outline, shadow a one-unit shadow.
+-- Still tracked, so a cold font load retries and bar text contrast applies.
+function Media:SetFixedFont(object, size, flags, name, shadow)
+    local entry = { size = size or "label", flags = flags or "", name = name, game = name == nil,
+        fixed = true, shadow = shadow and true or false }
     tracked[object] = entry
     apply(object, entry)
     return object

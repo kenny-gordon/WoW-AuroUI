@@ -47,6 +47,7 @@ ClickFrames.lua
 Capabilities.lua
 Performance.lua
 Probe.lua
+UnitFrame.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua
