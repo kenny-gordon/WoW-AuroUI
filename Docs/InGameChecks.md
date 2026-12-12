@@ -60,6 +60,36 @@ settings once, with a chat line saying so.
 - [ ] Turning dual spec off returns to the profile used before it was on.
 - [ ] Nothing in BugSack during any of the above.
 
+## M3a: Engine look
+
+New font, icon and Lua files: **restart the game client** (a `/reload` does
+not load new files).
+
+- [ ] `/auro` opens a flat window: no gold Blizzard buttons, checkboxes,
+  sliders or scroll bars anywhere. Text is Inter.
+- [ ] Borders are one crisp pixel at UI scale 0.64, 0.8 and 1 (System >
+  Graphics > UI Scale). Changing the scale with the window open keeps them
+  crisp.
+- [ ] Sidebar: Setup (Profiles, Layout, Appearance), then Frames (AuroFrames)
+  and Combat (AuroBars), with their icons. Search filters it.
+- [ ] Toggles, sliders, the arrow choices and the drop-down list work with the
+  mouse; the mouse wheel scrolls pages and the sidebar.
+- [ ] **Show advanced settings** shows and hides advanced rows. A disabled row
+  reads "Unavailable: ..." and cannot be changed.
+- [ ] The footer shows "Saved: ..." after a change, and changes waiting for
+  combat while on a training dummy.
+- [ ] Drag the corner grip: the page reflows. Move the window, `/reload`:
+  same size and place. Minimise: a restore bar; click it to restore.
+- [ ] Appearance: palette, accent, font and opacity repaint the window live.
+  **Retry fonts** is greyed out ("every font loaded").
+- [ ] `/auro controls` opens the gallery; every control there works.
+- [ ] `/auro logs`: flat window, the active filter has an accent border,
+  Clear asks for a second click.
+- [ ] `/auro unlock`: movers and toolbar in the same flat style; the grid is
+  one pixel wide.
+- [ ] Escape closes the window, the log and the gallery.
+- [ ] Nothing in BugSack during any of the above.
+
 ## M2b: Engine module platform
 
 AuroFrames and AuroBars now use the engine's on/off switch. Their old

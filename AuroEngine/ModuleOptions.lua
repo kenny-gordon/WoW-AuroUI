@@ -1,18 +1,18 @@
+-- A module's settings page: one row per setting, drawn with the AuroUI
+-- controls. Rows are pooled by type and reused on every refresh, and they
+-- anchor to both edges, so resizing the window reflows them without
+-- rebuilding. Advanced settings show only with "Show advanced settings";
+-- disabled settings stay visible, muted, with their reason.
 local _, engine = ...
-local nextSlider = 0
-local CONFIRM_SECONDS = 3
+local UI, Skin = engine.UI, engine.Skin
+
+local ROW_GAP, DESCRIPTION_GAP = 14, 4
 
 function engine:GetSettingChoices(setting)
     local choices = setting.choices
     if type(choices) == "function" then choices = choices() end
     assert(type(choices) == "table", "AuroEngine: select choices must be a list.")
     return choices
-end
-
-local function formatValue(setting, value)
-    if setting.format then return setting.format(value) end
-    if value % 1 == 0 then return tostring(value) end
-    return (string.format("%.2f", value):gsub("0+$", ""))
 end
 
 local function matches(haystack, tokens)
@@ -49,128 +49,188 @@ function engine:FindModuleSettings(module, query)
     return result, #result > 0 or matches(base, tokens)
 end
 
-local function text(parent, template, x, y, width)
-    local label = parent:CreateFontString(nil, "ARTWORK", template)
-    label:SetPoint("TOPLEFT", x, y)
-    label:SetWidth(width)
-    label:SetJustifyH("LEFT")
-    return label
+local function value(field)
+    if type(field) == "function" then return field() end
+    return field
 end
 
-local function rowHeight(kind)
-    if kind == "header" then return 36 end
-    if kind == "range" then return 84 end
-    return 66
+local function isDisabled(setting)
+    return value(setting.disabled) == true
+end
+
+-- Rows -------------------------------------------------------------------------------
+
+local function ready(row)
+    return row.module and row.module.status == "ready"
+end
+
+local function changed()
+    engine:RefreshOptions()
 end
 
 local function createRow(parent, kind)
     local row = CreateFrame("Frame", nil, parent)
-    row:SetSize(535, rowHeight(kind))
     row.kind = kind
     if kind == "header" then
-        row.label = text(row, "GameFontNormal", 0, -6, 520)
-    elseif kind == "toggle" then
-        row.control = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-        row.control:SetSize(26, 26)
-        row.control:SetPoint("TOPLEFT", 0, -2)
-        row.label = text(row, "GameFontHighlight", 32, -6, 495)
-        row.description = text(row, "GameFontHighlightSmall", 32, -28, 495)
-        row.control:SetScript("OnClick", function(self)
-            if not row.module or row.module.status ~= "ready" then return end
-            row.setting.set(not not self:GetChecked())
-            engine:RefreshOptions()
-        end)
-    elseif kind == "button" then
-        row.control = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-        row.control:SetSize(230, 24)
-        row.control:SetPoint("TOPLEFT", 0, -2)
-        row.description = text(row, "GameFontHighlightSmall", 0, -32, 520)
-        row.control:SetScript("OnClick", function(self)
-            if not row.module or row.module.status ~= "ready" then return end
-            local setting = row.setting
-            if setting.confirm and not (row.armedUntil and GetTime() <= row.armedUntil) then
-                row.armedUntil = GetTime() + CONFIRM_SECONDS
-                self:SetText("Click again to confirm")
-                local armedKey = row.boundKey
-                if C_Timer and C_Timer.After then
-                    C_Timer.After(CONFIRM_SECONDS, function()
-                        if row.boundKey == armedKey and row.armedUntil and GetTime() >= row.armedUntil then
-                            row.armedUntil = nil
-                            self:SetText(row.setting.label)
-                        end
-                    end)
-                end
-                return
-            end
-            row.armedUntil = nil
-            setting.action()
-            engine:RefreshOptions()
-        end)
-    elseif kind == "select" then
-        row.label = text(row, "GameFontHighlight", 0, -6, 260)
-        row.control = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-        row.control:SetSize(220, 24)
-        row.control:SetPoint("TOPLEFT", 270, -2)
-        row.control:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        row.description = text(row, "GameFontHighlightSmall", 0, -32, 520)
-        row.control:SetScript("OnClick", function(_, mouseButton)
-            if not row.module or row.module.status ~= "ready" then return end
-            local setting = row.setting
-            local choices = engine:GetSettingChoices(setting)
-            if #choices == 0 then return end
-            local current = setting.get()
-            local index = 0
-            for i, choice in ipairs(choices) do
-                if choice.value == current then index = i; break end
-            end
-            if mouseButton == "RightButton" then
-                index = index <= 1 and #choices or index - 1
-            else
-                index = index >= #choices and 1 or index + 1
-            end
-            setting.set(choices[index].value)
-            engine:RefreshOptions()
-        end)
-    else
-        row.label = text(row, "GameFontHighlight", 0, -4, 420)
-        row.value = text(row, "GameFontHighlightSmall", 450, -4, 80)
-        row.description = text(row, "GameFontHighlightSmall", 0, -63, 520)
-        nextSlider = nextSlider + 1
-        row.control = CreateFrame("Slider", "AuroEngineOptionSlider" .. nextSlider, row, "OptionsSliderTemplate")
-        row.control:SetSize(400, 16)
-        row.control:SetPoint("TOPLEFT", 5, -31)
-        row.control:SetScript("OnValueChanged", function(_, value)
-            if row.syncing or not row.module or row.module.status ~= "ready" then return end
-            local setting = row.setting
-            value = math.max(setting.min, math.min(setting.max, value))
-            value = setting.min + math.floor((value - setting.min) / setting.step + 0.5) * setting.step
-            value = math.max(setting.min, math.min(setting.max, value))
-            value = tonumber(string.format("%.4f", value))
-            if value == setting.get() then return end
-            setting.set(value)
-            engine:RefreshOptions()
-        end)
+        row.control = UI.Header(row, "")
+        row.control:SetPoint("TOPLEFT")
+        row.control:SetPoint("TOPRIGHT")
+        row.label = row.control.label
+        row.controlHeight = 36
+        return row
     end
+    if kind == "toggle" then
+        row.control = UI.Toggle(row, "", function() return ready(row) and row.setting.get() end,
+            function(on)
+                if not ready(row) then return end
+                row.setting.set(on)
+                changed()
+            end)
+        row.label = row.control.label
+        row.controlHeight = 24
+    elseif kind == "range" then
+        row.slider = UI.Slider(row, "", 0, 1, 1, function() return ready(row) and row.setting.get() end,
+            function(number)
+                if not ready(row) then return end
+                row.setting.set(number)
+                changed()
+            end)
+        row.control = row.slider.slider
+        row.label = row.slider.label
+        row.value = row.slider.value
+        row.controlHeight = 42
+    elseif kind == "select" then
+        row.select = UI.Select(row, "", function()
+            if not ready(row) then return {} end
+            return engine:GetSettingChoices(row.setting)
+        end, function() return ready(row) and row.setting.get() end, function(choice)
+            if not ready(row) then return end
+            row.setting.set(choice)
+            changed()
+        end)
+        row.control = row.select.button
+        row.label = row.select.label
+        row.controlHeight = 46
+    elseif kind == "button" then
+        row.plain = UI.Button(row, "", 240, 24, function()
+            if not ready(row) then return end
+            row.setting.action()
+            changed()
+        end)
+        row.confirm = UI.ConfirmButton(row, "", 240, 24)
+        row.plain:SetPoint("TOPLEFT")
+        row.confirm:SetPoint("TOPLEFT")
+        row.controlHeight = 24
+    end
+    local holder = row.slider or row.select or (kind == "toggle" and row.control)
+    if holder then
+        holder:SetPoint("TOPLEFT")
+        holder:SetPoint("TOPRIGHT")
+    end
+    row.description = UI.Text(row, "", "body", "muted")
+    row.description:SetPoint("TOPLEFT", 0, -(row.controlHeight + DESCRIPTION_GAP))
+    row.description:SetPoint("RIGHT")
+    row.description:SetWordWrap(true)
     return row
 end
 
+local function bindRow(row, module, setting)
+    -- Engine pages rebuild their setting tables on each refresh, so a row is
+    -- "the same" when it shows the same module's setting of the same label.
+    local key = module.name .. "\0" .. tostring(setting.key or setting.label)
+    local rebound = row.boundKey ~= key
+    row.boundKey = key
+    row.module, row.setting = module, setting
+    if row.kind == "header" then
+        row.label:SetText(setting.label)
+        return
+    end
+    local enabled = ready(row) and not isDisabled(setting)
+    if row.kind == "toggle" then
+        row.label:SetText(setting.label)
+        row.control:SetEnabled(enabled)
+        row.control:Refresh()
+    elseif row.kind == "range" then
+        row.label:SetText(setting.label)
+        if rebound then row.slider:SetRange(setting.min, setting.max, setting.step, setting.format) end
+        row.slider:SetEnabled(enabled)
+        row.slider:Refresh()
+    elseif row.kind == "select" then
+        row.label:SetText(setting.label)
+        row.select:SetEnabled(enabled)
+    elseif row.kind == "button" then
+        row.plain:SetShown(not setting.confirm)
+        row.confirm:SetShown(setting.confirm == true)
+        row.control = setting.confirm and row.confirm or row.plain
+        if setting.confirm then
+            if rebound then
+                row.confirm:SetAction(setting.label, function()
+                    if not ready(row) then return end
+                    row.setting.action()
+                    changed()
+                end)
+            end
+        else
+            row.plain:SetText(setting.label)
+        end
+        row.control:SetEnabled(enabled)
+    end
+    local description = setting.description or ""
+    if isDisabled(setting) then
+        local reason = value(setting.disabledReason)
+        description = (reason and reason ~= "" and ("Unavailable: " .. reason) or "Unavailable right now.")
+            .. (description ~= "" and ("\n" .. description) or "")
+    end
+    row.description:SetText(description)
+    Skin:Text(row.description, "muted")
+end
+
+local function rowHeight(row)
+    if row.kind == "header" then return row.controlHeight end
+    local text = row.description:GetText() or ""
+    if text == "" then return row.controlHeight end
+    return row.controlHeight + DESCRIPTION_GAP + math.ceil(row.description:GetStringHeight() or 0)
+end
+
+-- Page --------------------------------------------------------------------------------
+
 function engine:CreateModuleOptions(parent)
     local page = CreateFrame("Frame", nil, parent)
-    page:SetSize(590, 475)
-    page.title = text(page, "GameFontNormalLarge", 0, -6, 550)
-    page.info = text(page, "GameFontHighlightSmall", 0, -35, 550)
-    local combatNote = text(page, "GameFontHighlightSmall", 0, -455, 550)
-    combatNote:SetText("Protected changes wait until combat ends.")
-    local scroll = CreateFrame("ScrollFrame", "AuroEngineModuleOptionsScroll", page, "UIPanelScrollFrameTemplate")
-    page.scroll = scroll
-    scroll:SetSize(550, 385)
-    scroll:SetPoint("TOPLEFT", 0, -62)
-    page.list = CreateFrame("Frame", nil, scroll)
-    page.list:SetSize(535, 1)
-    scroll:SetScrollChild(page.list)
-    page.rows = {}
+    page.title = UI.Text(page, "", "title", "accent")
+    page.title:SetPoint("TOPLEFT", 0, 0)
+    page.title:SetPoint("RIGHT")
+    page.info = UI.Text(page, "", "body", "muted")
+    page.info:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -6)
+    page.info:SetPoint("RIGHT")
+    page.info:SetWordWrap(true)
+    page.scroll = UI.ScrollArea(page)
+    page.scroll:SetPoint("TOPLEFT", page.info, "BOTTOMLEFT", 0, -12)
+    page.scroll:SetPoint("BOTTOMRIGHT")
+    page.list = page.scroll.content
+    page.rows, page.pool = {}, {}
+    page.scroll:HookScript("OnSizeChanged", function() engine:LayoutModuleOptions(page) end)
     page:Hide()
     return page
+end
+
+-- Places the visible rows top to bottom. Called after binding and on resize.
+function engine:LayoutModuleOptions(page)
+    local width = page.scroll:Width() - 4
+    local offset, first = 0, true
+    for _, row in ipairs(page.rows) do
+        do
+            if not first then offset = offset + (row.kind == "header" and ROW_GAP + 4 or ROW_GAP) end
+            first = false
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -offset)
+            row:SetWidth(width)
+            local height = rowHeight(row)
+            row:SetHeight(height)
+            offset = offset + height
+        end
+    end
+    page.list:SetHeight(math.max(1, offset + 8))
+    page.scroll:Update()
 end
 
 function engine:RefreshModuleOptions(page, module, filteredSettings)
@@ -179,49 +239,42 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
     local message = module.status == "ready" and (description or "Module settings.")
         or ("Module is " .. module.status .. (module.conflict and (" because " .. module.conflict .. " is loaded.") or "."))
     page.info:SetText(message)
-    local settings = module.status == "ready" and (filteredSettings or module.options.settings) or {}
-    settings = settings or {}
-    if #settings == 0 and module.status == "ready" then page.info:SetText("No settings are available yet.") end
-    local offset = 0
-    for i, setting in ipairs(settings) do
-        local row = page.rows[i]
-        if not row or row.kind ~= setting.type then
-            if row then row:Hide() end
-            row = createRow(page.list, setting.type)
-            page.rows[i] = row
-        end
-        row.module, row.setting = module, setting
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -offset)
-        if row.label then row.label:SetText(setting.label) end
-        if row.description then row.description:SetText(setting.description or "") end
-        if setting.type == "toggle" then
-            row.control:SetChecked(setting.get())
-        elseif setting.type == "button" then
-            local key = module.name .. " " .. setting.label
-            if row.boundKey ~= key then row.armedUntil = nil end
-            row.boundKey = key
-            local armed = row.armedUntil and GetTime() <= row.armedUntil
-            row.control:SetText(armed and "Click again to confirm" or setting.label)
-        elseif setting.type == "select" then
-            local current, shown = setting.get(), nil
-            for _, choice in ipairs(engine:GetSettingChoices(setting)) do
-                if choice.value == current then shown = choice.label; break end
-            end
-            row.control:SetText(shown or "No choices available")
-        elseif setting.type == "range" then
-            local value = setting.get()
-            row.value:SetText(formatValue(setting, value))
-            row.syncing = true
-            row.control:SetMinMaxValues(setting.min, setting.max)
-            row.control:SetValueStep(setting.step)
-            if row.control.SetObeyStepOnDrag then row.control:SetObeyStepOnDrag(true) end
-            row.control:SetValue(value)
-            row.syncing = false
-        end
-        row:Show()
-        offset = offset + rowHeight(setting.type)
+    local all = module.status == "ready" and (filteredSettings or module.options.settings) or {}
+    local advanced = self:ShowsAdvancedSettings()
+    -- Advanced settings, and headers left with nothing under them, stay hidden.
+    local settings = {}
+    for _, setting in ipairs(all or {}) do
+        if advanced or not setting.advanced then settings[#settings + 1] = setting end
     end
-    for i = #settings + 1, #page.rows do page.rows[i]:Hide() end
-    page.list:SetHeight(math.max(1, offset))
+    for i = #settings, 1, -1 do
+        if settings[i].type == "header" and (i == #settings or settings[i + 1].type == "header") then
+            table.remove(settings, i)
+        end
+    end
+    if #settings == 0 and module.status == "ready" then
+        page.info:SetText(#(all or {}) > 0 and "Only advanced settings here; turn on Show advanced settings below."
+            or "No settings are available yet.")
+    end
+    -- page.rows lists this refresh's rows in order; page.pool keeps every row
+    -- ever made, by type, for reuse.
+    local used, rows = {}, {}
+    for i, setting in ipairs(settings) do
+        local kind = setting.type
+        local pool = page.pool[kind] or {}
+        page.pool[kind] = pool
+        used[kind] = (used[kind] or 0) + 1
+        local row = pool[used[kind]]
+        if not row then
+            row = createRow(page.list, kind)
+            pool[used[kind]] = row
+        end
+        bindRow(row, module, setting)
+        row:Show()
+        rows[i] = row
+    end
+    for kind, pool in pairs(page.pool) do
+        for i = (used[kind] or 0) + 1, #pool do pool[i]:Hide() end
+    end
+    page.rows = rows
+    self:LayoutModuleOptions(page)
 end

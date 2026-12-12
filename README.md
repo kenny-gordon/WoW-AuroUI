@@ -50,6 +50,7 @@ lua dev\tests\engine.lua
 lua dev\tests\platform.lua
 lua dev\tests\comm.lua
 lua dev\tests\layout.lua
+lua dev\tests\widgets.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -64,8 +65,9 @@ lua dev\tests\lint.lua
 `runtime.lua` loads the real TOCs and checks the module contract every module
 must pass: it starts alone and with the others, turns on and off cleanly in and
 out of combat, follows profile switches and leaks no globals. `lint.lua` needs
-`luac` on PATH; it compiles every file, refuses global writes and refuses direct
-`issecretvalue`/AuroClient use in module code.
+`luac` on PATH; it compiles every file, refuses global writes, refuses direct
+`issecretvalue`/AuroClient use in module code, and refuses Blizzard UI templates
+and GameFont objects in the engine (secure templates are allowed).
 
 Modules register with `AuroEngine:RegisterModule(name, options)`. Engine API 3
 is frozen: later engine versions add to it but do not change it. Set
@@ -177,7 +179,9 @@ profile settings, and the engine reads, checks, saves and applies it:
 - Ranges snap to `step` and refuse values outside `min`-`max`; selects refuse
   values that are not a choice; toggles take only true or false.
 - `advanced`, `disabled` (a boolean or function) and `disabledReason` are
-  accepted for the window.
+  shown by the window: advanced settings appear only with **Show advanced
+  settings** in the footer, and disabled ones stay visible, muted, with
+  "Unavailable: <reason>".
 - `AuroEngine:SetOption(module, key, value)` and `GetOption(module, key)` do
   exactly what the window does, so scripts and macros can change settings.
   `ResetSettingsSection(module, header)` restores one section's defaults.
@@ -186,12 +190,45 @@ profile settings, and the engine reads, checks, saves and applies it:
 Ranges declare `min`, `max`, and `step`, plus an optional `format(value)` for
 the displayed value. Selects declare `choices`, a list (or a function
 returning a list) of `{ value, label }`; left-click picks the next choice and
-right-click the previous one. Buttons use an `action` callback; with
+right-click the previous one; the arrows step, and clicking the value
+opens the full list. Buttons use an `action` callback; with
 `confirm = true` they need a second click within three seconds. Descriptions
 are optional. Settings are shown only for ready modules.
 
 The sidebar starts with the engine's **Profiles**, **Layout** and **Appearance**
-pages, then the modules.
+pages (under Setup), then the modules grouped by their `category`: one of
+`Frames`, `Combat`, `Interface` or `Tools` (anything else is refused; none
+means **Modules**). Within a group, modules sort by `order`, and the sidebar
+shows each addon's TOC `IconTexture`. The footer shows the last saved change,
+how many changes wait for combat, **Show advanced settings** and **Reload UI**.
+The window remembers its size and position, shrinks to fit small screens, and
+minimises to a restore bar.
+
+**The look.** Engine windows and module windows draw with the engine's flat
+kit, never Blizzard templates, so everything matches:
+
+- `AuroEngine.Pixel`: `Px(n, region)` is n physical pixels in the region's own
+  units, `Snap(value, region)` puts a value on the pixel grid, and
+  `RegisterWindow(frame)` keeps a floating window inside the screen. One rule:
+  sizes are in the parent's UI units; borders and hairlines use `Px`.
+- `AuroEngine.Media`: the font catalog (Inter by default, the bundled OFL fonts,
+  Friz Quadrata and Arial Narrow) and the type scale (`small` 9, `body` 11,
+  `label` 12, `heading` 13, `title` 16). `Media:SetFont(fontString, size)`
+  tracks the string, so it follows the player's font choice. A font a cold
+  client refuses is retried at 0.5, 2 and 5 seconds, then falls back to the
+  game font with one log line; **Retry fonts** on the Appearance page tries
+  again.
+- `AuroEngine.Skin`: `Flat(frame, fill, border)` gives a texture-drawn fill
+  and an exact 1px border by role name; `Texture`, `Vertex` and `Text` bind
+  regions to roles; `Shadow(frame)` adds a soft drop shadow. Everything
+  repaints when the palette changes and re-snaps on `ScaleChanged`.
+- `AuroEngine.UI`: `Text`, `Header`, `Tooltip`, `Glyph`, `Button`,
+  `IconButton`, `CloseButton`, `ConfirmButton`, `ResizeGrip`, `Cycle`,
+  `Toggle`, `Slider`, `Select`, `EditBox`, `SearchBox` and `ScrollArea`.
+  `/auro controls` opens a gallery of all of them.
+
+New engine events: `ScaleChanged` (UI scale or display size changed, once per
+change) and `MediaChanged` (the font choice changed).
 
 **Layout.** Modules never build their own movers. Register each
 movable frame once, from setup:

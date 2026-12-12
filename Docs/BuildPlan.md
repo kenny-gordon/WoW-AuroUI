@@ -178,7 +178,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M1 | Engine layout editor and appearance | Done (in-game check pending) |
 | M2a | Engine data: AceDB, profiles and dual spec | Done (in-game check pending) |
 | M2b | Engine module platform | Done (in-game check pending) |
-| M3 | Engine look: media and settings window | Next |
+| M3 | Engine look: media and settings window | In progress: M3a done (in-game check pending), M3b next |
 | M4 | Engine Blizzard services and coordination | |
 | M5 | AuroFrames | |
 | M6 | AuroTips | |
@@ -354,6 +354,35 @@ Everything a module draws with is ready and matches EverSuit.
 **Exit:** a module can be built entirely from engine visuals with no
 hard-coded media. The settings window matches EverSuit's design at several UI
 scales.
+
+M3 is split in two (see the [review](Reviews/M3-Engine-Look.md)): **M3a** is
+the look, **M3b** the media and window options.
+
+**M3a built:**
+
+- `AuroEngine.Pixel` (physical-pixel sizes, snapping, window fitting) and the
+  `ScaleChanged` event; borders and shadows re-snap and windows refit.
+- `AuroEngine.Media`: EverCore's eight OFL fonts plus two Blizzard fonts, Inter
+  by default, a type scale, cold-start retries and fallback, **Retry fonts**,
+  and the `MediaChanged` event. Material Symbols glyphs for close, search and
+  chevrons.
+- A texture-drawn `Skin:Flat`, `Skin:Shadow`, `Skin:Texture`, `Skin:Vertex`.
+- The `AuroEngine.UI` kit and the `/auro controls` gallery.
+- The settings window rebuilt from the kit: grouped sidebar with icons, search,
+  breadcrumb, pooled rows that reflow on resize, advanced toggle, disabled
+  reasons, the footer, a resize grip, saved size and position, minimise.
+- The diagnostics window, movers, grid and layout toolbar rebuilt from the kit.
+  The engine no longer uses a Blizzard UI template or GameFont object; lint
+  checks it.
+- Tests: `widgets.lua` is new; `window.lua` and `layout.lua` use the shared
+  client, and `frames.lua` extends its own mock with it. `bars.lua` keeps its
+  mock until AuroBars is rebuilt in M7.
+
+**M3b next:** LibSharedMedia media and bar textures, number font, outline and
+shadow (ENG-84 to 89), the color option type with custom accent and border
+(ENG-44, 81), per-module appearance source (ENG-88), profile strings, the
+LibDataBroker/LibDBIcon launcher, the Blizzard Options and addon-compartment
+entry (ENG-51, 52), and flat confirmations in place of StaticPopup.
 
 ### M4: Engine Blizzard services and coordination
 

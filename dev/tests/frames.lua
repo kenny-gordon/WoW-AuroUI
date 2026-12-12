@@ -1,3 +1,4 @@
+local client = dofile("dev/tests/support/client.lua")
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.UIParent, env.UISpecialFrames, env.SlashCmdList = {}, {}, {}
@@ -138,17 +139,33 @@ local function widget()
     end
     function object:IsShown() return not self.hidden end
     function object:CreateFontString() return widget() end
-    function object:CreateTexture() return widget() end
-    return object
+    function object:CreateTexture(_, layer)
+        local texture = widget()
+        texture.layer = layer
+        self.textures = self.textures or {}
+        self.textures[#self.textures + 1] = texture
+        return texture
+    end
+    return client.extend(object)
 end
-local movers, allFrames = {}, {}
+client.extend(env.GameTooltip)
+local allFrames = {}
+-- Movers are the frames the layout editor gives an entry.
+local function findMovers()
+    local found = {}
+    for _, frame in ipairs(allFrames) do
+        if frame.entry then found[#found + 1] = frame end
+    end
+    return found
+end
+local movers = setmetatable({}, {
+    __index = function(_, index) return findMovers()[index] end,
+    __len = function() return #findMovers() end,
+})
 env.CreateFrame = function(kind, name, _, template)
     if template and template:find("SecureUnitButtonTemplate", 1, true) then assert(not state.combat) end
     local frame = widget()
     allFrames[#allFrames + 1] = frame
-    if kind == "Button" and not name and template == "BackdropTemplate" then
-        movers[#movers + 1] = frame
-    end
     if name then env[name] = frame end
     return frame
 end
@@ -198,8 +215,8 @@ assert(controls[1].label() == "Enable" and controls[2].label() == "Move")
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
 assert(options and options.rows[1].label.text == "AuroFrames - ready")
-options.rows[1].buttons[1].scripts.OnClick()
-assert(options.rows[1].buttons[1].text == "Disable")
+options.rows[1].buttons[1]:Click()
+assert(options.rows[1].buttons[1]:GetText() == "Disable")
 assert(controls[1].label() == "Disable")
 if arg[1] == "both" then
     env.SlashCmdList.AUROENGINE("bars enable")
@@ -305,41 +322,35 @@ height:SetValue(50)
 assert(player.height == 50)
 local focusToggle = options.page.rows[26].control
 assert(options.page.rows[26].setting.label == "Show Focus target frame")
-focusToggle:SetChecked(false)
-focusToggle.scripts.OnClick(focusToggle)
+focusToggle:Click()
 assert(not env.AuroFramesFocusTarget.watched and player.watched)
-focusToggle:SetChecked(true)
-focusToggle.scripts.OnClick(focusToggle)
+focusToggle:Click()
 assert(env.AuroFramesFocusTarget.watched)
 state.combat = true
-focusToggle:SetChecked(false)
-focusToggle.scripts.OnClick(focusToggle)
+focusToggle:Click()
 assert(env.AuroFramesFocusTarget.watched)
-focusToggle:SetChecked(true)
-focusToggle.scripts.OnClick(focusToggle)
+focusToggle:Click()
 state.combat = false
 events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
 assert(env.AuroFramesFocusTarget.watched and player.watched)
 if arg[1] == "both" then
     engine:SelectOptionsPage("AuroBars")
     local barToggle = options.page.rows[2].control
-    assert(barToggle.checked)
-    barToggle:SetChecked(false)
-    barToggle.scripts.OnClick(barToggle)
+    assert(barToggle.mark:IsShown())
+    barToggle:Click()
     assert(env.ActionButton1.HotKey:GetText() == "SHIFT-1" and player.watched)
-    barToggle:SetChecked(true)
-    barToggle.scripts.OnClick(barToggle)
+    barToggle:Click()
     assert(env.ActionButton1.HotKey:GetText() == "S1")
     engine:SelectOptionsPage("AuroFrames")
     assert(options.page.rows[7].control.value == 250 and options.page.rows[8].control.value == 50)
 end
 engine:SelectOptionsPage(nil)
-assert(options.rows[1].buttons[3].text == "Hide HP")
-options.rows[1].buttons[3].scripts.OnClick()
-assert(options.rows[1].buttons[3].text == "Show HP" and player.healthText.hidden)
+assert(options.rows[1].buttons[3]:GetText() == "Hide HP")
+options.rows[1].buttons[3]:Click()
+assert(options.rows[1].buttons[3]:GetText() == "Show HP" and player.healthText.hidden)
 state.combat = true
-options.rows[1].buttons[3].scripts.OnClick()
-assert(options.rows[1].buttons[3].text == "Hide HP" and player.healthText.hidden)
+options.rows[1].buttons[3]:Click()
+assert(options.rows[1].buttons[3]:GetText() == "Hide HP" and player.healthText.hidden)
 state.combat = false
 events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
 assert(not player.healthText.hidden and player.healthText.text == "40 / 100")
@@ -360,7 +371,7 @@ state.feign, state.connected, state.dead = nil, secretHealth, secretHealth
 target.scripts.OnEvent(target, "UNIT_CONNECTION", "target")
 assert(target.healthText.text == "40 / 100")
 state.connected, state.dead = nil, nil
-options.rows[1].buttons[3].scripts.OnClick()
+options.rows[1].buttons[3]:Click()
 assert(target.healthText.hidden)
 state.dead = true
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
@@ -368,7 +379,7 @@ assert(not target.healthText.hidden and target.healthText.text == "Dead")
 state.dead = nil
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.healthText.hidden)
-options.rows[1].buttons[3].scripts.OnClick()
+options.rows[1].buttons[3]:Click()
 assert(not target.healthText.hidden and target.healthText.text == "40 / 100")
 target.scripts.OnEnter(target)
 assert(env.GameTooltip.owner == target and env.GameTooltip.unit == "target" and env.GameTooltip.visible)
@@ -376,8 +387,8 @@ player.scripts.OnLeave(player)
 assert(env.GameTooltip.visible)
 target.scripts.OnHide(target)
 assert(not env.GameTooltip.visible)
-options.rows[1].buttons[2].scripts.OnClick()
-assert(options.rows[1].buttons[2].text == "Lock")
+options.rows[1].buttons[2]:Click()
+assert(options.rows[1].buttons[2]:GetText() == "Lock")
 assert(controls[2].label() == "Lock")
 assert(#movers == 6 and not movers[1].hidden and movers[1].key == "player")
 assert(movers[1].width == 250 and movers[1].height == 50)
@@ -423,10 +434,15 @@ env.SlashCmdList.AUROENGINE("frames unlock")
 assert(not mover.hidden)
 -- Unit frames follow the shared skin and repaint when it changes.
 local surface = engine.Skin.colors.surface
-assert(player.backdropColor[1] == surface[1] and player.backdropColor[4] == surface[4])
+local function fillColor(frame)
+    for _, texture in ipairs(frame.textures) do
+        if texture.layer == "BACKGROUND" then return texture.colorTexture end
+    end
+end
+assert(fillColor(player)[1] == surface[1] and fillColor(player)[4] == surface[4])
 assert(engine.Skin:Set("palette", "forest"))
-assert(player.backdropColor[1] == 0.045 and player.backdropColor[2] == 0.075)
-assert(engine.Skin:Set("opacity", 0.5) and player.backdropColor[4] == 0.5)
+assert(fillColor(player)[1] == 0.045 and fillColor(player)[2] == 0.075)
+assert(engine.Skin:Set("opacity", 0.5) and fillColor(player)[4] == 0.5)
 assert(not engine.Skin:Set("palette", "neon") and engine.Skin:Get("palette") == "forest")
 mover.scripts.OnDragStart(mover)
 mover.centerX, mover.centerY = 700, 100
@@ -445,8 +461,8 @@ state.failHealth = false
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.health.alpha == 1 and target.health.value == 40 and target.healthText.text == "40 / 100")
 state.combat = true
-options.rows[1].buttons[1].scripts.OnClick()
-assert(options.rows[1].buttons[1].text == "Enable")
+options.rows[1].buttons[1]:Click()
+assert(options.rows[1].buttons[1]:GetText() == "Enable")
 assert(player.watched and events.events.PLAYER_REGEN_ENABLED)
 state.combat = false
 events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")

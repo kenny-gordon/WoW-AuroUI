@@ -67,6 +67,7 @@ SlashCmdList.AUROENGINE = function(message)
             .. " /auro positions [module] resets positions.")
         say("/auro modules lists modules; /auro enable|disable <module> turns one on or off;"
             .. " /auro allow <module> runs one that a conflict paused.")
+        say("/auro controls shows every AuroUI control, for checking the look.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro version lists versions;"
             .. " /auro db shows saved-settings status.")
         return
@@ -136,6 +137,8 @@ SlashCmdList.AUROENGINE = function(message)
         else
             engine:ShowLogs(filter)
         end
+    elseif command == "controls" then
+        engine:ShowControls()
     elseif command == "version" then
         for _, entry in ipairs(engine:GetVersions()) do
             say(entry.name .. " " .. entry.version .. (entry.matches and "" or " (does not match AuroEngine)"))

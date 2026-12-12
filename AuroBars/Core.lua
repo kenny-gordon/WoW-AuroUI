@@ -41,6 +41,7 @@ handle = engine:RegisterModule(addonName, {
             data.enabled = nil
         end
     end,
+    category = "Combat",
     command = "bars",
     description = "Configure AuroBars' early native action-button preview.",
     settings = {

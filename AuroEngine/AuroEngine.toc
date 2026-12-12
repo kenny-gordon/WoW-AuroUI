@@ -25,11 +25,15 @@ Settings.lua
 Secure.lua
 Specialization.lua
 Profiles.lua
+Pixel.lua
+Media.lua
 Skin.lua
+Widgets.lua
 Layout.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua
 Options.lua
 LogWindow.lua
+Gallery.lua
 Commands.lua

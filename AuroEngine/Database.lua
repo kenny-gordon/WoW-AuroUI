@@ -19,6 +19,8 @@ local engineDefaults = {
     },
     global = {
         profiles = { Default = true },
+        -- The settings window's size, position and advanced toggle (per account).
+        window = { width = 860, height = 600, advanced = false },
     },
 }
 

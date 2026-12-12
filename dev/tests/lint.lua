@@ -52,17 +52,28 @@ for _, addon in ipairs(ADDONS) do
                 end
             end
         end
-        if addon ~= "AuroEngine" then
-            local file = assert(io.open(path, "rb"))
-            local source = file:read("a")
-            file:close()
-            local number = 0
-            for text in (source .. "\n"):gmatch("([^\n]*)\n") do
-                number = number + 1
-                local code = text:gsub("%-%-.*$", "")
-                if code:find("issecretvalue", 1, true) or code:find("AuroClient", 1, true) then
-                    problems[#problems + 1] = path .. ":" .. number
-                        .. " reads restricted values directly; use AuroEngine.IsSecret"
+        local file = assert(io.open(path, "rb"))
+        local source = file:read("a")
+        file:close()
+        local number = 0
+        for text in (source .. "\n"):gmatch("([^\n]*)\n") do
+            number = number + 1
+            local code = text:gsub("%-%-.*$", "")
+            if addon ~= "AuroEngine"
+                and (code:find("issecretvalue", 1, true) or code:find("AuroClient", 1, true)) then
+                problems[#problems + 1] = path .. ":" .. number
+                    .. " reads restricted values directly; use AuroEngine.IsSecret"
+            end
+            -- The engine draws its own flat controls: no Blizzard UI templates
+            -- or GameFont objects (secure templates are behaviour, not look).
+            if addon == "AuroEngine" then
+                for name in code:gmatch("[%w_]*Template") do
+                    if not name:find("^Secure") then
+                        problems[#problems + 1] = path .. ":" .. number .. " uses the Blizzard template " .. name
+                    end
+                end
+                if code:find("GameFont", 1, true) then
+                    problems[#problems + 1] = path .. ":" .. number .. " uses a GameFont object; use engine.Media"
                 end
             end
         end
@@ -72,4 +83,4 @@ end
 if #problems > 0 then
     error("lint found problems:\n  " .. table.concat(problems, "\n  "), 0)
 end
-print("AuroUI: lint passed for " .. checked .. " files (compile, globals, restricted values)")
+print("AuroUI: lint passed for " .. checked .. " files (compile, globals, restricted values, engine look)")

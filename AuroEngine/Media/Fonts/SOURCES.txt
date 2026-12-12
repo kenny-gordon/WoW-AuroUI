@@ -1,0 +1,14 @@
+Fonts bundled with AuroEngine, carried over from EverSuit's EverCore (same
+author). Each is licensed under the SIL Open Font License 1.1; the license sits
+beside the font as <Family>-OFL.txt.
+
+  Inter              Inter-Regular.ttf                 Inter-OFL.txt (default)
+  Lato               Lato-Regular.ttf                  Lato-OFL.txt
+  Fira Sans          FiraSans-Regular.ttf              FiraSans-OFL.txt
+  PT Sans Narrow     PT_Sans-Narrow-Web-Regular.ttf    PT_Sans-Narrow-OFL.txt
+  Barlow Condensed   BarlowCondensed-SemiBold.ttf      BarlowCondensed-OFL.txt
+  Titillium Web      TitilliumWeb-SemiBold.ttf         TitilliumWeb-OFL.txt
+  Bebas Neue         BebasNeue-Regular.ttf             BebasNeue-OFL.txt
+  Silkscreen         Silkscreen-Regular.ttf            Silkscreen-OFL.txt
+
+Sources: https://github.com/rsms/inter and https://github.com/google/fonts

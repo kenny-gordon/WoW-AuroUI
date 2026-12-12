@@ -90,14 +90,14 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-40 | `/auro` toggles a flat settings window | Done | |
-| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Partial | Flat module list. |
+| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Done | Module `category` option (validated); modules without one go under Modules. |
 | ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
 | ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
 | ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select` done (left/right-click cycling). `color`, `text`, `custom` not yet. |
-| ENG-45 | Advanced settings hidden until **Show advanced settings** | Partial | `advanced` is accepted in settings data; the window shows it in M3. |
-| ENG-46 | Disabled controls explain why | Partial | `disabled`/`disabledReason` are accepted and `SetOption` refuses disabled settings; the window shows them in M3. |
-| ENG-47 | Footer: last change, changes queued for combat, **Reload UI** when needed | — | |
-| ENG-48 | Window remembers size/position, fits the screen, minimises to a restore bar | — | |
+| ENG-45 | Advanced settings hidden until **Show advanced settings** | Done | Footer toggle, saved account-wide. Headers left empty are hidden too. |
+| ENG-46 | Disabled controls explain why | Done | Muted, with "Unavailable: <reason>"; `SetOption` refuses them. |
+| ENG-47 | Footer: last change, changes queued for combat, **Reload UI** when needed | Done | |
+| ENG-48 | Window remembers size/position, fits the screen, minimises to a restore bar | Done | Saved account-wide; refits on `ScaleChanged`. |
 | ENG-49 | Destructive buttons need a second click within three seconds | Done | `confirm = true` on button settings. |
 | ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | Done | Keyed settings: the engine validates, saves, applies (`safe` waits for combat, `reload` asks for /reload) and fires `OptionChanged`. `GetOption`, `ResetSettingsSection`. |
 | ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | — | |
@@ -119,7 +119,7 @@ checks in [Acceptance](#acceptance).
 | ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
 | ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | — | Needed by AuroBars and AuroMaps. |
 | ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | — | Needed by AuroPanel. |
-| ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | — | |
+| ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | Partial | `AuroEngine.Pixel:RegisterWindow/FitWindow`, used by the engine's windows. Module window helpers (positions, strata) in M4. |
 
 ### Appearance and media
 
@@ -128,8 +128,8 @@ checks in [Acceptance](#acceptance).
 | ENG-80 | Palettes (Charcoal, Graphite, Obsidian, Slate, Steel, Midnight, Forest, Crimson, Mocha, Plum) | Done | Values carried over from EverCore. |
 | ENG-81 | Accents incl. class, role and custom color; border color | Partial | Ten accents plus class color. Role accent needs ENG-28; custom accent and border color need the `color` option type. |
 | ENG-82 | Surface opacity 35–100% | Done | Settings and editor windows use an always-opaque role. |
-| ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | Partial | `Skin:Flat`, `Skin:Text`, `Skin.colors`, `Skin:OnChange` with live repaint. Soft shadows and generic hover/pressed states not yet. |
-| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | — | D3/D4: LibSharedMedia plus EverCore's OFL fonts. M3. |
+| ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | Done | Texture-drawn `Skin:Flat` with physical-pixel borders that re-snap on `ScaleChanged`; `Shadow`, `Texture`, `Vertex`; hover/pressed states in the `UI` kit. |
+| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | Partial | EverCore's eight OFL fonts plus Friz Quadrata and Arial Narrow, Inter by default, a type scale. LibSharedMedia and the number font in M3b. |
 | ENG-85 | Text outline and shadow settings | — | |
 | ENG-86 | Bar textures and bar background mode | — | |
 | ENG-87 | Icon zoom and cooldown sweep darkness | — | |
@@ -138,9 +138,9 @@ checks in [Acceptance](#acceptance).
 | ENG-90 | Unit colors: reaction (8 levels), power, secondary power, dispel | Partial | AuroFrames has fixed class/reaction/power colors; not configurable. |
 | ENG-91 | Blizzard UI scale −1% / +1% controls | — | |
 | ENG-92 | Restyle Blizzard shared fonts (opt-in) | — | |
-| ENG-93 | Font load failure handling: retry, fallback, warning, **Retry fonts** | — | |
+| ENG-93 | Font load failure handling: retry, fallback, warning, **Retry fonts** | Done | Edit-box loader, retries at 0.5/2/5 s, game-font fallback, one log warning. |
 | ENG-94 | Readability presets: Compact / Comfortable with preview | — | |
-| ENG-95 | Flat icon glyphs (Material Symbols, MDI) and `UI.IconButton`, `UI.SearchBox` | — | |
+| ENG-95 | Flat icon glyphs (Material Symbols, MDI) and `UI.IconButton`, `UI.SearchBox` | Done | Material Symbols close, search and chevrons; the full `UI` kit and `/auro controls` gallery. More glyphs come with the modules that need them. |
 
 ### Diagnostics, version and communication
 

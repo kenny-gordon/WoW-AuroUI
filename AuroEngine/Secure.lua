@@ -35,6 +35,11 @@ function engine:HasSafeWork()
     return #order > 0
 end
 
+-- Changes waiting for combat to end (the settings footer shows the count).
+function engine:CountPendingSafe()
+    return #order
+end
+
 function engine:RunSafeWork()
     local failures = {}
     while #order > 0 and not InCombatLockdown() do

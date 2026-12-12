@@ -1,4 +1,5 @@
 -- AuroEngine layout editor, shared skin and engine settings pages.
+local client = dofile("dev/tests/support/client.lua")
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.UIParent, env.UISpecialFrames, env.SlashCmdList = {}, {}, {}
@@ -30,65 +31,24 @@ local function runTimers()
 end
 
 local allFrames = {}
-local function widget()
-    local object = { scripts = {}, events = {}, hidden = false }
-    local noop = { "SetAllPoints", "SetFrameLevel", "SetWidth", "SetAutoFocus", "SetMaxLetters", "ClearFocus",
-        "SetClampedToScreen", "SetFrameStrata", "SetMovable", "EnableMouse", "RegisterForDrag", "SetJustifyH",
-        "SetWordWrap", "SetValueStep", "SetObeyStepOnDrag", "RegisterForClicks" }
-    for _, name in ipairs(noop) do object[name] = function() end end
-    function object:SetSize(width, height) self.width, self.height = width, height end
-    function object:SetHeight(height) self.height = height end
-    function object:SetPoint(...) self.point = { ... } end
-    function object:ClearAllPoints() self.point = nil end
-    function object:GetCenter() return self.centerX or 500, self.centerY or 300 end
-    function object:GetEffectiveScale() return 1 end
-    function object:StartMoving() self.moving = true end
-    function object:StopMovingOrSizing() self.moving = false end
-    function object:SetScrollChild(child) self.scrollChild = child end
-    function object:SetVerticalScroll(value) self.scroll = value end
-    function object:SetBackdrop(backdrop) self.backdrop = backdrop end
-    function object:SetBackdropColor(...) self.backdropColor = { ... } end
-    function object:SetBackdropBorderColor(...) self.borderColor = { ... } end
-    function object:SetTextColor(...) self.textColor = { ... } end
-    function object:SetColorTexture(...) self.colorTexture = { ... } end
-    function object:SetMinMaxValues(minimum, maximum) self.minimum, self.maximum = minimum, maximum end
-    function object:SetChecked(value) self.checked = value end
-    function object:GetChecked() return self.checked end
-    function object:SetValue(value)
-        self.value = value
-        if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, value) end
-    end
-    function object:SetText(value)
-        self.text = value
-        if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self) end
-    end
-    function object:GetText() return self.text or "" end
-    function object:SetScript(name, fn) self.scripts[name] = fn end
-    function object:RegisterEvent(name) self.events[name] = true end
-    function object:UnregisterEvent(name) self.events[name] = nil end
-    function object:Hide()
-        local wasShown = not self.hidden
-        self.hidden = true
-        if wasShown and self.scripts.OnHide then self.scripts.OnHide(self) end
-    end
-    function object:Show()
-        self.hidden = false
-        if self.scripts.OnShow then self.scripts.OnShow(self) end
-    end
-    function object:IsShown() return not self.hidden end
-    function object:CreateFontString() return widget() end
-    function object:CreateTexture() return widget() end
-    return object
-end
-local movers = {}
-env.CreateFrame = function(kind, name, _, template)
-    local frame = widget()
-    frame.kind, frame.template = kind, template
-    allFrames[#allFrames + 1] = frame
-    if kind == "Button" and not name and template == "BackdropTemplate" then movers[#movers + 1] = frame end
-    if name then env[name] = frame end
-    return frame
-end
+-- Movers are the frames the layout editor gives an entry.
+local movers = setmetatable({}, {
+    __index = function(_, index)
+        local found = {}
+        for _, frame in ipairs(allFrames) do
+            if frame.entry then found[#found + 1] = frame end
+        end
+        return found[index]
+    end,
+    __len = function()
+        local count = 0
+        for _, frame in ipairs(allFrames) do
+            if frame.entry then count = count + 1 end
+        end
+        return count
+    end,
+})
+client.install(env, { onCreate = function(frame) allFrames[#allFrames + 1] = frame end })
 
 local function load(path, addon, namespace)
     local chunk
@@ -170,9 +130,9 @@ assert(one.key == "one" and one.label.text == "Example: First" and one.width == 
 assert(one.point[4] == 10 and one.point[5] == 20 and not two.hidden)
 local toolbar = env.AuroEngineLayoutToolbar
 assert(toolbar and not toolbar.hidden and toolbar.title.text:find("drag to move", 1, true))
-assert(toolbar.grid.text == "Grid: off" and toolbar.snap.text == "Snap: off")
+assert(toolbar.grid:GetText() == "Grid: off" and toolbar.snap:GetText() == "Snap: off")
 local accent = engine.Skin.colors.accent
-assert(one.borderColor[1] == accent[1] and one.borderColor[2] == accent[2])
+assert(select(2, engine.Skin:GetRoles(one)) == "accent" and toolbar.template == nil and one.template == nil)
 
 -- Inactive entries lose their mover; refresh brings it back.
 db.shown = false
@@ -193,8 +153,8 @@ assert(one.point[4] == 112 and one.point[5] == -52)
 -- Snapping rounds the dropped centre to the grid.
 env.SlashCmdList.AUROENGINE("grid")
 assert(saved.layout.grid and last():find("grid on", 1, true))
-toolbar.snap.scripts.OnClick()
-assert(saved.layout.snap and toolbar.snap.text == "Snap: on" and toolbar.grid.text == "Grid: on")
+toolbar.snap:Click()
+assert(saved.layout.snap and toolbar.snap:GetText() == "Snap: on" and toolbar.grid:GetText() == "Grid: on")
 one.scripts.OnDragStart(one)
 one.centerX, one.centerY = 547, 270
 one.scripts.OnDragStop(one)
@@ -217,7 +177,7 @@ local gridLines = gridFrame.lines
 assert(#gridLines == (2 * 25 + 1) + (2 * 15 + 1))
 local centre
 for _, texture in ipairs(gridLines) do
-    if texture.point and texture.point[4] == 0 and texture.point[5] == 0 and texture.width == 1 then
+    if texture.point and texture.point[4] == 0 and texture.point[5] == 0 and texture.width < 1 then
         centre = texture
     end
 end
@@ -278,42 +238,58 @@ local options = env.AuroEngineOptions
 local nav = options.navigation
 assert(nav[2].pageName == "Profiles" and nav[3].pageName == "Layout" and nav[4].pageName == "Appearance"
     and nav[5].pageName == "Example")
-assert(options.backdropColor[4] == 1)
+assert(engine.Skin:GetRoles(options) == "opaque")
 engine:SelectOptionsPage("Appearance")
 local page = options.page
 assert(page.title.text == "Appearance")
-local paletteRow, accentRow, opacityRow, resetRow = page.rows[2], page.rows[3], page.rows[4], page.rows[5]
-assert(paletteRow.kind == "select" and paletteRow.control.text == "Plum")
-paletteRow.control.scripts.OnClick(paletteRow.control, "LeftButton")
-assert(Skin:Get("palette") == "charcoal" and paletteRow.control.text == "Charcoal (default)")
-paletteRow.control.scripts.OnClick(paletteRow.control, "RightButton")
+local paletteRow, accentRow, fontRow = page.rows[2], page.rows[3], page.rows[5]
+local retryRow, opacityRow, resetRow = page.rows[6], page.rows[8], page.rows[10]
+assert(retryRow.setting.label == "Retry fonts" and not retryRow.control:IsEnabled())
+assert(paletteRow.kind == "select" and paletteRow.control.label.text == "Plum")
+-- Clicking the value opens the list; picking a row chooses it.
+paletteRow.control:Click()
+local list = engine.UI.choiceList
+assert(list:IsShown() and list.owner == paletteRow.control)
+local charcoal = client.find(list.rows, function(row) return row.choice and row.choice.value == "charcoal" end)
+charcoal:Click()
+assert(not list:IsShown() and Skin:Get("palette") == "charcoal")
+assert(paletteRow.control.label.text == "Charcoal (default)" and not paletteRow.control.previous:IsEnabled())
+paletteRow.control.next:Click()
+assert(Skin:Get("palette") ~= "charcoal")
+paletteRow.control:Choose("plum")
 assert(Skin:Get("palette") == "plum")
-accentRow.control.scripts.OnClick(accentRow.control, "LeftButton")
-assert(Skin:Get("accent") == "gold" and accentRow.control.text == "Gold (default)")
+accentRow.control:Choose("gold")
+assert(Skin:Get("accent") == "gold" and accentRow.control.label.text == "Gold (default)")
+-- The font follows live, and the choice is saved in the profile.
+local probe = engine.UI.Text(env.UIParent, "probe")
+assert(probe.font[1]:find("Inter%-Regular"))
+fontRow.control:Choose("Lato")
+assert(saved.appearance.font == "Lato" and probe.font[1]:find("Lato%-Regular"))
+assert(fontRow.control.label.text == "Lato")
 opacityRow.control:SetValue(0.6000001)
 assert(Skin:Get("opacity") == 0.6 and opacityRow.value.text == "60%")
 
 -- Confirmed buttons need a second click within three seconds.
-resetRow.control.scripts.OnClick(resetRow.control)
-assert(resetRow.control.text == "Click again to confirm" and Skin:Get("palette") == "plum")
+resetRow.control:Click()
+assert(resetRow.control.label.text == "Click again to confirm" and Skin:Get("palette") == "plum")
 state.now = state.now + 4
 runTimers()
-assert(resetRow.control.text == "Reset appearance")
-resetRow.control.scripts.OnClick(resetRow.control)
+assert(resetRow.control.label.text == "Reset appearance")
+resetRow.control:Click()
 state.now = state.now + 1
-resetRow.control.scripts.OnClick(resetRow.control)
-assert(Skin:Get("palette") == "charcoal" and Skin:Get("opacity") == 1 and resetRow.control.text == "Reset appearance")
+resetRow.control:Click()
+assert(Skin:Get("palette") == "charcoal" and Skin:Get("opacity") == 1 and resetRow.control.label.text == "Reset appearance")
+assert(saved.appearance.font == nil and probe.font[1]:find("Inter%-Regular"))
 
 -- The Layout page lists a reset per owner and toggles the editor.
 engine:SelectOptionsPage("Layout")
 assert(page.title.text == "Layout")
 local labels = {}
 for _, row in ipairs(page.rows) do
-    if not row.hidden then labels[#labels + 1] = row.label and row.label.text or row.control.text end
+    if not row.hidden then labels[#labels + 1] = row.label and row.label.text or row.control:GetText() end
 end
 assert(labels[#labels] == "Reset Example" and labels[#labels - 1] == "Reset all positions")
-page.rows[2].control:SetChecked(true)
-page.rows[2].control.scripts.OnClick(page.rows[2].control)
+page.rows[2].control:Click()
 assert(engine.Layout:IsUnlocked())
 assert(engine.Layout:SetUnlocked(false))
 

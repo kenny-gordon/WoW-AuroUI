@@ -107,7 +107,7 @@ local function stopDrag(mover, save)
 end
 
 local function createMover(entry)
-    local mover = CreateFrame("Button", nil, UIParent, "BackdropTemplate")
+    local mover = CreateFrame("Button", nil, UIParent)
     mover.entry, mover.key = entry, entry.key
     mover:SetFrameStrata("DIALOG")
     mover:SetMovable(true)
@@ -115,9 +115,8 @@ local function createMover(entry)
     mover:EnableMouse(true)
     mover:RegisterForDrag("LeftButton")
     engine.Skin:Flat(mover, "control", "accent")
-    mover.label = mover:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    mover.label = engine.UI.Text(mover, "", "body", "text")
     mover.label:SetPoint("CENTER")
-    engine.Skin:Text(mover.label, "text")
     mover:SetScript("OnEnter", function(self) engine.Skin:Flat(self, "hover", "accent") end)
     mover:SetScript("OnLeave", function(self) engine.Skin:Flat(self, "control", "accent") end)
     mover:SetScript("OnDragStart", function(self)
@@ -131,8 +130,8 @@ end
 
 local function line(parent, accent)
     local texture = parent:CreateTexture(nil, "BACKGROUND")
-    local color = accent and engine.Skin.colors.accent or engine.Skin.colors.line
-    texture:SetColorTexture(color[1], color[2], color[3], accent and 0.6 or 0.35)
+    if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+    engine.Skin:Texture(texture, accent and "accent" or "line", accent and 0.6 or 0.35)
     return texture
 end
 
@@ -157,13 +156,13 @@ local function refreshGrid()
         local columns, rows = math.ceil(width / 2 / size), math.ceil(height / 2 / size)
         for i = -columns, columns do
             local texture = line(grid, i == 0)
-            texture:SetSize(1, height)
+            texture:SetSize(engine.Pixel:Px(1, grid), height)
             texture:SetPoint("CENTER", grid, "CENTER", i * size, 0)
             grid.lines[#grid.lines + 1] = texture
         end
         for i = -rows, rows do
             local texture = line(grid, i == 0)
-            texture:SetSize(width, 1)
+            texture:SetSize(width, engine.Pixel:Px(1, grid))
             texture:SetPoint("CENTER", grid, "CENTER", 0, i * size)
             grid.lines[#grid.lines + 1] = texture
         end
@@ -173,16 +172,13 @@ local function refreshGrid()
 end
 
 local function toolbarButton(parent, text, x, action)
-    local control = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    control:SetSize(72, 20)
+    local control = engine.UI.Button(parent, text, 72, 22, action)
     control:SetPoint("RIGHT", parent, "RIGHT", x, 0)
-    control:SetText(text)
-    control:SetScript("OnClick", action)
     return control
 end
 
 local function createToolbar()
-    local frame = CreateFrame("Frame", "AuroEngineLayoutToolbar", UIParent, "BackdropTemplate")
+    local frame = CreateFrame("Frame", "AuroEngineLayoutToolbar", UIParent)
     frame:SetSize(420, 32)
     frame:SetPoint("TOP", UIParent, "TOP", 0, -80)
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -193,9 +189,9 @@ local function createToolbar()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     engine.Skin:Flat(frame, "opaque", "accent")
-    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    engine.Skin:Shadow(frame)
+    frame.title = engine.UI.Text(frame, "", "label", "accent")
     frame.title:SetPoint("LEFT", 12, 0)
-    engine.Skin:Text(frame.title, "accent")
     frame.lock = toolbarButton(frame, "Lock", -8, function() Layout:SetUnlocked(false) end)
     frame.snap = toolbarButton(frame, "Snap", -84, function() Layout:SetOption("snap") end)
     frame.grid = toolbarButton(frame, "Grid", -160, function() Layout:SetOption("grid") end)

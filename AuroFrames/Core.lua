@@ -110,6 +110,7 @@ handle = engine:RegisterModule(addonName, {
             data.enabled = nil
         end
     end,
+    category = "Frames",
     command = "frames",
     description = "Configure AuroFrames' early unit-frame preview. Blizzard frames remain visible.",
     settings = settings,

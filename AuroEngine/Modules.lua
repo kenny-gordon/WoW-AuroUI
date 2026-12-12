@@ -3,10 +3,14 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, db = true, disable = true, enable = true, grid = true, help = true,
+local reserved = { allow = true, controls = true, db = true, disable = true, enable = true, grid = true, help = true,
     layout = true, lock = true, logs = true, modules = true, options = true, positions = true, profile = true,
     reset = true, unlock = true, version = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
+-- Sidebar groups, in order. Engine pages sit under Setup.
+engine.categories = { "Frames", "Combat", "Interface", "Tools" }
+local categorySet = {}
+for _, category in ipairs(engine.categories) do categorySet[category] = true end
 local running = false
 
 function engine:RegisterModule(name, options)
@@ -30,6 +34,8 @@ function engine:RegisterModule(name, options)
         assert(options[key] == nil or type(options[key]) == "boolean", "AuroEngine: module " .. key
             .. " must be a boolean.")
     end
+    assert(options.category == nil or categorySet[options.category],
+        "AuroEngine: module category must be Frames, Combat, Interface or Tools.")
     assert(options.description == nil or type(options.description) == "string",
         "AuroEngine: module descriptions must be text.")
     assert(options.secure == nil or type(options.secure) == "boolean",

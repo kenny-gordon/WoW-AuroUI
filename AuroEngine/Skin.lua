@@ -133,11 +133,10 @@ Skin.colors = colors
 
 local surfaces = setmetatable({}, { __mode = "k" })
 local texts = setmetatable({}, { __mode = "k" })
+local textures = setmetatable({}, { __mode = "k" })
+local shadows = setmetatable({}, { __mode = "k" })
 local listeners = {}
 local warned
-
-local WHITE = "Interface\\Buttons\\WHITE8X8"
-local BACKDROP = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
 
 local function classAccent()
     local _, token = UnitClass("player")
@@ -184,31 +183,133 @@ function Skin:Set(key, value)
     return true
 end
 
-local function paint(frame, info)
-    local fill, edge = colors[info.fill], colors[info.border]
-    frame:SetBackdropColor(fill[1], fill[2], fill[3], fill[4])
-    frame:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4])
+-- Textures are drawn without pixel snapping so a 1px edge stays exactly one
+-- physical pixel wherever the frame sits.
+local function unsnapped(texture)
+    if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+    if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
+    return texture
 end
 
--- Gives a BackdropTemplate frame a flat fill and an exact 1px border.
--- `fill` and `border` are role names from Skin.colors.
+local function paintTexture(texture, info)
+    local color = colors[info.role]
+    local alpha = info.alpha or color[4]
+    if info.vertex then
+        texture:SetVertexColor(color[1], color[2], color[3], alpha)
+    else
+        texture:SetColorTexture(color[1], color[2], color[3], alpha)
+    end
+end
+
+local function bind(texture, role, alpha, vertex)
+    assert(colors[role], "AuroEngine: unknown skin role " .. tostring(role) .. ".")
+    if texture.IsForbidden and texture:IsForbidden() then
+        textures[texture] = nil
+        return texture
+    end
+    local info = textures[texture] or {}
+    info.role, info.alpha, info.vertex = role, alpha, vertex
+    textures[texture] = info
+    paintTexture(texture, info)
+    return texture
+end
+
+-- Fills a texture with a role color, kept in step with the palette.
+function Skin:Texture(texture, role, alpha)
+    return bind(texture, role, alpha, false)
+end
+
+-- Tints a white texture file (an icon) with a role color.
+function Skin:Vertex(texture, role, alpha)
+    return bind(texture, role, alpha, true)
+end
+
+local function sizeEdges(frame, edges)
+    local size = engine.Pixel:Px(1, frame)
+    edges[1]:SetHeight(size); edges[2]:SetHeight(size)
+    edges[3]:SetWidth(size); edges[4]:SetWidth(size)
+end
+
+-- Gives any frame a flat fill and an exact 1px border. `fill` and `border`
+-- are role names from Skin.colors; calling it again changes the roles (for
+-- hover and pressed states) without creating anything new.
 function Skin:Flat(frame, fill, border)
     fill, border = fill or "surface", border or "border"
     assert(colors[fill] and colors[border], "AuroEngine: unknown skin role.")
-    assert(type(frame.SetBackdrop) == "function", "AuroEngine: Skin:Flat needs a BackdropTemplate frame.")
     local info = surfaces[frame]
-    if info then
-        info.fill, info.border = fill, border
-    else
-        frame:SetBackdrop(BACKDROP)
-        info = { fill = fill, border = border }
+    if not info then
+        info = { background = unsnapped(frame:CreateTexture(nil, "BACKGROUND", nil, -8)), edges = {} }
+        info.background:SetAllPoints(frame)
+        -- A status bar fills on ARTWORK; its border must draw above the fill.
+        local layer = frame.GetObjectType and frame:GetObjectType() == "StatusBar" and "OVERLAY" or "BORDER"
+        for i = 1, 4 do info.edges[i] = unsnapped(frame:CreateTexture(nil, layer, nil, 7)) end
+        local e = info.edges
+        e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT")
+        e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT")
+        e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT")
+        e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT")
         surfaces[frame] = info
     end
-    paint(frame, info)
+    info.fill, info.border = fill, border
+    sizeEdges(frame, info.edges)
+    self:Texture(info.background, fill)
+    for _, edge in ipairs(info.edges) do self:Texture(edge, border) end
     return frame
 end
 
--- Keeps a font string in a skin role color.
+-- The fill and border roles Skin:Flat last gave a frame (nil if none).
+function Skin:GetRoles(frame)
+    local info = surfaces[frame]
+    if info then return info.fill, info.border end
+end
+
+-- A soft drop shadow for floating surfaces (windows, menus): three fading
+-- rings outside the frame's edges.
+local SHADOW_STEPS = { 0.24, 0.12, 0.05 }
+
+local function layoutShadow(frame, rings)
+    local step, drop = engine.Pixel:Px(2, frame), engine.Pixel:Px(1, frame)
+    for i, ring in ipairs(rings) do
+        local outer, inner = step * i, step * (i - 1)
+        local top, bottom, left, right = ring[1], ring[2], ring[3], ring[4]
+        for _, side in ipairs(ring) do side:ClearAllPoints() end
+        top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -outer, inner - drop)
+        top:SetPoint("TOPRIGHT", frame, "TOPRIGHT", outer, outer - drop)
+        bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -outer, -inner - drop)
+        bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", outer, -outer - drop)
+        left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -inner, inner - drop)
+        left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -outer, -inner - drop)
+        right:SetPoint("TOPLEFT", frame, "TOPRIGHT", inner, inner - drop)
+        right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", outer, -inner - drop)
+    end
+end
+
+function Skin:Shadow(frame)
+    if shadows[frame] then return frame end
+    local rings = {}
+    for i, alpha in ipairs(SHADOW_STEPS) do
+        local ring = {}
+        for side = 1, 4 do
+            local texture = unsnapped(frame:CreateTexture(nil, "BACKGROUND", nil, -8))
+            texture:SetColorTexture(0, 0, 0, alpha)
+            ring[side] = texture
+        end
+        rings[i] = ring
+    end
+    shadows[frame] = rings
+    layoutShadow(frame, rings)
+    return frame
+end
+
+-- Border widths and shadows depend on the pixel size; redo them when the UI
+-- scale or display changes.
+function Skin:RefreshGeometry()
+    for frame, info in pairs(surfaces) do sizeEdges(frame, info.edges) end
+    for frame, rings in pairs(shadows) do layoutShadow(frame, rings) end
+end
+engine:On("ScaleChanged", function() Skin:RefreshGeometry() end)
+
+
 function Skin:Text(fontString, role)
     role = role or "text"
     assert(colors[role], "AuroEngine: unknown skin role.")
@@ -253,7 +354,9 @@ function Skin:Apply()
     local accent = accentName == "class" and classAccent() or accents[accentName]
     local target = colors.accent
     target[1], target[2], target[3], target[4] = accent[1], accent[2], accent[3], 1
-    for frame, info in pairs(surfaces) do paint(frame, info) end
+    for texture, info in pairs(textures) do
+        if texture.IsForbidden and texture:IsForbidden() then textures[texture] = nil else paintTexture(texture, info) end
+    end
     for fontString, role in pairs(texts) do
         local color = colors[role]
         fontString:SetTextColor(color[1], color[2], color[3], color[4])
@@ -264,6 +367,7 @@ function Skin:Apply()
         if not ok then failures[#failures + 1] = "AuroEngine: skin listener failed: " .. tostring(failure) end
     end
     for _, failure in ipairs(failures) do engine:ReportError("AuroEngine", "skin.listener", failure) end
+    if engine.Media then engine.Media:Apply() end
     engine:Fire("SkinChanged")
 end
 
@@ -283,22 +387,36 @@ function engine:BuildAppearanceSettings()
         }
     end
     return {
-        { type = "header", label = "Colors and surfaces" },
+        { type = "header", label = "Colors" },
         select("palette", "Palette",
             "The color family of AuroUI's windows, panels and frames. Every palette keeps white text readable."),
         select("accent", "Accent",
             "Highlights such as selected items and mover outlines. Class color follows this character."),
+        { type = "header", label = "Text" },
+        { type = "select", label = "Font",
+          description = "The typeface of AuroUI's windows and text. Inter is the default; the Blizzard fonts are included.",
+          choices = function() return engine.Media:GetFontChoices() end,
+          get = function() return engine.Media:GetFontName() end,
+          set = function(value) assert(engine.Media:SetFontName(value)) end },
+        { type = "button", label = "Retry fonts",
+          description = "Load AuroUI's fonts again after the game fell back to its own font on a cold start.",
+          disabled = function() return engine.Media:CountFallbacks() == 0 end,
+          disabledReason = "every font loaded",
+          action = function() engine.Media:RetryFonts() end },
+        { type = "header", label = "Surfaces" },
         { type = "range", label = "Surface opacity", min = Skin.MIN_OPACITY, max = 1, step = 0.05,
           description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged.",
           format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
           get = function() return Skin:Get("opacity") end,
           set = function(value) assert(Skin:Set("opacity", value)) end },
+        { type = "header", label = "Reset" },
         { type = "button", label = "Reset appearance", confirm = true,
-          description = "Return palette, accent and opacity to their defaults.",
+          description = "Return palette, accent, opacity and font to their defaults.",
           action = function()
               local saved = settings()
               if not saved then return end
               for key, value in pairs(Skin.defaults) do saved[key] = value end
+              saved.font = nil
               Skin:Apply()
           end },
     }
