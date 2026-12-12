@@ -17,6 +17,7 @@ local function makePeer(name, registerResult)
         end
     end)
     local engine = { modules = { Feature = { status = "ready" } } }
+    function engine:ReportError(_, _, err) client.env.geterrorhandler()(err) end
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine\\Communication.lua"))

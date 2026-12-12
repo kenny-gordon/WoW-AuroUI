@@ -21,6 +21,16 @@ function engine:WhenSafe(key, work)
     return false
 end
 
+-- Drops queued work for key (a module turning off takes its work with it).
+function engine:CancelSafe(key)
+    if not pending[key] then return end
+    pending[key] = nil
+    for i, queued in ipairs(order) do
+        if queued == key then table.remove(order, i); break end
+    end
+    self:UpdateCombatEvent()
+end
+
 function engine:HasSafeWork()
     return #order > 0
 end
@@ -33,9 +43,12 @@ function engine:RunSafeWork()
         pending[key] = nil
         local ok, failure = xpcall(work, function(err) return err end)
         if not ok then
-            failures[#failures + 1] = "AuroEngine: deferred work " .. key .. " failed: " .. tostring(failure)
+            failures[#failures + 1] = { key = key, message = "AuroEngine: deferred work " .. key
+                .. " failed: " .. tostring(failure) }
         end
     end
     self:UpdateCombatEvent()
-    for _, failure in ipairs(failures) do geterrorhandler()(failure) end
+    for _, failure in ipairs(failures) do
+        self:ReportError(failure.key:match("^([^:]+)") or "AuroEngine", "deferred", failure.message)
+    end
 end

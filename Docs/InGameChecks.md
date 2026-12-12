@@ -62,4 +62,26 @@ settings once, with a chat line saying so.
 
 ## M2b: Engine module platform
 
-Written when M2b is finished.
+AuroFrames and AuroBars now use the engine's on/off switch. Their old
+"enabled" setting carries over the first time each profile is used.
+
+- [ ] `/auro modules` lists AuroFrames and AuroBars as on or off, matching what
+  you had before this update.
+- [ ] `/auro enable AuroFrames` shows the preview at once; `/auro disable
+  AuroFrames` hides it and its movers. The Enable/Disable button on its page
+  does the same.
+- [ ] On a training dummy, in combat: `/auro disable AuroFrames` says it will
+  turn off after combat, and it does when combat ends.
+- [ ] `/auro bars enable` shortens hotkeys; `/auro bars disable` restores the
+  original text, also after `/reload`. Rebinding a key while on keeps it short.
+- [ ] AuroFrames settings (health values, unit width/height, markers, cast
+  bars) apply at once out of combat and after combat when changed in combat.
+- [ ] New profile: both previews start off. Switching back turns them on again.
+- [ ] `/auro logs` opens the diagnostics window with this session's start;
+  All, Errors and Warnings filter it; the text can be selected and copied.
+  Clear empties it.
+- [ ] After `/reload`, `/auro logs` still shows the previous session.
+- [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
+  version and no warning at login.
+- [ ] `/auro help` lists the new commands.
+- [ ] Nothing in BugSack during any of the above.

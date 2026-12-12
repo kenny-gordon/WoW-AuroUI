@@ -11,6 +11,7 @@ local engineDefaults = {
     profile = {
         appearance = { palette = "charcoal", accent = "gold", opacity = 1 },
         layout = { grid = false, gridSize = 32, snap = false },
+        modules = {},
     },
     char = {
         allowConflicts = {},

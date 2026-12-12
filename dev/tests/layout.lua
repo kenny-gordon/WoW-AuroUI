@@ -101,8 +101,7 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine = {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "ModuleOptions", "Options",
-    "Commands" }) do
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 local function fireAll(event)

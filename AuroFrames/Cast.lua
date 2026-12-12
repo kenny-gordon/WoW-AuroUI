@@ -1,5 +1,5 @@
 local _, frames = ...
-local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
+local isSecret = AuroEngine.IsSecret
 local warnedEvents = {}
 local castEvents = {
     "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED",

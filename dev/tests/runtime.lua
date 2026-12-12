@@ -1,3 +1,7 @@
+-- Loads the real TOCs on a Forever-like client and checks the module contract:
+-- every installed module starts, turns on and off cleanly in and out of
+-- combat, switches profiles live and leaks no globals.
+-- Usage: lua dev/tests/runtime.lua engine|frames|bars|both
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.strmatch = string.match
@@ -6,24 +10,74 @@ env.GetTime = function() return 0 end
 env.time = function() return 0 end
 env.GetBuildInfo = function() return "1.60", "0", "", 16001 end
 env.GetUnitName = function() return "Test Character" end
-env.InCombatLockdown = function() return false end
+local combat = false
+env.InCombatLockdown = function() return combat end
 env.IsLoggedIn = function() return false end
 env.geterrorhandler = function() return function(err) error(err, 0) end end
 env.C_Timer = { After = function() end }
 env.C_ChatInfo = { SendAddonMessage = function() return 0 end }
 -- WoW APIs AceDB reads; the libraries themselves load from the TOC below.
 dofile("dev/tests/support/libs.lua")(env)
+-- A generic widget: the methods tests look at are real, getters return
+-- plausible values, and any other method is accepted and ignored.
 local frames = {}
-env.CreateFrame = function()
-    local frame = { events = {}, scripts = {} }
+local getters = {
+    GetFrameLevel = 1, GetWidth = 100, GetHeight = 20, GetEffectiveScale = 1, GetScale = 1,
+    GetAlpha = 1, GetNumPoints = 0,
+}
+local widgetMeta = {}
+widgetMeta.__index = function(_, key)
+    if getters[key] then return function() return getters[key] end end
+    if key == "GetCenter" then return function() return 500, 300 end end
+    if key == "IsShown" or key == "IsVisible" then return function(self) return not self.hidden end end
+    return function() end
+end
+local function widget(name)
+    local frame = setmetatable({ events = {}, scripts = {}, name = name }, widgetMeta)
     function frame:RegisterEvent(event) self.events[event] = true end
+    function frame:RegisterUnitEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
-    function frame:SetScript(name, fn) self.scripts[name] = fn end
-    function frame:Show() end
-    function frame:Hide() end
+    function frame:UnregisterAllEvents() self.events = {} end
+    function frame:SetScript(script, fn) self.scripts[script] = fn end
+    function frame:GetScript(script) return self.scripts[script] end
+    function frame:HookScript(script, fn) self.scripts[script] = fn end
+    function frame:Show() self.hidden = false end
+    function frame:Hide() self.hidden = true end
+    function frame:SetText(text) self.text = text end
+    function frame:GetText() return self.text end
+    function frame:CreateTexture() return widget() end
+    function frame:CreateFontString() return widget() end
+    return frame
+end
+env.CreateFrame = function(_, name)
+    local frame = widget(name)
+    if name then env[name] = frame end
     frames[#frames + 1] = frame
     return frame
 end
+env.UIParent = widget("UIParent")
+env.GameTooltip = widget("GameTooltip")
+env.UISpecialFrames = {}
+env.RegisterUnitWatch = function() end
+env.UnregisterUnitWatch = function() end
+env.RAID_CLASS_COLORS, env.FACTION_BAR_COLORS, env.PowerBarColor = {}, {}, {}
+env.StaticPopupDialogs = {}
+env.StaticPopup_Show = function() end
+-- Unit queries for a solo player with no cast in progress.
+env.UnitExists = function(unit) return unit == "player" end
+env.UnitName = function() return "Test Character" end
+env.UnitHealth, env.UnitHealthMax = function() return 100 end, function() return 100 end
+env.UnitPower, env.UnitPowerMax = function() return 50 end, function() return 100 end
+env.UnitPowerType = function() return 0, "MANA" end
+env.UnitIsPlayer = function(unit) return unit == "player" end
+env.UnitIsConnected = function() return true end
+for _, query in ipairs({ "UnitIsDeadOrGhost", "UnitIsFeignDeath", "UnitIsGhost", "UnitIsTapDenied" }) do
+    env[query] = function() return false end
+end
+env.UnitReaction = function() return 5 end
+env.UnitCastingInfo, env.UnitChannelInfo = function() end, function() end
+env.UnitCastingDuration, env.UnitChannelDuration = function() end, function() end
+env.GetRaidTargetIndex = function() end
 env.hooksecurefunc = function(owner, name, hook)
     local original = owner[name]
     owner[name] = function(...)
@@ -69,11 +123,26 @@ local function loadToc(addon, namespace)
     end
     toc:close()
 end
+local function snapshot()
+    local keys = {}
+    for key in pairs(env) do keys[key] = true end
+    return keys
+end
 local mode = arg[1] or "both"
 assert(mode == "engine" or mode == "frames" or mode == "bars" or mode == "both", "unknown configuration")
 loadToc("AuroEngine", engine)
-if mode == "frames" or mode == "both" then loadToc("AuroFrames", {}) end
-if mode == "bars" or mode == "both" then loadToc("AuroBars", {}) end
+-- Modules may add named frames; any other new global is a leak.
+local function loadModule(addon)
+    local before = snapshot()
+    loadToc(addon, {})
+    for key in pairs(env) do
+        if not before[key] and not (type(env[key]) == "table" and env[key].name == key) then
+            error(addon .. " leaked the global " .. tostring(key), 0)
+        end
+    end
+end
+if mode == "frames" or mode == "both" then loadModule("AuroFrames") end
+if mode == "bars" or mode == "both" then loadModule("AuroBars") end
 
 for _, name in ipairs({ "AuroThrottle", "AuroComm", "AuroCodec", "AuroEvents", "AuroClient" }) do
     assert(env.LibStub(name .. "-1.0"), name .. " did not load")
@@ -90,8 +159,50 @@ assert((engine.modules.AuroFrames ~= nil) == (mode == "frames" or mode == "both"
 assert((engine.modules.AuroBars ~= nil) == (mode == "bars" or mode == "both"))
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
 assert(env.LibStub("AceDB-3.0") and env.LibStub("CallbackHandler-1.0") and engine.ace)
+local function fire(event, ...)
+    for _, frame in ipairs(frames) do
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+    end
+end
+
+-- The module contract.
+local afterLogin = snapshot()
+for _, module in ipairs(engine:GetModules()) do
+    local name = module.name
+    assert(module.options.onProfile and module.options.onEnable and module.options.onDisable,
+        name .. " must switch profiles live and turn on and off without /reload")
+    for _ = 1, 2 do
+        assert(engine:SetModuleEnabled(name, true) and module.active, name .. " did not turn on")
+        local ok, state = engine:SetModuleEnabled(name, false)
+        assert(ok and state ~= "reload" and not module.active and module.owned == nil, name .. " did not turn off")
+    end
+    -- In combat a secure module waits; every module ends up in the wanted state.
+    combat = true
+    local ok, state = engine:SetModuleEnabled(name, true)
+    assert(ok, name .. " refused to turn on in combat")
+    if module.options.secure then assert(state == "combat" and not module.active) end
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(module.active, name .. " did not turn on after combat")
+    combat = true
+    engine:SetModuleEnabled(name, false)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(not module.active and module.owned == nil, name .. " did not turn off after combat")
+    -- On/off follows the profile.
+    assert(engine:SetModuleEnabled(name, true))
+    assert(engine:CreateProfile("Contract") and not module.active, name .. " stayed on in a new profile")
+    assert(engine:SetProfile("Default") and module.active, name .. " did not come back on")
+    assert(engine:DeleteProfile("Contract"))
+    assert(engine:SetModuleEnabled(name, false))
+end
+for key in pairs(env) do
+    assert(afterLogin[key] or (type(env[key]) == "table" and env[key].name == key),
+        "leaked the global " .. tostring(key) .. " while running")
+end
+
 -- Every installed module switches profiles live, alone or together.
 assert(engine:CreateProfile("Runtime") and engine.profileName == "Runtime" and not engine.pendingProfile)
 assert(engine:SetProfile("Default") and engine.profileName == "Default")
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
-print("AuroUI: " .. mode .. " TOCs, embedded libraries and Forever startup passed")
+print("AuroUI: " .. mode .. " TOCs, embedded libraries, Forever startup and module contract passed")

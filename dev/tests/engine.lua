@@ -40,8 +40,7 @@ local function start(saved, isLoggedIn, character, talents)
     env.LibStub = libs.LibStub
 
     local engine = {}
-    for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout",
-        "Options", "Commands" }) do
+    for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
         local chunk
         if setfenv then
             chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))
@@ -51,7 +50,11 @@ local function start(saved, isLoggedIn, character, talents)
         end
         chunk("AuroEngine", engine)
     end
-    state.talentFrame = others[1]
+    for _, other in ipairs(others) do
+        if other.events.ACTIVE_TALENT_GROUP_CHANGED then state.talentFrame = other end
+        if other.events.ADDON_ACTION_BLOCKED then state.logFrame = other end
+    end
+    state.others = others
     state.logout = libs.logout
     return env, frame, engine, state
 end

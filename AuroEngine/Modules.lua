@@ -3,40 +3,11 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, db = true, grid = true, help = true, layout = true, lock = true, modules = true,
-    options = true, positions = true, profile = true, reset = true, unlock = true }
+local reserved = { allow = true, db = true, disable = true, enable = true, grid = true, help = true,
+    layout = true, lock = true, logs = true, modules = true, options = true, positions = true, profile = true,
+    reset = true, unlock = true, version = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
 local running = false
-
-function engine:ValidateSettings(settings)
-    for _, setting in ipairs(settings) do
-        assert(type(setting) == "table" and type(setting.label) == "string" and setting.label ~= "",
-            "AuroEngine: settings require a label.")
-        assert(setting.description == nil or type(setting.description) == "string",
-            "AuroEngine: setting descriptions must be text.")
-        if setting.type == "toggle" or setting.type == "range" then
-            assert(type(setting.get) == "function" and type(setting.set) == "function",
-                "AuroEngine: settings require get and set functions.")
-            if setting.type == "range" then
-                assert(setting.format == nil or type(setting.format) == "function",
-                    "AuroEngine: range format must be a function.")
-                assert(type(setting.min) == "number" and type(setting.max) == "number"
-                    and type(setting.step) == "number" and setting.min < setting.max and setting.step > 0,
-                    "AuroEngine: invalid setting range.")
-            end
-        elseif setting.type == "select" then
-            assert(type(setting.get) == "function" and type(setting.set) == "function"
-                and (type(setting.choices) == "table" or type(setting.choices) == "function"),
-                "AuroEngine: select settings require choices, get and set.")
-        elseif setting.type == "button" then
-            assert(type(setting.action) == "function", "AuroEngine: setting buttons require an action.")
-            assert(setting.confirm == nil or type(setting.confirm) == "boolean",
-                "AuroEngine: button confirm must be a boolean.")
-        else
-            assert(setting.type == "header", "AuroEngine: unknown setting type.")
-        end
-    end
-end
 
 function engine:RegisterModule(name, options)
     assert(type(name) == "string" and name ~= "", "AuroEngine: a module name is required.")
@@ -51,8 +22,14 @@ function engine:RegisterModule(name, options)
         and options.version % 1 == 0), "AuroEngine: module version must be a positive integer.")
     assert(options.migrate == nil or type(options.migrate) == "function",
         "AuroEngine: module migrate must be a function.")
-    assert(options.onProfile == nil or type(options.onProfile) == "function",
-        "AuroEngine: module onProfile must be a function.")
+    for _, key in ipairs({ "onProfile", "onEnable", "onDisable" }) do
+        assert(options[key] == nil or type(options[key]) == "function", "AuroEngine: module " .. key
+            .. " must be a function.")
+    end
+    for _, key in ipairs({ "enabledByDefault", "reloadToDisable" }) do
+        assert(options[key] == nil or type(options[key]) == "boolean", "AuroEngine: module " .. key
+            .. " must be a boolean.")
+    end
     assert(options.description == nil or type(options.description) == "string",
         "AuroEngine: module descriptions must be text.")
     assert(options.secure == nil or type(options.secure) == "boolean",
@@ -85,7 +62,9 @@ function engine:RegisterModule(name, options)
     else
         assert(options.onCommand == nil, "AuroEngine: module command name is required.")
     end
-    local module = { name = name, options = options, status = "pending" }
+    local module = setmetatable({ name = name, options = options, status = "pending" },
+        { __index = self.ModuleHandle })
+    self:BindSettings(module)
     if options.minApi and options.minApi > self.apiVersion then
         module.status = "incompatible"
         print("AuroUI: " .. name .. " requires AuroEngine API " .. options.minApi
@@ -116,6 +95,7 @@ function engine:OnLogin()
     self.Skin:Apply()
     self.loggedIn = true
     self:RunPendingModules()
+    self:CheckVersions()
 end
 
 local function conflictingAddon(module, settings)
@@ -159,7 +139,16 @@ function engine:RunPendingModules()
             end, function(err) return err end)
             if not ok then
                 module.status = "failed"
-                failures[#failures + 1] = "AuroEngine: " .. module.name .. " setup failed: " .. tostring(failure)
+                self:ReleaseModule(module)
+                failures[#failures + 1] = { module = module, message = "AuroEngine: " .. module.name
+                    .. " setup failed: " .. tostring(failure) }
+            elseif module.status == "ready" then
+                self.Log:Action(module.name, "module.ready", "Started.")
+                self:Fire("ModuleReady", module.name)
+                self:ReconcileModule(module)
+            elseif module.status == "failed" then
+                self.Log:Warn(module.name, "module.data", module.problem)
+                self:Fire("ModuleFailed", module.name, module.problem)
             end
         end
         index = index + 1
@@ -168,7 +157,84 @@ function engine:RunPendingModules()
 
     self:UpdateCombatEvent()
     self:RefreshOptions()
-    for _, failure in ipairs(failures) do geterrorhandler()(failure) end
+    for _, failure in ipairs(failures) do
+        self:ReportError(failure.module.name, "module.setup", failure.message)
+        self:Fire("ModuleFailed", failure.module.name, failure.message)
+    end
+end
+
+-- Lifecycle ---------------------------------------------------------------------
+-- Each module's on/off state is saved per profile. setup runs once; onEnable
+-- and onDisable run on every change. Turning a module off removes everything
+-- it registered through its handle. A module without onDisable (or with
+-- reloadToDisable) turns off after /reload.
+
+function engine:IsModuleEnabled(name)
+    local module = self.modules[name]
+    if not module then return false end
+    local saved = self.settings and self.settings.modules[name]
+    if type(saved) == "boolean" then return saved end
+    return module.options.enabledByDefault ~= false
+end
+
+local function activate(module)
+    module.active = true
+    local options = module.options
+    if options.onEnable then
+        local ok = engine:Protect(module.name, "module.enable", options.onEnable, module.store.profile, module.store)
+        if not ok then
+            engine:ReleaseModule(module)
+            module.active = false
+            engine:Fire("ModuleFailed", module.name, "could not turn on")
+            return nil, module.name .. " could not turn on; see /auro logs."
+        end
+    end
+    engine.Log:Action(module.name, "module.enable", "Turned on.")
+    engine:Fire("ModuleEnabled", module.name)
+    return true
+end
+
+local function deactivate(module)
+    local options = module.options
+    if options.reloadToDisable or not options.onDisable then
+        if not module.reloadNeeded then
+            module.reloadNeeded = true
+            print("AuroUI: " .. module.name .. " turns off after /reload.")
+        end
+        return true, "reload"
+    end
+    engine:Protect(module.name, "module.disable", options.onDisable, module.store.profile, module.store)
+    engine:ReleaseModule(module)
+    module.active = false
+    engine.Log:Action(module.name, "module.disable", "Turned off.")
+    engine:Fire("ModuleDisabled", module.name)
+    return true
+end
+
+-- Brings a ready module in line with its saved on/off state.
+function engine:ReconcileModule(module)
+    if module.status ~= "ready" then return true end
+    local wanted = self:IsModuleEnabled(module.name)
+    if wanted == (module.active == true) then
+        if wanted then module.reloadNeeded = nil end
+        return true
+    end
+    if module.options.secure and InCombatLockdown() then
+        self:WhenSafe("AuroEngine:module:" .. module.name, function() self:ReconcileModule(module) end)
+        return true, "combat"
+    end
+    if wanted then return activate(module) end
+    return deactivate(module)
+end
+
+function engine:SetModuleEnabled(name, enabled)
+    local module = self.modules[name]
+    if not self.ace then return nil, "AuroUI settings are not available." end
+    if not module then return nil, "No module named " .. tostring(name) .. "." end
+    self.settings.modules[name] = not not enabled
+    local ok, state = self:ReconcileModule(module)
+    self:RefreshOptions()
+    return ok, state
 end
 
 function engine:AllowModule(name)

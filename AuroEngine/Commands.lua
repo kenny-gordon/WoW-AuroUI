@@ -11,6 +11,12 @@ local function report(ok, failure, success)
     return ok
 end
 
+local function findModule(text)
+    for _, module in ipairs(engine:GetModules()) do
+        if module.name:lower() == text:lower() then return module.name end
+    end
+end
+
 local PROFILE_HELP = "use /auro profile list, use <name>, new <name>, copy <name>, from <name>,"
     .. " delete <name>, character, shared, or spec on|off."
 
@@ -59,7 +65,9 @@ SlashCmdList.AUROENGINE = function(message)
         say("/auro opens settings. /auro profile manages profiles; /auro reset [module] restores defaults.")
         say("/auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
             .. " /auro positions [module] resets positions.")
-        say("/auro modules lists modules; /auro allow <module> runs one that a conflict paused;"
+        say("/auro modules lists modules; /auro enable|disable <module> turns one on or off;"
+            .. " /auro allow <module> runs one that a conflict paused.")
+        say("/auro logs [errors|warnings|module] shows diagnostics; /auro version lists versions;"
             .. " /auro db shows saved-settings status.")
         return
     elseif command == "db" then
@@ -100,7 +108,38 @@ SlashCmdList.AUROENGINE = function(message)
     elseif command == "modules" then
         local modules = engine:GetModules()
         if #modules == 0 then say("no modules are installed.") end
-        for _, module in ipairs(modules) do say(module.name .. " - " .. module.status) end
+        for _, module in ipairs(modules) do
+            local state = module.status
+            if state == "ready" then state = module.active and "on" or "off" end
+            if module.reloadNeeded then state = state .. ", reload to finish" end
+            say(module.name .. " - " .. state)
+        end
+    elseif command == "enable" or command == "disable" then
+        local name = findModule(rest)
+        if not name then
+            say("use /auro " .. command .. " <module>; /auro modules lists them.")
+        else
+            local ok, state = engine:SetModuleEnabled(name, command == "enable")
+            if not ok then
+                say(state)
+            elseif state == "combat" then
+                say(name .. " will turn " .. (command == "enable" and "on" or "off") .. " after combat.")
+            elseif state ~= "reload" then
+                say(name .. " is " .. (command == "enable" and "on." or "off."))
+            end
+        end
+    elseif command == "logs" then
+        local filters = { errors = "error", error = "error", warnings = "warn", warn = "warn" }
+        local filter = filters[rest:lower()] or findModule(rest)
+        if rest ~= "" and not filter then
+            say("use /auro logs, /auro logs errors, /auro logs warnings or /auro logs <module>.")
+        else
+            engine:ShowLogs(filter)
+        end
+    elseif command == "version" then
+        for _, entry in ipairs(engine:GetVersions()) do
+            say(entry.name .. " " .. entry.version .. (entry.matches and "" or " (does not match AuroEngine)"))
+        end
     elseif command == "allow" then
         report(engine:AllowModule(rest))
     elseif command == "profile" then
@@ -113,6 +152,7 @@ SlashCmdList.AUROENGINE = function(message)
             for _, module in ipairs(engine:GetModules()) do
                 if module.name:lower() == rest:lower() then name = module.name; break end
             end
+            name = findModule(rest)
             report(engine:ResetModule(name or rest), nil, (name or rest) .. " settings restored to defaults.")
         end
     else

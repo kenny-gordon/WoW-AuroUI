@@ -31,7 +31,7 @@ checks in [Acceptance](#acceptance).
 
 | EverSuit | AuroUI | Status | Summary of the gap |
 | --- | --- | --- | --- |
-| EverCore | AuroEngine | Partial | Lifecycle, profiles, `/auro`, options window, comm router, shared layout editor and palettes exist. No fonts/textures, diagnostics, launcher or version check yet. |
+| EverCore | AuroEngine | Partial | Lifecycle with on/off, AceDB profiles and dual spec, `/auro`, options window, declarative settings, event/timer service, diagnostics log, version check, comm router, shared layout editor and palettes exist. No fonts/textures or launcher yet. |
 | EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers and movers. No group, boss, auras, portraits, prediction or class resources. |
 | EverBars | AuroBars | Partial | Short hotkey text only. |
 | EverClick | AuroClick | — | |
@@ -60,11 +60,11 @@ checks in [Acceptance](#acceptance).
 | ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
 | ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
 | ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | — | Needed before party/raid frames so two providers never build the same grid. |
-| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Partial | `engine:On`/`Fire` on CallbackHandler (D2) with `ProfileChanged` and `SpecChanged`. The rest in M2b. |
+| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Partial | `engine:On`/`Fire` on CallbackHandler (D2): `ProfileChanged`, `SpecChanged`, `ModuleReady`, `ModuleFailed`, `ModuleEnabled`, `ModuleDisabled`, `SkinChanged`, `LayoutChanged`, `OptionChanged`. Media, mover-saved and shared-layout events come with M3/M4. |
 | ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | — | Used by panel/maps/bars (clock, addon button, panel edge, progress edge). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
 | ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
-| ENG-12 | Restricted-value helpers in one place (`IsSecret`, `SafeNumber`, `SafeString`, restricted tables) | Partial | `AuroClient-1.0.Secret.IsSecret` is used directly by modules. No SafeNumber/SafeString or test that bans direct `issecretvalue`. |
+| ENG-12 | Restricted-value helpers in one place (`IsSecret`, `SafeNumber`, `SafeString`, restricted tables) | Done | `AuroEngine.IsSecret`, `SafeNumber`, `SafeString`. `dev/tests/lint.lua` refuses direct `issecretvalue`/AuroClient use in module code. Restricted tables come with the modules that need them. |
 
 ### Profiles and saved data
 
@@ -82,6 +82,8 @@ checks in [Acceptance](#acceptance).
 | ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | Done | Each module namespace has `char` and `global` scopes (`charDefaults`, `globalDefaults`). |
 | ENG-30 | `/ever db` persistence status | Done | `/auro db`, with a session-count canary. |
 | ENG-31 | Per-module settings versions and migrations; settings saved by a newer version are refused | Done | AuroUI addition (M2a): `version` and `migrate(db, from)`, run once per profile. |
+| ENG-32 | Module on/off owned by the engine, saved per profile; turning off removes everything registered through the module handle | Done | AuroUI addition (M2b, AceAddon-style): `onEnable`/`onDisable`, `enabledByDefault`, `reloadToDisable`; `/auro enable\|disable <module>`. |
+| ENG-33 | Per-module event and timer service: protected dispatch, unit filters, timers, sleeping tickers, Coalesce, Debounce | Done | AuroUI addition (M2b). Replaces each module's own event frame. |
 
 ### Settings window
 
@@ -92,12 +94,12 @@ checks in [Acceptance](#acceptance).
 | ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
 | ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
 | ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select` done (left/right-click cycling). `color`, `text`, `custom` not yet. |
-| ENG-45 | Advanced settings hidden until **Show advanced settings** | — | |
-| ENG-46 | Disabled controls explain why | — | |
+| ENG-45 | Advanced settings hidden until **Show advanced settings** | Partial | `advanced` is accepted in settings data; the window shows it in M3. |
+| ENG-46 | Disabled controls explain why | Partial | `disabled`/`disabledReason` are accepted and `SetOption` refuses disabled settings; the window shows them in M3. |
 | ENG-47 | Footer: last change, changes queued for combat, **Reload UI** when needed | — | |
 | ENG-48 | Window remembers size/position, fits the screen, minimises to a restore bar | — | |
 | ENG-49 | Destructive buttons need a second click within three seconds | Done | `confirm = true` on button settings. |
-| ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | — | |
+| ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | Done | Keyed settings: the engine validates, saves, applies (`safe` waits for combat, `reload` asks for /reload) and fires `OptionChanged`. `GetOption`, `ResetSettingsSection`. |
 | ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | — | |
 | ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | — | D3: LibDataBroker + LibDBIcon. M3. |
 
@@ -144,11 +146,11 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-100 | Retained diagnostics log (500 entries / 256 KiB) in its own saved variable; viewer with filter and copy | — | |
-| ENG-101 | `Log:Action/Warn/Error/Debug`, `Protect`; BugGrabber integration | — | |
+| ENG-100 | Retained diagnostics log (500 entries / 256 KiB) in its own saved variable; viewer with filter and copy | Done | `AuroEngineLog`; `/auro logs [errors\|warnings\|module]` window. Ported from EverCore. A damaged log is left alone. |
+| ENG-101 | `Log:Action/Warn/Error/Debug`, `Protect`; BugGrabber integration | Done | BugGrabber observed when present, otherwise a chained error handler. Blocked/forbidden actions logged. |
 | ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | — | Useful for the Forever validation gate. |
 | ENG-103 | `/ever cpu` memory/CPU per addon | — | |
-| ENG-104 | Local version mismatch check between engine and modules | — | |
+| ENG-104 | Local version mismatch check between engine and modules | Done | TOC `## Version`; one chat line at login on mismatch; `/auro version`. |
 | ENG-105 | Peer version notices (guild/group), opt-out | — | Route through the `AUROUI` endpoint, not a separate prefix. |
 | ENG-106 | Shared communication transport | Done | Typed router on `AUROUI` protocol 1 (`RegisterMessageType`, `SendMessage`). |
 | ENG-107 | Receipts and version queries in the router | — | |

@@ -20,6 +20,11 @@ return function(env, options)
     default("tremove", table.remove)
     default("wipe", function(t) for k in pairs(t) do t[k] = nil end return t end)
     default("strlenutf8", function(text) return #text end)
+    default("GetTime", function() return 0 end)
+    default("time", os.time)
+    default("GetBuildInfo", function() return "1.60", "0", "", 16001 end)
+    default("C_Timer", { After = function() end })
+    default("C_ChatInfo", { SendAddonMessage = function() return 0 end })
     default("securecallfunction", function(fn, ...)
         local ok, failure = pcall(fn, ...)
         if not ok then env.geterrorhandler()(failure) end
@@ -28,16 +33,26 @@ return function(env, options)
     -- Libraries see the test's globals, but their own LibStub and frame stay private.
     local libEnv = setmetatable({}, { __index = env })
     libEnv._G = libEnv
-    local aceFrame = {}
-    function aceFrame:RegisterEvent() end
-    function aceFrame:UnregisterEvent() end
-    function aceFrame:SetScript(_, handler) self.handler = handler end
-    libEnv.CreateFrame = function() return aceFrame end
-    for _, path in ipairs({
+    local frames = {}
+    libEnv.CreateFrame = function()
+        local frame = {}
+        function frame:RegisterEvent() end
+        function frame:UnregisterEvent() end
+        function frame:SetScript(_, handler) self.handler = handler end
+        function frame:Show() end
+        function frame:Hide() end
+        frames[#frames + 1] = frame
+        return frame
+    end
+    local paths = {
         "AuroEngine/Libs/LibAuro/LibStub/LibStub.lua",
         "AuroEngine/Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
         "AuroEngine/Libs/AceDB-3.0/AceDB-3.0.lua",
-    }) do
+    }
+    for _, name in ipairs({ "AuroThrottle", "AuroComm", "AuroCodec", "AuroEvents", "AuroClient" }) do
+        paths[#paths + 1] = "AuroEngine/Libs/LibAuro/" .. name .. "-1.0/" .. name .. "-1.0.lua"
+    end
+    for _, path in ipairs(paths) do
         local chunk
         if setfenv then
             chunk = assert(loadfile(path))
@@ -49,6 +64,6 @@ return function(env, options)
     end
     return {
         LibStub = libEnv.LibStub,
-        logout = function() aceFrame.handler(aceFrame, "PLAYER_LOGOUT") end,
+        logout = function() frames[1].handler(frames[1], "PLAYER_LOGOUT") end,
     }
 end

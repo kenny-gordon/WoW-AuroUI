@@ -1,0 +1,609 @@
+-- AuroEngine M2b platform: diagnostics log, protected calls, the module event
+-- and timer service, enable/disable lifecycle, declarative settings, version
+-- check and the matching commands.
+local loadLibs = dofile("dev/tests/support/libs.lua")
+
+local function start(options)
+    options = options or {}
+    local env = setmetatable({}, { __index = _G })
+    env._G = env
+    env.AuroEngineDB = options.saved
+    env.AuroEngineLog = options.log
+    env.SlashCmdList = {}
+    local state = { combat = false, output = {}, errors = {}, frames = {}, timers = {}, now = 0,
+        meta = options.meta or {}, unknown = { NOT_AN_EVENT = true } }
+
+    local function newFrame()
+        local frame = { events = {} }
+        function frame:RegisterEvent(event)
+            if state.unknown[event] then error("Attempt to register unknown event " .. event) end
+            self.events[event] = true
+        end
+        function frame:UnregisterEvent(event) self.events[event] = nil end
+        function frame:SetScript(_, handler) self.handler = handler end
+        state.frames[#state.frames + 1] = frame
+        return frame
+    end
+    env.CreateFrame = newFrame
+
+    -- Timers that run only when the test advances the clock.
+    local function addTimer(delay, fn, interval)
+        local timer = { at = state.now + delay, fn = fn, interval = interval }
+        function timer:Cancel() self.cancelled = true end
+        function timer:IsCancelled() return self.cancelled == true end
+        state.timers[#state.timers + 1] = timer
+        return timer
+    end
+    env.C_Timer = {
+        After = function(delay, fn) addTimer(delay, fn) end,
+        NewTimer = function(delay, fn) return addTimer(delay, fn) end,
+        NewTicker = function(delay, fn) return addTimer(delay, fn, delay) end,
+    }
+    function state.advance(seconds)
+        local target = state.now + seconds
+        while true do
+            local nextTimer
+            for _, timer in ipairs(state.timers) do
+                if not timer.cancelled and timer.at <= target and (not nextTimer or timer.at < nextTimer.at) then
+                    nextTimer = timer
+                end
+            end
+            if not nextTimer then break end
+            state.now = nextTimer.at
+            if nextTimer.interval then
+                nextTimer.at = nextTimer.at + nextTimer.interval
+            else
+                nextTimer.cancelled = true
+            end
+            nextTimer.fn(nextTimer)
+        end
+        state.now = target
+    end
+
+    env.print = function(message) state.output[#state.output + 1] = message end
+    state.handler = function(err) state.errors[#state.errors + 1] = err end
+    env.geterrorhandler = function() return state.handler end
+    env.seterrorhandler = function(handler) state.handler = handler end
+    env.InCombatLockdown = function() return state.combat end
+    env.IsLoggedIn = function() return false end
+    env.C_AddOns = {
+        IsAddOnLoaded = function() return false end,
+        GetAddOnMetadata = function(addon, field)
+            if field == "Version" then return state.meta[addon] end
+        end,
+    }
+    env.GetNumTalentGroups = function() return nil end
+    env.GetActiveTalentGroup = function() return nil end
+    env.debugstack = function() return "stack line" end
+    env.date = function() return "2026-01-01 00:00:00" end
+    env.StaticPopupDialogs = {}
+    env.StaticPopup_Show = function() end
+    local libs = loadLibs(env, { name = "Test Character" })
+    env.LibStub = libs.LibStub
+
+    local engine = {}
+    for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+        local chunk
+        if setfenv then
+            chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))
+            setfenv(chunk, env)
+        else
+            chunk = assert(loadfile("AuroEngine/" .. file .. ".lua", "t", env))
+        end
+        chunk("AuroEngine", engine)
+    end
+    state.logout = libs.logout
+    -- Every frame registered for an event receives it, as in the client.
+    function state.fire(event, ...)
+        for _, frame in ipairs(state.frames) do
+            if frame.events[event] and frame.handler then frame.handler(frame, event, ...) end
+        end
+    end
+    function state.login()
+        state.fire("ADDON_LOADED", "AuroEngine")
+        state.fire("PLAYER_LOGIN")
+    end
+    function state.last() return state.output[#state.output] or "" end
+    function state.said(text)
+        for _, line in ipairs(state.output) do
+            if line:find(text, 1, true) then return true end
+        end
+        return false
+    end
+    return env, engine, state
+end
+
+-- Diagnostics log ----------------------------------------------------------------
+local env, engine, state = start()
+local Log = engine.Log
+assert(not Log.ready)
+Log:Warn("AuroEarly", "early", "Written before the log loaded.")
+state.login()
+assert(Log.ready and Log.persistent and env.AuroEngineLog.session == 1 and env.AuroEngineLog.schema == 1)
+assert(Log.capture == "error handler" and state.handler == Log.handler)
+local early
+for _, entry in ipairs(Log.entries) do
+    if entry.module == "AuroEarly" then early = entry end
+end
+assert(early and early.level == "warn" and early.session == 1)
+
+-- Repeats are counted, not duplicated; debug entries need debug mode.
+local before = #Log.entries
+Log:Error("AuroTest", "boom", "Same failure.")
+Log:Error("AuroTest", "boom", "Same failure.")
+assert(#Log.entries == before + 1 and Log.entries[#Log.entries].count == 2)
+assert(Log:Debug("AuroTest", "noise", "hidden") == false)
+Log.debug = true
+assert(Log:Debug("AuroTest", "noise", "shown"))
+Log.debug = nil
+assert(not pcall(Log.Write, Log, "fatal", "AuroTest", "x", "y"))
+
+-- Long text is cut, colour codes removed, and non-text is marked.
+Log:Warn("AuroTest", "long", "|cffff0000red|r " .. string.rep("x", 2000))
+local long = Log.entries[#Log.entries]
+assert(#long.message == 768 and long.message:sub(1, 4) == "red ")
+Log:Warn("AuroTest", "table", {})
+assert(Log.entries[#Log.entries].message == "[unavailable]")
+
+-- Errors from Auro files reaching the client handler are captured once.
+state.handler("Interface/AddOns/AuroFrames/Core.lua:10: attempt to index nil")
+local captured = Log.entries[#Log.entries]
+assert(captured.module == "AuroFrames" and captured.event == "lua.error" and captured.stack == "stack line")
+assert(state.errors[#state.errors]:find("attempt to index nil", 1, true))
+local count = #Log.entries
+state.handler("Interface/AddOns/OtherAddon/Core.lua:1: not ours")
+assert(#Log.entries == count)
+
+-- Protect reports once (log and client handler) and lets the caller continue.
+local errorsBefore = #state.errors
+assert(engine:Protect("AuroTest", "work", function() error("protected failure", 0) end) == false)
+assert(#state.errors == errorsBefore + 1 and state.errors[#state.errors] == "protected failure")
+local protected = Log.entries[#Log.entries]
+assert(protected.module == "AuroTest" and protected.event == "work" and protected.count == 1)
+local ok, a, b = engine:Protect("AuroTest", "work", function(x, y) return x + 1, y end, 1, nil)
+assert(ok == true and a == 2 and b == nil)
+
+-- The report filters by level and module, newest first.
+local errorsOnly = Log:Report("error")
+assert(errorsOnly:find("protected failure", 1, true) and not errorsOnly:find("Written before", 1, true))
+assert(Log:Report("AuroEarly"):find("Written before", 1, true))
+assert(Log:Report():find("Nothing is uploaded", 1, true))
+assert(Log:Count("error") >= 3)
+
+-- Routine entries are pruned before warnings and errors.
+Log.maxEntries = 6
+for i = 1, 10 do Log:Action("AuroTest", "routine", "step " .. i) end
+assert(#Log.entries == 6)
+local errorsKept = 0
+for _, entry in ipairs(Log.entries) do
+    if entry.level == "error" then errorsKept = errorsKept + 1 end
+end
+assert(errorsKept >= 3)
+Log.maxEntries = 500
+
+-- Blocked actions are logged and reported once per action.
+state.fire("ADDON_ACTION_BLOCKED", "AuroFrames", "UnitFrame:Show()")
+state.fire("ADDON_ACTION_BLOCKED", "AuroFrames", "UnitFrame:Show()")
+state.fire("ADDON_ACTION_BLOCKED", "OtherAddon", "Thing()")
+local blockedPrints = 0
+for _, line in ipairs(state.output) do
+    if line:find("blocked an action", 1, true) then blockedPrints = blockedPrints + 1 end
+end
+assert(blockedPrints == 1 and Log.entries[#Log.entries].count == 2)
+
+-- The log survives a reload and starts a new session.
+state.fire("PLAYER_LOGOUT")
+local savedLog = env.AuroEngineLog
+local env2, engine2 = start({ log = savedLog })
+local _, _, state2 = env2, engine2, nil
+env2, engine2, state2 = start({ log = savedLog })
+state2.login()
+assert(engine2.Log.persistent and engine2.Log.session == 2 and env2.AuroEngineLog == savedLog)
+assert(engine2.Log:Report():find("protected failure", 1, true))
+
+-- A damaged log is left alone; this session is kept in memory.
+local damaged = { schema = 1, session = 3, entries = { { level = "error" } } }
+env2, engine2, state2 = start({ log = damaged })
+state2.login()
+assert(not engine2.Log.persistent and engine2.Log.storageError and env2.AuroEngineLog == damaged)
+assert(#damaged.entries == 1 and state2.said("diagnostics log could not be read"))
+env2, engine2, state2 = start({ log = "broken" })
+state2.login()
+assert(not engine2.Log.persistent and env2.AuroEngineLog == "broken")
+
+-- BugGrabber is observed, never replaced.
+env2, engine2, state2 = start()
+local grabbed
+env2.BugGrabber = { RegisterCallback = function(owner, name, fn) grabbed = { owner = owner, name = name, fn = fn } end }
+state2.login()
+assert(engine2.Log.capture == "BugGrabber" and grabbed.name == "BugGrabber_BugGrabbed")
+assert(state2.handler ~= engine2.Log.handler)
+grabbed.fn(nil, { message = "Interface/AddOns/AuroBars/Core.lua:3: grabbed", stack = "bug stack" })
+local bug = engine2.Log.entries[#engine2.Log.entries]
+assert(bug.module == "AuroBars" and bug.stack == "bug stack")
+
+-- Events and timers ----------------------------------------------------------------
+env, engine, state = start()
+local calls = {}
+local function record(name) return function(...) calls[#calls + 1] = { name = name, ... } end end
+local probe, other
+probe = engine:RegisterModule("AuroProbe", {
+    defaults = { size = 10 },
+    setup = function() calls[#calls + 1] = { name = "setup" } end,
+    onEnable = function()
+        calls[#calls + 1] = { name = "enable" }
+        probe:RegisterEvent("PLAYER_TARGET_CHANGED", function() error("probe handler failed", 0) end)
+        probe:RegisterUnitEvent("UNIT_HEALTH", { "player", "target" }, record("health"))
+    end,
+    onDisable = function() calls[#calls + 1] = { name = "disable" } end,
+    onProfile = function() end,
+})
+other = engine:RegisterModule("AuroOther", {
+    setup = function() end,
+    onEnable = function() other:RegisterEvent("PLAYER_TARGET_CHANGED", record("other target")) end,
+    onDisable = function() end,
+    onProfile = function() end,
+})
+local fired = {}
+engine:On("ModuleEnabled", function(name) fired[#fired + 1] = "on:" .. name end)
+engine:On("ModuleDisabled", function(name) fired[#fired + 1] = "off:" .. name end)
+state.login()
+assert(calls[1].name == "setup" and calls[2].name == "enable" and probe.active and probe:IsEnabled())
+assert(table.concat(fired, ",") == "on:AuroProbe,on:AuroOther")
+assert(engine:CountEventHandlers("PLAYER_TARGET_CHANGED") == 2)
+
+-- One failing handler does not stop the others; the failure names its module.
+local errorsBefore2 = #state.errors
+state.fire("PLAYER_TARGET_CHANGED")
+assert(calls[#calls].name == "other target" and #state.errors == errorsBefore2 + 1)
+assert(engine.Log.entries[#engine.Log.entries].module == "AuroProbe")
+assert(engine.Log.entries[#engine.Log.entries].event == "PLAYER_TARGET_CHANGED")
+
+-- Unit events only reach the listed units, and the event name comes first.
+local count2 = #calls
+state.fire("UNIT_HEALTH", "focus")
+assert(#calls == count2)
+state.fire("UNIT_HEALTH", "target")
+assert(calls[#calls].name == "health" and calls[#calls][1] == "UNIT_HEALTH" and calls[#calls][2] == "target")
+
+-- Unknown events are refused without an error; bad arguments are errors.
+assert(probe:RegisterEvent("NOT_AN_EVENT", function() end) == false)
+assert(engine:CountEventHandlers("NOT_AN_EVENT") == 0)
+assert(not pcall(probe.RegisterEvent, probe, "", function() end))
+assert(not pcall(probe.RegisterEvent, probe, "PLAYER_LOGOUT", "no"))
+assert(not pcall(probe.RegisterUnitEvent, probe, "UNIT_POWER_UPDATE", { 4 }, function() end))
+
+-- Re-registering replaces the handler; unregistering removes only this module's.
+probe:RegisterEvent("PLAYER_TARGET_CHANGED", record("probe target"))
+assert(engine:CountEventHandlers("PLAYER_TARGET_CHANGED") == 2)
+state.fire("PLAYER_TARGET_CHANGED")
+assert(calls[#calls - 1].name == "other target" and calls[#calls].name == "probe target")
+other:UnregisterEvent("PLAYER_TARGET_CHANGED")
+assert(engine:CountEventHandlers("PLAYER_TARGET_CHANGED") == 1)
+
+-- A one-shot timer.
+local afterRan = 0
+probe:After(2, function() afterRan = afterRan + 1 end)
+state.advance(1)
+assert(afterRan == 0)
+state.advance(1)
+assert(afterRan == 1)
+state.advance(5)
+assert(afterRan == 1)
+
+-- A ticker that sleeps when it returns false and wakes when called again.
+local ticks = 0
+local function tick()
+    ticks = ticks + 1
+    if ticks % 3 == 0 then return false end
+end
+probe:Ticker("poll", 1, tick)
+assert(probe:IsTicking("poll"))
+state.advance(5)
+assert(ticks == 3 and not probe:IsTicking("poll"))
+probe:Ticker("poll", 1, tick)
+probe:Ticker("poll", 1, tick)
+state.advance(1)
+assert(ticks == 4 and probe:IsTicking("poll"))
+probe:StopTicker("poll")
+state.advance(5)
+assert(ticks == 4 and not probe:IsTicking("poll"))
+
+-- A ticker that errors stops instead of reporting every second.
+local errorsBefore3 = #state.errors
+probe:Ticker("bad", 1, function() error("tick failed", 0) end)
+state.advance(5)
+assert(#state.errors == errorsBefore3 + 1 and not probe:IsTicking("bad"))
+
+-- Coalesce collapses a burst into one run with the latest function.
+local coalesced = {}
+probe:Coalesce("refresh", function() coalesced[#coalesced + 1] = "first" end, 0.1)
+probe:Coalesce("refresh", function() coalesced[#coalesced + 1] = "second" end, 0.1)
+probe:Coalesce("refresh", function() coalesced[#coalesced + 1] = "third" end, 0.1)
+state.advance(0.2)
+assert(#coalesced == 1 and coalesced[1] == "third")
+probe:Coalesce("refresh", function() coalesced[#coalesced + 1] = "again" end)
+state.advance(0)
+assert(#coalesced == 2 and coalesced[2] == "again")
+
+-- Debounce waits until the calls stop.
+local debounced = {}
+probe:Debounce("save", function() debounced[#debounced + 1] = "one" end, 1)
+state.advance(0.6)
+probe:Debounce("save", function() debounced[#debounced + 1] = "two" end, 1)
+state.advance(0.6)
+assert(#debounced == 0)
+state.advance(0.5)
+assert(#debounced == 1 and debounced[1] == "two")
+assert(not pcall(probe.Debounce, probe, "save", function() end))
+
+-- Module-owned safe work runs after combat.
+state.combat = true
+local safeRan = 0
+assert(probe:WhenSafe("work", function() safeRan = safeRan + 1 end) == false)
+state.combat = false
+state.fire("PLAYER_REGEN_ENABLED")
+assert(safeRan == 1)
+
+-- Turning a module off removes everything it registered.
+probe:After(1, function() afterRan = afterRan + 100 end)
+probe:Ticker("poll", 1, tick)
+probe:Coalesce("refresh", function() coalesced[#coalesced + 1] = "late" end, 1)
+probe:Debounce("save", function() debounced[#debounced + 1] = "late" end, 1)
+state.combat = true
+probe:WhenSafe("work", function() safeRan = safeRan + 100 end)
+state.combat = false
+local ticksBefore = ticks
+assert(engine:SetModuleEnabled("AuroProbe", false))
+assert(not probe.active and not probe:IsEnabled() and calls[#calls].name == "disable")
+assert(fired[#fired] == "off:AuroProbe" and probe.owned == nil)
+assert(engine:CountEventHandlers("PLAYER_TARGET_CHANGED") == 0 and engine:CountEventHandlers("UNIT_HEALTH") == 0)
+state.advance(10)
+state.fire("PLAYER_REGEN_ENABLED")
+assert(afterRan == 1 and ticks == ticksBefore and #coalesced == 2 and safeRan == 1 and #debounced == 1)
+assert(engine.settings.modules.AuroProbe == false)
+
+-- And back on.
+assert(engine:SetModuleEnabled("AuroProbe", true))
+assert(probe.active and calls[#calls].name == "enable" and fired[#fired] == "on:AuroProbe")
+assert(engine:CountEventHandlers("UNIT_HEALTH") == 1)
+assert(engine:SetModuleEnabled("AuroProbe", true))
+assert(fired[#fired] == "on:AuroProbe" and #fired == 4)
+
+-- Lifecycle ------------------------------------------------------------------------
+env, engine, state = start()
+local secureCalls = {}
+local secure = engine:RegisterModule("AuroSecure", {
+    secure = true,
+    enabledByDefault = false,
+    setup = function() secureCalls[#secureCalls + 1] = "setup" end,
+    onEnable = function() secureCalls[#secureCalls + 1] = "enable" end,
+    onDisable = function() secureCalls[#secureCalls + 1] = "disable" end,
+    onProfile = function() end,
+})
+local sticky = engine:RegisterModule("AuroSticky", {
+    setup = function() end,
+    onEnable = function() end,
+    onProfile = function() end,
+})
+local hooked = engine:RegisterModule("AuroHooked", {
+    reloadToDisable = true,
+    setup = function() end,
+    onEnable = function() end,
+    onDisable = function() error("must not run") end,
+    onProfile = function() end,
+})
+local broken = engine:RegisterModule("AuroBroken", {
+    setup = function() end,
+    onEnable = function() error("enable failed", 0) end,
+    onDisable = function() end,
+    onProfile = function() end,
+})
+state.login()
+assert(secure.status == "ready" and not secure.active and table.concat(secureCalls, ",") == "setup")
+assert(sticky.active and hooked.active and not broken.active)
+assert(state.errors[#state.errors] == "enable failed")
+assert(not engine:IsModuleEnabled("AuroSecure") and engine:IsModuleEnabled("AuroSticky"))
+assert(not engine:IsModuleEnabled("Nobody"))
+
+-- Secure modules turn on and off out of combat only.
+state.combat = true
+local okEnable, enableState = engine:SetModuleEnabled("AuroSecure", true)
+assert(okEnable and enableState == "combat" and not secure.active)
+state.combat = false
+state.fire("PLAYER_REGEN_ENABLED")
+assert(secure.active and secureCalls[#secureCalls] == "enable")
+-- Changing your mind during combat leaves it as it was.
+state.combat = true
+engine:SetModuleEnabled("AuroSecure", false)
+engine:SetModuleEnabled("AuroSecure", true)
+state.combat = false
+state.fire("PLAYER_REGEN_ENABLED")
+assert(secure.active and secureCalls[#secureCalls] == "enable" and #secureCalls == 2)
+
+-- Without onDisable (or with reloadToDisable) a module turns off after /reload.
+local okSticky, stickyState = engine:SetModuleEnabled("AuroSticky", false)
+assert(okSticky and stickyState == "reload" and sticky.active and sticky.reloadNeeded)
+assert(state.last():find("after /reload", 1, true))
+env.SlashCmdList.AUROENGINE("modules")
+assert(state.said("AuroSticky - on, reload to finish"))
+assert(select(2, engine:SetModuleEnabled("AuroHooked", false)) == "reload" and hooked.active)
+-- Turning it back on before the reload clears the notice.
+engine:SetModuleEnabled("AuroSticky", true)
+assert(not sticky.reloadNeeded)
+
+-- A failed onEnable leaves the module off and can be retried.
+assert(engine:SetModuleEnabled("AuroBroken", true) == nil)
+assert(not broken.active and broken.owned == nil)
+
+-- On/off is saved per profile and follows a profile switch.
+assert(engine:CreateProfile("Second", true))
+assert(engine.profileName == "Second" and secure.active)
+assert(engine:SetModuleEnabled("AuroSecure", false))
+assert(not secure.active)
+assert(engine:SetProfile("Default"))
+assert(secure.active)
+local okNo, noModule = engine:SetModuleEnabled("Nobody", true)
+assert(not okNo and noModule:find("No module", 1, true))
+
+-- Commands.
+state.output = {}
+env.SlashCmdList.AUROENGINE("disable auroSecure")
+assert(state.last() == "AuroUI: AuroSecure is off." and not secure.active)
+env.SlashCmdList.AUROENGINE("enable AuroSecure")
+assert(state.last() == "AuroUI: AuroSecure is on." and secure.active)
+state.combat = true
+env.SlashCmdList.AUROENGINE("disable AuroSecure")
+assert(state.last():find("off after combat", 1, true))
+state.combat = false
+state.fire("PLAYER_REGEN_ENABLED")
+assert(not secure.active)
+env.SlashCmdList.AUROENGINE("enable")
+assert(state.last():find("/auro enable <module>", 1, true))
+env.SlashCmdList.AUROENGINE("modules")
+assert(state.said("AuroSecure - off") and state.said("AuroBroken - off"))
+
+-- Declarative settings ------------------------------------------------------------
+env, engine, state = start()
+local applied = {}
+local function applyLog(value, db) applied[#applied + 1] = { value = value, db = db } end
+local optionsModule = engine:RegisterModule("AuroOptions", {
+    defaults = { show = true, units = { player = { width = 200 } }, mode = "a", scale = 1, flag = false },
+    settings = {
+        { type = "header", label = "General" },
+        { type = "toggle", key = "show", label = "Show", apply = applyLog },
+        { type = "range", key = "units.player.width", label = "Width", min = 150, max = 400, step = 5,
+          apply = applyLog, safe = true },
+        { type = "select", key = "mode", label = "Mode", apply = applyLog,
+          choices = { { value = "a", label = "A" }, { value = "b", label = "B" } } },
+        { type = "header", label = "Advanced" },
+        { type = "range", key = "scale", label = "Scale", min = 0.5, max = 2, step = 0.05, reload = true },
+        { type = "toggle", key = "flag", label = "Flag", disabled = function() return state.lockFlag end,
+          disabledReason = "Locked." },
+    },
+    setup = function() end,
+    onProfile = function() end,
+})
+local changes = {}
+engine:On("OptionChanged", function(name, key, value) changes[#changes + 1] = name .. ":" .. key .. "=" .. tostring(value) end)
+state.login()
+local settings = optionsModule.options.settings
+assert(settings[2].keyBound and type(settings[2].get) == "function" and settings[2].get() == true)
+assert(engine:GetOption("AuroOptions", "units.player.width") == 200)
+assert(engine:GetOption("AuroOptions", "units.nobody.width") == nil)
+
+assert(engine:SetOption("AuroOptions", "show", false))
+assert(optionsModule.store.profile.show == false and applied[1].value == false)
+assert(applied[1].db == optionsModule.store.profile and changes[1] == "AuroOptions:show=false")
+-- An unchanged value does nothing.
+assert(engine:SetOption("AuroOptions", "show", false) and #applied == 1 and #changes == 1)
+
+-- Values are checked against the setting.
+local function refused(key, value, text)
+    local ok, failure = engine:SetOption("AuroOptions", key, value)
+    assert(not ok and failure:find(text, 1, true), tostring(failure))
+end
+refused("show", "yes", "on or off")
+refused("units.player.width", 100, "between 150 and 400")
+refused("units.player.width", "wide", "must be a number")
+refused("units.player.width", 0 / 0, "must be a number")
+refused("mode", "c", "not a choice")
+refused("missing", 1, "has no setting")
+assert(not engine:SetOption("Nobody", "show", true))
+
+-- Ranges snap to their step; safe settings wait for combat to end.
+assert(engine:SetOption("AuroOptions", "units.player.width", 252))
+assert(optionsModule.store.profile.units.player.width == 250 and applied[2].value == 250)
+assert(engine:SetOption("AuroOptions", "scale", 1.33) and engine:GetOption("AuroOptions", "scale") == 1.35)
+state.combat = true
+assert(engine:SetOption("AuroOptions", "units.player.width", 300))
+assert(optionsModule.store.profile.units.player.width == 300 and #applied == 2)
+assert(engine:SetOption("AuroOptions", "units.player.width", 305))
+state.combat = false
+state.fire("PLAYER_REGEN_ENABLED")
+assert(#applied == 3 and applied[3].value == 305)
+
+-- Reload settings save and ask for /reload; disabled settings refuse.
+local okReload, reloadState = engine:SetOption("AuroOptions", "scale", 1.5)
+assert(okReload and reloadState == "reload" and optionsModule.reloadNeeded and state.last():find("/reload", 1, true))
+state.lockFlag = true
+refused("flag", true, "not available")
+state.lockFlag = false
+assert(engine:SetOption("AuroOptions", "flag", true))
+
+-- The settings window's set goes through the same checks.
+settings[4].set("b")
+assert(engine:GetOption("AuroOptions", "mode") == "b")
+settings[4].set("z")
+assert(engine:GetOption("AuroOptions", "mode") == "b" and state.last():find("not a choice", 1, true))
+
+-- A failing apply is reported; the value is still saved.
+local errorsBefore4 = #state.errors
+local failing = engine:RegisterModule("AuroFailingApply", {
+    defaults = { on = false },
+    settings = { { type = "toggle", key = "on", label = "On", apply = function() error("apply failed", 0) end } },
+    setup = function() end,
+    onProfile = function() end,
+})
+assert(failing.status == "ready")
+assert(engine:SetOption("AuroFailingApply", "on", true))
+assert(engine:GetOption("AuroFailingApply", "on") == true and state.errors[errorsBefore4 + 1] == "apply failed")
+
+-- Reset a section to its defaults.
+assert(engine:ResetSettingsSection("AuroOptions", "General") == 3)
+assert(engine:GetOption("AuroOptions", "show") == true and engine:GetOption("AuroOptions", "mode") == "a")
+assert(engine:GetOption("AuroOptions", "units.player.width") == 200 and engine:GetOption("AuroOptions", "flag") == true)
+assert(engine:ResetSettingsSection("AuroOptions", "Advanced") == 2)
+assert(engine:GetOption("AuroOptions", "flag") == false and engine:GetOption("AuroOptions", "scale") == 1)
+
+-- Keyed settings are validated at registration.
+for _, bad in ipairs({
+    { { type = "toggle", key = "a..b", label = "Bad" } },
+    { { type = "toggle", key = "a b", label = "Bad" } },
+    { { type = "toggle", key = "a", label = "Bad", get = function() end, set = function() end } },
+    { { type = "toggle", key = "a", label = "Bad", apply = 1 } },
+    { { type = "toggle", key = "a", label = "Bad", safe = "yes" } },
+    { { type = "toggle", key = "a", label = "Bad", advanced = 1 } },
+    { { type = "toggle", key = "a", label = "Bad", disabled = "no" } },
+    { { type = "toggle", label = "Bad" } },
+}) do
+    assert(not pcall(engine.RegisterModule, engine, "AuroInvalid", { settings = bad, setup = function() end }))
+end
+
+-- Versions ---------------------------------------------------------------------------
+env, engine, state = start({ meta = { AuroEngine = "1.2.0", AuroSame = "1.2.0", AuroOld = "1.1.0" } })
+engine:RegisterModule("AuroSame", { setup = function() end, onProfile = function() end })
+engine:RegisterModule("AuroOld", { setup = function() end, onProfile = function() end })
+state.login()
+assert(engine.version == "1.2.0")
+assert(state.said("do not match AuroEngine 1.2.0: AuroOld 1.1.0"))
+local versionWarnings = 0
+for _, entry in ipairs(engine.Log.entries) do
+    if entry.event == "version.mismatch" then versionWarnings = versionWarnings + 1 end
+end
+assert(versionWarnings == 1)
+state.output = {}
+env.SlashCmdList.AUROENGINE("version")
+assert(state.output[1] == "AuroUI: AuroEngine 1.2.0" and state.output[2] == "AuroUI: AuroSame 1.2.0")
+assert(state.output[3] == "AuroUI: AuroOld 1.1.0 (does not match AuroEngine)")
+assert(#engine:CheckVersions() == 1)
+
+env, engine, state = start({ meta = { AuroEngine = "1.2.0", AuroSame = "1.2.0" } })
+engine:RegisterModule("AuroSame", { setup = function() end, onProfile = function() end })
+state.login()
+assert(not state.said("do not match"))
+
+-- Log commands --------------------------------------------------------------------------
+local shown = {}
+engine.ShowLogs = function(_, filter) shown[#shown + 1] = filter or "all" end
+env.SlashCmdList.AUROENGINE("logs")
+env.SlashCmdList.AUROENGINE("logs errors")
+env.SlashCmdList.AUROENGINE("logs warnings")
+env.SlashCmdList.AUROENGINE("logs aurosame")
+assert(table.concat(shown, ",") == "all,error,warn,AuroSame")
+env.SlashCmdList.AUROENGINE("logs nonsense")
+assert(#shown == 4 and state.last():find("/auro logs errors", 1, true))
+env.SlashCmdList.AUROENGINE("help")
+assert(state.said("/auro logs"))
+
+print("AuroEngine: diagnostics, events, timers, lifecycle, settings, versions and commands passed")

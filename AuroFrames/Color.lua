@@ -1,5 +1,5 @@
 local _, frames = ...
-local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
+local isSecret = AuroEngine.IsSecret
 
 local function usable(value, kind)
     return not isSecret(value) and type(value) == kind

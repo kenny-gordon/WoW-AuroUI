@@ -4,7 +4,7 @@
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.0.0
-## SavedVariables: AuroEngineDB
+## SavedVariables: AuroEngineDB, AuroEngineLog
 
 Libs\LibAuro\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
@@ -16,14 +16,20 @@ Libs\LibAuro\AuroEvents-1.0\AuroEvents-1.0.xml
 Libs\LibAuro\AuroClient-1.0\AuroClient-1.0.xml
 
 Core.lua
+Restricted.lua
+Log.lua
 Database.lua
 Modules.lua
+Events.lua
+Settings.lua
 Secure.lua
 Specialization.lua
 Profiles.lua
 Skin.lua
 Layout.lua
 Communication.lua
+Version.lua
 ModuleOptions.lua
 Options.lua
+LogWindow.lua
 Commands.lua

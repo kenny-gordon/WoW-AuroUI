@@ -90,8 +90,8 @@ local pending = { name = "AuroPending", status = "pending", options = {
 local modules = { example, pending }
 function engine:GetModules() return modules end
 function engine:GetModuleByCommand() end
-for _, file in ipairs({ "Core", "Database", "Specialization", "Profiles", "Skin", "ModuleOptions", "Options",
-    "Commands" }) do
+for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Specialization", "Profiles",
+    "Skin", "Version", "ModuleOptions", "Options", "Commands" }) do
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))
@@ -107,6 +107,7 @@ engine.Layout = { Refresh = function() engine:RefreshOptions() end }
 function engine:BuildLayoutSettings() return {} end
 function engine:ValidateSettings() end
 function engine:RunPendingModules() end
+function engine:ReconcileModule() end
 local framesBefore = #created
 env.SlashCmdList.AUROENGINE("")
 assert(#created == framesBefore and output[#output]:find("not started", 1, true))

@@ -1,6 +1,6 @@
 local addonName, bars = ...
 local engine = AuroEngine
-local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
+local isSecret = AuroEngine.IsSecret
 local entries, nextId = {}, 0
 local prefixes = {
     "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
@@ -85,7 +85,7 @@ local function render(entry)
         return
     end
     local display
-    if bars.db.enabled then
+    if bars.active then
         display = shorten(entry.original)
     elseif entry.rendered and current == entry.rendered then
         display = entry.original
@@ -99,7 +99,7 @@ local function render(entry)
         entry.applying = false
         if not ok then error("AuroBars: hotkey update failed: " .. tostring(failure), 0) end
     end
-    entry.rendered = bars.db.enabled and display or nil
+    entry.rendered = bars.active and display or nil
 end
 
 local function onText(entry)
@@ -110,7 +110,7 @@ local function onText(entry)
         return
     end
     entry.original = text
-    if bars.db.enabled then
+    if bars.active then
         engine:WhenSafe(addonName .. ":hotkey:" .. entry.id, function() render(entry) end)
     end
 end
@@ -135,6 +135,6 @@ local function scan()
 end
 
 function bars:Apply()
-    if self.db.enabled then scan() end
+    if self.active then scan() end
     for _, entry in pairs(entries) do render(entry) end
 end

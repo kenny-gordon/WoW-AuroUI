@@ -177,7 +177,7 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine, frames = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 load("AuroFrames/Frame.lua", "AuroFrames", frames)
@@ -529,7 +529,7 @@ markerSetting.set(false)
 castSetting.set(false)
 local saved = env.AuroEngineDB
 local reloadedEngine, reloadedFrames = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", reloadedEngine)
 end
 load("AuroFrames/Frame.lua", "AuroFrames", reloadedFrames)
@@ -557,7 +557,7 @@ local created, why = reloadedEngine:CreateProfile("Second")
 assert(created, why)
 assert(reloadedEngine.profileName == "Second")
 -- The new profile starts with the preview off, as a new install would.
-assert(not reloadedEngine.modules.AuroFrames.store.profile.enabled)
+assert(not reloadedEngine:IsModuleEnabled("AuroFrames") and not reloadedEngine.modules.AuroFrames.active)
 env.SlashCmdList.AUROENGINE("frames enable")
 assert(env.AuroFramesPlayer.width == 200 and env.AuroFramesPlayer.height == 36)
 assert(not env.AuroFramesPlayer.healthText.hidden and env.AuroFramesPlayer.point[4] ~= 42)
@@ -567,4 +567,23 @@ assert(env.AuroFramesPlayer.healthText.hidden)
 state.combat = true
 assert(not reloadedEngine:SetProfile("Second") and env.AuroFramesPlayer.width == 250)
 state.combat = false
+
+-- Settings saved by version 1 kept the on/off flag in AuroFrames' own data; it
+-- moves to the engine's per-profile module state.
+assert(reloadedEngine:SetProfile("Default"))
+local oldFrames = saved.namespaces.AuroFrames.profiles.Default
+oldFrames._version, oldFrames.enabled = 1, true
+saved.profiles.Default.modules.AuroFrames = nil
+local migratedEngine, migratedFrames = {}, {}
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+    load("AuroEngine/" .. file .. ".lua", "AuroEngine", migratedEngine)
+end
+for _, file in ipairs({ "Frame", "Color", "Cast", "Core" }) do
+    load("AuroFrames/" .. file .. ".lua", "AuroFrames", migratedFrames)
+end
+migratedEngine.events.scripts.OnEvent(migratedEngine.events, "ADDON_LOADED", "AuroEngine")
+migratedEngine.events.scripts.OnEvent(migratedEngine.events, "PLAYER_LOGIN")
+assert(migratedEngine.modules.AuroFrames.status == "ready" and migratedEngine.modules.AuroFrames.active)
+assert(oldFrames._version == 2 and oldFrames.enabled == nil)
+assert(saved.profiles.Default.modules.AuroFrames == true)
 print("AuroFrames: preview, movers, reload persistence and combat deferral passed")

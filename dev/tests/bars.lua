@@ -53,7 +53,7 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine, bars = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "Options", "Commands" }) do
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 load("AuroBars/Hotkeys.lua", "AuroBars", bars)

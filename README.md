@@ -47,7 +47,9 @@ tests do not require a separate library checkout.
 
 ```powershell
 lua dev\tests\engine.lua
+lua dev\tests\platform.lua
 lua dev\tests\comm.lua
+lua dev\tests\layout.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -56,18 +58,32 @@ lua dev\tests\window.lua
 lua dev\tests\frames.lua
 lua dev\tests\frames.lua both
 lua dev\tests\bars.lua
+lua dev\tests\lint.lua
 ```
 
-Modules register with `AuroEngine:RegisterModule(name, options)` (engine API 3).
-Saved settings use AceDB-3.0: each module gets its own namespace, and only
+`runtime.lua` loads the real TOCs and checks the module contract every module
+must pass: it starts alone and with the others, turns on and off cleanly in and
+out of combat, follows profile switches and leaks no globals. `lint.lua` needs
+`luac` on PATH; it compiles every file, refuses global writes and refuses direct
+`issecretvalue`/AuroClient use in module code.
+
+Modules register with `AuroEngine:RegisterModule(name, options)`. Engine API 3
+is frozen: later engine versions add to it but do not change it. Set
+`minApi = 3`.
+
+`RegisterModule` returns the module's **handle**. Everything registered through
+the handle belongs to the module and is removed when it turns off.
+
+**Saved settings** use AceDB-3.0: each module gets its own namespace, and only
 values the player changed are written to disk, so improved defaults reach
 existing profiles.
 
 - `defaults`, `charDefaults`, `globalDefaults`: defaults for the active profile,
   this character only, and the whole account.
-- `setup(db, store)`: runs after login (after combat when `secure` is true).
-  `db` is the active profile's table; `store.char` and `store.global` hold the
-  other scopes.
+- `setup(db, store)`: runs once after login (after combat when `secure` is
+  true). `db` is the active profile's table; `store.char` and `store.global`
+  hold the other scopes. Create frames and register movers here; do not turn
+  features on yet.
 - `onProfile(db, store)`: called with the new table whenever the profile
   changes (switch, copy, reset, or a dual-spec change). Re-read settings and
   re-apply them here, sending protected work through `WhenSafe`. A ready module
@@ -79,30 +95,100 @@ existing profiles.
 - A saved value whose type no longer matches its default stops only that
   module, with one chat line pointing at `/auro reset <module>`.
 
+**On and off.** Whether a module is on is saved per profile by the engine.
+`enabledByDefault = false` starts it off. `onEnable(db, store)` runs when it
+turns on (after setup, and again whenever it is turned back on);
+`onDisable(db, store)` undoes it, then the engine removes the module's events,
+timers, tickers and queued work. A module without `onDisable`, or with
+`reloadToDisable = true`, turns off after `/reload`. `secure` modules turn on
+and off only out of combat; a change made in combat waits. A failing
+`onEnable` leaves the module off and is logged. Use
+`AuroEngine:SetModuleEnabled(name, on)` and `IsModuleEnabled(name)` (the saved
+choice); `handle:IsEnabled()` says whether it is running now. In game,
+`/auro modules` lists each module as on, off or failed, and
+`/auro enable <module>` or `/auro disable <module>` turns one on or off.
+
+**The handle:**
+
+- `RegisterEvent(event, fn)` and `RegisterUnitEvent(event, units, fn)`:
+  `fn(event, ...)` runs protected through one shared frame, so one module's
+  error never stops another's. An event the client does not have returns
+  false. `UnregisterEvent(event)`.
+- `After(delay, fn)`: a one-shot timer.
+- `Ticker(name, interval, fn)`: repeats until `fn` returns false (it sleeps)
+  or errors; calling `Ticker` again wakes it. `StopTicker(name)`,
+  `IsTicking(name)`.
+- `Coalesce(key, fn, delay)`: a burst of calls runs once, `delay` after the
+  first. `Debounce(key, fn, delay)`: runs once the calls stop.
+- `WhenSafe(key, work)`: like `AuroEngine:WhenSafe`, dropped if the module
+  turns off first.
+- `Protect(event, fn, ...)` and `Log(level, event, message)`.
+
+**Restricted values.** Read values the game may restrict through
+`AuroEngine.IsSecret(value)`, `AuroEngine.SafeNumber(value, fallback)` and
+`AuroEngine.SafeString(value, fallback)`; module code never calls
+`issecretvalue` or AuroClient directly (the lint test checks).
+
 Setup failures are reported and mark the module as failed; they do not prevent
 other modules from starting. Modules can declare conflicting addons and a
 minimum engine API. Conflicting modules pause by default; `/auro allow <module>`
 lets that module run alongside the conflict on this character.
-`AuroEngine:On(event, fn)` listens to engine events (`ProfileChanged`,
-`SpecChanged`) and returns a function that stops listening; `AuroEngine:Fire`
-sends them. A failing listener is reported without stopping the others.
+
+**Engine events.** `AuroEngine:On(event, fn)` listens and returns a function
+that stops listening; `AuroEngine:Fire` sends. Events: `ProfileChanged`,
+`SpecChanged`, `ModuleReady`, `ModuleFailed`, `ModuleEnabled`,
+`ModuleDisabled`, `SkinChanged`, `LayoutChanged` and `OptionChanged`. A failing
+listener is reported without stopping the others.
 `AuroEngine:WhenSafe(key, work)` runs a change immediately outside combat or
-coalesces it by key until combat ends. Deferred failures reach the client error
-handler without preventing other queued changes.
+coalesces it by key until combat ends. Deferred failures are logged and reach
+the client error handler without preventing other queued changes.
+
+**Diagnostics.** `AuroEngine.Log` keeps errors, warnings and actions in its own
+saved variable (`AuroEngineLog`, at most 500 entries / 256 KiB, routine entries
+pruned first). Repeats are counted, not duplicated. Lua errors from Auro files
+are captured through BugGrabber when it is installed, or a chained error
+handler otherwise; blocked actions are logged too. `AuroEngine:Protect(module,
+event, fn, ...)` runs `fn` and logs a failure instead of stopping the caller.
+`/auro logs [errors|warnings|<module>]` opens the log in a window to copy from.
+Nothing is uploaded.
+
+**Versions.** Every addon in a release carries the same TOC `## Version`. A
+mismatch (a partial update) is reported once at login; `/auro version` lists
+them.
+
 Modules can register a unique command and handler under `/auro`; commands are
 available only after their module has started successfully.
 Modules may register up to three `controls` with `label` and `action`
 functions. The options window shows those controls only when the module is
 ready; callbacks are owned by the module and must handle combat restrictions.
-Modules may also provide a `settings` list for their sidebar page. Supported
-entries are `header`, `toggle`, `range`, `select` and `button`; toggles, ranges
-and selects use module-owned `get` and `set` callbacks, while buttons use an
-`action` callback. Ranges declare `min`, `max`, and `step`, plus an optional
-`format(value)` for the displayed value. Selects declare `choices`, a list (or a
-function returning a list) of `{ value, label }`; left-click picks the next
-choice and right-click the previous one. Buttons with `confirm = true` need a
-second click within three seconds. Descriptions are optional. Settings are
-shown only for ready modules.
+
+**Settings.** Modules may provide a `settings` list for their sidebar page.
+Supported entries are `header`, `toggle`, `range`, `select` and `button`.
+A toggle, range or select names a `key`, a dotted path into the module's
+profile settings, and the engine reads, checks, saves and applies it:
+
+```lua
+{ type = "range", key = "units.player.width", label = "Width", min = 150, max = 400, step = 1,
+  apply = function(value, db) MyModule:Refresh() end, safe = true },
+```
+
+- `apply(value, db)` runs after the value is saved; `safe = true` waits for
+  combat to end; `reload = true` saves the value and asks for `/reload`.
+- Ranges snap to `step` and refuse values outside `min`-`max`; selects refuse
+  values that are not a choice; toggles take only true or false.
+- `advanced`, `disabled` (a boolean or function) and `disabledReason` are
+  accepted for the window.
+- `AuroEngine:SetOption(module, key, value)` and `GetOption(module, key)` do
+  exactly what the window does, so scripts and macros can change settings.
+  `ResetSettingsSection(module, header)` restores one section's defaults.
+- A setting may instead provide its own `get` and `set` (not both styles).
+
+Ranges declare `min`, `max`, and `step`, plus an optional `format(value)` for
+the displayed value. Selects declare `choices`, a list (or a function
+returning a list) of `{ value, label }`; left-click picks the next choice and
+right-click the previous one. Buttons use an `action` callback; with
+`confirm = true` they need a second click within three seconds. Descriptions
+are optional. Settings are shown only for ready modules.
 
 The sidebar starts with the engine's **Profiles**, **Layout** and **Appearance**
 pages, then the modules.
@@ -207,8 +293,10 @@ is shown as unknown rather than calculated from restricted values. Blizzard's
 cast bars remain visible; empowered-stage and interruption-hold displays are
 not implemented yet.
 Use `/auro frames enable` or `/auro frames
-disable`; secure changes wait until combat ends. Group frames, further
-configuration, and the rest of EverFrames' functionality are not implemented yet.
+disable` (or `/auro enable AuroFrames`); the preview is off by default and its
+on/off choice is saved per profile. Secure changes wait until combat ends.
+Group frames, further configuration, and the rest of EverFrames' functionality
+are not implemented yet.
 Move the frames from **Layout** or with `/auro unlock` (`/auro frames unlock`
 does the same once the preview is enabled). Positions are stored in the active
 profile; `/auro frames reset` or **Reset positions** on the AuroFrames page
@@ -220,6 +308,6 @@ toggles health text for the active profile.
 
 The early AuroBars preview shortens modifier prefixes and common mouse, keypad
 and navigation key names on native action-button hotkeys, including localized
-key names. Use `/auro bars enable` or `/auro bars disable`; it does not replace or
-reposition bars. Other action-bar functionality is not implemented yet.
+key names. Use `/auro bars enable` or `/auro bars disable` (off by default, saved per
+profile); it does not replace or reposition bars. Other action-bar functionality is not implemented yet.
 The preview can also be enabled or disabled from the `/auro` window.

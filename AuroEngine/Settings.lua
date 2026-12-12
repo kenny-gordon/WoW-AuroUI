@@ -1,0 +1,178 @@
+-- Declarative settings. A module setting may name a `key` (a dotted path into
+-- the module's profile settings) instead of writing get/set itself; the engine
+-- then reads, validates, saves and applies it:
+--   { type = "range", key = "units.player.width", label = "Width", min = 150, max = 400, step = 1,
+--     apply = function(value, db) ... end, safe = true }
+-- apply(value, db) runs after the value is saved; safe = true defers it until
+-- combat ends; reload = true saves the value and asks for /reload instead.
+-- advanced, disabled and disabledReason are accepted for the settings window.
+-- engine:SetOption(module, key, value) behaves exactly like the window.
+local _, engine = ...
+
+local KEY_PATTERN = "^[%w_]+$"
+
+local function splitKey(key)
+    if key:find("^%.") or key:find("%.$") or key:find("%.%.") then return end
+    local parts = {}
+    for part in key:gmatch("[^%.]+") do
+        if not part:match(KEY_PATTERN) then return end
+        parts[#parts + 1] = part
+    end
+    if #parts > 0 then return parts end
+end
+
+local function optional(value, kind)
+    return value == nil or type(value) == kind
+end
+
+function engine:ValidateSettings(settings)
+    for _, setting in ipairs(settings) do
+        assert(type(setting) == "table" and type(setting.label) == "string" and setting.label ~= "",
+            "AuroEngine: settings require a label.")
+        assert(optional(setting.description, "string"), "AuroEngine: setting descriptions must be text.")
+        assert(optional(setting.advanced, "boolean"), "AuroEngine: setting advanced must be a boolean.")
+        assert(setting.disabled == nil or type(setting.disabled) == "boolean" or type(setting.disabled) == "function",
+            "AuroEngine: setting disabled must be a boolean or function.")
+        assert(setting.disabledReason == nil or type(setting.disabledReason) == "string"
+            or type(setting.disabledReason) == "function", "AuroEngine: disabledReason must be text or a function.")
+        local kind = setting.type
+        if kind == "toggle" or kind == "range" or kind == "select" then
+            if setting.key ~= nil and not setting.keyBound then
+                assert(type(setting.key) == "string" and splitKey(setting.key),
+                    "AuroEngine: setting keys are dotted names such as units.player.width.")
+                assert(setting.get == nil and setting.set == nil,
+                    "AuroEngine: a setting uses either key or get and set, not both.")
+                assert(optional(setting.apply, "function") and optional(setting.safe, "boolean")
+                    and optional(setting.reload, "boolean"),
+                    "AuroEngine: setting apply must be a function; safe and reload booleans.")
+            else
+                assert(type(setting.get) == "function" and type(setting.set) == "function",
+                    "AuroEngine: settings require a key, or get and set functions.")
+            end
+            if kind == "range" then
+                assert(optional(setting.format, "function"), "AuroEngine: range format must be a function.")
+                assert(type(setting.min) == "number" and type(setting.max) == "number"
+                    and type(setting.step) == "number" and setting.min < setting.max and setting.step > 0,
+                    "AuroEngine: invalid setting range.")
+            elseif kind == "select" then
+                assert(type(setting.choices) == "table" or type(setting.choices) == "function",
+                    "AuroEngine: select settings require choices.")
+            end
+        elseif kind == "button" then
+            assert(type(setting.action) == "function", "AuroEngine: setting buttons require an action.")
+            assert(optional(setting.confirm, "boolean"), "AuroEngine: button confirm must be a boolean.")
+        else
+            assert(kind == "header", "AuroEngine: unknown setting type.")
+        end
+    end
+end
+
+local function findSetting(module, key)
+    for _, setting in ipairs(module.options.settings or {}) do
+        if setting.key == key then return setting end
+    end
+end
+
+local function locate(root, key)
+    local parts = splitKey(key)
+    if not parts then return end
+    local parent = root
+    for i = 1, #parts - 1 do
+        parent = parent[parts[i]]
+        if type(parent) ~= "table" then return end
+    end
+    return parent, parts[#parts]
+end
+
+-- Gives keyed settings get and set functions bound to the module.
+function engine:BindSettings(module)
+    for _, setting in ipairs(module.options.settings or {}) do
+        if setting.key and not setting.keyBound then
+            local key = setting.key
+            setting.get = function() return engine:GetOption(module.name, key) end
+            setting.set = function(value)
+                local ok, failure = engine:SetOption(module.name, key, value)
+                if not ok then print("AuroUI: " .. failure) end
+            end
+            setting.keyBound = true
+        end
+    end
+end
+
+function engine:GetOption(name, key)
+    local module = self.modules[name]
+    if not module or not module.store then return nil end
+    local parent, last = locate(module.store.profile, key)
+    if parent then return parent[last] end
+end
+
+local function checkValue(setting, value)
+    if setting.type == "toggle" then
+        if type(value) ~= "boolean" then return nil, setting.label .. " must be on or off." end
+        return value
+    elseif setting.type == "range" then
+        if type(value) ~= "number" or value ~= value then return nil, setting.label .. " must be a number." end
+        if value < setting.min or value > setting.max then
+            return nil, setting.label .. " must be between " .. setting.min .. " and " .. setting.max .. "."
+        end
+        local steps = math.floor((value - setting.min) / setting.step + 0.5)
+        value = setting.min + steps * setting.step
+        value = tonumber(string.format("%.4f", value))
+        return math.min(value, setting.max)
+    end
+    for _, choice in ipairs(engine:GetSettingChoices(setting)) do
+        if choice.value == value then return value end
+    end
+    return nil, tostring(value) .. " is not a choice for " .. setting.label .. "."
+end
+
+-- Saves and applies a keyed setting. Returns true (and "reload" when the change
+-- waits for /reload), or nil and a message.
+function engine:SetOption(name, key, value)
+    local module = self.modules[name]
+    if not module or module.status ~= "ready" or not module.store then
+        return nil, tostring(name) .. " is not running."
+    end
+    local setting = findSetting(module, key)
+    if not setting then return nil, name .. " has no setting " .. tostring(key) .. "." end
+    if setting.disabled == true or (type(setting.disabled) == "function" and setting.disabled()) then
+        return nil, setting.label .. " is not available right now."
+    end
+    local checked, failure = checkValue(setting, value)
+    if checked == nil then return nil, failure end
+    local db = module.store.profile
+    local parent, last = locate(db, key)
+    if not parent then return nil, name .. " cannot store " .. key .. "." end
+    if parent[last] == checked then return true end
+    parent[last] = checked
+    self:Fire("OptionChanged", name, key, checked)
+    if setting.reload then
+        module.reloadNeeded = true
+        print("AuroUI: " .. setting.label .. " applies after /reload.")
+        return true, "reload"
+    end
+    if setting.apply then
+        local work = function() self:Protect(name, "setting:" .. key, setting.apply, checked, db) end
+        if setting.safe then module:WhenSafe("setting:" .. key, work) else work() end
+    end
+    return true
+end
+
+-- Returns every keyed setting under a header to its default.
+function engine:ResetSettingsSection(name, header)
+    local module = self.modules[name]
+    if not module or module.status ~= "ready" then return nil, tostring(name) .. " is not running." end
+    local inSection, count = false, 0
+    for _, setting in ipairs(module.options.settings or {}) do
+        if setting.type == "header" then
+            inSection = setting.label == header
+        elseif inSection and setting.key then
+            local parent, last = locate(module.options.defaults or {}, setting.key)
+            if parent and parent[last] ~= nil then
+                local ok = self:SetOption(name, setting.key, parent[last])
+                if ok then count = count + 1 end
+            end
+        end
+    end
+    return count
+end

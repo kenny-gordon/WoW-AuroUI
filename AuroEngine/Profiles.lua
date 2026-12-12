@@ -53,7 +53,8 @@ function engine:ApplyModuleProfile(module)
     local ok, failure = xpcall(function() module.options.onProfile(data, module.store) end,
         function(err) return err end)
     if not ok then
-        geterrorhandler()("AuroEngine: " .. module.name .. " could not apply its profile: " .. tostring(failure))
+        self:ReportError(module.name, "module.profile", "AuroEngine: " .. module.name
+            .. " could not apply its profile: " .. tostring(failure))
     end
 end
 
@@ -64,6 +65,7 @@ function engine:ApplyProfile()
     for _, module in ipairs(self:GetModules()) do
         if module.status == "ready" then
             self:ApplyModuleProfile(module)
+            self:ReconcileModule(module)
         elseif module.status == "failed" and module.problem then
             module.status, module.problem, retry = "pending", nil, true
         end

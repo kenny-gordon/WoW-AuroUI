@@ -177,8 +177,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M0 | Parity checklist | Done |
 | M1 | Engine layout editor and appearance | Done (in-game check pending) |
 | M2a | Engine data: AceDB, profiles and dual spec | Done (in-game check pending) |
-| M2b | Engine module platform | Next |
-| M3 | Engine look: media and settings window | |
+| M2b | Engine module platform | Done (in-game check pending) |
+| M3 | Engine look: media and settings window | Next |
 | M4 | Engine Blizzard services and coordination | |
 | M5 | AuroFrames | |
 | M6 | AuroTips | |
@@ -306,6 +306,17 @@ bookkeeping.
 - Offline tests cover logging, a module setup failure, disabling and
   re-enabling in and out of combat, and the event service's error isolation.
 - Then the user runs the M1, M2a and M2b in-game checks together.
+
+**Built.** Everything above, with three items placed where they fit better:
+
+- The settings window shows `advanced`, `disabled` and `disabledReason` in M3,
+  with the rest of the window work. The engine already accepts them, and
+  `SetOption` refuses disabled settings.
+- Hiding and restoring Blizzard frames is part of the Blizzard services in M4
+  (ENG-120). The lifecycle already gives that service a place to undo itself.
+- The module contract runs in `runtime.lua`, on the real TOCs with a generic
+  widget. The older suites keep their detailed mocks. They move onto one shared
+  client in M3, when the widget kit changes what those mocks need.
 
 ### M3: Engine look: media and settings window
 

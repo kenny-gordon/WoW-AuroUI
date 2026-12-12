@@ -27,6 +27,7 @@ local function isActive(entry)
 end
 
 local function applyEntry(entry)
+    engine:Fire("LayoutChanged", entry.owner, entry.key)
     return engine:WhenSafe("Layout:" .. entry.id, entry.spec.apply)
 end
 

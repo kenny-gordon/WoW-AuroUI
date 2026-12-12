@@ -8,7 +8,7 @@ local Spec = {}
 engine.Spec = Spec
 
 local function index(value)
-    if issecretvalue and issecretvalue(value) then return end
+    if engine.IsSecret(value) then return end
     if type(value) == "number" and value > 0 and value < math.huge and value % 1 == 0 then return value end
 end
 
@@ -22,7 +22,7 @@ local function useTalentGroups()
 end
 
 local function safeName(value, fallback)
-    if issecretvalue and issecretvalue(value) then return fallback end
+    if engine.IsSecret(value) then return fallback end
     if type(value) == "string" and value ~= "" then return value end
     return fallback
 end

@@ -27,14 +27,16 @@ local function received(message, context)
     context[authorizationKey] = nil
     if handler.authorize(context.peer, context) ~= true then return end
     if #message.payload > handler.maxBytes then
-        geterrorhandler()("AuroEngine: incoming " .. message.type .. " exceeds its message limit.")
+        engine:ReportError(handler.owner, "comm.oversize", "AuroEngine: incoming " .. message.type
+            .. " exceeds its message limit.")
         return
     end
     handler.onMessage(message.payload, context)
 end
 
 local function report(fault)
-    geterrorhandler()("AuroEngine: communication " .. tostring(fault.code) .. ": " .. tostring(fault.message))
+    engine:ReportError("AuroEngine", "comm.error", "AuroEngine: communication " .. tostring(fault.code) .. ": "
+        .. tostring(fault.message))
 end
 
 function engine:RegisterMessageType(owner, kind, definition)

@@ -12,7 +12,7 @@ local units = frames.units
 local created = {}
 local warnedEvents = {}
 local warnedMarker
-local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
+local isSecret = AuroEngine.IsSecret
 
 function frames:Position(frame, position)
     AuroEngine.Layout:Place(frame, position)
@@ -240,11 +240,11 @@ local function configureHealthText(frame, enabled)
     frame.showHealthText = enabled
 end
 
-function frames:Apply(settings)
+function frames:Apply(settings, shown)
     for _, info in ipairs(units) do
         local frame = created[info.unit]
         local config = settings.units[info.unit]
-        if settings.enabled and config.enabled then
+        if shown and config.enabled then
             if not frame then
                 frame = makeFrame(info, settings.positions[info.unit])
                 created[info.unit] = frame

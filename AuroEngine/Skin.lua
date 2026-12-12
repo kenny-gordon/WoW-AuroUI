@@ -263,7 +263,8 @@ function Skin:Apply()
         local ok, failure = xpcall(listener, function(err) return err end)
         if not ok then failures[#failures + 1] = "AuroEngine: skin listener failed: " .. tostring(failure) end
     end
-    for _, failure in ipairs(failures) do geterrorhandler()(failure) end
+    for _, failure in ipairs(failures) do engine:ReportError("AuroEngine", "skin.listener", failure) end
+    engine:Fire("SkinChanged")
 end
 
 function engine:BuildAppearanceSettings()
