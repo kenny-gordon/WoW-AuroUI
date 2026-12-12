@@ -53,6 +53,7 @@ lua dev\tests\layout.lua
 lua dev\tests\widgets.lua
 lua dev\tests\appearance.lua
 lua dev\tests\blizzard.lua
+lua dev\tests\coordination.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -296,6 +297,31 @@ also locks. `/auro grid` toggles the screen-centred alignment grid, whose
 spacing (8-64) also sets snapping. `/auro positions [module]` resets every
 module's positions or one module's. Unlocking and resets are refused in combat;
 entering combat closes the editor and discards an unfinished drag.
+
+**Working together.** Modules that could build the same thing declare it,
+for example `provides = { raidFrames = 100 }`, and build it only while
+`module:OwnsCapability("raidFrames")` is true. The highest weight among
+running modules owns it, ties going to the first name alphabetically. When
+the owner turns off, the next provider takes over, and `CapabilityChanged`
+announces it. `module:Publish(name, value)` shares a value under a name only
+that module may set, read with `Layout:GetShared(name)` and announced by
+`LayoutShared`. `module:SetBottomStack(top)` reports the top of the
+bottom-centre action rows. `module:SetInset("TOP"|"BOTTOM", size)` reserves a
+strip along a screen edge (`Layout:GetInset(edge)`, `InsetsChanged`).
+Placed Blizzard frames on that edge move with it, and so do Blizzard frames a
+module asks about with `module:FollowInsets(frame)`. Unit frame modules
+register secure buttons with `module:RegisterClickFrame(frame)` for click
+casting. Everything a module published, reserved or registered is cleared
+when it turns off. `UI.RememberPosition(window, saved)` keeps a module
+window where the player dragged it.
+
+**Measuring.** `/auro cpu` reports memory per AuroUI addon, and CPU time when
+the client's profiler is on (`/console scriptProfile 1`, then `/reload`);
+`/auro cpu reset` starts a new measuring window. `/auro probe` reports the
+client build, scale and fonts, the APIs and secure templates AuroUI uses,
+which unit values are restricted, dual spec, Edit Mode, the Blizzard frames
+AuroUI can hide and who owns each capability. It opens in a copy window and
+is saved in AuroEngine's saved variables after `/reload`.
 
 **Blizzard frames.** A module that replaces a Blizzard frame hides it with
 `module:HideBlizzard(group)` and gets it back with `module:RestoreBlizzard(group)`.

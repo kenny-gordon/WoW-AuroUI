@@ -3,9 +3,9 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, blizzard = true, controls = true, db = true, disable = true, enable = true, export = true, grid = true,
+local reserved = { allow = true, blizzard = true, controls = true, cpu = true, db = true, disable = true, enable = true, export = true, grid = true,
     help = true, import = true, layout = true, lock = true, logs = true, minimap = true, modules = true, options = true,
-    positions = true, profile = true, reset = true, unlock = true, version = true }
+    positions = true, probe = true, profile = true, reset = true, unlock = true, version = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
 -- Sidebar groups, in order. Engine pages sit under Setup.
 engine.categories = { "Frames", "Combat", "Interface", "Tools" }
@@ -42,6 +42,12 @@ function engine:RegisterModule(name, options)
         "AuroEngine: module secure must be a boolean.")
     assert(options.minApi == nil or (type(options.minApi) == "number" and options.minApi >= 1
         and options.minApi % 1 == 0), "AuroEngine: module minimum API must be a positive integer.")
+    assert(options.provides == nil or type(options.provides) == "table",
+        "AuroEngine: module provides must be a table of capability weights.")
+    for capability, weight in pairs(options.provides or {}) do
+        assert(type(capability) == "string" and capability:match("^%a[%w_]*$") and type(weight) == "number"
+            and weight > 0, "AuroEngine: each provided capability needs a name and a positive weight.")
+    end
     assert(options.conflicts == nil or type(options.conflicts) == "table",
         "AuroEngine: module conflicts must be a list.")
     assert(options.controls == nil or type(options.controls) == "table",

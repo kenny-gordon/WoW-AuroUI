@@ -179,7 +179,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M2a | Engine data: AceDB, profiles and dual spec | Done (in-game check pending) |
 | M2b | Engine module platform | Done (in-game check pending) |
 | M3 | Engine look: media and settings window | Done (in-game check pending) |
-| M4 | Engine Blizzard services and coordination | Now (M4a done, in-game check pending) |
+| M4 | Engine Blizzard services and coordination | Now (M4a and M4b done, in-game check pending) |
 | M5 | AuroFrames | |
 | M6 | AuroTips | |
 | M7 | AuroBars | |
@@ -397,7 +397,7 @@ These are the services that touch Blizzard frames. They are where EverSuit had
 its taint bugs, so they get the most care.
 
 Review: [M4-Engine-Blizzard.md](Reviews/M4-Engine-Blizzard.md). Built as M4a
-(Cleaner, native frames, Edit Mode: done), M4b (coordination and measuring)
+(Cleaner, native frames, Edit Mode: done), M4b (coordination and measuring: done)
 and M4c (layout editor finish).
 
 - **Cleaner** (ENG-120), redesigned:

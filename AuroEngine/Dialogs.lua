@@ -33,6 +33,39 @@ function UI.Window(name, width, height, title, strata)
     return frame
 end
 
+-- Keeps a window where the player dragged it (ENG-72). saved is a table in the
+-- module's settings; it holds x and y, the window's centre offset from
+-- UIParent's centre in the window's own scale. Call it again after a profile
+-- switch with the new profile's table.
+function UI.RememberPosition(frame, saved)
+    assert(type(saved) == "table", "AuroEngine: a table to save the position in is required.")
+    frame.auroSavedPosition = saved
+    local function place(self)
+        local position = self.auroSavedPosition
+        local x, y = engine.SafeNumber(position.x), engine.SafeNumber(position.y)
+        self:ClearAllPoints()
+        if x and y then self:SetPoint("CENTER", UIParent, "CENTER", x, y) else self:SetPoint("CENTER") end
+    end
+    if not frame.auroRemembers then
+        frame.auroRemembers = true
+        frame:SetScript("OnDragStop", function(self)
+            self:StopMovingOrSizing()
+            local x, y = self:GetCenter()
+            local px, py = UIParent:GetCenter()
+            local scale, root = self:GetEffectiveScale(), UIParent:GetEffectiveScale()
+            if x and y and px and py and scale and scale > 0 then
+                -- UIParent's centre in the window's own units.
+                local ratio = root / scale
+                self.auroSavedPosition.x = math.floor(x - px * ratio + 0.5)
+                self.auroSavedPosition.y = math.floor(y - py * ratio + 0.5)
+            end
+            place(self)
+        end)
+        frame:HookScript("OnShow", place)
+    end
+    place(frame)
+end
+
 -- Colors ---------------------------------------------------------------------------
 
 local function clamp(value) return math.max(0, math.min(1, value)) end

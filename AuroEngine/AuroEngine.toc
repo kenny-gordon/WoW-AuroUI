@@ -42,6 +42,11 @@ Layout.lua
 Cleaner.lua
 Native.lua
 EditMode.lua
+Shared.lua
+ClickFrames.lua
+Capabilities.lua
+Performance.lua
+Probe.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua

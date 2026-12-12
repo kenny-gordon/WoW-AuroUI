@@ -179,3 +179,24 @@ New libraries and textures: **restart the game client**.
   afford one): it is not blocked.
 - [ ] `/reload` after a hide: everything is back (hiding by hand does not
   persist).
+
+## M4b: Coordination and measuring
+
+`/reload` is enough. Capabilities, shared values, insets and click frames have
+no user until the M5+ modules, so they are covered offline; these check the
+commands.
+
+- [ ] `/auro cpu` lists AuroEngine and each loaded AuroUI module with memory,
+  heaviest first, and says how to turn on CPU profiling.
+- [ ] `/console scriptProfile 1`, `/reload`, `/auro cpu reset`, fight a
+  dummy, `/auro cpu`: CPU times appear "over the last N s". Then
+  `/console scriptProfile 0` and `/reload`.
+- [ ] `/auro probe` out of combat opens a copy window: client build and
+  interface 16001, scale, `[yes]`/`[ no]` APIs and secure templates, dual spec
+  (two talent groups), Edit Mode, Blizzard frames and modules. Ctrl+C copies
+  it. Paste it to Claude for the module reviews.
+- [ ] `/auro probe` in combat with an enemy targeted: templates are skipped,
+  and the target's values say `restricted` where Forever restricts them (no
+  error).
+- [ ] After `/reload`, the probe is in
+  `WTF/Account/<account>/SavedVariables/AuroEngine.lua`, in `AuroEngineDB` under `global` then `probe`.

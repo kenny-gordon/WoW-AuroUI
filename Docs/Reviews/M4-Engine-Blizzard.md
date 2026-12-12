@@ -112,6 +112,43 @@ module turns off (M2b's lifecycle), so the Cleaner has to be fully reversible.
    (ENG-62), arrow-key nudge, typed offsets and size readout (ENG-63), undo
    and revert (ENG-65).
 
+## M4b decisions
+
+- **Capabilities (ENG-07).** `provides = { partyFrames = 100 }` on
+  `RegisterModule`, as in EverCore. `engine:GetProvider(capability)` returns
+  the highest weight; equal weights go to the first name in alphabetical
+  order. **Fix:** EverCore counted every registered module, so a turned-off
+  module still owned its capability and nothing else could build it. Only
+  running modules count here. `CapabilityChanged(capability, owner, previous)`
+  fires when the owner changes, so the next provider can take over live.
+- **Shared layout values (ENG-09).** `Layout:Publish(owner, name, value)` and
+  `Layout:GetShared(name)`, with the `LayoutShared` event. **Fix:** EverCore let
+  any module overwrite any name. Here a name belongs to whoever published it
+  first until they clear it, and a module turning off clears its values.
+  EverCore's bottom stack (the top of the bottom-centre action rows) is kept
+  as `Layout:SetBottomStack(owner, top)`, the highest one winning.
+- **Screen-edge insets (ENG-71).** `Layout:SetInset(owner, "TOP"|"BOTTOM",
+  size)` reserves a strip, with the `InsetsChanged` event. Placed Blizzard
+  frames anchored to that edge move by the inset. A Blizzard frame nobody
+  places (the minimap, buffs) follows only when a module asks with
+  `Layout:FollowInsets(owner, frame)`. **Fix:** EverCore moved every Blizzard
+  frame it had ever watched. Module frames use centre positions, so they are
+  never shifted behind a module's back; modules read `Layout:GetInset(edge)`.
+- **Click-frame registry (ENG-125).** Ported, with weak keys (EverCore held
+  every frame forever) and an owner, so a module's frames leave the registry
+  when it turns off.
+- **Window helpers (ENG-72).** `UI.Window` already exists. Added
+  `UI.RememberPosition(frame, saved)` so a module window keeps its spot in the
+  module's profile.
+- **`/auro cpu` (ENG-103).** Ported: memory always, CPU when the client's
+  profiler is on, and `/auro cpu reset` to start a measuring window.
+- **`/auro probe` (ENG-102).** Covers the client build, scale and fonts, the
+  APIs and secure templates AuroUI uses, whether unit values are restricted,
+  Edit Mode, dual spec, the Cleaner's frames and module capabilities. It is
+  shown in a copy window and saved for reading after `/reload`. EverCore's
+  heal-prediction and aura-route probes move to AuroFrames (M5), which
+  needs them.
+
 ## Open questions
 
 None. The fixes remove the causes EverSuit's own changelog and audits name.

@@ -1,0 +1,167 @@
+-- /auro probe (ENG-102): what this client build supports, so modules are built
+-- on facts. Shown in a copy window and kept in the saved variables (written on
+-- /reload or logout) so it can be read outside the game. Run it once out of
+-- combat, and once in combat with an enemy targeted to sample restricted
+-- values. Heal-prediction and aura probes belong to AuroFrames (M5).
+local _, engine = ...
+local Probe = {}
+engine.Probe = Probe
+
+-- Globals and APIs AuroUI uses or plans to use, by area.
+Probe.apis = {
+    { "Client", { "C_AddOns.GetAddOnMetadata", "C_AddOns.IsAddOnLoaded", "C_Timer.After", "C_Timer.NewTicker",
+        "issecretvalue", "canaccesstable", "C_UIFileAsset.IsKnownFile", "GetPhysicalScreenSize",
+        "hooksecurefunc", "EventRegistry.RegisterCallback", "AddonCompartmentFrame", "Settings.RegisterCanvasLayoutCategory",
+        "InterfaceOptions_AddCategory" } },
+    { "Talents", { "GetNumTalentGroups", "GetActiveTalentGroup", "GetSpecialization", "GetSpecializationInfo",
+        "C_Traits" } },
+    { "Edit Mode", { "EditModeManagerFrame", "EditModeManagerFrame.IsEditModeActive", "C_EditMode.GetLayouts" } },
+    { "Units", { "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "UnitHealthMissing", "UnitPower",
+        "UnitPowerMax", "UnitPowerPercent", "UnitGetTotalAbsorbs", "UnitGetIncomingHeals",
+        "UnitGetTotalHealAbsorbs", "CreateUnitHealPredictionCalculator", "UnitCastingInfo", "UnitChannelInfo",
+        "UnitCastingDuration", "UnitChannelDuration", "UnitPhaseReason", "UnitDetailedThreatSituation",
+        "RegisterUnitWatch", "C_IncomingSummon.IncomingSummonStatus", "GetReadyCheckStatus",
+        "AbbreviateNumbers", "AbbreviateLargeNumbers", "CurveConstants.ScaleTo100", "C_CurveUtil" } },
+    { "Auras", { "C_UnitAuras.GetAuraDataByIndex", "C_UnitAuras.GetAuraDataByAuraInstanceID",
+        "C_UnitAuras.GetUnitAuraInstanceIDs", "C_UnitAuras.GetAuraDuration", "C_UnitAuras.AddPrivateAuraAnchor",
+        "AuraUtil.ForEachAura", "C_Secrets.ShouldUnitAuraIndexBeSecret" } },
+    { "Bags and items", { "C_Container.GetContainerNumSlots", "C_Container.GetContainerItemInfo",
+        "C_Container.SortBags", "C_Item", "C_Bank", "ToggleAllBags" } },
+    { "Other", { "C_Spell.GetSpellInfo", "GetSpellInfo", "C_NamePlate", "C_DamageMeter", "C_ClassColor",
+        "C_TooltipInfo" } },
+}
+
+Probe.templates = {
+    { "Button", "SecureActionButtonTemplate" },
+    { "Button", "SecureUnitButtonTemplate" },
+    { "Frame", "SecureHandlerStateTemplate" },
+    { "Frame", "SecureHandlerBaseTemplate" },
+    { "Frame", "SecureGroupHeaderTemplate" },
+}
+
+local UNIT_VALUES = { "UnitHealth", "UnitHealthMax", "UnitPower", "UnitPowerMax", "UnitGetTotalAbsorbs" }
+
+local function lookup(path)
+    local value = _G
+    for part in path:gmatch("[^%.]+") do
+        if type(value) ~= "table" then return nil end
+        value = value[part]
+    end
+    return value
+end
+
+local templateResults = {}
+local function templateWorks(kind, template)
+    if templateResults[template] == nil then
+        local ok, frame = pcall(CreateFrame, kind, nil, UIParent, template)
+        if ok and frame then frame:Hide() end
+        templateResults[template] = ok and true or false
+    end
+    return templateResults[template]
+end
+
+-- "restricted", "missing", "nil" or the plain value, without inspecting a
+-- restricted value.
+local function sample(fn, unit)
+    if type(fn) ~= "function" then return "missing" end
+    local ok, value = pcall(fn, unit)
+    if not ok then return "error" end
+    if engine.IsSecret(value) then return "restricted" end
+    if value == nil then return "nil" end
+    return tostring(value)
+end
+
+function Probe:Build()
+    local lines = {}
+    local function add(text) lines[#lines + 1] = text end
+    local version, build, _, interface = GetBuildInfo()
+    add("AuroUI probe, AuroEngine " .. engine.version .. " (API " .. engine.apiVersion .. ")")
+    add("Client " .. tostring(version) .. " build " .. tostring(build) .. ", interface " .. tostring(interface))
+    local combat = InCombatLockdown() and true or false
+    add("In combat: " .. tostring(combat))
+    add("")
+
+    add("== Scale and fonts ==")
+    if type(GetPhysicalScreenSize) == "function" then
+        local width, height = GetPhysicalScreenSize()
+        add("Physical screen: " .. tostring(width) .. " x " .. tostring(height))
+    end
+    add("UIParent scale: " .. tostring(UIParent:GetScale()) .. ", one pixel: " .. tostring(engine.Pixel:Scale()))
+    add("Font: " .. tostring(engine.Media:GetFontName()) .. ", objects on the fallback font: "
+        .. engine.Media:CountFallbacks())
+    add("")
+
+    for _, area in ipairs(self.apis) do
+        add("== " .. area[1] .. " ==")
+        for _, path in ipairs(area[2]) do add((lookup(path) ~= nil and "[yes] " or "[ no] ") .. path) end
+        add("")
+    end
+
+    add("== Secure templates ==")
+    if combat then
+        add("Skipped in combat; run /auro probe again out of combat.")
+    else
+        for _, entry in ipairs(self.templates) do
+            add((templateWorks(entry[1], entry[2]) and "[yes] " or "[ no] ") .. entry[2])
+        end
+    end
+    add("")
+
+    add("== Restricted unit values ==")
+    for _, unit in ipairs({ "player", "target" }) do
+        local ok, exists = pcall(UnitExists, unit)
+        if ok and exists == true then
+            local parts = {}
+            for _, name in ipairs(UNIT_VALUES) do parts[#parts + 1] = name .. " " .. sample(_G[name], unit) end
+            add(unit .. ": " .. table.concat(parts, ", "))
+        else
+            add(unit .. ": none")
+        end
+    end
+    add(combat and "Sampled in combat." or "Sampled out of combat; repeat in combat with an enemy target.")
+    add("")
+
+    add("== Dual spec ==")
+    add("Talent groups: " .. sample(GetNumTalentGroups) .. ", active: " .. sample(GetActiveTalentGroup)
+        .. ", specialization: " .. sample(GetSpecialization))
+    local key, label = engine.Spec:Active()
+    add("AuroUI uses: " .. tostring(key) .. (label and (" (" .. label .. ")") or ""))
+    add("")
+
+    add("== Edit Mode ==")
+    add("Open now: " .. tostring(engine.EditMode:IsActive()))
+    add("")
+
+    add("== Blizzard frames AuroUI can hide ==")
+    for _, row in ipairs(engine.Cleaner:Describe()) do
+        local frames = {}
+        for _, frame in ipairs(row.frames) do
+            frames[#frames + 1] = (frame.exists and "" or "no ") .. frame.name
+                .. (frame.where and frame.where ~= "native" and (" (" .. frame.where .. ")") or "")
+        end
+        add(row.group .. " [" .. row.strategy .. "]: " .. table.concat(frames, ", "))
+    end
+    add("")
+
+    add("== Modules ==")
+    for _, module in ipairs(engine:GetModules()) do
+        add(module.name .. ": " .. module.status .. (module.active and ", on" or ""))
+    end
+    for _, capability in ipairs(engine:GetCapabilities()) do
+        local owner = engine:GetProvider(capability)
+        add("capability " .. capability .. ": " .. (owner and owner.name or "nobody"))
+    end
+    add("Click frames registered: " .. engine.ClickFrames:Count())
+    return lines
+end
+
+function Probe:Run()
+    local lines = self:Build()
+    local text = table.concat(lines, "\n")
+    if engine.ace then
+        engine.ace.global.probe = { time = time and time() or nil, lines = lines }
+    end
+    engine.UI.ShowShare("export", { title = "AuroUI probe",
+        note = "Ctrl+C copies it. Also saved: /reload writes it to AuroEngine's saved variables.", text = text })
+    return lines
+end

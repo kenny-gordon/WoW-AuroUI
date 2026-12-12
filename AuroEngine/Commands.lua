@@ -106,6 +106,7 @@ SlashCmdList.AUROENGINE = function(message)
             .. " /auro allow <module> runs one that a conflict paused.")
         say("/auro export shows this profile as text to share; /auro import adds a pasted profile.")
         say("/auro minimap shows or hides the minimap button; /auro controls shows every AuroUI control.")
+        say("/auro cpu [reset] reports memory and CPU per addon; /auro probe reports what this client supports.")
         say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro version lists versions;"
             .. " /auro db shows saved-settings status.")
@@ -190,6 +191,16 @@ SlashCmdList.AUROENGINE = function(message)
         for _, entry in ipairs(engine:GetVersions()) do
             say(entry.name .. " " .. entry.version .. (entry.matches and "" or " (does not match AuroEngine)"))
         end
+    elseif command == "cpu" then
+        if rest:lower() == "reset" then
+            local _, message = engine.Performance:Reset()
+            say(message)
+        else
+            for _, line in ipairs((engine.Performance:Report())) do say(line) end
+        end
+    elseif command == "probe" then
+        engine.Probe:Run()
+        say("probe done; it is also saved for reading after /reload.")
     elseif command == "blizzard" then
         blizzardCommand(rest)
     elseif command == "allow" then

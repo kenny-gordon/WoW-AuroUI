@@ -59,9 +59,9 @@ checks in [Acceptance](#acceptance).
 | ENG-04 | Known conflicting addons pause a module; **Run alongside** per profile | Done | `/auro allow <module>` |
 | ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
 | ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
-| ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | — | Needed before party/raid frames so two providers never build the same grid. |
+| ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | Done | M4b: only running modules own (EverCore counted turned-off ones); `CapabilityChanged` hands over live. |
 | ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Partial | `engine:On`/`Fire` on CallbackHandler (D2): `ProfileChanged`, `SpecChanged`, `ModuleReady`, `ModuleFailed`, `ModuleEnabled`, `ModuleDisabled`, `SkinChanged`, `LayoutChanged`, `OptionChanged`. Media, mover-saved and shared-layout events come with M3/M4. |
-| ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | — | Used by panel/maps/bars (clock, addon button, panel edge, progress edge). |
+| ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | Done | M4b: a name belongs to its publisher until cleared; cleared when the module turns off. Bottom stack kept (`SetBottomStack`). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
 | ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
 | ENG-12 | Restricted-value helpers in one place (`IsSecret`, `SafeNumber`, `SafeString`, restricted tables) | Done | `AuroEngine.IsSecret`, `SafeNumber`, `SafeString`. `dev/tests/lint.lua` refuses direct `issecretvalue`/AuroClient use in module code. Restricted tables come with the modules that need them. |
@@ -119,8 +119,8 @@ checks in [Acceptance](#acceptance).
 | ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | Done | M4a: `EditMode.Enter/Exit` plus the manager's show and hide; exit waits one frame; hidden unit frames show for Edit Mode; `EditModeChanged` event. In-game check pending. |
 | ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
 | ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | Done | M4a: one owner per frame; Base methods watched; no Edit Mode metadata writes (the EverSuit taint). Unowned frames following insets come with ENG-71. In-game check pending. |
-| ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | — | Needed by AuroPanel. |
-| ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | Partial | `AuroEngine.Pixel:RegisterWindow/FitWindow`, used by the engine's windows. Module window helpers (positions, strata) in M4. |
+| ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | Done | M4b: `SetInset`; placed native frames on that edge move; unplaced Blizzard frames only when a module asks (`FollowInsets`). |
+| ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | Done | `Pixel:RegisterWindow/FitWindow`, `UI.Window(name, w, h, title, strata)` and M4b's `UI.RememberPosition` for module windows. |
 
 ### Appearance and media
 
@@ -149,8 +149,8 @@ checks in [Acceptance](#acceptance).
 | --- | --- | --- | --- |
 | ENG-100 | Retained diagnostics log (500 entries / 256 KiB) in its own saved variable; viewer with filter and copy | Done | `AuroEngineLog`; `/auro logs [errors\|warnings\|module]` window. Ported from EverCore. A damaged log is left alone. |
 | ENG-101 | `Log:Action/Warn/Error/Debug`, `Protect`; BugGrabber integration | Done | BugGrabber observed when present, otherwise a chained error handler. Blocked/forbidden actions logged. |
-| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | — | Useful for the Forever validation gate. |
-| ENG-103 | `/ever cpu` memory/CPU per addon | — | |
+| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | Partial | M4b: `/auro probe` (client, scale, APIs, secure templates, restricted values, dual spec, Edit Mode, Cleaner, capabilities), saved for reading after reload. The heals and aura probes come with AuroFrames (M5). In-game check pending. |
+| ENG-103 | `/ever cpu` memory/CPU per addon | Done | M4b: `/auro cpu [reset]`. In-game check pending. |
 | ENG-104 | Local version mismatch check between engine and modules | Done | TOC `## Version`; one chat line at login on mismatch; `/auro version`. |
 | ENG-105 | Peer version notices (guild/group), opt-out | — | Route through the `AUROUI` endpoint, not a separate prefix. |
 | ENG-106 | Shared communication transport | Done | Typed router on `AUROUI` protocol 1 (`RegisterMessageType`, `SendMessage`). |
@@ -165,7 +165,7 @@ checks in [Acceptance](#acceptance).
 | ENG-122 | Shared aura rows / AuraContainer service | — | |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
 | ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
-| ENG-125 | Click-frame registry (`ClickFrames:Register/Unregister`) | — | Required for AuroClick (plan step 4). |
+| ENG-125 | Click-frame registry (`ClickFrames:Register/Unregister`) | Done | M4b: owned per module, weak keys, `ClickFrameRegistered/Unregistered` events. |
 
 ## AuroFrames (EverFrames)
 

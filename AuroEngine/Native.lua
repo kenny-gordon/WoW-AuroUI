@@ -53,9 +53,31 @@ local function setPoints(frame, state, points)
     return ok
 end
 
+-- Points anchored to UIParent's top or bottom edge move by that edge's inset
+-- (the strip a panel reserves). Returns the points and whether any moved.
+local function shifted(points)
+    local top, bottom = Layout:GetInset("TOP"), Layout:GetInset("BOTTOM")
+    local result, moved = {}, false
+    for i, p in ipairs(points) do
+        local y = p[5]
+        if p[2] == UIParent or p[2] == "UIParent" then
+            if p[3]:find("TOP", 1, true) then y = y - top
+            elseif p[3]:find("BOTTOM", 1, true) then y = y + bottom end
+        end
+        moved = moved or y ~= p[5]
+        result[i] = { p[1], p[2], p[3], p[4], y }
+    end
+    return result, moved
+end
+
 local function placed(state)
     local p = state.position
-    return { { p.point, UIParent, p.relPoint or p.point, p.x, p.y } }
+    return shifted({ { p.point, UIParent, p.relPoint or p.point, p.x, p.y } })
+end
+
+-- Whether the engine positions the frame (outside Edit Mode).
+local function managed(state)
+    return (state.owner and state.position) or next(state.followers or {}) ~= nil
 end
 
 -- Puts the frame where its state says, now or after combat.
@@ -65,6 +87,9 @@ local function apply(frame)
     engine:WhenSafe(frameKey(frame), function()
         if state.owner and state.position and not editMode then
             if setPoints(frame, state, placed(state)) then state.atNative = false end
+        elseif managed(state) and not editMode and #state.points > 0 then
+            local points, moved = shifted(state.points)
+            if setPoints(frame, state, points) then state.atNative = not moved end
         elseif state.restore and #state.points > 0 then
             if setPoints(frame, state, state.points) then state.atNative = true end
         end
@@ -81,7 +106,7 @@ local function flush()
             local points = readPoints(frame)
             -- A clear with no new anchor yet keeps the last native position.
             if #points > 0 then state.points = points end
-            if state.owner and not editMode then apply(frame) end
+            if managed(state) and not editMode then apply(frame) end
         end
     end
 end
@@ -167,6 +192,7 @@ end
 function Layout:ReleaseNativeOwner(owner)
     for frame, state in pairs(native) do
         if state.owner == owner then self:ReleaseNative(owner, frame) end
+        if state.followers and state.followers[owner] then self:StopFollowingInsets(owner, frame) end
     end
 end
 
@@ -183,7 +209,7 @@ function Layout:SetNativeEditMode(active)
     if editMode == active then return end
     editMode = active
     for frame, state in pairs(native) do
-        if state.owner then
+        if managed(state) then
             if active then
                 state.restore = true
             else
@@ -196,6 +222,37 @@ function Layout:SetNativeEditMode(active)
     end
 end
 
+-- A Blizzard frame nobody places (the minimap, buffs) moves with the insets
+-- while any module asks. The frame keeps Blizzard's position otherwise.
+function Layout:FollowInsets(owner, frame)
+    assert(type(owner) == "string" and owner ~= "", "AuroEngine: an owner is required.")
+    local ok, failure = usable(frame)
+    if not ok then return nil, failure end
+    local state = watch(frame)
+    state.followers = state.followers or {}
+    state.followers[owner] = true
+    apply(frame)
+    return true
+end
+
+function Layout:StopFollowingInsets(owner, frame)
+    local state = native[frame]
+    if not state or not (state.followers and state.followers[owner]) then return false end
+    state.followers[owner] = nil
+    if not managed(state) then state.restore = true end
+    apply(frame)
+    return true
+end
+
+-- Re-anchor every frame the engine positions when an inset changes.
+engine:On("InsetsChanged", function()
+    for frame, state in pairs(native) do
+        if managed(state) then apply(frame) end
+    end
+end)
+
 local Handle = engine.ModuleHandle
 function Handle:PlaceNative(frame, position) return Layout:PlaceNative(self.name, frame, position) end
 function Handle:ReleaseNative(frame) return Layout:ReleaseNative(self.name, frame) end
+function Handle:FollowInsets(frame) return Layout:FollowInsets(self.name, frame) end
+function Handle:StopFollowingInsets(frame) return Layout:StopFollowingInsets(self.name, frame) end
