@@ -4,7 +4,7 @@ AuroUI is a new modular interface for WoW: Forever, informed by EverSuit.
 It is in development and is not ready for use: AuroEngine currently provides
 profile storage, a module lifecycle, the `/auro` window, a shared layout editor
 and shared palettes.
-AuroFrames (opt-in) replaces Blizzard's solo unit frames; portraits, auras and group frames are not implemented yet.
+AuroFrames (opt-in) replaces Blizzard's solo unit frames; auras, the player cast bar and group frames are not implemented yet.
 AuroBars has an opt-in native hotkey-formatting preview; it is not
 feature-complete.
 
@@ -437,6 +437,14 @@ shadow, Inter outlined or the Appearance font. Restricted values still show in
 combat; anything that cannot be shown reads "?". The player and pet frames
 follow vehicles. **Fade player and pet out of combat** fades them while nothing
 needs them. Cast bars show above the target and focus frames.
+Each frame has a portrait with combat feedback and health prediction
+(incoming heals, absorbs, heal absorbs, lost maximum health). The player,
+target and focus frames show level, leader and PvP under the frame (the
+player's PvP timer counts down; the player also shows its raid group, target
+and focus quest bosses), and the player shows combat and resting icons.
+Advanced settings add threat, role text and icon, ready check, summon,
+resurrection and phase icons, pet happiness, an aggro border and a mouseover
+highlight.
 Move the frames from **Layout** or with `/auro unlock`; `/auro frames reset`
 restores the positions, and `/auro frames values` hides or shows every number.
 Secure changes wait until combat ends. Until later milestones, the player's

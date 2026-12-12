@@ -261,3 +261,32 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   updates, clicks target), with no `/reload`.
 - [ ] Switch to a new profile: AuroFrames is off there and Blizzard's frames
   show; switching back brings AuroUI's frames back.
+
+## M5b: Unit frame details
+
+- [ ] Every frame has a portrait on its outer side (player and pet left, the
+  others right) with no round edge showing. Change target: the portrait
+  follows. **Portrait** off gives the bars the whole frame.
+- [ ] Hit a mob and get healed: red and green numbers flash on the portrait
+  and fade, in combat too (restricted amounts), with no error.
+- [ ] Under the player, target and focus frames: the level (the target's
+  colored by difficulty, with Elite or Rare), Leader in a group, Group N in a
+  raid, Quest on a quest boss target.
+- [ ] Flag for PvP, then unflag: PvP shows under the player with a countdown
+  that ticks each second and then goes away.
+- [ ] In combat crossed swords show on the player's top edge; in an inn a
+  moon shows instead out of combat.
+- [ ] Turn on **Threat** for the target and fight a mob in a group: Threat
+  N% shows and changes; turn on **Aggro border**: a red border shows while
+  the unit has aggro.
+- [ ] Turn on **Role** and **Role icon** in a group with assigned roles: the
+  role shows under the frame and as an icon.
+- [ ] Turn on **Ready check, summon and phase icons** on the target and start
+  a ready check with a party member targeted: the ready check icon shows and
+  goes away when it ends.
+- [ ] A hunter's pet shows its happiness on the pet frame.
+- [ ] Receive a heal over time or a heal being cast at you: a green overlay
+  shows past your health; a shield shows as a light strip along the top.
+  Turn **Health prediction** off: the overlays go, and its parts grey out.
+- [ ] Turn on **Mouseover highlight**: the health bar lightens under the
+  pointer.

@@ -1,8 +1,9 @@
--- M5a: AuroFrames' solo frames on the engine unit frame builder: formats and
+-- M5a and M5b: AuroFrames' solo frames on the engine unit frame builder: formats and
 -- the custom text, colors, names, status, restricted values, frame types
 -- through the Cleaner, vehicle, tooltips, the fader, anchored positions that
 -- follow the action stack, settings, combat deferral, reload, profiles,
--- migration from the preview and repair of damaged settings.
+-- migration from the preview and repair of damaged settings; portraits and
+-- combat feedback, the detail row, status icons, highlights and prediction.
 -- Usage: lua dev/tests/frames.lua [both]   (both: AuroBars loads too)
 local client = dofile("dev/tests/support/client.lua")
 local env = setmetatable({}, { __index = _G })
@@ -213,7 +214,7 @@ local function point(frame) return frame.points[1] end
 assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[2] == env.UIParent and point(player)[3] == "BOTTOM")
 assert(point(player)[4] == -250 and point(player)[5] == 172)
 assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 250 and point(target)[5] == 172)
-assert(point(pet)[1] == "TOPRIGHT" and point(pet)[5] == 160 and point(focusTarget)[4] == 403)
+assert(point(pet)[1] == "TOPRIGHT" and point(pet)[5] == 148 and point(focusTarget)[4] == 403)
 engine.Layout:SetBottomStack("Test", 200)
 assert(point(player)[5] == 212 and point(target)[5] == 212, "frames follow the stack")
 engine.Layout:SetBottomStack("Test", nil)
@@ -559,6 +560,267 @@ assert(find("Frame type", "units.target.display") and not find("Frame type", "un
 assert(find("Target frame"))
 engine:SelectOptionsPage(nil)
 
+-- M5b: the portrait beside the bars, cropped square; the bars make room.
+local edge = engine.Pixel:Px(1, player)
+client.methods.SetAtlas = function(self, name) self.atlas, self.texture = name, nil end
+client.methods.SetJustifyH = function(self, value) self.justifyH = value end
+env.SetPortraitTexture = function(texture, unit)
+    if state.failPortrait then error("no portrait") end
+    texture.texture = "portrait:" .. unit
+end
+local function anchor(object, name)
+    for _, entry in ipairs(object.points) do
+        if entry[1] == name then return entry end
+    end
+end
+player.scripts.OnEvent(player, "UNIT_PORTRAIT_UPDATE", "player")
+local face = player.portrait
+assert(face.texture == "portrait:player" and face.texCoord[1] == 0.15 and face.texCoord[2] == 0.85)
+assert(face.width == player.height - 2 * edge and face.height == face.width and not face.hidden)
+assert(anchor(face, "TOPLEFT") and anchor(player.health, "TOPLEFT")[4] == 2 * edge + face.width)
+assert(anchor(target.portrait, "TOPRIGHT") and anchor(target.health, "BOTTOMRIGHT")[4] == -(2 * edge + target.portrait.width))
+state.failPortrait = true
+player.scripts.OnEvent(player, "UNIT_PORTRAIT_UPDATE", "player")
+assert(face.texture == nil, "a portrait that cannot be drawn is cleared")
+state.failPortrait = nil
+player.scripts.OnEvent(player, "UNIT_MODEL_CHANGED", "player")
+assert(face.texture == "portrait:player")
+target.scripts.OnEvent(target, "UNIT_PORTRAIT_UPDATE", "target")
+state.names.target = "Second"
+target.portrait.texture = "kept"
+target.scripts.OnEvent(target, "UNIT_PORTRAIT_UPDATE", "player")
+state.names.target = "First"
+assert(target.portrait.texture == "kept", "another unit's portrait event is ignored")
+set("units.player.showPortrait", false)
+assert(face.hidden and anchor(player.health, "TOPLEFT")[4] == edge)
+
+-- Combat feedback shows on the portrait only, and fades.
+local feedback = player.feedback
+player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "WOUND", 0, 1234)
+assert(feedback.hidden, "no feedback without a portrait")
+set("units.player.showPortrait", true)
+player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "WOUND", 0, 1234)
+assert(feedback.text.text == "-1234" and not feedback.hidden and feedback.scripts.OnUpdate)
+feedback.scripts.OnUpdate(feedback, 1)
+assert(not feedback.hidden and feedback.alpha < 1)
+feedback.scripts.OnUpdate(feedback, 0.3)
+assert(feedback.hidden and not feedback.scripts.OnUpdate)
+player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "HEAL", 0, secret)
+assert(feedback.text.text == "secret:+%d", "restricted amounts go to the client as they are")
+player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "DODGE", 0, 0)
+assert(feedback.text.text == "Dodge")
+player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "ENERGIZE", 0, 5)
+assert(feedback.text.text == "Dodge")
+player.scripts.OnEvent(player, "UNIT_COMBAT", "target", "WOUND", 0, 9)
+assert(feedback.text.text == "Dodge", "another unit's combat is not the player's")
+set("units.player.showCombatFeedback", false)
+player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "WOUND", 0, 7)
+assert(feedback.text.text == "Dodge")
+set("units.player.showCombatFeedback", true)
+player:Hide()
+assert(feedback.hidden, "hiding the frame stops its feedback")
+player:Show()
+
+-- The detail row: level (colored, with its classification), leader, raid
+-- group, quest boss, PvP with the player's timer, threat and role.
+state.level, state.classification = { player = 60, target = 62 }, {}
+env.UnitLevel = function(unit) return state.level[unit] end
+env.GetCreatureDifficultyColor = function(level) return { r = 1, g = level > 60 and 0.5 or 1, b = 0 } end
+env.UnitClassification = function(unit) return state.classification[unit] or "normal" end
+env.UnitIsGroupLeader = function(unit) return state.leader == unit end
+env.UnitIsGroupAssistant = function(unit) return state.assistant == unit end
+env.UnitInRaid = function() return state.raid and 3 or nil end
+env.GetRaidRosterInfo = function(index) return "Name", 0, index == 3 and 5 or 1 end
+env.UnitIsQuestBoss = function(unit) return state.quest == unit end
+env.UnitIsPVP = function() return state.pvp or false end
+env.IsPVPTimerRunning = function() return state.pvpTimer ~= nil end
+env.GetPVPTimer = function() return state.pvpTimer end
+local function details(frame, event, unit)
+    frame.scripts.OnEvent(frame, event or "UNIT_LEVEL", unit or frame.unit)
+    return frame.detailText.text
+end
+assert(details(player) == "60", "the player's own level is not colored")
+assert(anchor(player.detailText, "TOPLEFT")[3] == "BOTTOMLEFT" and player.detailText.justifyH == "LEFT")
+assert(target.detailText.justifyH == "RIGHT", "the row leans to the portrait's side")
+state.classification.target, state.quest = "elite", "target"
+assert(details(target) == "|cffff800062|r Elite  Quest")
+state.level.target, state.classification.target = -1, "worldboss"
+assert(details(target, "UNIT_CLASSIFICATION_CHANGED") == "Boss  Quest")
+state.level.target, state.classification.target, state.quest = secret, nil, nil
+assert(details(target) == "", "a restricted level is left out")
+state.level.target = 62
+state.leader = "player"
+assert(details(player, "PARTY_LEADER_CHANGED") == "60  Leader")
+state.raid = true
+assert(details(player, "GROUP_ROSTER_UPDATE") == "60  Leader  Group 5")
+state.leader, state.assistant, state.raid = nil, "player", nil
+assert(details(player, "GROUP_ROSTER_UPDATE") == "60  Assist")
+state.assistant = nil
+state.pvp, state.pvpTimer = true, 125000
+assert(details(player, "UNIT_FACTION") == "60  PvP 2:05" and player.pvpClock.scripts.OnUpdate)
+assert(details(target, "UNIT_FACTION") == "|cffff800062|r  PvP", "only the player's timer shows")
+state.pvpTimer = 124000
+player.pvpClock.scripts.OnUpdate(player.pvpClock, 0.5)
+assert(player.detailText.text == "60  PvP 2:05", "the timer ticks once a second")
+player.pvpClock.scripts.OnUpdate(player.pvpClock, 0.6)
+assert(player.detailText.text == "60  PvP 2:04")
+for _, key in ipairs({ "showLevel", "showLeader", "showGroup", "showPvP" }) do set("units.player." .. key, false) end
+assert(player.detailText.hidden and not player.pvpClock.scripts.OnUpdate, "no row and no clock without details")
+for _, key in ipairs({ "showLevel", "showLeader", "showGroup", "showPvP" }) do set("units.player." .. key, true) end
+assert(player.pvpClock.scripts.OnUpdate)
+state.pvpTimer = nil
+assert(details(player, "UNIT_FACTION") == "60  PvP" and not player.pvpClock.scripts.OnUpdate)
+state.pvp = nil
+assert(pet.detailText.hidden, "the pet has no details by default")
+
+set("units.target.showThreat", true)
+env.UnitCanAttack = function() return true end
+state.threat = 87.6
+env.UnitDetailedThreatSituation = function() return true, 3, state.threat end
+env.UnitThreatSituation = function() return state.situation end
+assert(details(target, "UNIT_THREAT_LIST_UPDATE") == "|cffff800062|r  Threat 88%")
+state.threat, state.situation = secret, 2
+assert(details(target, "UNIT_THREAT_SITUATION_UPDATE") == "|cffff800062|r  Losing aggro")
+set("units.target.showThreat", false)
+set("units.player.showRole", true)
+state.role = "TANK"
+env.UnitGroupRolesAssigned = function() return state.role end
+env.GetPartyAssignment = function(kind) return kind == "MAINTANK" end
+assert(details(player, "PLAYER_ROLES_ASSIGNED") == "60  Tank  Main tank")
+set("units.player.showRole", false)
+
+-- Status icons along the top edge, packed from the portrait's corner.
+local icons = player.statusIcons
+env.IsResting = function() return state.resting or false end
+state.resting = true
+player.scripts.OnEvent(player, "PLAYER_UPDATE_RESTING")
+assert(not icons.resting.hidden and icons.resting.texture:find("bedtime.tga", 1, true))
+assert(icons.resting.points[1][3] == "TOPLEFT" and icons.resting.points[1][4] == 10)
+state.combat = true
+player.scripts.OnEvent(player, "PLAYER_REGEN_DISABLED")
+assert(not icons.combat.hidden and icons.resting.hidden and icons.combat.texture:find("swords.tga", 1, true))
+state.combat = false
+player.scripts.OnEvent(player, "PLAYER_REGEN_ENABLED")
+assert(icons.combat.hidden and not icons.resting.hidden)
+set("units.player.showRoleIcon", true)
+assert(icons.role.texture:find("shield.tga", 1, true) and icons.role.points[1][4] == 26)
+state.role = "NONE"
+player.scripts.OnEvent(player, "PLAYER_ROLES_ASSIGNED")
+assert(icons.role.hidden)
+set("units.player.showRoleIcon", false)
+state.resting = nil
+player.scripts.OnEvent(player, "PLAYER_UPDATE_RESTING")
+assert(icons.resting.hidden)
+
+set("units.target.showStateIcons", true)
+local stateIcon = target.statusIcons.state
+env.GetReadyCheckStatus = function() return "ready" end
+target.scripts.OnEvent(target, "READY_CHECK")
+assert(not stateIcon.hidden and stateIcon.texture:find("ReadyCheck-Ready", 1, true))
+assert(stateIcon.points[1][3] == "TOPRIGHT" and stateIcon.points[1][4] == -10)
+target.scripts.OnEvent(target, "READY_CHECK_FINISHED")
+assert(stateIcon.hidden)
+env.C_IncomingSummon = { IncomingSummonStatus = function() return state.summon end }
+state.summon = 1
+target.scripts.OnEvent(target, "INCOMING_SUMMON_CHANGED", "target")
+assert(not stateIcon.hidden and stateIcon.atlas == "Raid-Icon-SummonPending")
+state.summon = 0
+env.UnitHasIncomingResurrection = function() return state.rez or false end
+state.rez = true
+target.scripts.OnEvent(target, "INCOMING_RESURRECT_CHANGED", "target")
+assert(stateIcon.texture:find("Raid-Icon-Rez", 1, true))
+state.rez = nil
+env.UnitPhaseReason = function() return state.phase end
+state.phase = 2
+target.scripts.OnEvent(target, "UNIT_PHASE", "target")
+assert(not stateIcon.hidden and stateIcon.texture:find("UI-PhasingIcon", 1, true))
+state.phase = nil
+target.scripts.OnEvent(target, "UNIT_PHASE", "target")
+assert(stateIcon.hidden)
+set("units.target.showStateIcons", false)
+
+env.GetPetHappiness = function() return state.happiness end
+state.happiness = 3
+pet.scripts.OnEvent(pet, "UNIT_HAPPINESS", "pet")
+assert(not pet.statusIcons.happiness.hidden and pet.statusIcons.happiness.texCoord[1] == 0)
+state.happiness = secret
+pet.scripts.OnEvent(pet, "UNIT_HAPPINESS", "pet")
+assert(pet.statusIcons.happiness.hidden)
+
+-- Highlights: a red border with aggro, a wash under the pointer.
+set("units.target.highlightAggro", true)
+state.situation = 3
+target.scripts.OnEvent(target, "UNIT_THREAT_SITUATION_UPDATE", "target")
+for _, line in ipairs(target.highlight.edges) do assert(not line.hidden) end
+state.situation = 1
+target.scripts.OnEvent(target, "UNIT_THREAT_SITUATION_UPDATE", "target")
+for _, line in ipairs(target.highlight.edges) do assert(line.hidden) end
+target.scripts.OnEnter(target)
+assert(target.highlight.wash.hidden, "the wash is off by default")
+target.scripts.OnLeave(target)
+set("units.target.highlightMouseover", true)
+target.scripts.OnEnter(target)
+assert(not target.highlight.wash.hidden)
+target.scripts.OnLeave(target)
+assert(target.highlight.wash.hidden)
+set("units.target.highlightAggro", false)
+set("units.target.highlightMouseover", false)
+state.situation = nil
+
+-- Prediction from readable values: heals fill only missing health and heal
+-- absorbs eat them first; lost maximum health narrows the bar.
+local overlays = player.prediction
+state.heals, state.absorbs, state.healAbsorbs = 30, 20, 10
+env.UnitGetIncomingHeals = function() return state.heals end
+env.UnitGetTotalAbsorbs = function() return state.absorbs end
+env.UnitGetTotalHealAbsorbs = function() return state.healAbsorbs end
+player.scripts.OnEvent(player, "UNIT_HEAL_PREDICTION", "player")
+assert(overlays.incoming.value == 20 and overlays.incoming.maximum == 100 and not overlays.incoming.hidden)
+assert(overlays.absorbs.value == 20 and overlays.healAbsorbs.value == 0 and overlays.maxHealthLoss.hidden)
+assert(overlays.absorbs.height == 3 and anchor(overlays.absorbs, "TOPRIGHT"))
+state.heals, state.healAbsorbs = 5, 50
+player.scripts.OnEvent(player, "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "player")
+assert(overlays.incoming.value == 0 and overlays.healAbsorbs.value == 40, "heal absorbs never pass health")
+state.heals, state.healAbsorbs = 30, 10
+state.absorbs = secret
+player.scripts.OnEvent(player, "UNIT_ABSORB_AMOUNT_CHANGED", "player")
+assert(overlays.incoming.hidden and overlays.absorbs.hidden, "restricted without a calculator: nothing is guessed")
+state.absorbs = 20
+local wide = player.auro.healthWidth
+env.GetUnitTotalModifiedMaxHealthPercent = function() return state.loss or 0 end
+state.loss = 0.25
+player.scripts.OnEvent(player, "UNIT_MAX_HEALTH_MODIFIERS_CHANGED", "player")
+assert(not overlays.maxHealthLoss.hidden and overlays.maxHealthLoss.value == 0.25)
+assert(anchor(player.health, "BOTTOMRIGHT")[4] == -player.auro.healthRight - wide * 0.25)
+assert(overlays.incoming.width == wide * 0.75)
+set("units.player.predictMaxLoss", false)
+assert(overlays.maxHealthLoss.hidden and anchor(player.health, "BOTTOMRIGHT")[4] == -player.auro.healthRight)
+set("units.player.predictMaxLoss", true)
+set("units.player.predictAbsorbs", false)
+assert(overlays.absorbs.hidden and not overlays.incoming.hidden)
+set("units.player.predictAbsorbs", true)
+set("units.player.showPrediction", false)
+assert(overlays.incoming.hidden and overlays.maxHealthLoss.hidden)
+assert(anchor(player.health, "BOTTOMRIGHT")[4] == -player.auro.healthRight)
+assert(engine:SetOption("AuroFrames", "units.player.predictIncoming", false) == nil,
+    "prediction parts wait for Health prediction")
+set("units.player.showPrediction", true)
+assert(not overlays.incoming.hidden and overlays.maxHealthLoss.value == 0.25)
+state.loss = nil
+player.scripts.OnEvent(player, "UNIT_MAX_HEALTH_MODIFIERS_CHANGED", "player")
+set("units.player.showPortrait", false)
+assert(engine:SetOption("AuroFrames", "units.player.showCombatFeedback", false) == nil,
+    "combat feedback waits for the portrait")
+assert(engine:SetOption("AuroFrames", "units.target.showGroup", true) == nil, "raid group is the player's only")
+set("units.player.showPortrait", true)
+
+-- Unavailable units clear every part.
+state.exists.focus = false
+focus.scripts.OnEvent(focus, "PLAYER_FOCUS_CHANGED")
+assert(focus.portrait.texture == nil and focus.detailText.text == "" and focus.prediction.incoming.hidden)
+state.exists.focus = nil
+focus.scripts.OnEvent(focus, "PLAYER_FOCUS_CHANGED")
+
 -- The values command hides every number; status still shows.
 env.SlashCmdList.AUROENGINE("frames values")
 assert(player.valueText.text == "" and player.valueText.hidden)
@@ -596,11 +858,29 @@ assert(not player.hidden and player.width == 220)
 set("units.target.healthFormat", "percent")
 positions.player.x = -300
 local saved = env.AuroEngineDB
+env.Enum = env.Enum or {}
+env.Enum.UnitIncomingHealClampMode = { MissingHealth = 1 }
+env.Enum.UnitDamageAbsorbClampMode = { MaximumHealth = 2 }
+env.CreateUnitHealPredictionCalculator = function()
+    local calc = {}
+    function calc:SetIncomingHealClampMode(mode) self.heal = mode end
+    function calc:SetDamageAbsorbClampMode(mode) self.absorb = mode end
+    function calc:GetMaximumHealth() return 100 end
+    function calc:GetIncomingHeals() return secret end
+    function calc:GetDamageAbsorbs() return 15 end
+    function calc:GetHealAbsorbs() return 5 end
+    return calc
+end
+env.UnitGetDetailedHealPrediction = function(unit, healer, calc) calc.unit, calc.healer = unit, healer end
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
 assert(env.AuroEngineDB == saved)
 player, target = env.AuroFramesPlayer, env.AuroFramesTarget
 assert(player.width == 220 and point(player)[4] == -300 and target.valueText.text == "40%")
+-- The client's calculator takes restricted amounts as they are.
+player.scripts.OnEvent(player, "UNIT_HEAL_PREDICTION", "player")
+assert(player.prediction.incoming.value == secret and not player.prediction.incoming.hidden)
+assert(player.prediction.absorbs.value == 15 and player.prediction.healAbsorbs.value == 5)
 
 -- Profiles switch live; a new profile starts with AuroFrames off.
 assert(engine:CreateProfile("Second"))
@@ -617,8 +897,9 @@ state.combat = false
 local data = saved.namespaces.AuroFrames.profiles.Default
 data.units.player.width, data.units.pet.display, data.positions.focus = 9999, "nonsense", { x = "far" }
 data.units.target.powerHeight, data.textStyle = 70, "comic"
+data.units.player.showLevel = "yes"
 local fixed = frames:Repair(data)
-assert(#fixed == 5 and data.units.player.width == 187 and data.units.pet.display == "ever")
+assert(#fixed == 6 and data.units.player.showLevel == true and data.units.player.width == 187 and data.units.pet.display == "ever")
 assert(data.positions.focus.point == "BOTTOMLEFT" and data.units.target.powerHeight == 10 and data.textStyle == "blizzard")
 
 -- Version 2 (the preview) moves to the Ever layout and sizes; a hidden
@@ -630,9 +911,18 @@ data.units.player.width, data.units.player.height = 200, 36
 data.positions.player = { x = -230, y = -140 }
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
-assert(engine.modules.AuroFrames.status == "ready" and data._version == 3)
+assert(engine.modules.AuroFrames.status == "ready" and data._version == 4)
 assert(data.showHealthText == nil and data.units.player.healthFormat == "none" and data.units.focus.display == "blizzard")
 assert(data.units.focus.enabled == nil and data.units.player.width == 187 and data.positions.player.point == "BOTTOMRIGHT")
 assert(env.FocusFrame:GetParent() == env.UIParent and env.PlayerFrame:GetParent() == hidden)
+
+-- Version 3 had no detail row: the pet and target of target at their old
+-- spot move under it; a moved one stays.
+data._version = 3
+data.positions.pet.y, data.positions.targettarget.y, data.positions.targettarget.x = 0, 0, 300
+engine, frames = boot()
+hidden = engine.Cleaner.hiddenParent
+assert(data._version == 4 and data.positions.pet.y == -12 and data.positions.targettarget.y == 0)
 print("AuroFrames: solo frames, formats, colors, status, frame types, vehicle, tooltips, fader, anchored "
-    .. "positions, settings, combat deferral, reload, profiles, repair and migration passed")
+    .. "positions, settings, combat deferral, reload, profiles, repair, migration, portraits, details, icons, "
+    .. "highlights and prediction passed")

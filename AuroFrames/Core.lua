@@ -26,6 +26,16 @@ for _, info in ipairs(frames.units) do
         textSize = info.textSize or 11, healthFormat = "missing", powerFormat = "none", numberStyle = "short",
         healthCustom = "[cur] / [max]", powerCustom = "[cur]", healthColor = "class",
         healthBackground = "auto", nameLength = 0, tooltip = "always",
+        -- M5b details, as EverFrames' solo defaults: portraits, combat feedback
+        -- and prediction everywhere; level, leader and PvP on the three main
+        -- frames; the player's raid group; quest bosses on target and focus.
+        showPortrait = true, showCombatFeedback = true, showPrediction = true,
+        predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true, predictMaxLoss = true,
+        showLevel = info.main, showLeader = info.main, showPvP = info.main,
+        showGroup = info.unit == "player", showQuestBoss = info.unit == "target" or info.unit == "focus",
+        showThreat = false, showRole = false, showRoleIcon = false, showStateIcons = false,
+        showCombatIcons = info.unit == "player", showHappiness = info.unit == "pet",
+        highlightAggro = false, highlightMouseover = false,
     }
 end
 
@@ -62,6 +72,12 @@ local function repair(settings)
         for key, choices in pairs(CHOICES) do
             if not listed(choices, saved[key]) then
                 saved[key] = stock[key]
+                fixed[#fixed + 1] = unit .. "." .. key
+            end
+        end
+        for key, value in pairs(stock) do
+            if type(value) == "boolean" and type(saved[key]) ~= "boolean" then
+                saved[key] = value
                 fixed[#fixed + 1] = unit .. "." .. key
             end
         end
@@ -211,6 +227,10 @@ for _, info in ipairs(frames.units) do
     frameSetting({ type = "range", key = "height", label = "Height", min = LIMITS.height[1], max = LIMITS.height[2], step = 1 })
     frameSetting({ type = "select", key = "healthFormat", label = "Health text", choices = UnitFrame.formats })
     frameSetting({ type = "select", key = "healthColor", label = "Health color", choices = UnitFrame.healthColors })
+    frameSetting({ type = "toggle", key = "showPortrait", label = "Portrait",
+        description = "The unit's face beside the bars, as on Blizzard's frames." })
+    frameSetting({ type = "toggle", key = "showPrediction", label = "Health prediction",
+        description = "Incoming heals, absorbs, heal absorbs and lost maximum health over the health bar." })
     frameSetting({ type = "text", key = "healthCustom", label = "Custom health text", maxLetters = 60, advanced = true,
         description = "Used when Health text is Custom. Tags: " .. UnitFrame.CUSTOM_TAGS .. ", e.g. [cur] ([perc]%).",
         disabled = format(false), disabledReason = "Set Health text to Custom first." })
@@ -230,12 +250,43 @@ for _, info in ipairs(frames.units) do
         advanced = true, description = "Letters of the name to show; 0 shows the whole name.",
         format = function(value) return value == 0 and "Whole name" or tostring(value) end })
     frameSetting({ type = "select", key = "tooltip", label = "Tooltip", choices = UnitFrame.tooltipModes, advanced = true })
+    -- Details (advanced): the row under the frame, icons, highlights, prediction parts.
+    local function off(key) return function() return not db.units[unit][key] end end
+    local function detail(key, label, description, applies, needs)
+        if applies == false then return end
+        frameSetting({ type = "toggle", key = key, label = label, description = description, advanced = true,
+            disabled = needs and off(needs[1]), disabledReason = needs and needs[2] })
+    end
+    local portrait = { "showPortrait", "Turn on Portrait first." }
+    local prediction = { "showPrediction", "Turn on Health prediction first." }
+    detail("showCombatFeedback", "Combat feedback on the portrait", "Damage and healing numbers for a moment.",
+        nil, portrait)
+    detail("showLevel", "Level", "Under the frame, colored by difficulty, with Elite or Rare.")
+    detail("showLeader", "Leader and assist", "Leader, Assist or Looter under the frame.")
+    detail("showGroup", "Raid group", "Group 1 to 8 under the frame in a raid.", unit == "player")
+    detail("showQuestBoss", "Quest boss", "Quest under the frame for a quest boss.", unit ~= "player" and unit ~= "pet")
+    detail("showPvP", "PvP", "PvP or FFA under the frame; yours counts down when it is ending.")
+    detail("showThreat", "Threat", "Your share of an enemy's threat, or a friend's aggro.")
+    detail("showRole", "Role", "Tank, Healer or Damage, and main tank or assist, under the frame.")
+    detail("showRoleIcon", "Role icon", "The group role as an icon on the top edge.")
+    detail("showStateIcons", "Ready check, summon and phase icons",
+        "Ready check, summon, resurrection and other-phase icons on the top edge.")
+    detail("showCombatIcons", "Combat and resting icons", "Crossed swords in combat, a moon while resting.",
+        unit == "player")
+    detail("showHappiness", "Pet happiness", "A hunter pet's happiness on the top edge.", unit == "pet")
+    detail("highlightAggro", "Aggro border", "A red border while the unit has aggro.")
+    detail("highlightMouseover", "Mouseover highlight", "Lighten the health bar while the pointer is over it.")
+    detail("predictIncoming", "Incoming heals", nil, nil, prediction)
+    detail("predictAbsorbs", "Damage absorbs", "A strip along the top of the health bar.", nil, prediction)
+    detail("predictHealAbsorbs", "Heal absorbs", nil, nil, prediction)
+    detail("predictMaxLoss", "Lost maximum health", "The health bar narrows; the lost part shows dark red.",
+        nil, prediction)
 end
 
 handle = engine:RegisterModule(addonName, {
     minApi = 3,
     secure = true,
-    version = 3,
+    version = 4,
     enabledByDefault = false,
     -- The page ends with Appearance: follow the suite or use a custom look.
     appearance = true,
@@ -263,6 +314,17 @@ handle = engine:RegisterModule(addonName, {
                 if data.showHealthText == false then saved.healthFormat = "none" end
             end
             data.showHealthText = nil
+        end
+        -- Version 4 adds the detail row under the frames: the pet and the
+        -- target of target move below it unless they were moved.
+        if from < 4 then
+            for _, info in ipairs(frames.units) do
+                local saved = data.positions[info.unit]
+                if (info.unit == "pet" or info.unit == "targettarget") and saved.point == info.position.point
+                    and saved.x == info.position.x and saved.y == 0 then
+                    saved.y = info.position.y
+                end
+            end
         end
     end,
     category = "Frames",

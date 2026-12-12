@@ -48,6 +48,8 @@ Capabilities.lua
 Performance.lua
 Probe.lua
 UnitFrame.lua
+UnitFrameDetails.lua
+UnitFramePrediction.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua

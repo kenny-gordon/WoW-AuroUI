@@ -67,11 +67,45 @@ UnitFrame.defaults = {
     textStyle = "blizzard", tooltip = "always", vehicle = true,
     -- Where the raid marker sits: "TOP" (centre of the top edge), "LEFT" or "RIGHT" (outside the frame).
     markerSide = "TOP",
+    -- A 2D portrait on the frame's LEFT or RIGHT side.
+    showPortrait = false, portraitSide = "LEFT",
     -- Opacity (0-100) of an out-of-range unit; nil: no range fading.
     rangeAlpha = nil,
 }
 local MAX_TAGS = 6
 local POLL_INTERVAL = 0.25
+
+-- Parts add surfaces to every frame (portrait, detail row, status icons,
+-- health prediction: UnitFrameDetails.lua, UnitFramePrediction.lua). A part
+-- is a table with any of:
+--   defaults      options it adds to UnitFrame.defaults
+--   configure     fn(frame), after the frame's own geometry (out of combat)
+--   update        fn(frame), after a full update of an existing unit
+--   clear         fn(frame), when the unit is gone
+--   unitEvents    { EVENT = fn(frame, event, unit, ...) }, registered for the
+--                 frame's unit; only its own reach fn
+--   events        { EVENT = fn(frame, event, ...) }, registered unfiltered
+UnitFrame.parts = {}
+local partEvents = {}   -- event -> { { fn, unit = true|nil } ... }
+
+function UnitFrame:AddPart(part)
+    self.parts[#self.parts + 1] = part
+    for key, value in pairs(part.defaults or {}) do self.defaults[key] = value end
+    for event, fn in pairs(part.unitEvents or {}) do
+        partEvents[event] = partEvents[event] or {}
+        table.insert(partEvents[event], { fn, unit = true })
+    end
+    for event, fn in pairs(part.events or {}) do
+        partEvents[event] = partEvents[event] or {}
+        table.insert(partEvents[event], { fn })
+    end
+end
+
+local function eachPart(frame, step)
+    for _, part in ipairs(UnitFrame.parts) do
+        if part[step] then part[step](frame) end
+    end
+end
 
 -- Options and failures -------------------------------------------------------------
 
@@ -83,6 +117,7 @@ local function option(frame, key)
     return value
 end
 UnitFrame.Option = function(_, frame, key) return option(frame, key) end
+UnitFrame.Known = function(_, value, kind) return not isSecret(value) and type(value) == kind end
 
 -- Logged once per frame and kind until it works again.
 local function warn(frame, key, message)
@@ -106,6 +141,11 @@ end
 local function known(value, kind)
     return not isSecret(value) and type(value) == kind
 end
+
+-- For parts: the same once-per-frame warnings.
+function UnitFrame:Warn(frame, key, message) warn(frame, key, message) end
+function UnitFrame:Recovered(frame, key) recovered(frame, key) end
+function UnitFrame:Try(frame, key, message, fn, ...) return try(frame, key, message, fn, ...) end
 
 local function present(value)
     return isSecret(value) or value ~= nil
@@ -588,6 +628,7 @@ function UnitFrame:Update(frame)
         frame.valueText:SetText("")
         frame.powerText:SetText("")
         frame.raidTarget:Hide()
+        eachPart(frame, "clear")
         return
     end
     self:UpdateColor(frame)
@@ -596,6 +637,7 @@ function UnitFrame:Update(frame)
     self:UpdateName(frame)
     self:UpdateStatus(frame)
     self:UpdateRaidTarget(frame)
+    eachPart(frame, "update")
     if frame.auro.onUpdate then frame.auro.onUpdate(frame) end
 end
 
@@ -634,14 +676,39 @@ local function registerEvents(frame)
     if unit == "focus" or base == "focus" then frame:RegisterEvent("PLAYER_FOCUS_CHANGED") end
     if base and base ~= "" then registerUnit(frame, "UNIT_TARGET", base) end
     if unit == "pet" then registerUnit(frame, "UNIT_PET", "player") end
+    -- Parts' events; one the client does not have is skipped quietly.
+    for _, part in ipairs(UnitFrame.parts) do
+        for event in pairs(part.unitEvents or {}) do
+            if not pcall(frame.RegisterUnitEvent, frame, event, unit) then pcall(frame.RegisterEvent, frame, event) end
+        end
+        for event in pairs(part.events or {}) do pcall(frame.RegisterEvent, frame, event) end
+    end
 end
 
-local function onEvent(frame, event, unit)
-    if event == "RAID_TARGET_UPDATE" then UnitFrame:UpdateRaidTarget(frame); return end
-    if HEALTH[event] or POWER[event] or STATUS[event] or event == "UNIT_NAME_UPDATE" or event == "UNIT_IN_RANGE_UPDATE" then
+local function runParts(frame, handlers, event, unit, ...)
+    for _, entry in ipairs(handlers) do
+        if not entry.unit or unit == frame.unit then entry[1](frame, event, unit, ...) end
+    end
+end
+
+local function onEvent(frame, event, unit, ...)
+    local handlers = partEvents[event]
+    if event == "RAID_TARGET_UPDATE" then
+        UnitFrame:UpdateRaidTarget(frame)
+        if handlers then runParts(frame, handlers, event, unit, ...) end
+        return
+    end
+    local own = HEALTH[event] or POWER[event] or STATUS[event] or event == "UNIT_NAME_UPDATE"
+        or event == "UNIT_IN_RANGE_UPDATE"
+    if handlers and not own then
+        runParts(frame, handlers, event, unit, ...)
+        return
+    end
+    if own then
         if unit ~= frame.unit then return end
         if not exists(frame.unit) then UnitFrame:Update(frame); return end
     end
+    if handlers then runParts(frame, handlers, event, unit, ...) end
     if HEALTH[event] then
         UnitFrame:UpdateHealth(frame)
         UnitFrame:UpdateStatus(frame)
@@ -731,6 +798,8 @@ function UnitFrame:Create(owner, name, unit, options)
     options = options or {}
     local frame = CreateFrame("Button", name, options.parent or UIParent, "SecureUnitButtonTemplate")
     frame.unitToken, frame.unit = unit, unit
+    -- Parts build these on first use.
+    frame.portrait, frame.detailText, frame.prediction, frame.statusIcons, frame.highlight = false, false, false, false, false
     frame.auro = { owner = owner, warned = {}, barColor = { 0.2, 0.55, 0.25 }, powerColor = { 0.25, 0.45, 0.75 },
         onUnitChanged = options.onUnitChanged, onUnavailable = options.onUnavailable, onUpdate = options.onUpdate }
     frame:SetAttribute("unit", unit)
@@ -793,6 +862,9 @@ local function styleText(frame, text, size)
     end
 end
 
+-- Text in the frame's text style (for parts).
+function UnitFrame:StyleText(frame, text, size) styleText(frame, text, size) end
+
 -- Applies cfg (this frame's options) and shared (the module's) to a frame:
 -- size, bars, text style. Out of combat.
 function UnitFrame:Configure(frame, cfg, shared)
@@ -800,16 +872,42 @@ function UnitFrame:Configure(frame, cfg, shared)
     local state = frame.auro
     state.cfg, state.shared = cfg, shared
     state.warned = {}
-    frame:SetSize(option(frame, "width"), option(frame, "height"))
+    local width, height = option(frame, "width"), option(frame, "height")
+    frame:SetSize(width, height)
     local edge = engine.Pixel:Px(1, frame)
     local powerHeight = option(frame, "powerHeight")
     local health, power = frame.health, frame.power
+    -- A square 2D portrait on one side, the frame's full height, as Blizzard's.
+    local left, right = edge, edge
+    if option(frame, "showPortrait") then
+        local portrait = frame.portrait
+        if not portrait then
+            portrait = frame:CreateTexture(nil, "ARTWORK")
+            frame.portrait = portrait
+        end
+        local size = height - 2 * edge
+        portrait:ClearAllPoints()
+        portrait:SetSize(size, size)
+        if option(frame, "portraitSide") == "RIGHT" then
+            portrait:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -edge, -edge)
+            right = 2 * edge + size
+        else
+            portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", edge, -edge)
+            left = 2 * edge + size
+        end
+        portrait:Show()
+    elseif frame.portrait then
+        frame.portrait:Hide()
+    end
+    local bottom = edge + (powerHeight > 0 and powerHeight + edge or 0)
+    state.healthRight, state.healthBottom = right, bottom
+    state.healthWidth, state.healthHeight = width - left - right, height - edge - bottom
     health:ClearAllPoints()
-    health:SetPoint("TOPLEFT", frame, "TOPLEFT", edge, -edge)
-    health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -edge, edge + (powerHeight > 0 and powerHeight + edge or 0))
+    health:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -edge)
+    health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)
     power:ClearAllPoints()
-    power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", edge, edge)
-    power:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -edge, edge)
+    power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", left, edge)
+    power:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, edge)
     power:SetHeight(math.max(powerHeight, 1))
     power:SetShown(powerHeight > 0)
     local size = option(frame, "textSize")
@@ -826,6 +924,7 @@ function UnitFrame:Configure(frame, cfg, shared)
     else
         marker:SetPoint("CENTER", frame, "TOP", 0, 0)
     end
+    eachPart(frame, "configure")
     if state.active then
         registerEvents(frame)
         self:SetVehicle(frame, option(frame, "vehicle"))

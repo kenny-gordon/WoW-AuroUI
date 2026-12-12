@@ -7,6 +7,15 @@ Downloaded from symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg:
   search         search fields
   chevron_left   select arrows
   chevron_right  select arrows
+  bedtime        unit frame resting icon
+  swords         unit frame combat icon
+
+Pictogrammers Material Design Icons, Apache License 2.0; see LICENSE.txt.
+Source repository: https://github.com/Templarian/MaterialDesign
+Downloaded from svg/<name>.svg:
+  shield         Tank role, by Austin Andrews
+  sword          Damage role, by Austin Andrews
+  hospital       Healer role, by Michael Irigoyen
 
 Carried over from EverSuit's EverCore (same author). The original SVGs are
 included. The matching TGA files are white, antialiased 32x32 rasterizations

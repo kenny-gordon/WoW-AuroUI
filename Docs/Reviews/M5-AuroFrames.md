@@ -159,12 +159,12 @@ committed.
      missing-health color, name length;
    - the out-of-combat fader.
    - Rows FRM-01 to 05, 10 to 13, 18, 19, 31.
-2. **M5b, details:**
+2. **M5b, details (done; in-game check pending):**
    - portraits and combat feedback;
    - the detail row, status icons, role icons and threat;
    - health prediction (heals, absorbs, heal absorbs);
-   - solo highlights.
-   - Rows FRM-14 to 17.
+   - solo highlights (aggro and mouseover; dispel highlights need auras, M5d).
+   - Rows FRM-14 to 17, part of 28.
 3. **M5c, cast bars:**
    - the engine cast bar: empowered stages, "Interrupted" feedback;
    - the standalone player cast bar replacing Blizzard's;

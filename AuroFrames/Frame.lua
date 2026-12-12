@@ -7,26 +7,33 @@ local UnitFrame = engine.UnitFrame
 
 -- Blizzard's sizes (width, height, power bar) on EverSuit's Ever layout:
 -- player and target 12 above the action stack, 250 either side of the
--- screen centre; pet and target of target hang below them; the focus sits
--- 36 above the target with its own target beside it. Positions are measured
--- from the top of the action stack, so they follow the bars' height.
+-- screen centre; pet and target of target hang 12 below their detail rows;
+-- the focus sits 36 above the target with its own target beside it.
+-- Positions are measured from the top of the action stack, so they follow
+-- the bars' height. Portraits and markers sit on the outer side, as
+-- Blizzard's player and target portraits do.
 frames.units = {
-    { unit = "player", name = "Player", width = 187, height = 60, powerHeight = 10, marker = "LEFT",
+    { unit = "player", name = "Player", width = 187, height = 60, powerHeight = 10, marker = "LEFT", portrait = "LEFT",
       position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -250, y = 12, stack = true } },
-    { unit = "target", name = "Target", width = 189, height = 58, powerHeight = 10, marker = "RIGHT", cast = true,
+    { unit = "target", name = "Target", width = 189, height = 58, powerHeight = 10, marker = "RIGHT", portrait = "RIGHT",
+      cast = true,
       position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 250, y = 12, stack = true } },
-    { unit = "focus", name = "Focus", width = 141, height = 44, powerHeight = 7, marker = "RIGHT", cast = true,
+    { unit = "focus", name = "Focus", width = 141, height = 44, powerHeight = 7, marker = "RIGHT", portrait = "RIGHT",
+      cast = true,
       position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 250, y = 106, stack = true } },
     { unit = "pet", name = "Pet", width = 115, height = 37, powerHeight = 6, textSize = 10, marker = "LEFT",
-      position = { point = "TOPRIGHT", relPoint = "BOTTOM", x = -250, y = 0, stack = true } },
+      portrait = "LEFT", position = { point = "TOPRIGHT", relPoint = "BOTTOM", x = -250, y = -12, stack = true } },
     { unit = "targettarget", name = "TargetTarget", label = "Target of target", width = 115, height = 37,
-      powerHeight = 6, textSize = 10, marker = "RIGHT",
-      position = { point = "TOPLEFT", relPoint = "BOTTOM", x = 250, y = 0, stack = true } },
+      powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
+      position = { point = "TOPLEFT", relPoint = "BOTTOM", x = 250, y = -12, stack = true } },
     { unit = "focustarget", name = "FocusTarget", label = "Focus target", width = 115, height = 37,
-      powerHeight = 6, textSize = 10, marker = "RIGHT",
+      powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
       position = { point = "TOPLEFT", relPoint = "BOTTOM", x = 403, y = 150, stack = true } },
 }
-for _, info in ipairs(frames.units) do info.label = info.label or info.name end
+for _, info in ipairs(frames.units) do
+    info.label = info.label or info.name
+    info.main = info.unit == "player" or info.unit == "target" or info.unit == "focus"
+end
 frames.created = {}
 local created = frames.created
 local unavailable = {}   -- unit -> true when the frame could not draw health
@@ -93,9 +100,9 @@ local function create(info)
     return frame
 end
 
--- Module-wide options for one frame: its fixed marker side, then db.
+-- Module-wide options for one frame: its fixed sides, then db.
 local function sharedFor(info, db)
-    return setmetatable({ markerSide = info.marker }, { __index = db })
+    return setmetatable({ markerSide = info.marker, portraitSide = info.portrait }, { __index = db })
 end
 
 -- Brings every frame in line with db. shown: the module is on. Out of combat.

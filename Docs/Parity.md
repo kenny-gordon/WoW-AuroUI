@@ -161,7 +161,7 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. In-game check pending. |
-| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). Details, portrait and prediction come with M5b. |
+| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). M5b: parts (`UnitFrame:AddPart`) add the portrait and combat feedback, the detail row, status icons, highlights and health prediction (`UnitFrameDetails.lua`, `UnitFramePrediction.lua`); each part's events are registered only where the client has them. Auras and group layouts come with M5d and M5e. |
 | ENG-122 | Shared aura rows / AuraContainer service | — | |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
 | ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
@@ -177,7 +177,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-02 | Health and power bars; class/reaction and power-type colors | Done | M5a: restricted values go to the bars directly. In-game check pending. |
 | FRM-03 | Health text formats incl. current / percentage, abbreviated | Done | M5a: Hidden, Missing (default), Current, Maximum, Current / maximum, Percentage, Current / percentage, Custom (`[cur] [max] [missing] [perc]`); short or full numbers. Restricted values are format arguments; restricted full health fades by a client curve. In-game check pending. |
 | FRM-04 | Power text | Done | M5a: the same formats on power bars 8 or more high. In-game check pending. |
-| FRM-05 | Offline / dead / ghost / feign death status | Done | M5a: also AFK and DND; dead and offline grey the text, offline dims the frame. Resurrection pending comes with M5b. In-game check pending. |
+| FRM-05 | Offline / dead / ghost / feign death status | Done | M5a: also AFK and DND; dead and offline grey the text, offline dims the frame. M5b: resurrection pending shows as a status icon. In-game check pending. |
 | FRM-06 | Raid target markers | Done | M5a: beside the frame, away from the screen centre (EverSuit's side rule). In-game check pending. |
 | FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | Above the target and focus frames since M5a. No empowered stages or "Interrupted" feedback (M5c). |
 | FRM-08 | Standalone player cast bar replacing Blizzard's | — | |
@@ -186,10 +186,10 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-11 | Display mode Ever / Blizzard / Both / Hidden | Done | M5a: per frame, through the Cleaner; a frame that cannot draw health brings Blizzard's back until the next change. Turning AuroFrames off restores every Blizzard frame. In-game check pending. |
 | FRM-12 | Health color modes: class, dark, gradient; missing-health color | Done | M5a: class or reaction, dark, gradient (painted by client curves when health is restricted); missing-health color darker, near black or dimmed class. In-game check pending. |
 | FRM-13 | Name length limit and ellipsis | Done | M5a: UTF-8 aware; a restricted name shows whole. In-game check pending. |
-| FRM-14 | 2D portraits, portrait combat feedback | — | |
-| FRM-15 | Health overlays: incoming heals, shields, heal absorbs, max-health loss | — | |
-| FRM-16 | Level, leader, PvP (with timer), combat and resting icons | — | |
-| FRM-17 | Group role icons and role text | — | |
+| FRM-14 | 2D portraits, portrait combat feedback | Done | M5b: a square portrait on the outer side (player and pet left, the rest right), cropped inside Blizzard's circle; damage, healing and miss feedback for 1.2 s. Restricted amounts go to the client as format arguments. In-game check pending. |
+| FRM-15 | Health overlays: incoming heals, shields, heal absorbs, max-health loss | Done | M5b: the client's heal prediction calculator where it exists (restricted amounts go to the bars as they are), readable arithmetic otherwise; shields as a strip along the top; lost maximum health narrows the bar. Each overlay can be turned off. In-game check pending. |
+| FRM-16 | Level, leader, PvP (with timer), combat and resting icons | Done | M5b: a detail row under the frame: level by difficulty with Elite, Rare or Boss; Leader, Assist, Looter; raid group; quest boss; PvP or FFA with the player's countdown; threat. Combat and resting icons on the player; ready check, summon, resurrection and phase icons; pet happiness. In-game check pending. |
+| FRM-17 | Group role icons and role text | Done | M5b: role text (with main tank and main assist) in the detail row and a role icon on the top edge, both off by default. In-game check pending. |
 | FRM-18 | Out-of-combat fader | Done | M5a: player and pet, optionally focus; event-driven (EverSuit polled every 0.2 s). Group fading with M5e. In-game check pending. |
 | FRM-19 | Vehicle switching | Done | M5a: secure attribute driver on the player and pet frames; cast bars follow the unit. In-game check pending. |
 | FRM-20 | Unit-frame auras (client-drawn AuraContainer in combat); only-my-debuffs | — | |
@@ -200,7 +200,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-25 | Main tank / assist list | — | |
 | FRM-26 | Boss frames with side cast bars | — | |
 | FRM-27 | Party and raid pets | — | |
-| FRM-28 | Dispel/aggro/target highlights; debuff type badge; boss debuff in centre | — | |
+| FRM-28 | Dispel/aggro/target highlights; debuff type badge; boss debuff in centre | Partial | M5b: aggro border and mouseover highlight on the solo frames. Dispel highlights come with the auras (M5d); target highlight and the badges with the group frames (M5e). |
 | FRM-29 | Private aura anchors | — | |
 | FRM-30 | Power bars for all or healers only; out-of-range opacity | — | |
 | FRM-31 | Per-frame tooltip mode (always, out of combat, Shift, never) | Done | M5a: always, out of combat, with Shift, never; follows Shift and combat while hovered. In-game check pending. |
