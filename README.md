@@ -19,6 +19,9 @@ folders at the root of their archives.
 
 [Docs/Parity.md](Docs/Parity.md) tracks each EverSuit 0.4.1 feature, the AuroUI
 addon that owns it and its status.
+[Docs/BuildPlan.md](Docs/BuildPlan.md) is the build plan: decisions, milestone
+order and the definition of done. [Docs/InGameChecks.md](Docs/InGameChecks.md)
+lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
 contains the current `AuroEngine`, `AuroFrames` and `AuroBars` addon folders.

@@ -1,5 +1,9 @@
 # AuroUI ecosystem rebuild
 
+> **Superseded for process and order** by [BuildPlan.md](BuildPlan.md). This
+> file keeps the original goals, naming and licensing background. Where the two
+> differ, follow BuildPlan.md.
+
 ## Goal and decisions
 
 Build a new, modular WoW UI ecosystem based on lessons from EverSuit, not a bulk rename. Aim for EverSuit feature parity incrementally, selectively reusing proven implementation only where appropriate. The first supported and validated client is WoW: Forever; review other clients separately before claiming support. Start with fresh settings in `AuroEngineDB`, with no EverSuit data import or wire compatibility. EverSuit will be disabled locally; no special dual-suite runtime guard is required.

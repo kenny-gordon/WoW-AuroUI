@@ -21,7 +21,7 @@ acceptance notes. Add new rows at the end of a section; do not renumber.
 | **Partial** | Some of the behavior exists; the note says what is missing. |
 | **—** | Not started. |
 | **Differs** | AuroUI intentionally behaves differently; the note gives the reason. |
-| **Decide** | Needs a decision before work starts (see [Open decisions](#open-decisions)). |
+| **Decide** | Needs a decision before work starts (see [Decisions and build order](#decisions-and-build-order)). |
 | **Dropped** | Deliberately not carried over. |
 
 No row is **Done** in the release sense until it passes the real Forever
@@ -60,7 +60,7 @@ checks in [Acceptance](#acceptance).
 | ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
 | ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
 | ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | — | Needed before party/raid frames so two providers never build the same grid. |
-| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | — | Shape depends on Decide D2. |
+| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | — | D2: engine-owned `engine:On`/`Fire`. Core events in M2. |
 | ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | — | Used by panel/maps/bars (clock, addon button, panel edge, progress edge). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
 | ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
@@ -98,7 +98,7 @@ checks in [Acceptance](#acceptance).
 | ENG-49 | Destructive buttons need a second click within three seconds | Done | `confirm = true` on button settings. |
 | ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | — | |
 | ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | — | |
-| ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | — | Depends on Decide D3. |
+| ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | — | D3: LibDataBroker + LibDBIcon. M3. |
 
 ### Layout and movers
 
@@ -111,7 +111,7 @@ checks in [Acceptance](#acceptance).
 | ENG-64 | Overlap warnings | — | |
 | ENG-65 | Undo (50 steps) and revert | — | |
 | ENG-66 | Reset all positions or one module's (`/ever positions`) | Done | `/auro positions [module]`, Layout page buttons (confirmed). |
-| ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Decide | D5. Large. |
+| ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Differs | D5: Ever layout ships as every module's default positions; Classic and Modern are not planned. |
 | ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | — | |
 | ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
 | ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | — | Needed by AuroBars and AuroMaps. |
@@ -126,7 +126,7 @@ checks in [Acceptance](#acceptance).
 | ENG-81 | Accents incl. class, role and custom color; border color | Partial | Ten accents plus class color. Role accent needs ENG-28; custom accent and border color need the `color` option type. |
 | ENG-82 | Surface opacity 35–100% | Done | Settings and editor windows use an always-opaque role. |
 | ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | Partial | `Skin:Flat`, `Skin:Text`, `Skin.colors`, `Skin:OnChange` with live repaint. Soft shadows and generic hover/pressed states not yet. |
-| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | Decide | D3 (LibSharedMedia) and D4 (bundled fonts). |
+| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | — | D3/D4: LibSharedMedia plus EverCore's OFL fonts. M3. |
 | ENG-85 | Text outline and shadow settings | — | |
 | ENG-86 | Bar textures and bar background mode | — | |
 | ENG-87 | Icon zoom and cooldown sweep darkness | — | |
@@ -157,7 +157,7 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-120 | Cleaner: hide/restore named Blizzard frames safely | — | AuroFrames leaves Blizzard frames visible today. |
-| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | — | EverCore owned this so plates and frames shared it. Decide where it lives (D6). |
+| ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | — | EverCore owned this so plates and frames shared it. D6: moves into the engine during M5. |
 | ENG-122 | Shared aura rows / AuraContainer service | — | |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
 | ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
@@ -217,7 +217,7 @@ checks in [Acceptance](#acceptance).
 | BAR-09 | Skin and position micro menu and bag buttons; game-icon micro buttons | — | |
 | BAR-10 | Skin vehicle/override/possess/extra-action/zone buttons | — | |
 | BAR-11 | Quick Keybind entry (`bind`) | — | |
-| BAR-12 | Masque support | Decide | D3. |
+| BAR-12 | Masque support | — | D3: optional Masque support. M7. |
 | BAR-13 | Edit Mode handoff and post-combat layout reconciliation | — | |
 | BAR-14 | Press-and-hold casting option | — | |
 
@@ -383,32 +383,8 @@ in game on Forever before a release.
 | ACC-08 | No collisions with EverSuit names: saved variables, globals, frame names, slash commands, prefixes. |
 | ACC-09 | Two-client communication test for any feature that sends data. |
 
-## Open decisions
+## Decisions and build order
 
-| ID | Question | Why it matters |
-| --- | --- | --- |
-| D1 | **Build order.** Which module comes next after the engine foundations? | Suggested below; your call. |
-| D2 | **Event API.** CallbackHandler (as EverCore) or a small engine-owned callback list? | Affects ENG-08 and third-party integration. |
-| D3 | **Shared libraries.** Embed LibSharedMedia, LibDataBroker, LibDBIcon, CallbackHandler, Masque support? EverCore embedded these plus Ace3. | Fonts/textures, the launcher, panel feeds, minimap drawer and Masque all depend on it. |
-| D4 | **Bundled fonts and textures.** Carry over EverCore's OFL fonts and Ever textures, or start with Blizzard media only? | Licensing files and asset size. |
-| D5 | **Layout presets.** Rebuild Ever/Classic/Modern presets, or start with stock default positions only? | ENG-67 was one of EverCore's largest and most fragile parts. |
-| D6 | **Shared unit-frame code.** Keep the unit-frame builder in AuroFrames, or move it into the engine so AuroPlates can reuse it (as EverCore did)? | Affects AuroFrames' structure now. |
-| D7 | **Retail.** Forever only for now (plan), so Midnight-specific paths are dropped until reviewed? | Simplifies restricted-value handling. |
-
-## Suggested order
-
-This follows dependencies, not preference; adjust under D1.
-
-1. **Engine foundations** that every later module uses: ENG-60/61/66 (move
-   AuroFrames' movers into a shared layout service), ENG-80–83 and ENG-86
-   (palette, accent, opacity, flat skin, textures), ENG-44 (`select`, `color`),
-   ENG-100/101 (diagnostics), ENG-07 (capabilities) and ENG-120 (cleaner).
-2. **AuroFrames to a usable solo set:** FRM-08, 11, 12, 15, 16, 20, 21, then
-   group frames FRM-23/24 on top of ENG-07.
-3. **AuroTips** (small, self-contained, exercises the skin service), then
-   **AuroBars** (BAR-02–08, needs ENG-70 and ENG-124).
-4. **AuroClick** once ENG-125 exists; then **AuroMaps** and **AuroPanel**
-   together (they share ENG-09/71); then **AuroChat**, **AuroBags**,
-   **AuroPlates**, **AuroMeter**.
-5. **AuroAlts**, **AuroGuild** and **AuroFishing** after ENG-29 and the
-   communication and secure-click contracts they need.
+The open decisions D1 to D7 are settled in [BuildPlan.md](BuildPlan.md#decisions),
+which also sets the milestone order. Rows marked **Decide** above follow those
+decisions.
