@@ -1,6 +1,8 @@
--- Shared flat appearance. Changing the palette, accent or opacity repaints
--- registered surfaces in place; it never changes frame geometry.
+-- Shared flat appearance. Changing the palette, accent, colors or opacity
+-- repaints registered surfaces in place; it never changes frame geometry.
 -- Palette values are carried over from EverSuit's EverCore (same author).
+-- Values come from engine.Appearance, so a module with a custom appearance
+-- gets its own role colors on the regions it owns.
 local _, engine = ...
 local Skin = {}
 engine.Skin = Skin
@@ -112,31 +114,34 @@ local accentChoices = {
     { value = "violet", label = "Violet" }, { value = "blue", label = "Blue" },
     { value = "cyan", label = "Cyan" }, { value = "teal", label = "Teal" },
     { value = "green", label = "Green" }, { value = "silver", label = "Silver" },
-    { value = "class", label = "Class color" },
+    { value = "class", label = "Class color" }, { value = "custom", label = "Custom color" },
 }
+Skin.accents = accents
+
+local Appearance = engine.Appearance
+Appearance.choices.palette = paletteChoices
+Appearance.choices.accent = accentChoices
 
 Skin.defaults = { palette = "charcoal", accent = "gold", opacity = 1 }
-Skin.MIN_OPACITY = 0.35
+Skin.MIN_OPACITY = Appearance.MIN_OPACITY
 
--- Live role colors. Consumers keep references to these tables; Apply rewrites
--- their contents rather than replacing them.
-local colors = {
-    border = { 0, 0, 0, 1 },
-    text = { 1, 1, 1, 1 },
-    muted = { 0.6, 0.6, 0.6, 1 },
-    accent = { 1, 0.75, 0.25, 1 },
-}
-for role, color in pairs(palettes.charcoal) do colors[role] = { color[1], color[2], color[3], color[4] } end
--- Settings and editor windows stay fully opaque whatever the surface opacity.
-colors.opaque = { 0.05, 0.05, 0.05, 1 }
+-- Role colors for one appearance. The suite's set is Skin.colors: consumers
+-- keep references to it, and Apply rewrites its contents rather than
+-- replacing it.
+local function newRoles()
+    local roles = {
+        border = { 0, 0, 0, 1 },
+        text = { 1, 1, 1, 1 },
+        muted = { 0.6, 0.6, 0.6, 1 },
+        accent = { 1, 0.75, 0.25, 1 },
+        -- Settings and editor windows stay fully opaque whatever the surface opacity.
+        opaque = { 0.05, 0.05, 0.05, 1 },
+    }
+    for role, color in pairs(palettes.charcoal) do roles[role] = { color[1], color[2], color[3], color[4] } end
+    return roles
+end
+local colors = newRoles()
 Skin.colors = colors
-
-local surfaces = setmetatable({}, { __mode = "k" })
-local texts = setmetatable({}, { __mode = "k" })
-local textures = setmetatable({}, { __mode = "k" })
-local shadows = setmetatable({}, { __mode = "k" })
-local listeners = {}
-local warned
 
 local function classAccent()
     local _, token = UnitClass("player")
@@ -147,17 +152,65 @@ local function classAccent()
     return accents.gold
 end
 
-local function settings()
-    return engine.settings and engine.settings.appearance
+local function fill(roles, owner)
+    local palette = palettes[Appearance:Get(owner, "palette")]
+    local opacity = Appearance:Get(owner, "opacity")
+    for role, color in pairs(palette) do
+        local target = roles[role]
+        target[1], target[2], target[3], target[4] = color[1], color[2], color[3], color[4] * opacity
+    end
+    local window = palette.window
+    roles.opaque[1], roles.opaque[2], roles.opaque[3] = window[1], window[2], window[3]
+    local name = Appearance:Get(owner, "accent")
+    local accent = name == "class" and classAccent() or name == "custom" and Appearance:Get(owner, "accentColor")
+        or accents[name]
+    local target = roles.accent
+    target[1], target[2], target[3], target[4] = accent[1], accent[2], accent[3], 1
+    local border = Appearance:Get(owner, "borderColor")
+    roles.border[1], roles.border[2], roles.border[3] = border[1], border[2], border[3]
+    return roles
 end
 
-local function valid(key, value)
-    if key == "palette" then return palettes[value] ~= nil end
-    if key == "accent" then return accents[value] ~= nil or value == "class" end
-    if key == "opacity" then
-        return type(value) == "number" and value >= Skin.MIN_OPACITY and value <= 1
+-- Role colors for modules with a custom appearance, rebuilt on every Apply.
+local ownerRoles = {}
+local customActive = false
+
+-- The role colors in effect for a region: its owner's, or the suite's.
+local function rolesFor(region)
+    if not customActive then return colors end
+    local owner = Appearance:CustomOwner(region)
+    if not owner then return colors end
+    local roles = ownerRoles[owner]
+    if not roles then
+        roles = fill(newRoles(), owner)
+        ownerRoles[owner] = roles
     end
-    return false
+    return roles
+end
+
+-- A module's role colors (the suite's when it has no custom appearance), for
+-- surfaces a module paints itself.
+function Skin:GetColors(owner)
+    if owner and Appearance:IsCustom(owner) then
+        local roles = ownerRoles[owner]
+        if not roles then
+            roles = fill(newRoles(), owner)
+            ownerRoles[owner] = roles
+        end
+        return roles
+    end
+    return colors
+end
+
+local surfaces = setmetatable({}, { __mode = "k" })
+local texts = setmetatable({}, { __mode = "k" })
+local textures = setmetatable({}, { __mode = "k" })
+local shadows = setmetatable({}, { __mode = "k" })
+local listeners = {}
+local warned
+
+function Skin:IsChoice(key, value)
+    return (key == "palette" or key == "accent" or key == "opacity") and Appearance:IsChoice(key, value)
 end
 
 function Skin:GetChoices(key)
@@ -168,19 +221,13 @@ function Skin:GetChoices(key)
     return result
 end
 
-function Skin:Get(key)
-    local saved = settings()
-    local value = saved and saved[key]
-    if valid(key, value) then return value end
-    return self.defaults[key]
+-- A suite value (or owner's, when given).
+function Skin:Get(key, owner)
+    return Appearance:Get(owner, key)
 end
 
 function Skin:Set(key, value)
-    if not settings() then return nil, "Settings are not initialized." end
-    if not valid(key, value) then return nil, "Invalid appearance value for " .. tostring(key) .. "." end
-    settings()[key] = value
-    self:Apply()
-    return true
+    return Appearance:Set(nil, key, value)
 end
 
 -- Textures are drawn without pixel snapping so a 1px edge stays exactly one
@@ -192,7 +239,7 @@ local function unsnapped(texture)
 end
 
 local function paintTexture(texture, info)
-    local color = colors[info.role]
+    local color = rolesFor(texture)[info.role]
     local alpha = info.alpha or color[4]
     if info.vertex then
         texture:SetVertexColor(color[1], color[2], color[3], alpha)
@@ -233,9 +280,9 @@ end
 -- Gives any frame a flat fill and an exact 1px border. `fill` and `border`
 -- are role names from Skin.colors; calling it again changes the roles (for
 -- hover and pressed states) without creating anything new.
-function Skin:Flat(frame, fill, border)
-    fill, border = fill or "surface", border or "border"
-    assert(colors[fill] and colors[border], "AuroEngine: unknown skin role.")
+function Skin:Flat(frame, fillRole, border)
+    fillRole, border = fillRole or "surface", border or "border"
+    assert(colors[fillRole] and colors[border], "AuroEngine: unknown skin role.")
     local info = surfaces[frame]
     if not info then
         info = { background = unsnapped(frame:CreateTexture(nil, "BACKGROUND", nil, -8)), edges = {} }
@@ -250,9 +297,9 @@ function Skin:Flat(frame, fill, border)
         e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT")
         surfaces[frame] = info
     end
-    info.fill, info.border = fill, border
+    info.fill, info.border = fillRole, border
     sizeEdges(frame, info.edges)
-    self:Texture(info.background, fill)
+    self:Texture(info.background, fillRole)
     for _, edge in ipairs(info.edges) do self:Texture(edge, border) end
     return frame
 end
@@ -280,7 +327,7 @@ local function layoutShadow(frame, rings)
         left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -inner, inner - drop)
         left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -outer, -inner - drop)
         right:SetPoint("TOPLEFT", frame, "TOPRIGHT", inner, inner - drop)
-        right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", outer, -inner - drop)
+        right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", outer, -outer - drop)
     end
 end
 
@@ -309,13 +356,16 @@ function Skin:RefreshGeometry()
 end
 engine:On("ScaleChanged", function() Skin:RefreshGeometry() end)
 
+local function paintText(fontString, role)
+    local color = rolesFor(fontString)[role]
+    fontString:SetTextColor(color[1], color[2], color[3], color[4])
+end
 
 function Skin:Text(fontString, role)
     role = role or "text"
     assert(colors[role], "AuroEngine: unknown skin role.")
     texts[fontString] = role
-    local color = colors[role]
-    fontString:SetTextColor(color[1], color[2], color[3], color[4])
+    paintText(fontString, role)
     return fontString
 end
 
@@ -332,34 +382,22 @@ function Skin:OnChange(listener)
 end
 
 function Skin:Apply()
-    local saved = settings()
-    if saved and not warned then
-        for _, key in ipairs({ "palette", "accent", "opacity" }) do
-            if saved[key] ~= nil and not valid(key, saved[key]) then
-                warned = true
-                print("AuroUI: the saved appearance is invalid; defaults are shown until you choose again.")
-                break
-            end
+    if engine.settings and not warned then
+        local invalid = Appearance:InvalidSuiteKeys()
+        if #invalid > 0 then
+            warned = true
+            print("AuroUI: the saved appearance is invalid (" .. table.concat(invalid, ", ")
+                .. "); defaults are shown until you choose again.")
         end
     end
-    local palette = palettes[self:Get("palette")]
-    local opacity = self:Get("opacity")
-    for role, color in pairs(palette) do
-        local target = colors[role]
-        target[1], target[2], target[3], target[4] = color[1], color[2], color[3], color[4] * opacity
-    end
-    local window = palette.window
-    colors.opaque[1], colors.opaque[2], colors.opaque[3] = window[1], window[2], window[3]
-    local accentName = self:Get("accent")
-    local accent = accentName == "class" and classAccent() or accents[accentName]
-    local target = colors.accent
-    target[1], target[2], target[3], target[4] = accent[1], accent[2], accent[3], 1
+    fill(colors, nil)
+    for owner in pairs(ownerRoles) do ownerRoles[owner] = nil end
+    customActive = Appearance:AnyCustom()
     for texture, info in pairs(textures) do
         if texture.IsForbidden and texture:IsForbidden() then textures[texture] = nil else paintTexture(texture, info) end
     end
     for fontString, role in pairs(texts) do
-        local color = colors[role]
-        fontString:SetTextColor(color[1], color[2], color[3], color[4])
+        if fontString.IsForbidden and fontString:IsForbidden() then texts[fontString] = nil else paintText(fontString, role) end
     end
     local failures = {}
     for _, listener in ipairs(listeners) do
@@ -369,55 +407,4 @@ function Skin:Apply()
     for _, failure in ipairs(failures) do engine:ReportError("AuroEngine", "skin.listener", failure) end
     if engine.Media then engine.Media:Apply() end
     engine:Fire("SkinChanged")
-end
-
-function engine:BuildAppearanceSettings()
-    local function select(key, label, description)
-        return {
-            type = "select", label = label, description = description,
-            choices = function()
-                local choices = Skin:GetChoices(key)
-                for _, choice in ipairs(choices) do
-                    if choice.value == Skin.defaults[key] then choice.label = choice.label .. " (default)" end
-                end
-                return choices
-            end,
-            get = function() return Skin:Get(key) end,
-            set = function(value) assert(Skin:Set(key, value)) end,
-        }
-    end
-    return {
-        { type = "header", label = "Colors" },
-        select("palette", "Palette",
-            "The color family of AuroUI's windows, panels and frames. Every palette keeps white text readable."),
-        select("accent", "Accent",
-            "Highlights such as selected items and mover outlines. Class color follows this character."),
-        { type = "header", label = "Text" },
-        { type = "select", label = "Font",
-          description = "The typeface of AuroUI's windows and text. Inter is the default; the Blizzard fonts are included.",
-          choices = function() return engine.Media:GetFontChoices() end,
-          get = function() return engine.Media:GetFontName() end,
-          set = function(value) assert(engine.Media:SetFontName(value)) end },
-        { type = "button", label = "Retry fonts",
-          description = "Load AuroUI's fonts again after the game fell back to its own font on a cold start.",
-          disabled = function() return engine.Media:CountFallbacks() == 0 end,
-          disabledReason = "every font loaded",
-          action = function() engine.Media:RetryFonts() end },
-        { type = "header", label = "Surfaces" },
-        { type = "range", label = "Surface opacity", min = Skin.MIN_OPACITY, max = 1, step = 0.05,
-          description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged.",
-          format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
-          get = function() return Skin:Get("opacity") end,
-          set = function(value) assert(Skin:Set("opacity", value)) end },
-        { type = "header", label = "Reset" },
-        { type = "button", label = "Reset appearance", confirm = true,
-          description = "Return palette, accent, opacity and font to their defaults.",
-          action = function()
-              local saved = settings()
-              if not saved then return end
-              for key, value in pairs(Skin.defaults) do saved[key] = value end
-              saved.font = nil
-              Skin:Apply()
-          end },
-    }
 end

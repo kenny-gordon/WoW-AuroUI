@@ -3,9 +3,9 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, controls = true, db = true, disable = true, enable = true, grid = true, help = true,
-    layout = true, lock = true, logs = true, modules = true, options = true, positions = true, profile = true,
-    reset = true, unlock = true, version = true }
+local reserved = { allow = true, controls = true, db = true, disable = true, enable = true, export = true, grid = true,
+    help = true, import = true, layout = true, lock = true, logs = true, minimap = true, modules = true, options = true,
+    positions = true, profile = true, reset = true, unlock = true, version = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
 -- Sidebar groups, in order. Engine pages sit under Setup.
 engine.categories = { "Frames", "Combat", "Interface", "Tools" }
@@ -30,7 +30,7 @@ function engine:RegisterModule(name, options)
         assert(options[key] == nil or type(options[key]) == "function", "AuroEngine: module " .. key
             .. " must be a function.")
     end
-    for _, key in ipairs({ "enabledByDefault", "reloadToDisable" }) do
+    for _, key in ipairs({ "enabledByDefault", "reloadToDisable", "appearance" }) do
         assert(options[key] == nil or type(options[key]) == "boolean", "AuroEngine: module " .. key
             .. " must be a boolean.")
     end
@@ -55,6 +55,14 @@ function engine:RegisterModule(name, options)
     end
     assert(options.settings == nil or type(options.settings) == "table",
         "AuroEngine: module settings must be a list.")
+    -- appearance = true: the module's page ends with an Appearance section
+    -- (suite or custom look) and its regions can use a custom appearance.
+    if options.appearance then
+        local merged = {}
+        for _, setting in ipairs(options.settings or {}) do merged[#merged + 1] = setting end
+        for _, setting in ipairs(self:BuildModuleAppearanceSettings(name)) do merged[#merged + 1] = setting end
+        options.settings = merged
+    end
     self:ValidateSettings(options.settings or {})
     for _, conflict in ipairs(options.conflicts or {}) do
         assert(type(conflict) == "string" and conflict ~= "", "AuroEngine: invalid conflict name.")
@@ -99,6 +107,7 @@ function engine:OnLogin()
     self:SyncDualSpec(true)
     self.Spec:Refresh()
     self.Skin:Apply()
+    self.Launcher:Register()
     self.loggedIn = true
     self:RunPendingModules()
     self:CheckVersions()

@@ -4,11 +4,17 @@
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.0.0
+## IconTexture: Interface\Icons\INV_Misc_Gear_01
+## OptionalDeps: LibSharedMedia-3.0, !BugGrabber
 ## SavedVariables: AuroEngineDB, AuroEngineLog
 
 Libs\LibAuro\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\AceDB-3.0\AceDB-3.0.lua
+Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+Libs\LibDeflate\LibDeflate.lua
 Libs\LibAuro\AuroThrottle-1.0\AuroThrottle-1.0.xml
 Libs\LibAuro\AuroComm-1.0\AuroComm-1.0.xml
 Libs\LibAuro\AuroCodec-1.0\AuroCodec-1.0.xml
@@ -25,10 +31,13 @@ Settings.lua
 Secure.lua
 Specialization.lua
 Profiles.lua
+Appearance.lua
 Pixel.lua
 Media.lua
 Skin.lua
 Widgets.lua
+Dialogs.lua
+AppearanceOptions.lua
 Layout.lua
 Communication.lua
 Version.lua
@@ -36,4 +45,6 @@ ModuleOptions.lua
 Options.lua
 LogWindow.lua
 Gallery.lua
+ProfileShare.lua
+Launcher.lua
 Commands.lua

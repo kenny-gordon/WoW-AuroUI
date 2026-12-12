@@ -67,7 +67,8 @@ SlashCmdList.AUROENGINE = function(message)
             .. " /auro positions [module] resets positions.")
         say("/auro modules lists modules; /auro enable|disable <module> turns one on or off;"
             .. " /auro allow <module> runs one that a conflict paused.")
-        say("/auro controls shows every AuroUI control, for checking the look.")
+        say("/auro export shows this profile as text to share; /auro import adds a pasted profile.")
+        say("/auro minimap shows or hides the minimap button; /auro controls shows every AuroUI control.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro version lists versions;"
             .. " /auro db shows saved-settings status.")
         return
@@ -139,6 +140,14 @@ SlashCmdList.AUROENGINE = function(message)
         end
     elseif command == "controls" then
         engine:ShowControls()
+    elseif command == "export" then
+        engine:ShowProfileExport()
+    elseif command == "import" then
+        engine:ShowProfileImport()
+    elseif command == "minimap" then
+        local show = not engine.Launcher:IsShown()
+        engine.Launcher:SetShown(show)
+        say(show and "minimap button shown." or "minimap button hidden; /auro minimap shows it again.")
     elseif command == "version" then
         for _, entry in ipairs(engine:GetVersions()) do
             say(entry.name .. " " .. entry.version .. (entry.matches and "" or " (does not match AuroEngine)"))

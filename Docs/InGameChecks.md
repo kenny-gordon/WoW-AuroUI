@@ -60,6 +60,32 @@ settings once, with a chat line saying so.
 - [ ] Turning dual spec off returns to the profile used before it was on.
 - [ ] Nothing in BugSack during any of the above.
 
+## M2b: Engine module platform
+
+AuroFrames and AuroBars now use the engine's on/off switch. Their old
+"enabled" setting carries over the first time each profile is used.
+
+- [ ] `/auro modules` lists AuroFrames and AuroBars as on or off, matching what
+  you had before this update.
+- [ ] `/auro enable AuroFrames` shows the preview at once; `/auro disable
+  AuroFrames` hides it and its movers. The Enable/Disable button on its page
+  does the same.
+- [ ] On a training dummy, in combat: `/auro disable AuroFrames` says it will
+  turn off after combat, and it does when combat ends.
+- [ ] `/auro bars enable` shortens hotkeys; `/auro bars disable` restores the
+  original text, also after `/reload`. Rebinding a key while on keeps it short.
+- [ ] AuroFrames settings (health values, unit width/height, markers, cast
+  bars) apply at once out of combat and after combat when changed in combat.
+- [ ] New profile: both previews start off. Switching back turns them on again.
+- [ ] `/auro logs` opens the diagnostics window with this session's start;
+  All, Errors and Warnings filter it; the text can be selected and copied.
+  Clear empties it.
+- [ ] After `/reload`, `/auro logs` still shows the previous session.
+- [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
+  version and no warning at login.
+- [ ] `/auro help` lists the new commands.
+- [ ] Nothing in BugSack during any of the above.
+
 ## M3a: Engine look
 
 New font, icon and Lua files: **restart the game client** (a `/reload` does
@@ -90,28 +116,39 @@ not load new files).
 - [ ] Escape closes the window, the log and the gallery.
 - [ ] Nothing in BugSack during any of the above.
 
-## M2b: Engine module platform
+## M3b: Media and window options
 
-AuroFrames and AuroBars now use the engine's on/off switch. Their old
-"enabled" setting carries over the first time each profile is used.
+New libraries and textures: **restart the game client**.
 
-- [ ] `/auro modules` lists AuroFrames and AuroBars as on or off, matching what
-  you had before this update.
-- [ ] `/auro enable AuroFrames` shows the preview at once; `/auro disable
-  AuroFrames` hides it and its movers. The Enable/Disable button on its page
-  does the same.
-- [ ] On a training dummy, in combat: `/auro disable AuroFrames` says it will
-  turn off after combat, and it does when combat ends.
-- [ ] `/auro bars enable` shortens hotkeys; `/auro bars disable` restores the
-  original text, also after `/reload`. Rebinding a key while on keeps it short.
-- [ ] AuroFrames settings (health values, unit width/height, markers, cast
-  bars) apply at once out of combat and after combat when changed in combat.
-- [ ] New profile: both previews start off. Switching back turns them on again.
-- [ ] `/auro logs` opens the diagnostics window with this session's start;
-  All, Errors and Warnings filter it; the text can be selected and copied.
-  Clear empties it.
-- [ ] After `/reload`, `/auro logs` still shows the previous session.
-- [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
-  version and no warning at login.
-- [ ] `/auro help` lists the new commands.
+- [ ] Appearance page: Colors, Text, Bars and icons, Surfaces, Minimap, Reset.
+- [ ] Accent > Custom color, then **Custom accent color**: AuroUI's own color
+  picker opens (no Blizzard picker). Hue, saturation, brightness, hex and the
+  swatches preview live; Cancel and Escape restore; OK keeps it.
+- [ ] **Border color** changes every AuroUI border, including unit frames.
+- [ ] Turn on AuroFrames (`/auro enable AuroFrames`). **Bar texture** (try
+  Auro Gloss), **Bar background** (texture, darkened), **Number font** (Barlow
+  Condensed), **Text outline** and **Text shadow** restyle the preview frames
+  live.
+- [ ] **Bar text contrast** adaptive: health text turns black on bright bars.
+- [ ] **Icon zoom** crops cast bar icons (cast something on a dummy).
+- [ ] With SharedMedia or another media addon installed, its fonts and bar
+  textures appear in the lists and work.
+- [ ] AuroFrames page ends with **Appearance**: rows are greyed out ("follows
+  the suite appearance") until **Appearance source** is Custom; then a palette
+  change there restyles only AuroFrames. **Reset custom appearance** returns it
+  to the suite.
+- [ ] Profiles page: **Export this profile** shows one line; Ctrl+C, then on
+  another character **Import a profile string**, paste, Import: a new profile
+  appears and nothing existing changes. A damaged paste is refused.
+- [ ] `/auro export` and `/auro import` open the same windows.
+- [ ] A gear button on the minimap: left-click opens settings, right-click
+  unlocks frames, the tooltip says so. Dragging moves it; the spot is kept
+  after `/reload`. **Show AuroUI minimap button** and `/auro minimap` hide and
+  show it.
+- [ ] The addon compartment (minimap AddOns menu) lists AuroUI and opens it.
+- [ ] Esc > Options > AddOns > AuroUI shows a flat page whose button opens
+  the AuroUI window.
+- [ ] Deleting or resetting a profile asks in a flat AuroUI dialog, not a
+  Blizzard popup; Cancel and Escape change nothing.
+- [ ] `/auro controls` shows the Dialog button and a color swatch.
 - [ ] Nothing in BugSack during any of the above.

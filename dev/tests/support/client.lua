@@ -177,6 +177,18 @@ function methods:SetColorTexture(...) self.colorTexture = { ... } end
 function methods:SetVertexColor(...) self.vertexColor = { ... } end
 function methods:SetTexture(texture) self.texture = texture end
 function methods:GetTexture() return self.texture end
+function methods:SetTexCoord(...) self.texCoord = { ... } end
+function methods:SetShadowColor(...) self.shadowColor = { ... } end
+function methods:SetShadowOffset(x, y) self.shadowOffset = { x, y } end
+function methods:GetShadowOffset() return unpack(self.shadowOffset or { 0, 0 }) end
+
+-- Status bars and cooldowns.
+function methods:SetStatusBarTexture(texture) self.barTexture = texture end
+function methods:GetStatusBarTexture() return nil end
+function methods:SetStatusBarColor(...) self.barColor = { ... } end
+function methods:GetStatusBarColor() if self.barColor then return unpack(self.barColor) end end
+function methods:SetSwipeColor(...) self.swipeColor = { ... } end
+function methods:GetSwipeColor() if self.swipeColor then return unpack(self.swipeColor) end end
 
 -- Children.
 function methods:CreateTexture() return client.widget("Texture", nil, self) end

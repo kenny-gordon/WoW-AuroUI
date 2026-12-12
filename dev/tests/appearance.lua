@@ -1,0 +1,345 @@
+-- M3b: the appearance model and per-module custom appearance, custom accent
+-- and border colors, media options (LibSharedMedia, bar textures and
+-- backgrounds, number font, outline, shadow, contrast, icon zoom, cooldown
+-- sweep), color and text settings, the color picker, profile strings, and the
+-- launcher, addon compartment and Blizzard Options entry.
+local client = dofile("dev/tests/support/client.lua")
+local env = setmetatable({}, { __index = _G })
+env._G = env
+env.SlashCmdList = {}
+env.GetUnitName = function() return "Test Character" end
+env.IsLoggedIn = function() return false end
+env.UnitClass = function() return "Mage", "MAGE" end
+env.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+local state = { output = {}, errors = {}, timers = {} }
+env.InCombatLockdown = function() return false end
+env.C_Timer = { After = function(_, fn) state.timers[#state.timers + 1] = fn end }
+env.print = function(message) state.output[#state.output + 1] = message end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.hooksecurefunc = function(object, method, hook)
+    local original = object[method]
+    object[method] = function(...)
+        original(...)
+        hook(...)
+    end
+end
+-- Blizzard's Options > AddOns and the addon compartment.
+local category
+env.Settings = {
+    RegisterCanvasLayoutCategory = function(panel, name) return { panel = panel, name = name } end,
+    RegisterAddOnCategory = function(registered) category = registered end,
+}
+env.AddonCompartmentFrame = { RegisterAddon = function(self, entry) self.entry = entry end }
+local created = client.install(env)
+env.LibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
+env.UIParent.width, env.UIParent.height = 1920, 1080
+client.extend(env.GameTooltip)
+
+local function runTimers()
+    local due = state.timers
+    state.timers = {}
+    for _, fn in ipairs(due) do fn() end
+end
+local function near(a, b) return math.abs(a - b) < 1e-6 end
+local function last() return state.output[#state.output] or "" end
+
+local engine = {}
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+    local path = "AuroEngine/" .. file .. ".lua"
+    local chunk
+    if setfenv then
+        chunk = assert(loadfile(path))
+        setfenv(chunk, env)
+    else
+        chunk = assert(loadfile(path, "t", env))
+    end
+    chunk("AuroEngine", engine)
+end
+local Appearance, Skin, Media, UI = engine.Appearance, engine.Skin, engine.Media, engine.UI
+
+-- A module with its own appearance section, a color and a text setting.
+local handle
+local module = engine:RegisterModule("Example", {
+    appearance = true,
+    defaults = { tint = { 1, 0, 0 }, title = "Hello" },
+    settings = {
+        { type = "header", label = "General" },
+        { type = "color", key = "tint", label = "Tint" },
+        { type = "text", key = "title", label = "Title", maxLetters = 8,
+          validate = function(text) return text ~= "bad", "That title is not allowed." end },
+    },
+    setup = function() end,
+})
+handle = module
+assert(not pcall(engine.RegisterModule, engine, "Broken", { setup = function() end, appearance = "yes" }))
+assert(not pcall(engine.RegisterModule, engine, "Broken", { setup = function() end,
+    settings = { { type = "text", label = "Long", maxLetters = 0, get = function() end, set = function() end } } }))
+local events = engine.events
+events.scripts.OnEvent(events, "ADDON_LOADED", "AuroEngine")
+events.scripts.OnEvent(events, "PLAYER_LOGIN")
+assert(module.status == "ready" and #state.errors == 0, state.errors[1])
+local saved = engine.settings
+
+-- The model: defaults, validation, invalid saved values shown as defaults.
+assert(Appearance:Get(nil, "texture") == "Auro Smooth" and Appearance:Get(nil, "iconZoom") == 8)
+assert(not Appearance:Set(nil, "iconZoom", 21) and not Appearance:Set(nil, "iconZoom", 2.5))
+assert(not Appearance:Set(nil, "outline", "sparkly") and not Appearance:Set(nil, "nope", 1))
+assert(not Appearance:Set(nil, "accentColor", { 1, 2, 0 }))
+assert(not Appearance:Set(nil, "font", "Not A Font"))
+saved.appearance.shadow = "sometimes"
+assert(Appearance:Get(nil, "shadow") == "auto" and saved.appearance.shadow == "sometimes")
+saved.appearance.shadow = nil
+
+-- Custom accent and border colors repaint every surface.
+local panel = env.CreateFrame("Frame", nil, env.UIParent)
+Skin:Flat(panel, "surface", "border")
+assert(Appearance:Set(nil, "accent", "custom") and Appearance:Set(nil, "accentColor", { 0.1, 0.2, 0.3 }))
+assert(near(Skin.colors.accent[1], 0.1) and near(Skin.colors.accent[3], 0.3))
+assert(Appearance:Set(nil, "borderColor", { 0.5, 0.5, 0.5 }) and Skin.colors.border[1] == 0.5)
+assert(Appearance:Set(nil, "accent", "gold") and Skin.colors.accent[1] == 1)
+
+-- Per-module appearance: only regions the module owns follow its custom look.
+local owned = handle:SetAppearanceOwner(env.CreateFrame("Frame", nil, env.UIParent))
+local inner = env.CreateFrame("Frame", nil, owned)
+local ownedFill = inner:CreateTexture()
+Skin:Texture(ownedFill, "surface")
+local suiteFill = panel:CreateTexture()
+Skin:Texture(suiteFill, "surface")
+assert(Appearance:GetOwner(ownedFill) == "Example" and Appearance:GetOwner(suiteFill) == nil)
+assert(not Appearance:IsCustom("Example") and ownedFill.colorTexture[1] == suiteFill.colorTexture[1])
+assert(Appearance:Set(nil, "palette", "forest"))
+assert(Appearance:SetCustom("Example", true))
+-- Custom starts from the suite values in effect.
+assert(Appearance:Get("Example", "palette") == "forest" and saved.moduleAppearance.Example.initialized)
+assert(Appearance:Set("Example", "palette", "crimson"))
+assert(ownedFill.colorTexture[1] == 0.085 and suiteFill.colorTexture[1] == 0.045)
+assert(Skin:GetColors("Example").surface[1] == 0.085 and Skin:GetColors(nil) == Skin.colors)
+-- Switching back keeps the custom values for later; reset erases them.
+assert(Appearance:SetCustom("Example", false) and ownedFill.colorTexture[1] == 0.045)
+assert(saved.moduleAppearance.Example.palette == "crimson")
+assert(Appearance:SetCustom("Example", true) and ownedFill.colorTexture[1] == 0.085)
+assert(Appearance:ResetCustom("Example") and not Appearance:HasCustom("Example") and ownedFill.colorTexture[1] == 0.045)
+
+-- The module page ends with its Appearance section; values lock while it
+-- follows the suite.
+engine:ToggleOptions(true)
+local options = env.AuroEngineOptions
+engine:SelectOptionsPage("Example")
+local page = options.page
+local function rowNamed(label)
+    return assert(client.find(page.rows, function(row) return row.setting and row.setting.label == label end), label)
+end
+local source, modulePalette = rowNamed("Appearance source"), rowNamed("Palette")
+assert(source.control.label.text == "Use suite appearance (default)")
+assert(not modulePalette.control:IsEnabled() and modulePalette.description.text:find("follows the suite", 1, true))
+source.control:Choose("custom")
+assert(Appearance:IsCustom("Example") and modulePalette.control:IsEnabled())
+modulePalette.control:Choose("plum")
+assert(Appearance:Get("Example", "palette") == "plum" and Appearance:Get(nil, "palette") == "forest")
+rowNamed("Reset custom appearance").control:Click()
+rowNamed("Reset custom appearance").control:Click()
+assert(not Appearance:IsCustom("Example") and source.control.label.text == "Use suite appearance (default)")
+
+-- Color and text settings: validated, saved, and drawn as a swatch and box.
+assert(engine:SetOption("Example", "tint", { 0, 1, 0 }) and engine:GetOption("Example", "tint")[2] == 1)
+assert(not engine:SetOption("Example", "tint", { 0, 2, 0 }) and not engine:SetOption("Example", "tint", "red"))
+assert(engine:SetOption("Example", "title", "  A|bc  ") and engine:GetOption("Example", "title") == "Abc")
+assert(not engine:SetOption("Example", "title", "Far too long"))
+assert(not engine:SetOption("Example", "title", "bad"))
+engine:RefreshOptions()
+local tintRow, titleRow = rowNamed("Tint"), rowNamed("Title")
+assert(tintRow.kind == "color" and tintRow.control.color.colorTexture[2] == 1)
+assert(titleRow.kind == "text" and titleRow.control:GetText() == "Abc")
+titleRow.control:SetFocus()
+titleRow.control:SetText("Bye")
+titleRow.control:ClearFocus()
+assert(engine:GetOption("Example", "title") == "Bye")
+titleRow.control:SetFocus()
+titleRow.control:SetText("bad")
+titleRow.control:ClearFocus()
+assert(engine:GetOption("Example", "title") == "Bye" and titleRow.control:GetText() == "Bye"
+    and last():find("not allowed", 1, true))
+
+-- The color picker: hex, presets and sliders preview live; Cancel restores,
+-- OK saves.
+tintRow.control:Click()
+local picker = env.AuroEngineColorPicker
+assert(picker:IsShown() and picker.hex:GetText() == "#00FF00" and picker.title:GetText() == "Tint")
+picker.hex:SetText("#3366CC")
+picker.ReadHex()
+assert(near(picker.state.r, 0x33 / 255) and tintRow.control.color.colorTexture[3] == picker.state.b)
+picker.cancel:Click()
+assert(not picker:IsShown() and engine:GetOption("Example", "tint")[2] == 1)
+assert(tintRow.control.color.colorTexture[1] == 0)
+tintRow.control:Click()
+picker.presets[11]:Click() -- white
+picker.sliders[3].slider:SetValue(50)
+assert(picker.hex:GetText() == "#808080")
+picker.ok:Click()
+assert(near(engine:GetOption("Example", "tint")[1], 0.5) and not picker:IsShown())
+-- Escape (hiding) is a cancel.
+local cancelled
+UI.OpenColorPicker(1, 0, 0, nil, function() error("not accepted") end, function(r) cancelled = r end)
+picker:Hide()
+assert(cancelled == 1)
+assert(UI.ColorToHex(UI.HSVToRGB(UI.RGBToHSV(0.2, 0.4, 0.6))) == "#336699" and not UI.HexToColor("#12345"))
+
+-- Fonts and text style: outline, shadow and the number font.
+local text = UI.Text(env.UIParent, "Label", "label")
+local number = Media:SetNumberFont(env.UIParent:CreateFontString(), "label")
+assert(text.font[3] == "" and text.shadowOffset[1] > 0)
+assert(number.font[3] == "OUTLINE" and number.shadowOffset[1] == 0)
+assert(Appearance:Set(nil, "outline", "thick") and text.font[3] == "THICKOUTLINE")
+assert(Appearance:Set(nil, "shadow", "off") and text.shadowOffset[1] == 0)
+assert(Appearance:Set(nil, "outline", "auto") and Appearance:Set(nil, "shadow", "auto") and text.font[3] == "")
+assert(Appearance:Set(nil, "numberFont", "Barlow Condensed"))
+assert(number.font[1]:find("BarlowCondensed", 1, true) and text.font[1]:find("Inter", 1, true))
+assert(Appearance:Set(nil, "numberFont", "same") and number.font[1]:find("Inter", 1, true))
+
+-- Bar text contrast picks black or white for the fill; warnings keep color.
+local barLabel = UI.Text(env.UIParent, "100", "label")
+Media:SetBarTextColor(barLabel, 0.9, 0.9, 0.2, 1, 1, 1)
+assert(barLabel.textColor[1] == 1)
+assert(Appearance:Set(nil, "contrast", "adaptive") and barLabel.textColor[1] == 0)
+Media:SetBarTextColor(barLabel, 0.9, 0.9, 0.2, 1, 0, 0, true)
+assert(barLabel.textColor[1] == 1 and barLabel.textColor[2] == 0)
+assert(Appearance:Set(nil, "contrast", "off"))
+
+-- Bars, backgrounds, icons and cooldowns follow live, per module too.
+local bar = Media:CreateStatusBar(env.UIParent)
+bar:SetStatusBarColor(0.2, 0.8, 0.2, 1)
+local background = Media:SetBarBackground(bar:CreateTexture(), 0.1, 0.1, 0.1, 0.8)
+assert(bar.barTexture:find("Smooth.tga", 1, true) and background.colorTexture[4] == 0.8)
+assert(Appearance:Set(nil, "texture", "Auro Gloss") and bar.barTexture:find("Gloss.tga", 1, true))
+assert(bar.barColor[2] == 0.8)
+assert(Appearance:Set(nil, "barBackground", "texture") and background.texture:find("Gloss.tga", 1, true)
+    and background.vertexColor[4] == 0.8)
+local ownedBar = Media:CreateStatusBar(owned)
+assert(Appearance:SetCustom("Example", true) and Appearance:Set("Example", "texture", "Solid"))
+assert(ownedBar.barTexture == "Interface\\Buttons\\WHITE8X8" and bar.barTexture:find("Gloss.tga", 1, true))
+assert(Appearance:ResetCustom("Example"))
+local icon = Media:CropIcon(env.UIParent:CreateTexture())
+assert(near(icon.texCoord[1], 0.08) and Appearance:Set(nil, "iconZoom", 0) and icon.texCoord[1] == 0)
+local cooldown = Media:StyleCooldown(env.CreateFrame("Cooldown", nil, env.UIParent))
+assert(near(cooldown.swipeColor[4], 0.8))
+cooldown:SetSwipeColor(1, 0, 0, 1) -- Blizzard's loss-of-control red keeps its hue.
+assert(cooldown.swipeColor[1] == 1 and near(cooldown.swipeColor[4], 0.8))
+assert(Appearance:Set(nil, "cooldownSwipe", 40) and near(cooldown.swipeColor[4], 0.4))
+
+-- LibSharedMedia: bundled media is shared; other addons' media can be chosen,
+-- and a missing choice falls back once, keeps the saved name and repaints
+-- when its addon registers it.
+local lsm = env.LibStub("LibSharedMedia-3.0")
+assert(lsm:Fetch("font", "Inter", true) and lsm:Fetch("statusbar", "Auro Gloss", true))
+local fontNames = {}
+for _, choice in ipairs(Media:GetFontChoices()) do fontNames[choice.value] = true end
+assert(fontNames.Inter and fontNames["Friz Quadrata"] and not fontNames["Friz Quadrata TT"]) -- same file once
+saved.appearance.texture = "Late Texture"
+local warnings = #engine.Log.entries
+Skin:Apply()
+assert(bar.barTexture:find("Smooth.tga", 1, true) and saved.appearance.texture == "Late Texture")
+assert(#engine.Log.entries == warnings + 1)
+Skin:Apply()
+assert(#engine.Log.entries == warnings + 1)
+lsm:Register("statusbar", "Late Texture", "Interface\\AddOns\\Other\\Late.tga")
+runTimers()
+assert(bar.barTexture == "Interface\\AddOns\\Other\\Late.tga")
+assert(Appearance:IsChoice("texture", "Late Texture"))
+assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Smooth" and saved.appearance.palette == "charcoal")
+
+-- Profile strings: export, then import as a new profile; existing profiles
+-- are never overwritten, and damaged or foreign strings are refused.
+assert(engine:SetOption("Example", "title", "Shared"))
+assert(Appearance:Set(nil, "palette", "slate"))
+local exported = assert(engine:ExportProfile())
+assert(exported:sub(1, 7) == "!AURO1!" and not exported:find("[%s|]"))
+assert(engine:ExportProfile() == exported) -- the same profile exports the same text
+local imported = assert(engine:ImportProfile(exported))
+assert(imported == "Default (2)" and engine:ProfileExists(imported))
+assert(engine.db.profiles[imported].appearance.palette == "slate")
+assert(engine.db.namespaces.Example.profiles[imported].title == "Shared")
+assert(engine.profileName == "Default")
+assert(engine:ImportProfile(exported, "Raid") == "Raid")
+assert(not engine:ImportProfile(exported, "Raid") and not engine:ImportProfile(exported, "Bad|Name"))
+local damaged = exported:sub(1, -3) .. (exported:sub(-2, -2) == "A" and "B" or "A") .. exported:sub(-1)
+local ok, problem = engine:ImportProfile(damaged)
+assert(not ok and (problem:find("damaged", 1, true) or problem:find("changed", 1, true)))
+assert(not engine:ImportProfile(exported:sub(1, 40)))
+-- A string whose checksum does not match its contents is refused.
+local forged = "!AURO1!00000000" .. exported:sub(16)
+ok, problem = engine:ImportProfile(forged)
+assert(not ok and problem:find("changed after export", 1, true))
+ok, problem = engine:ImportProfile("!EVER1!abcdef12!AAAA")
+assert(not ok and problem:find("EverSuit", 1, true))
+assert(not engine:ImportProfile("hello") and not engine:ImportProfile(""))
+assert(not engine:ImportProfile("!AURO1!" .. string.rep("A", 300 * 1024)))
+local Share = engine.ProfileShare
+ok, problem = engine:ImportProfile(Share.Encode(Share.Serialize({ kind = "profile", format = 2, data = {} })))
+assert(not ok and problem:find("newer", 1, true))
+assert(not engine:ImportProfile(Share.Encode(Share.Serialize({ kind = "profile", format = 1,
+    data = { modules = { ["../x"] = {} } } }))))
+-- The serializer is data only, bounded, and refuses what it cannot write.
+assert(not pcall(Share.Serialize, { value = 0 / 0 }))
+assert(select(2, Share.Deserialize("T" .. string.rep("T", 40) .. string.rep("E", 41))) == "nested too deeply")
+assert(not Share.Deserialize("S99:abc") and not Share.Deserialize("X"))
+local round = Share.Deserialize(Share.Serialize({ a = { 1, "two", true }, b = false, [3] = 1.5 }))
+assert(round.a[2] == "two" and round.a[3] == true and round.b == false and round[3] == 1.5)
+
+-- The share window: export shows the string; import adds a profile.
+engine:ShowProfileExport()
+local share = env.AuroEngineShare
+assert(share:IsShown() and share.text:GetText() == exported and not share.name:IsShown())
+share.action:Click()
+assert(not share:IsShown())
+env.SlashCmdList.AUROENGINE("import")
+assert(share:IsShown() and share.name:IsShown() and not share.action:IsEnabled())
+share.text:SetText(exported)
+share.name:SetText("Pasted")
+share.action:Click()
+assert(engine:ProfileExists("Pasted") and share.status:GetText() == "Imported as Pasted.")
+share.text:SetText("garbage")
+share.action:Click()
+assert(share.status:GetText():find("not an AuroUI profile", 1, true))
+
+-- The launcher: broker object, minimap setting, compartment and Options page.
+local launcher = engine.Launcher
+local broker = env.LibStub("LibDataBroker-1.1"):GetDataObjectByName("AuroUI")
+assert(broker and broker == launcher.object and broker.type == "launcher")
+broker.OnClick(nil, "RightButton")
+assert(engine.Layout:IsUnlocked())
+broker.OnClick(nil, "RightButton")
+assert(not engine.Layout:IsUnlocked())
+local tooltip = { lines = {} }
+function tooltip:AddLine(line) self.lines[#self.lines + 1] = line end
+broker.OnTooltipShow(tooltip)
+assert(tooltip.lines[1] == "AuroUI" and tooltip.lines[3]:find("unlock", 1, true))
+assert(launcher:IsShown())
+env.SlashCmdList.AUROENGINE("minimap")
+assert(not launcher:IsShown() and engine.ace.global.launcher.hide == true and last():find("hidden", 1, true))
+env.SlashCmdList.AUROENGINE("minimap")
+assert(launcher:IsShown())
+local entry = env.AddonCompartmentFrame.entry
+assert(entry and entry.text == "AuroUI" and entry.icon == launcher.icon)
+options:Hide()
+entry.func(nil, nil, nil, nil, "LeftButton")
+assert(options:IsShown())
+assert(category and category.name == "AuroUI")
+options:Hide()
+category.panel.open:Click()
+assert(options:IsShown())
+category.panel.open:Click()
+assert(options:IsShown()) -- opening from Blizzard's page never closes it
+
+-- The Appearance page holds every section and the minimap toggle.
+engine:SelectOptionsPage("Appearance")
+for _, label in ipairs({ "Palette", "Custom accent color", "Border color", "Number font", "Text outline",
+    "Text shadow", "Bar text contrast", "Bar texture", "Bar background", "Icon zoom", "Cooldown sweep darkness",
+    "Surface opacity", "Show AuroUI minimap button", "Reset appearance" }) do
+    rowNamed(label)
+end
+assert(not rowNamed("Custom accent color").control:IsEnabled())
+
+-- Nothing the engine made uses a Blizzard template, and nothing errored.
+for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end
+assert(#state.errors == 0, state.errors[1])
+print("AuroEngine: appearance model, module appearance, colors, media options, profile strings and launcher passed")

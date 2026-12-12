@@ -18,8 +18,6 @@ env.GetTime = function() return state.now end
 env.C_Timer = { After = function(delay, fn) state.timers[#state.timers + 1] = { at = state.now + delay, fn = fn } end }
 env.print = function(message) state.output[#state.output + 1] = message end
 env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
-env.StaticPopupDialogs = {}
-env.StaticPopup_Show = function() return {} end
 
 local function last() return state.output[#state.output] or "" end
 local function runTimers()
@@ -242,8 +240,11 @@ assert(engine.Skin:GetRoles(options) == "opaque")
 engine:SelectOptionsPage("Appearance")
 local page = options.page
 assert(page.title.text == "Appearance")
-local paletteRow, accentRow, fontRow = page.rows[2], page.rows[3], page.rows[5]
-local retryRow, opacityRow, resetRow = page.rows[6], page.rows[8], page.rows[10]
+local function rowNamed(label)
+    return assert(client.find(page.rows, function(row) return row.setting and row.setting.label == label end), label)
+end
+local paletteRow, accentRow, fontRow = rowNamed("Palette"), rowNamed("Accent"), rowNamed("Font")
+local retryRow, opacityRow, resetRow = rowNamed("Retry fonts"), rowNamed("Surface opacity"), rowNamed("Reset appearance")
 assert(retryRow.setting.label == "Retry fonts" and not retryRow.control:IsEnabled())
 assert(paletteRow.kind == "select" and paletteRow.control.label.text == "Plum")
 -- Clicking the value opens the list; picking a row chooses it.

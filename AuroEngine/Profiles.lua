@@ -336,6 +336,14 @@ function engine:BuildProfileSettings()
     settings[#settings + 1] = { type = "button", label = "Reset this profile", confirm = true,
         description = "Returns every AuroUI setting in the active profile to its default. Other profiles are unchanged.",
         action = function() report(engine:ResetProfile()) end }
+    settings[#settings + 1] = { type = "header", label = "Share" }
+    settings[#settings + 1] = { type = "button", label = "Export this profile",
+        description = "Shows the active profile as one line of text to copy into chat, a forum or Discord.",
+        action = function() engine:ShowProfileExport() end }
+    settings[#settings + 1] = { type = "button", label = "Import a profile string",
+        description = "Paste a profile string from another character or player. It is added as a new profile; "
+            .. "nothing existing is changed.",
+        action = function() engine:ShowProfileImport() end }
     settings[#settings + 1] = { type = "header", label = "Dual spec" }
     settings[#settings + 1] = { type = "toggle", label = "Switch profile with talent group",
         description = "Each talent group can use its own profile. AuroUI switches when you change spec;"

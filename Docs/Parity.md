@@ -84,6 +84,7 @@ checks in [Acceptance](#acceptance).
 | ENG-31 | Per-module settings versions and migrations; settings saved by a newer version are refused | Done | AuroUI addition (M2a): `version` and `migrate(db, from)`, run once per profile. |
 | ENG-32 | Module on/off owned by the engine, saved per profile; turning off removes everything registered through the module handle | Done | AuroUI addition (M2b, AceAddon-style): `onEnable`/`onDisable`, `enabledByDefault`, `reloadToDisable`; `/auro enable\|disable <module>`. |
 | ENG-33 | Per-module event and timer service: protected dispatch, unit filters, timers, sleeping tickers, Coalesce, Debounce | Done | AuroUI addition (M2b). Replaces each module's own event frame. |
+| ENG-34 | Profile export and import as one pasted line | Done | EverSuit's data-only serializer plus LibDeflate and a checksum; imports only as a new profile. `/auro export`, `/auro import`. |
 
 ### Settings window
 
@@ -93,15 +94,15 @@ checks in [Acceptance](#acceptance).
 | ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Done | Module `category` option (validated); modules without one go under Modules. |
 | ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
 | ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
-| ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select` done (left/right-click cycling). `color`, `text`, `custom` not yet. |
+| ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select`, `color` (AuroUI's own color picker) and `text` (`maxLetters`, `validate`) done. `custom` waits for the first module that needs it. |
 | ENG-45 | Advanced settings hidden until **Show advanced settings** | Done | Footer toggle, saved account-wide. Headers left empty are hidden too. |
 | ENG-46 | Disabled controls explain why | Done | Muted, with "Unavailable: <reason>"; `SetOption` refuses them. |
 | ENG-47 | Footer: last change, changes queued for combat, **Reload UI** when needed | Done | |
 | ENG-48 | Window remembers size/position, fits the screen, minimises to a restore bar | Done | Saved account-wide; refits on `ScaleChanged`. |
 | ENG-49 | Destructive buttons need a second click within three seconds | Done | `confirm = true` on button settings. |
 | ENG-50 | `SetOption(module, key, value)` for scripts, applying exactly as the widget does | Done | Keyed settings: the engine validates, saves, applies (`safe` waits for combat, `reload` asks for /reload) and fires `OptionChanged`. `GetOption`, `ResetSettingsSection`. |
-| ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | — | |
-| ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | — | D3: LibDataBroker + LibDBIcon. M3. |
+| ENG-51 | Settings entry in Blizzard **Options > AddOns** and the addon compartment | Done | Compartment entry registered at runtime (no global function). |
+| ENG-52 | Minimap launcher (LibDataBroker + LibDBIcon): left-click settings, right-click move mode | Done | EverSuit's ring style; `/auro minimap` and an Appearance toggle hide it. |
 
 ### Layout and movers
 
@@ -126,15 +127,15 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-80 | Palettes (Charcoal, Graphite, Obsidian, Slate, Steel, Midnight, Forest, Crimson, Mocha, Plum) | Done | Values carried over from EverCore. |
-| ENG-81 | Accents incl. class, role and custom color; border color | Partial | Ten accents plus class color. Role accent needs ENG-28; custom accent and border color need the `color` option type. |
+| ENG-81 | Accents incl. class, role and custom color; border color | Partial | Ten accents, class color, custom accent color and border color. Role accent comes with the group modules. |
 | ENG-82 | Surface opacity 35–100% | Done | Settings and editor windows use an always-opaque role. |
 | ENG-83 | Flat skin helpers: 1px borders, role colors that repaint live, soft shadows, hover/pressed states | Done | Texture-drawn `Skin:Flat` with physical-pixel borders that re-snap on `ScaleChanged`; `Shadow`, `Texture`, `Vertex`; hover/pressed states in the `UI` kit. |
-| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | Partial | EverCore's eight OFL fonts plus Friz Quadrata and Arial Narrow, Inter by default, a type scale. LibSharedMedia and the number font in M3b. |
-| ENG-85 | Text outline and shadow settings | — | |
-| ENG-86 | Bar textures and bar background mode | — | |
-| ENG-87 | Icon zoom and cooldown sweep darkness | — | |
-| ENG-88 | Per-module appearance source: suite or custom | — | |
-| ENG-89 | Bar text contrast (adaptive black/white, adaptive background) | — | |
+| ENG-84 | Font catalogue: bundled OFL fonts, Blizzard fonts, LibSharedMedia; number font | Done | EverCore's eight OFL fonts, Friz Quadrata and Arial Narrow, anything in LibSharedMedia (same file listed once), a number font. |
+| ENG-85 | Text outline and shadow settings | Done | Module default / none / thin / thick / monochrome; shadow only without outline / always / never. |
+| ENG-86 | Bar textures and bar background mode | Done | EverCore's seven textures (Auro Smooth default), Solid, two Blizzard ones and LibSharedMedia; flat or textured background. |
+| ENG-87 | Icon zoom and cooldown sweep darkness | Done | Blizzard's later swipe colors keep their hue at the chosen opacity. |
+| ENG-88 | Per-module appearance source: suite or custom | Done | `appearance = true`; custom starts from the suite values, switching back keeps them. AuroFrames uses it. |
+| ENG-89 | Bar text contrast (adaptive black/white, adaptive background) | Done | Adaptive text in Media; adaptive background is drawn by unit and group frames (M5). |
 | ENG-90 | Unit colors: reaction (8 levels), power, secondary power, dispel | Partial | AuroFrames has fixed class/reaction/power colors; not configurable. |
 | ENG-91 | Blizzard UI scale −1% / +1% controls | — | |
 | ENG-92 | Restyle Blizzard shared fonts (opt-in) | — | |

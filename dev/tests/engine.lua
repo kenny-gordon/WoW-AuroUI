@@ -1,6 +1,7 @@
 -- AuroEngine saved data (AceDB), profiles, dual spec, module lifecycle,
 -- combat deferral and commands.
 local loadLibs = dofile("dev/tests/support/libs.lua")
+local client = dofile("dev/tests/support/client.lua")
 local CHARACTER = "Test Character - Test Realm"
 
 local function start(saved, isLoggedIn, character, talents)
@@ -13,15 +14,23 @@ local function start(saved, isLoggedIn, character, talents)
     function frame:UnregisterEvent(event) self.events[event] = nil end
     function frame:SetScript(_, handler) self.handler = handler end
     local others = {}
-    env.CreateFrame = function()
+    -- The first frame is the engine's event frame; the rest are shared client
+    -- widgets (the engine's windows and dialogs).
+    env.CreateFrame = function(kind, name, parent)
         if not frame.created then frame.created = true; return frame end
-        local other = { events = {} }
-        function other:RegisterEvent(event) self.events[event] = true end
-        function other:UnregisterEvent(event) self.events[event] = nil end
-        function other:SetScript(_, handler) self.handler = handler end
+        local other = client.widget(kind, name, parent)
+        function other:SetScript(script, handler)
+            self.scripts[script] = handler
+            if script == "OnEvent" then self.handler = handler end
+        end
+        if name then env[name] = other end
         others[#others + 1] = other
         return other
     end
+    env.UIParent = client.widget("Frame", "UIParent")
+    env.UIParent.width, env.UIParent.height = 1920, 1080
+    env.GameTooltip = client.widget("GameTooltip", "GameTooltip")
+    env.UISpecialFrames = {}
     local state = { combat = false, output = {}, errors = {}, loaded = {}, talents = talents }
     env.print = function(message) state.output[#state.output + 1] = message end
     env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
@@ -30,12 +39,6 @@ local function start(saved, isLoggedIn, character, talents)
     env.C_AddOns = { IsAddOnLoaded = function(name) return state.loaded[name] or false end }
     env.GetNumTalentGroups = function() return state.talents and state.talents.count end
     env.GetActiveTalentGroup = function() return state.talents and state.talents.active end
-    env.StaticPopupDialogs = {}
-    env.StaticPopup_Show = function(which, name, _, data)
-        if state.noPopup then return nil end
-        state.popup = { which = which, name = name, data = data }
-        return state.popup
-    end
     local libs = loadLibs(env, { name = character })
     env.LibStub = libs.LibStub
 
@@ -254,13 +257,17 @@ env.AuroEngineDB.char["Other - Test Realm"] = { dualSpec = { enabled = true, sha
     profiles = { ["talent:2"] = "Backup" } } }
 local allowed, references = engine:CanDeleteProfile("Backup")
 assert(allowed and #references == 3)
-state.noPopup = true
+-- Confirmations use AuroUI's own dialog; Cancel (or Escape) changes nothing.
 env.SlashCmdList.AUROENGINE("profile delete Backup")
-assert(engine:ProfileExists("Backup") and lastOutput(state):find("confirmation", 1, true))
-state.noPopup = false
+local dialog = env.AuroEngineDialog
+assert(dialog:IsShown() and dialog.message:GetText():find("Other", 1, true) and dialog.accept:GetText() == "Delete")
+dialog.cancel:Click()
+assert(not dialog:IsShown() and engine:ProfileExists("Backup"))
 env.SlashCmdList.AUROENGINE("profile delete Backup")
-assert(state.popup.which == "AUROUI_DELETE_PROFILE" and env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.text:find("Other"))
-env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnAccept(nil, state.popup.data)
+dialog:Hide()
+assert(engine:ProfileExists("Backup"))
+env.SlashCmdList.AUROENGINE("profile delete Backup")
+dialog.accept:Click()
 assert(not engine:ProfileExists("Backup") and lastOutput(state):find("deleted", 1, true))
 assert(env.AuroEngineDB.profileKeys["Other - Test Realm"] == "Default")
 local other = env.AuroEngineDB.char["Other - Test Realm"].dualSpec
@@ -272,8 +279,8 @@ assert(not engine:DeleteProfile("Raid Healer", "Missing"))
 -- Reset the whole profile from a command, after confirming.
 applied[#applied].layout.x = 12
 env.SlashCmdList.AUROENGINE("reset")
-assert(state.popup.which == "AUROUI_RESET_PROFILE")
-env.StaticPopupDialogs.AUROUI_RESET_PROFILE.OnAccept(nil, state.popup.data)
+assert(env.AuroEngineDialog:IsShown() and env.AuroEngineDialog.title:GetText() == "Reset profile")
+env.AuroEngineDialog.accept:Click()
 assert(applied[#applied].layout.x == 5)
 
 -- A second character starts on Default and can take its own profile.

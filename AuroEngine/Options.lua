@@ -28,7 +28,7 @@ local pages = {
           settings = {} },
       build = function() return engine:BuildLayoutSettings() end },
     { name = "Appearance", status = "ready", builtin = true,
-      options = { description = "Colors, surfaces and the font shared by every AuroUI module.", settings = {} },
+      options = { description = "Colors, fonts, text, bar textures and icons shared by every AuroUI module.", settings = {} },
       build = function() return engine:BuildAppearanceSettings() end },
 }
 
@@ -52,50 +52,34 @@ end
 
 -- Confirmations ------------------------------------------------------------------------
 
-local function confirm(which, text, accept)
-    StaticPopupDialogs[which] = {
-        text = text,
-        button1 = YES or "Yes",
-        button2 = CANCEL or "Cancel",
-        OnAccept = function(_, data)
-            local ok, err = accept()
-            local message = ok and data.success or err
-            if data.onResult then data.onResult(message) else print("AuroUI: " .. message) end
-            engine:RefreshOptions()
-        end,
-        OnCancel = function(_, data)
-            if data.onResult then data.onResult("Cancelled.") end
-        end,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-    }
+local function confirm(title, text, acceptLabel, accept, onResult, success)
+    UI.Confirm(title, text, acceptLabel, function()
+        local ok, err = accept()
+        local message = ok and success or err
+        if onResult then onResult(message) else print("AuroUI: " .. message) end
+        engine:RefreshOptions()
+    end, function()
+        if onResult then onResult("Cancelled.") end
+    end)
+    return true
 end
 
 function engine:RequestDeleteProfile(name, onResult)
     local allowed, references = self:CanDeleteProfile(name)
     if not allowed then return nil, references end
-    local text = "Delete the AuroUI profile '%s'? This cannot be undone."
+    local text = "Delete the AuroUI profile '" .. name .. "'? This cannot be undone."
     if #references > 0 then
         text = text .. "\n\nThese will switch to Default: " .. table.concat(references, ", ") .. "."
     end
-    confirm("AUROUI_DELETE_PROFILE", text, function() return engine:DeleteProfile(name) end)
-    if not StaticPopup_Show("AUROUI_DELETE_PROFILE", name, nil,
-        { onResult = onResult, success = "Profile deleted: " .. name .. "." }) then
-        return nil, "Could not show the profile deletion confirmation."
-    end
-    return true
+    return confirm("Delete profile", text, "Delete", function() return engine:DeleteProfile(name) end,
+        onResult, "Profile deleted: " .. name .. ".")
 end
 
 function engine:RequestResetProfile(onResult)
     if not self.ace then return nil, "AuroUI settings are not available." end
-    confirm("AUROUI_RESET_PROFILE", "Reset every AuroUI setting in the profile '%s' to its default?",
-        function() return engine:ResetProfile() end)
-    if not StaticPopup_Show("AUROUI_RESET_PROFILE", self.profileName, nil,
-        { onResult = onResult, success = "Profile " .. self.profileName .. " reset to defaults." }) then
-        return nil, "Could not show the reset confirmation."
-    end
-    return true
+    local name = self.profileName
+    return confirm("Reset profile", "Reset every AuroUI setting in the profile '" .. name .. "' to its default?",
+        "Reset", function() return engine:ResetProfile() end, onResult, "Profile " .. name .. " reset to defaults.")
 end
 
 -- Sidebar --------------------------------------------------------------------------------
@@ -641,12 +625,13 @@ function engine:RestoreOptions()
     if window then window:Show() end
 end
 
-function engine:ToggleOptions()
+-- Shows or hides the window; open = true only shows it.
+function engine:ToggleOptions(open)
     if not self.ace then
         print("AuroUI: settings are not available. Type /auro db for details.")
         return
     end
     if restoreBar and restoreBar:IsShown() then self:RestoreOptions(); return end
     if not window then window = createWindow() end
-    if window:IsShown() then window:Hide() else window:Show() end
+    if window:IsShown() and not open then window:Hide() else window:Show() end
 end

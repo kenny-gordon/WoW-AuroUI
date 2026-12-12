@@ -1,0 +1,7 @@
+Bar textures
+
+Bevel.tga, Brushed.tga, FineDots.tga, FineStripes.tga, Gloss.tga, Silk.tga and
+Smooth.tga are carried over unchanged from EverSuit 0.4.1-beta
+(EverCore/Media/Textures), by the same author as AuroUI. In AuroUI they are
+listed as Auro Bevel, Auro Brushed, Fine Dots, Fine Stripes, Auro Gloss,
+Auro Silk and Auro Smooth, and registered with LibSharedMedia under those names.

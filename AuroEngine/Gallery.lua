@@ -63,6 +63,19 @@ local function create()
     right:SetPoint("LEFT", left, "RIGHT", 6, 0)
     UI.CloseButton(icons, 26, function() print("AuroUI: close clicked.") end):SetPoint("LEFT", right, "RIGHT", 6, 0)
     buttons:Add(icons, 26)
+    buttons:Add(UI.Button(buttons, "Dialog", 160, 24, function()
+        UI.Confirm("Dialog", "AuroUI's own confirmation dialog. Escape or Cancel closes it.", "OK",
+            function() print("AuroUI: dialog accepted.") end)
+    end), 24, true)
+    local swatches = CreateFrame("Frame", nil, buttons)
+    swatches:SetHeight(22)
+    state.color = { 0.35, 0.6, 1 }
+    local swatch = UI.ColorSwatch(swatches, function() return state.color end, function(c) state.color = c end,
+        "Gallery color", 60, 22)
+    swatch:SetPoint("LEFT")
+    local swatchLabel = UI.Text(swatches, "Color swatch", "label")
+    swatchLabel:SetPoint("LEFT", swatch, "RIGHT", 8, 0)
+    buttons:Add(swatches, 22)
 
     local choices = column(frame, 284, "Choices")
     choices:Add(UI.Toggle(choices, "Checked", function() return state.on end, function(v) state.on = v end))

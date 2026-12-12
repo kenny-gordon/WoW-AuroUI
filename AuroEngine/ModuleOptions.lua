@@ -111,6 +111,45 @@ local function createRow(parent, kind)
         row.control = row.select.button
         row.label = row.select.label
         row.controlHeight = 46
+    elseif kind == "color" then
+        row.label = UI.Text(row, "", "label")
+        row.label:SetPoint("LEFT", row, "TOPLEFT", 0, -12)
+        row.control = UI.ColorSwatch(row, function() return ready(row) and row.setting.get() or nil end,
+            function(color)
+                if not ready(row) then return end
+                local checked, problem = engine:CheckSettingValue(row.setting, color)
+                if checked == nil then print("AuroUI: " .. problem); return end
+                row.setting.set(checked)
+                changed()
+            end, function() return row.setting and row.setting.label end, 60, 22)
+        row.control:SetPoint("TOPRIGHT", 0, -1)
+        row.label:SetPoint("RIGHT", row.control, "LEFT", -8, 0)
+        row.controlHeight = 24
+    elseif kind == "text" then
+        row.label = UI.Text(row, "", "label")
+        row.label:SetPoint("TOPLEFT")
+        row.label:SetPoint("RIGHT")
+        row.control = UI.EditBox(row, 200, 22)
+        row.control:SetPoint("TOPLEFT", 0, -20)
+        row.control:SetPoint("RIGHT")
+        local function save(edit)
+            if not ready(row) or edit.saving then return end
+            local text = edit:GetText()
+            if text == (row.setting.get() or "") then return end
+            local checked, problem = engine:CheckSettingValue(row.setting, text)
+            edit.saving = true
+            if checked == nil then
+                print("AuroUI: " .. problem)
+                edit:SetText(row.setting.get() or "")
+            else
+                row.setting.set(checked)
+                changed()
+            end
+            edit.saving = nil
+        end
+        row.control:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+        row.control:HookScript("OnEditFocusLost", save)
+        row.controlHeight = 44
     elseif kind == "button" then
         row.plain = UI.Button(row, "", 240, 24, function()
             if not ready(row) then return end
@@ -158,6 +197,17 @@ local function bindRow(row, module, setting)
     elseif row.kind == "select" then
         row.label:SetText(setting.label)
         row.select:SetEnabled(enabled)
+    elseif row.kind == "color" then
+        row.label:SetText(setting.label)
+        row.control:SetEnabled(enabled)
+        row.control:Refresh()
+        Skin:Text(row.label, enabled and "text" or "muted")
+    elseif row.kind == "text" then
+        row.label:SetText(setting.label)
+        row.control:SetMaxLetters(setting.maxLetters or 200)
+        if not row.control:HasFocus() then row.control:SetText(ready(row) and setting.get() or "") end
+        row.control:SetEnabled(enabled)
+        Skin:Text(row.label, enabled and "text" or "muted")
     elseif row.kind == "button" then
         row.plain:SetShown(not setting.confirm)
         row.confirm:SetShown(setting.confirm == true)

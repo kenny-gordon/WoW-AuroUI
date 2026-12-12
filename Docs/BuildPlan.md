@@ -178,7 +178,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M1 | Engine layout editor and appearance | Done (in-game check pending) |
 | M2a | Engine data: AceDB, profiles and dual spec | Done (in-game check pending) |
 | M2b | Engine module platform | Done (in-game check pending) |
-| M3 | Engine look: media and settings window | In progress: M3a done (in-game check pending), M3b next |
+| M3 | Engine look: media and settings window | Done (in-game check pending) |
 | M4 | Engine Blizzard services and coordination | |
 | M5 | AuroFrames | |
 | M6 | AuroTips | |
@@ -378,7 +378,14 @@ the look, **M3b** the media and window options.
   client, and `frames.lua` extends its own mock with it. `bars.lua` keeps its
   mock until AuroBars is rebuilt in M7.
 
-**M3b next:** LibSharedMedia media and bar textures, number font, outline and
+**M3b built:** everything listed next, plus AuroFrames on engine media (bar
+texture, number font, icon zoom, custom appearance) so it can be checked in
+game. The `custom` option type waits for the first module that needs it; role
+accent comes with the group modules. Restyling Blizzard's shared fonts
+(ENG-92), UI scale buttons (ENG-91) and readability presets (ENG-94) stay with
+the Blizzard services in M4 and later.
+
+**M3b scope:** LibSharedMedia media and bar textures, number font, outline and
 shadow (ENG-84 to 89), the color option type with custom accent and border
 (ENG-44, 81), per-module appearance source (ENG-88), profile strings, the
 LibDataBroker/LibDBIcon launcher, the Blizzard Options and addon-compartment

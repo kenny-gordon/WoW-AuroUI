@@ -51,6 +51,7 @@ lua dev\tests\platform.lua
 lua dev\tests\comm.lua
 lua dev\tests\layout.lua
 lua dev\tests\widgets.lua
+lua dev\tests\appearance.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -227,8 +228,49 @@ kit, never Blizzard templates, so everything matches:
   `Toggle`, `Slider`, `Select`, `EditBox`, `SearchBox` and `ScrollArea`.
   `/auro controls` opens a gallery of all of them.
 
+**Appearance.** Every visual choice is one key in `AuroEngine.Appearance`:
+`palette`, `accent`, `accentColor`, `borderColor`, `font`, `numberFont`,
+`outline`, `shadow`, `contrast`, `texture`, `barBackground`, `iconZoom`,
+`cooldownSwipe` and `opacity`. `Appearance:Get(owner, key)` gives the value in
+effect; `Appearance:Set(owner, key, value)` checks and saves it (owner nil is
+the suite). With `appearance = true` in `RegisterModule`, the module's page
+ends with an Appearance section (Use suite appearance, or Custom for this
+module), and regions given to `handle:SetAppearanceOwner(frame)` follow its
+custom look; children inherit their parent's owner.
+
+**Media.** Draw with the engine so choices apply live:
+
+- `Media:SetFont(text, size, flags)` and `Media:SetNumberFont(text, size,
+  flags)`; `flags` is the module's own outline, used while Text outline is
+  Module default.
+- `Media:StyleStatusBar(bar)` or `Media:CreateStatusBar(parent)` for the bar
+  texture; `Media:SetBarBackground(texture, r, g, b, a)` for a bar's empty part.
+- `Media:SetBarTextColor(text, barR, barG, barB, r, g, b, preserve)` for text
+  over a bar (adaptive contrast); `Media:GetContrast(region)`.
+- `Media:CropIcon(texture)` and `Media:StyleCooldown(cooldown)`.
+
+Bundled fonts and textures are registered with LibSharedMedia, and media other
+addons register there can be chosen. A saved choice whose addon is missing
+shows the default and is kept; it applies when the addon registers it.
+
+**More controls.** `UI.ColorSwatch` and `UI.OpenColorPicker` (AuroUI's own
+picker), `UI.Confirm` (flat yes/no dialog), `UI.ShowShare` (copy or paste
+text) and `UI.Window`. Settings also take `color` ({ r, g, b }) and `text`
+(`maxLetters`, `validate(text)`) entries.
+
+**Profiles as text.** `/auro export` (or Export this profile) shows the active
+profile as one line starting `!AURO1!`; `/auro import` adds a pasted string as
+a new profile. The string is compressed with LibDeflate and checksummed; it is
+read as data only (no code runs) with limits on size and depth. Existing
+profiles are never overwritten.
+
+**Ways in.** A LibDataBroker launcher and LibDBIcon minimap button (left-click
+settings, right-click unlock; `/auro minimap` hides it), an addon compartment
+entry, and a page in Options > AddOns.
+
 New engine events: `ScaleChanged` (UI scale or display size changed, once per
-change) and `MediaChanged` (the font choice changed).
+change) `MediaChanged` (the font choice changed, or another addon registered media) and
+`AppearanceChanged` (owner, or nil for the suite).
 
 **Layout.** Modules never build their own movers. Register each
 movable frame once, from setup:

@@ -5,6 +5,8 @@
 --     apply = function(value, db) ... end, safe = true }
 -- apply(value, db) runs after the value is saved; safe = true defers it until
 -- combat ends; reload = true saves the value and asks for /reload instead.
+-- Types: header, toggle, range, select, color ({ r, g, b }, each 0-1), text
+-- (a string; optional maxLetters and validate(text) -> ok, reason) and button.
 -- advanced, disabled and disabledReason are accepted for the settings window.
 -- engine:SetOption(module, key, value) behaves exactly like the window.
 local _, engine = ...
@@ -36,7 +38,7 @@ function engine:ValidateSettings(settings)
         assert(setting.disabledReason == nil or type(setting.disabledReason) == "string"
             or type(setting.disabledReason) == "function", "AuroEngine: disabledReason must be text or a function.")
         local kind = setting.type
-        if kind == "toggle" or kind == "range" or kind == "select" then
+        if kind == "toggle" or kind == "range" or kind == "select" or kind == "color" or kind == "text" then
             if setting.key ~= nil and not setting.keyBound then
                 assert(type(setting.key) == "string" and splitKey(setting.key),
                     "AuroEngine: setting keys are dotted names such as units.player.width.")
@@ -57,6 +59,10 @@ function engine:ValidateSettings(settings)
             elseif kind == "select" then
                 assert(type(setting.choices) == "table" or type(setting.choices) == "function",
                     "AuroEngine: select settings require choices.")
+            elseif kind == "text" then
+                assert(setting.maxLetters == nil or (type(setting.maxLetters) == "number" and setting.maxLetters >= 1
+                    and setting.maxLetters <= 1000), "AuroEngine: text maxLetters must be 1-1000.")
+                assert(optional(setting.validate, "function"), "AuroEngine: text validate must be a function.")
             end
         elseif kind == "button" then
             assert(type(setting.action) == "function", "AuroEngine: setting buttons require an action.")
@@ -119,6 +125,22 @@ local function checkValue(setting, value)
         value = setting.min + steps * setting.step
         value = tonumber(string.format("%.4f", value))
         return math.min(value, setting.max)
+    elseif setting.type == "color" then
+        if not engine.Appearance.IsColor(value) then
+            return nil, setting.label .. " must be a color: three numbers from 0 to 1."
+        end
+        return { value[1], value[2], value[3] }
+    elseif setting.type == "text" then
+        if type(value) ~= "string" then return nil, setting.label .. " must be text." end
+        value = value:gsub("[%c|]", ""):match("^%s*(.-)%s*$")
+        if #value > (setting.maxLetters or 200) then
+            return nil, setting.label .. " is longer than " .. (setting.maxLetters or 200) .. " letters."
+        end
+        if setting.validate then
+            local ok, reason = setting.validate(value)
+            if not ok then return nil, reason or (setting.label .. " was not accepted.") end
+        end
+        return value
     end
     for _, choice in ipairs(engine:GetSettingChoices(setting)) do
         if choice.value == value then return value end
@@ -143,7 +165,12 @@ function engine:SetOption(name, key, value)
     local db = module.store.profile
     local parent, last = locate(db, key)
     if not parent then return nil, name .. " cannot store " .. key .. "." end
-    if parent[last] == checked then return true end
+    local current = parent[last]
+    if current == checked then return true end
+    if type(checked) == "table" and type(current) == "table" and current[1] == checked[1]
+        and current[2] == checked[2] and current[3] == checked[3] then
+        return true
+    end
     parent[last] = checked
     self:Fire("OptionChanged", name, key, checked)
     if setting.reload then
@@ -175,4 +202,9 @@ function engine:ResetSettingsSection(name, header)
         end
     end
     return count
+end
+
+-- The window checks get/set settings the same way keyed ones are checked.
+function engine:CheckSettingValue(setting, value)
+    return checkValue(setting, value)
 end

@@ -32,8 +32,9 @@ widgetMeta.__index = function(_, key)
     if key == "IsShown" or key == "IsVisible" then return function(self) return not self.hidden end end
     return function() end
 end
-local function widget(name)
-    local frame = setmetatable({ events = {}, scripts = {}, name = name }, widgetMeta)
+local function widget(name, parent)
+    local frame = setmetatable({ events = {}, scripts = {}, name = name, parent = parent }, widgetMeta)
+    function frame:GetParent() return self.parent end
     function frame:RegisterEvent(event) self.events[event] = true end
     function frame:RegisterUnitEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
@@ -45,24 +46,25 @@ local function widget(name)
     function frame:Hide() self.hidden = true end
     function frame:SetText(text) self.text = text end
     function frame:GetText() return self.text end
-    function frame:CreateTexture() return widget() end
-    function frame:CreateFontString() return widget() end
+    function frame:CreateTexture() return widget(nil, self) end
+    function frame:CreateFontString() return widget(nil, self) end
+    function frame:CreateAnimationGroup() return widget(nil, self) end
+    function frame:CreateAnimation() return widget(nil, self) end
     return frame
 end
-env.CreateFrame = function(_, name)
-    local frame = widget(name)
+env.CreateFrame = function(_, name, parent)
+    local frame = widget(name, parent)
     if name then env[name] = frame end
     frames[#frames + 1] = frame
     return frame
 end
 env.UIParent = widget("UIParent")
+env.Minimap = widget("Minimap")
 env.GameTooltip = widget("GameTooltip")
 env.UISpecialFrames = {}
 env.RegisterUnitWatch = function() end
 env.UnregisterUnitWatch = function() end
 env.RAID_CLASS_COLORS, env.FACTION_BAR_COLORS, env.PowerBarColor = {}, {}, {}
-env.StaticPopupDialogs = {}
-env.StaticPopup_Show = function() end
 -- Unit queries for a solo player with no cast in progress.
 env.UnitExists = function(unit) return unit == "player" end
 env.UnitName = function() return "Test Character" end

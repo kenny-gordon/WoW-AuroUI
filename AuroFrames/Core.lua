@@ -98,6 +98,8 @@ handle = engine:RegisterModule(addonName, {
     secure = true,
     version = 2,
     enabledByDefault = false,
+    -- The page ends with Appearance: follow the suite or use a custom look.
+    appearance = true,
     defaults = { showHealthText = true, showRaidTarget = true, showCastBars = true,
         positions = positions, units = unitDefaults },
     -- Version 1 kept the preview's on/off flag in AuroFrames' own settings;

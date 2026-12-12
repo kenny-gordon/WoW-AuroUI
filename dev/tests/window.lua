@@ -10,13 +10,7 @@ env.geterrorhandler = function() return function(err) error(err, 0) end end
 local created = client.install(env)
 env.LibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 local output = {}
-local popup
 env.print = function(message) output[#output + 1] = message end
-env.StaticPopupDialogs = {}
-env.StaticPopup_Show = function(which, name, _, data)
-    popup = { which = which, name = name, data = data }
-    return popup
-end
 env.C_AddOns = { GetAddOnMetadata = function(name, field)
     if name == "AuroExample" and field == "IconTexture" then return "Interface\\Icons\\Example" end
 end }
@@ -44,7 +38,8 @@ local modules = { example, pending }
 function engine:GetModules() return modules end
 function engine:GetModuleByCommand() end
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
-    "Profiles", "Pixel", "Media", "Skin", "Widgets", "Version", "ModuleOptions", "Options", "Commands" }) do
+    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
+    "ProfileShare", "Launcher", "Commands" }) do
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))
@@ -282,14 +277,19 @@ buttons.use:Click()
 assert(example.store.profile.value == 5)
 input:SetText("Copy of Default")
 buttons.delete:Click()
-assert(popup and popup.name == "Copy of Default")
-env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnCancel(nil, popup.data)
+local dialog = env.AuroEngineDialog
+assert(dialog:IsShown() and dialog.message.text:find("Copy of Default", 1, true))
+dialog.cancel:Click()
 assert(engine:ProfileExists("Copy of Default") and frame.profileStatus.text == "Cancelled.")
 buttons.delete:Click()
-env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnAccept(nil, popup.data)
+dialog.accept:Click()
 assert(not engine:ProfileExists("Copy of Default") and not frame.profiles.text:find("Copy of Default", 1, true))
 env.SlashCmdList.AUROENGINE("")
 assert(not frame:IsShown())
 env.SlashCmdList.AUROENGINE("options")
-assert(frame:IsShown() and #env.UISpecialFrames == 1)
+local listed = 0
+for _, name in ipairs(env.UISpecialFrames) do
+    if name == "AuroEngineOptions" then listed = listed + 1 end
+end
+assert(frame:IsShown() and listed == 1)
 print("AuroEngine: options window, navigation, settings rows, footer and profile controls passed")

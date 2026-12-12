@@ -40,7 +40,8 @@ end
 
 local engine = {}
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
-    "Profiles", "Pixel", "Media", "Skin", "Widgets", "LogWindow", "Gallery" }) do
+    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Widgets", "Dialogs", "AppearanceOptions", "LogWindow",
+    "Gallery" }) do
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))

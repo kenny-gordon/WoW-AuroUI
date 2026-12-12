@@ -76,8 +76,6 @@ local function start(options)
     env.GetActiveTalentGroup = function() return nil end
     env.debugstack = function() return "stack line" end
     env.date = function() return "2026-01-01 00:00:00" end
-    env.StaticPopupDialogs = {}
-    env.StaticPopup_Show = function() end
     local libs = loadLibs(env, { name = "Test Character" })
     env.LibStub = libs.LibStub
 
