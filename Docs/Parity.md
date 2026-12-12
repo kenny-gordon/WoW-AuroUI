@@ -77,7 +77,7 @@ checks in [Acceptance](#acceptance).
 | ENG-24 | Reset active profile (`/ever reset`) | — | |
 | ENG-25 | Per-module reset of all settings, confirmed, reload required | — | |
 | ENG-26 | Profile changes refused in combat or while a reload is pending | — | No combat check today. Lower risk because switches apply on reload, but copy/delete still write during combat. |
-| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | — | |
+| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | — | M2. AuroUI switches live instead of queuing for reload; see [review](Reviews/M2-Engine-Profiles.md). |
 | ENG-28 | Shared specialization service and change event | — | AuroClick needs it for per-spec bindings. |
 | ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | — | Needed by AuroPanel gold, AuroAlts, AuroGuild. |
 | ENG-30 | `/ever db` persistence status | — | |

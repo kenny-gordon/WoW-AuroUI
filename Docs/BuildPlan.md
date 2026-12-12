@@ -20,6 +20,15 @@ AuroUI keeps all of that. What changes is **how things are done**: fewer
 surprises, fewer reloads, simpler settings, cleaner code, and every unit
 finished before the next one starts.
 
+### Requirements
+
+- **WoW: Forever** (Interface 16001) is the client. Every feature is built and
+  checked against what Forever's API actually provides.
+- **Character profiles:** each character can use its own profile or share
+  one. Character-only and account-wide data live outside profiles.
+- **Dual spec:** each talent group can use its own profile, and the switch
+  happens automatically when you change spec, without a reload.
+
 ### Carried over from EverSuit unchanged
 
 - **Charter pillars:** modularity, pixel-perfection, performance, combat
@@ -68,6 +77,43 @@ judged against them.
 8. **Small, readable code.** Each file has one job and one owner, and none
    duplicates another. Docs are as short as the feature allows.
 
+## Reviews before building
+
+Nothing is ported from EverSuit until its review is written. Reviews are done
+**one at a time**, at the start of the milestone that builds that piece, and
+saved in [Docs/Reviews/](Reviews/).
+
+A review covers:
+
+1. **The EverSuit version:** what it does, its audit findings, CHANGELOG fixes
+   and known issues.
+2. **Comparable addons:** what the addons people already use do, which of
+   their features players value, and what players complain about. This
+   includes how each one works on Forever.
+3. **Forever facts** that affect the design.
+4. **Decisions:** keep, fix, drop and add. Choices that are the user's to make
+   are listed as open questions and asked before building.
+5. **Effect on the milestone's scope** in this plan.
+
+Comparable addons to research for each piece:
+
+| Milestone | EverSuit module | Comparable addons |
+| --- | --- | --- |
+| M2–M4 | EverCore | ElvUI, EllesmereUI, AceDB-3.0 with LibDualSpec-1.0, Bartender4's profiles |
+| M5 | EverFrames | Shadowed Unit Frames, PitBull4, Z-Perl, ElvUI unit frames; Grid2, Cell and VuhDo for raid |
+| M6 | EverTips | TipTac, TinyTooltip, idTip |
+| M7 | EverBars | Bartender4, Dominos, ElvUI action bars |
+| M8 | EverClick | Clique, Cell click-casting |
+| M9 | EverMaps | SexyMap, BasicMinimap, HidingBar, MinimapButtonButton |
+| M10 | EverPanel | Titan Panel, ChocolateBar, ElvUI DataTexts |
+| M11 | EverChat | Prat, Glass, Chattynator |
+| M12 | EverBags | Bagnon, AdiBags, Baganator, ArkInventory |
+| M13 | EverPlates | Plater, Platynator, KuiNameplates |
+| M14 | EverMeter | Details!, Skada, Recount |
+| M15 | EverAlts | Altoholic, DataStore |
+| M16 | EverGuild | Identified during its review |
+| M17 | EverFishing | Fishing Buddy, Angler |
+
 ## How each piece is built
 
 EverSuit is the reference implementation. Where its solution worked, we port
@@ -75,21 +121,22 @@ it instead of reinventing it, and we polish it as we go.
 
 For every unit of work:
 
-1. **Read the EverSuit implementation first.** That covers the code, its
+1. **Write the review** (see above), and settle its open questions.
+2. **Read the EverSuit implementation.** That covers the code, its
    README section, its audit (`dev/docs/<module>-audit.md`), and every
    CHANGELOG fix and known issue for that area. Use
    `git -C <AddOns> show eversuit/0.4.1-beta:<path>`.
-2. **List what to keep, what to fix and what to drop.** Keep the behavior and
-   look. Fix its known issues, because a known EverSuit bug is never ported.
-   Drop settings nobody needs or that only existed to work around something.
 3. **Port onto AuroEngine's contracts.** Use the engine's Skin, Layout,
    settings and WhenSafe, not copies. Rename to Auro names.
-4. **Test offline, then update the docs.** Add mock tests for behavior and
+4. **Polish** using the review's keep, fix, drop and add list. A known EverSuit
+   bug is never ported.
+5. **Test offline, then update the docs.** Add mock tests for behavior and
    edge cases. Update the matching Parity.md rows and the README.
-5. **Mark it in-game-ready.** Add its in-game checks to the milestone's list.
+6. **Mark it in-game-ready.** Add its in-game checks to the milestone's list.
 
 ### Definition of done for a milestone
 
+- Its review is written, and its open questions are answered.
 - Every Parity.md row in scope is Done, or marked as an intentional difference
   with a reason.
 - Every offline test passes, including the standalone and full-suite runtime
@@ -149,9 +196,26 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 The engine must never lose or mix up data, never half-start, and always tell
 the user what happened.
 
-- **Character key:** use "Name - Realm", as EverCore did. Today's key from
-  `GetUnitName("player", true)` leaves out your own realm, so same-named
-  characters on different realms share a profile assignment.
+Review: [M2-Engine-Profiles.md](Reviews/M2-Engine-Profiles.md).
+
+- **Character key:** use "Name-Realm", or the regional key when Forever has
+  regionally unique names, exactly as EverCore did.
+- **Data scopes** (ENG-29): profile, character-only and account-wide stores
+  (`GetModuleDB(name, defaults, scope)`).
+- **Specialization service** (ENG-28): use the talent group first and the
+  modern spec as the fallback. Fire `SpecChanged`, and treat missing talent
+  data as "not yet".
+- **Dual spec** (ENG-27):
+  - each character maps talent groups to profiles, remembering the profile
+    from before the map was turned on;
+  - the profile switches automatically on spec change;
+  - a change during combat waits until combat ends.
+- **Live profile switching:**
+  - switch, copy and reset apply without a reload;
+  - the engine fires `ProfileChanged`;
+  - modules implement `onProfile(db)`;
+  - modules without it are marked "applies after reload";
+  - AuroFrames and AuroBars adopt the hook.
 - **Settings versions:**
   - modules declare `version` and an optional `migrate(db, from)`;
   - the engine records each module's version and runs migrations once;
@@ -159,8 +223,8 @@ the user what happened.
     reported, and the user can reset that module.
 - **Resets** (ENG-24, ENG-25): reset the active profile, or one module's
   settings. Both are confirmed, and they state any reload they need.
-- **Profile safety** (ENG-26): create, copy and delete are refused in combat or
-  while a profile switch is waiting for a reload, as in EverSuit.
+- **Profile safety** (ENG-26): profile changes are refused in combat. Deleting
+  an assigned profile needs a replacement.
 - **Failure handling:**
   - if saved data cannot be loaded, the engine stays in a safe state;
   - `/auro` explains what happened and how to recover, instead of throwing
@@ -178,12 +242,21 @@ the user what happened.
 - **Version check** (ENG-104): engine and module versions are compared
   locally, and `/auro version` lists them.
 - **Events** (ENG-08, part): `engine:On` and `engine:Fire` for
-  ModuleReady, ModuleFailed, SkinChanged and LayoutChanged.
+  ModuleReady, ModuleFailed, SkinChanged, LayoutChanged, SpecChanged and
+  ProfileChanged.
 - **Freeze:** engine API 3, documented in the README.
 
-**Exit:** offline tests cover first run, reload, a bad saved value, a migration,
-resets, combat refusal, logging and a module setup failure. Then the user runs
-the M1 and M2 in-game checks together.
+**Exit:** offline tests cover:
+
+- first run and reload;
+- a bad saved value and a migration;
+- resets and combat refusal;
+- logging and a module setup failure;
+- two characters sharing a profile and one with its own;
+- a dual-spec switch out of combat, during combat, and with talent data
+  arriving late.
+
+Then the user runs the M1 and M2 in-game checks together.
 
 ### M3: Engine look: media and settings window
 
@@ -234,8 +307,6 @@ its taint bugs, so they get the most care.
   same thing.
 - **Shared layout values** (ENG-09) and screen-edge insets (ENG-71), so modules
   align to the Ever layout without reading each other's frames.
-- **Specialization** service and event (ENG-28), and account-wide stores
-  (ENG-29).
 - **Click-frame registry** (ENG-125) and window helpers (ENG-72).
 - **Layout editor finish:** align with nearby frames, arrow-key nudge and size
   readout (ENG-62, ENG-63), and undo (ENG-65).
@@ -247,9 +318,9 @@ restoring every Blizzard frame on EverSuit's list leaves no taint in game.
 
 Each module milestone follows the same shape:
 
-1. **Read** the EverSuit module, its audit and its CHANGELOG entries.
-2. **Write a short keep, fix and drop list** at the top of its Parity.md
-   section.
+1. **Review** the EverSuit module against the comparable addons, write
+   `Docs/Reviews/M<n>-<Module>.md`, and answer its open questions.
+2. **Link the review** from the module's Parity.md section.
 3. **Port** in vertical slices, with the Ever defaults first.
 4. **Run the polish review** against the eight criteria, especially defaults,
    the simple-first settings page, a clean disable and restore, and idle CPU.
