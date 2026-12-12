@@ -379,7 +379,7 @@ the look, **M3b** the media and window options.
   mock until AuroBars is rebuilt in M7.
 
 **M3b built:** everything listed next, plus AuroFrames on engine media (bar
-texture, number font, icon zoom, custom appearance) so it can be checked in
+texture, icon zoom, custom appearance; its text keeps Blizzard's font until M5) so it can be checked in
 game. The `custom` option type waits for the first module that needs it; role
 accent comes with the group modules. Restyling Blizzard's shared fonts
 (ENG-92), UI scale buttons (ENG-91) and readability presets (ENG-94) stay with

@@ -126,10 +126,11 @@ New libraries and textures: **restart the game client**.
   swatches preview live; Cancel and Escape restore; OK keeps it.
 - [ ] **Border color** changes every AuroUI border, including unit frames.
 - [ ] Turn on AuroFrames (`/auro enable AuroFrames`). **Bar texture** (try
-  Auro Gloss), **Bar background** (texture, darkened), **Number font** (Barlow
-  Condensed), **Text outline** and **Text shadow** restyle the preview frames
-  live.
-- [ ] **Bar text contrast** adaptive: health text turns black on bright bars.
+  Auro Gloss) restyles its health, power and cast bars live. Its text keeps
+  Blizzard's small font until AuroFrames is rebuilt (M5).
+- [ ] **Text outline** and **Text shadow** restyle the AuroUI window's text
+  live. (Number font, bar background and bar text contrast have no user until
+  the M5+ modules.)
 - [ ] **Icon zoom** crops cast bar icons (cast something on a dummy).
 - [ ] With SharedMedia or another media addon installed, its fonts and bar
   textures appear in the lists and work.
