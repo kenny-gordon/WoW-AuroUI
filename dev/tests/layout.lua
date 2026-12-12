@@ -9,6 +9,7 @@ function env.UIParent:GetHeight() return 600 end
 env.GetUnitName = function() return "Test Character" end
 env.IsLoggedIn = function() return false end
 env.UnitClass = function() return "Mage", "MAGE" end
+env.LibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 env.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 local state = { combat = false, now = 10, output = {}, errors = {}, timers = {} }
 env.InCombatLockdown = function() return state.combat end
@@ -100,7 +101,7 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine = {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "ModuleOptions", "Options",
+for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "ModuleOptions", "Options",
     "Commands" }) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
@@ -156,7 +157,7 @@ assert(not register("three", { label = "", default = spec.default, get = spec.ge
     apply = spec.apply }))
 
 -- Defaults are stored in the engine profile.
-local saved = env.AuroEngineDB.profiles.Default.AuroEngine
+local saved = env.AuroEngineDB.profiles.Default
 assert(saved.appearance.palette == "charcoal" and saved.appearance.accent == "gold"
     and saved.appearance.opacity == 1)
 assert(saved.layout.grid == false and saved.layout.gridSize == 32 and saved.layout.snap == false)
@@ -276,7 +277,8 @@ assert(Skin.colors.opaque[4] == 1 and Skin.colors.opaque[1] == 0.07)
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
 local nav = options.navigation
-assert(nav[2].pageName == "Layout" and nav[3].pageName == "Appearance" and nav[4].pageName == "Example")
+assert(nav[2].pageName == "Profiles" and nav[3].pageName == "Layout" and nav[4].pageName == "Appearance"
+    and nav[5].pageName == "Example")
 assert(options.backdropColor[4] == 1)
 engine:SelectOptionsPage("Appearance")
 local page = options.page

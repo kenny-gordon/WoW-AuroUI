@@ -1,24 +1,82 @@
 local _, engine = ...
 
+local function say(message) print("AuroUI: " .. message) end
+
+local function report(ok, failure, success)
+    if not ok then
+        say(failure)
+    elseif success then
+        say(success)
+    end
+    return ok
+end
+
+local PROFILE_HELP = "use /auro profile list, use <name>, new <name>, copy <name>, from <name>,"
+    .. " delete <name>, character, shared, or spec on|off."
+
+local function profileCommand(rest)
+    local action, name = rest:match("^(%S*)%s*(.-)%s*$")
+    action = action:lower()
+    if action == "" then
+        say("profile " .. engine.profileName .. (engine.pendingProfile
+            and ("; reload to switch to " .. engine.pendingProfile) or "") .. ".")
+        say(PROFILE_HELP)
+    elseif action == "list" then
+        say("profiles: " .. table.concat(engine:GetProfiles(), ", "))
+    elseif action == "use" then
+        report(engine:SetProfile(name))
+    elseif action == "new" then
+        report(engine:CreateProfile(name), nil, "created and switched to profile " .. name .. ".")
+    elseif action == "copy" then
+        report(engine:CreateProfile(name, true), nil, "copied the current settings into new profile " .. name .. ".")
+    elseif action == "from" then
+        report(engine:CopyProfile(name), nil, "copied " .. name .. " into profile " .. engine.profileName .. ".")
+    elseif action == "delete" then
+        report(engine:RequestDeleteProfile(name))
+    elseif action == "character" then
+        report(engine:UseCharacterProfile())
+    elseif action == "shared" then
+        report(engine:UseSharedProfile())
+    elseif action == "spec" then
+        local value = name:lower()
+        if value ~= "on" and value ~= "off" then
+            say("use /auro profile spec on or /auro profile spec off.")
+        else
+            report(engine:SetDualSpecEnabled(value == "on"), nil,
+                "dual-spec profiles " .. (value == "on" and "on." or "off."))
+        end
+    else
+        say(PROFILE_HELP)
+    end
+    engine:RefreshOptions()
+end
+
 SLASH_AUROENGINE1 = "/auro"
 SlashCmdList.AUROENGINE = function(message)
     local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
     command = command:lower()
+    if command == "help" then
+        say("/auro opens settings. /auro profile manages profiles; /auro reset [module] restores defaults.")
+        say("/auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
+            .. " /auro positions [module] resets positions.")
+        say("/auro modules lists modules; /auro allow <module> runs one that a conflict paused;"
+            .. " /auro db shows saved-settings status.")
+        return
+    elseif command == "db" then
+        for _, line in ipairs(engine:GetDatabaseStatus()) do say(line) end
+        return
+    end
+    if not engine.ace then
+        say((engine.dbError or "AuroUI has not started yet.") .. " Type /auro db for details.")
+        return
+    end
     if command == "" or command == "options" then
         engine:ToggleOptions()
-    elseif command == "help" then
-        print("AuroUI: /auro opens settings; use /auro modules, /auro profile, or /auro allow <module>.")
-        print("AuroUI: /auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
-            .. " /auro positions [module] resets positions.")
     elseif command == "unlock" or command == "layout" or command == "lock" then
-        local ok, failure = engine.Layout:SetUnlocked(command ~= "lock")
-        if not ok then print("AuroUI: " .. failure) end
+        report(engine.Layout:SetUnlocked(command ~= "lock"))
     elseif command == "grid" then
-        local ok, failure = engine.Layout:SetOption("grid")
-        if not ok then
-            print("AuroUI: " .. failure)
-        else
-            print("AuroUI: alignment grid " .. (engine.settings.layout.grid and "on" or "off")
+        if report(engine.Layout:SetOption("grid")) then
+            say("alignment grid " .. (engine.settings.layout.grid and "on" or "off")
                 .. (engine.Layout:IsUnlocked() and "." or "; it shows while frames are unlocked."))
         end
     elseif command == "positions" then
@@ -28,77 +86,41 @@ SlashCmdList.AUROENGINE = function(message)
                 if name:lower() == rest:lower() then owner = name; break end
             end
             if not owner then
-                print("AuroUI: no movable frames are registered for " .. rest .. ".")
+                say("no movable frames are registered for " .. rest .. ".")
                 return
             end
         end
         local count, failure = engine.Layout:Reset(owner)
         if not count then
-            print("AuroUI: " .. failure)
+            say(failure)
         else
-            print("AuroUI: reset " .. count .. " frame position" .. (count == 1 and "" or "s")
+            say("reset " .. count .. " frame position" .. (count == 1 and "" or "s")
                 .. (owner and (" for " .. owner) or "") .. ".")
         end
     elseif command == "modules" then
         local modules = engine:GetModules()
-        if #modules == 0 then print("AuroUI: no modules are installed.") end
-        for _, module in ipairs(modules) do
-            print("AuroUI: " .. module.name .. " - " .. module.status)
-        end
+        if #modules == 0 then say("no modules are installed.") end
+        for _, module in ipairs(modules) do say(module.name .. " - " .. module.status) end
     elseif command == "allow" then
-        local ok, failure = engine:AllowModule(rest)
-        if not ok then print("AuroUI: " .. failure) end
+        report(engine:AllowModule(rest))
     elseif command == "profile" then
-        if not engine.db then
-            print("AuroUI: settings are not initialized.")
-            return
-        end
-        local action, name = rest:match("^(%S*)%s*(.-)%s*$")
-        action = action:lower()
-        if action == "" then
-            local pending = engine:GetPendingProfile()
-            print("AuroUI: profile " .. engine.profileName
-                .. (pending and ("; reload to switch to " .. pending) or ""))
-            print("Use /auro profile list, create <name>, copy <name>, use <name>, or delete <name>.")
-        elseif action == "list" and name == "" then
-            local names = {}
-            for profile in pairs(engine.db.profiles) do names[#names + 1] = profile end
-            table.sort(names)
-            print("AuroUI profiles: " .. table.concat(names, ", "))
-        elseif action == "create" or action == "copy" or action == "use" or action == "delete" then
-            local ok, failure
-            if action == "create" then
-                ok, failure = engine:CreateProfile(name)
-            elseif action == "copy" then
-                ok, failure = engine:CopyProfile(engine.profileName, name)
-            elseif action == "delete" then
-                ok, failure = engine:RequestDeleteProfile(name)
-            else
-                ok, failure = engine:QueueProfile(name)
-            end
-            if not ok then
-                print("AuroUI: " .. failure)
-            elseif action == "create" then
-                print("AuroUI: profile created: " .. name)
-            elseif action == "copy" then
-                print("AuroUI: active profile copied to " .. name .. ".")
-            elseif action == "delete" then
-                print("AuroUI: confirm profile deletion in the dialog.")
-            elseif engine:GetPendingProfile() then
-                print("AuroUI: reload to switch to profile " .. name .. ".")
-            else
-                print("AuroUI: no profile switch is pending.")
-            end
-            engine:RefreshOptions()
+        profileCommand(rest)
+    elseif command == "reset" then
+        if rest == "" then
+            report(engine:RequestResetProfile())
         else
-            print("AuroUI: use /auro profile list, create <name>, copy <name>, use <name>, or delete <name>.")
+            local name
+            for _, module in ipairs(engine:GetModules()) do
+                if module.name:lower() == rest:lower() then name = module.name; break end
+            end
+            report(engine:ResetModule(name or rest), nil, (name or rest) .. " settings restored to defaults.")
         end
     else
         local module = engine:GetModuleByCommand(command)
         if not module then
-            print("AuroUI: unknown command. Use /auro help.")
+            say("unknown command. Use /auro help.")
         elseif module.status ~= "ready" then
-            print("AuroUI: " .. module.name .. " is " .. module.status .. ".")
+            say(module.name .. " is " .. module.status .. (module.problem and (": " .. module.problem) or "."))
         else
             module.options.onCommand(rest)
             engine:RefreshOptions()

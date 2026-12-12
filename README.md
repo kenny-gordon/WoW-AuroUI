@@ -58,14 +58,34 @@ lua dev\tests\frames.lua both
 lua dev\tests\bars.lua
 ```
 
-Modules register a setup function with `AuroEngine:RegisterModule(name, options)`.
-The engine supplies the module's profile table, merging declared defaults
-without overwriting saved values. Setup runs after login and, when `secure` is
-true, waits for combat to end. Setup failures are reported and mark the module
-as failed; they do not prevent other modules from starting.
-Modules can declare conflicting addons and a minimum engine API. Conflicting
-modules pause by default; `/auro allow <module>` permits that module to run
-alongside the conflict for the active profile.
+Modules register with `AuroEngine:RegisterModule(name, options)` (engine API 3).
+Saved settings use AceDB-3.0: each module gets its own namespace, and only
+values the player changed are written to disk, so improved defaults reach
+existing profiles.
+
+- `defaults`, `charDefaults`, `globalDefaults`: defaults for the active profile,
+  this character only, and the whole account.
+- `setup(db, store)`: runs after login (after combat when `secure` is true).
+  `db` is the active profile's table; `store.char` and `store.global` hold the
+  other scopes.
+- `onProfile(db, store)`: called with the new table whenever the profile
+  changes (switch, copy, reset, or a dual-spec change). Re-read settings and
+  re-apply them here, sending protected work through `WhenSafe`. A ready module
+  without `onProfile` makes profile switches wait for `/reload`.
+- `version` and `migrate(db, from)`: bump `version` when saved settings change
+  shape; `migrate` runs once per profile, the first time that profile is used
+  by the new version. Settings saved by a newer version are refused, not
+  changed.
+- A saved value whose type no longer matches its default stops only that
+  module, with one chat line pointing at `/auro reset <module>`.
+
+Setup failures are reported and mark the module as failed; they do not prevent
+other modules from starting. Modules can declare conflicting addons and a
+minimum engine API. Conflicting modules pause by default; `/auro allow <module>`
+lets that module run alongside the conflict on this character.
+`AuroEngine:On(event, fn)` listens to engine events (`ProfileChanged`,
+`SpecChanged`) and returns a function that stops listening; `AuroEngine:Fire`
+sends them. A failing listener is reported without stopping the others.
 `AuroEngine:WhenSafe(key, work)` runs a change immediately outside combat or
 coalesces it by key until combat ends. Deferred failures reach the client error
 handler without preventing other queued changes.
@@ -84,10 +104,10 @@ choice and right-click the previous one. Buttons with `confirm = true` need a
 second click within three seconds. Descriptions are optional. Settings are
 shown only for ready modules.
 
-The sidebar starts with the engine's **Layout** and **Appearance** pages, then
-the modules.
+The sidebar starts with the engine's **Profiles**, **Layout** and **Appearance**
+pages, then the modules.
 
-**Layout (engine API 2).** Modules never build their own movers. Register each
+**Layout.** Modules never build their own movers. Register each
 movable frame once, from setup:
 
 ```lua
@@ -143,12 +163,35 @@ the type or stopping its module cancels unsent work. The transport's `onError`,
 Receipts and version queries are not yet exposed by this router. AuroComm's W1
 wire format is not compatible with EverSuit. No data is shared automatically.
 
-`/auro profile` lists profile commands. Profile switches take effect after a UI
-reload so active modules never switch databases midway through a session.
-Profile assignments are per character; profiles themselves can be shared.
-The Overview page and `/auro profile copy <name>` can copy the active profile
-to a new name. Deleting a profile requires confirmation; the Default and active
-profiles, and profiles assigned or pending for any character, cannot be deleted.
+**Profiles.** New characters use the shared **Default** profile. Every profile
+change applies immediately, without a reload, and is refused during combat.
+The Profiles page and `/auro profile` can:
+
+- switch profiles (`use <name>`), create one (`new <name>`), or copy the current
+  settings into a new one (`copy <name>`);
+- copy another profile into the active one (`from <name>`);
+- give this character its own profile (`character`) or return to Default
+  (`shared`);
+- delete a profile after confirming. Default and the active profile cannot be
+  deleted; characters and talent groups using a deleted profile move to
+  Default.
+
+`/auro reset` resets the active profile after confirming, and
+`/auro reset <module>` restores one module's defaults.
+
+**Dual spec.** Turn on **Switch profile with talent group** (or
+`/auro profile spec on`) and choose a profile for each talent group. AuroUI
+switches when you change spec; during combat it waits until combat ends.
+Forever reports talent groups and specializations side by side, and both groups
+can report the same specialization, so AuroUI follows the talent group.
+Choosing a profile by hand while dual spec is on assigns it to the current
+group. Turning dual spec off returns to the profile in use before it was
+turned on.
+
+`/auro db` reports the saved-data format, the active profile and whether the
+game is keeping AuroUI's settings between sessions. If saved settings cannot
+be read, AuroUI does not start, leaves them unchanged, and `/auro db`
+explains why.
 
 The early AuroFrames preview shows basic player, target, focus, pet,
 target-of-target and focus-target health and power bars, with current and maximum

@@ -60,7 +60,7 @@ checks in [Acceptance](#acceptance).
 | ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
 | ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
 | ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | — | Needed before party/raid frames so two providers never build the same grid. |
-| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | — | D2: CallbackHandler behind `engine:On`/`Fire`. Core events in M2b. |
+| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Partial | `engine:On`/`Fire` on CallbackHandler (D2) with `ProfileChanged` and `SpecChanged`. The rest in M2b. |
 | ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | — | Used by panel/maps/bars (clock, addon button, panel edge, progress edge). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
 | ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
@@ -70,17 +70,18 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-20 | Fresh saved variables with a schema marker; reject unknown or future schemas without overwriting | Done | `AuroEngineDB` schema 2 (migrates 1); other or invalid data raises an error without being changed. |
-| ENG-21 | Per-character profile assignment; shared profiles | Done | |
-| ENG-22 | Switching, creating or copying a profile takes effect after reload | Done | |
-| ENG-23 | Delete a profile with confirmation; protect Default, active and assigned profiles | Done | EverSuit also reassigns references to a chosen replacement. AuroUI refuses instead. |
-| ENG-24 | Reset active profile (`/ever reset`) | — | |
-| ENG-25 | Per-module reset of all settings, confirmed, reload required | — | |
-| ENG-26 | Profile changes refused in combat or while a reload is pending | — | No combat check today. Lower risk because switches apply on reload, but copy/delete still write during combat. |
-| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | — | M2a. AuroUI switches live instead of queuing for reload; see [review](Reviews/M2-Engine-Profiles.md). |
-| ENG-28 | Shared specialization service and change event | — | AuroClick needs it for per-spec bindings. |
-| ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | — | Needed by AuroPanel gold, AuroAlts, AuroGuild. |
-| ENG-30 | `/ever db` persistence status | — | |
+| ENG-20 | Fresh saved variables with a schema marker; reject unknown or future schemas without overwriting | Done | AceDB-3.0 with baseline `AuroUI`, format 1. Unknown, future or damaged data is left unchanged; AuroUI does not start and `/auro db` explains why. Pre-baseline development data starts fresh. |
+| ENG-21 | Per-character profile assignment; shared profiles | Done | New characters use the shared Default (D11). One click gives a character its own profile. |
+| ENG-22 | Switching, creating or copying a profile takes effect after reload | Differs | Applies live through each module's `onProfile`. Only a module without `onProfile` makes a switch wait for reload. |
+| ENG-23 | Delete a profile with confirmation; protect Default, active and assigned profiles | Done | Characters and dual-spec entries using it move to Default (or a chosen replacement); the confirmation names them. |
+| ENG-24 | Reset active profile (`/ever reset`) | Done | `/auro reset` and the Profiles page, confirmed, applies live. |
+| ENG-25 | Per-module reset of all settings, confirmed, reload required | Done | `/auro reset <module>`, live. Also recovers a module stopped by an invalid saved value. |
+| ENG-26 | Profile changes refused in combat or while a reload is pending | Done | Refused in combat. With live switching there is no general reload lock. |
+| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | Done | Per character, by talent group. Applied at login and live on spec change; waits for combat to end. See [review](Reviews/M2-Engine-Profiles.md). |
+| ENG-28 | Shared specialization service and change event | Done | `engine.Spec:Active()/Choices()`, `SpecChanged` event. Ported from EverCore. |
+| ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | Done | Each module namespace has `char` and `global` scopes (`charDefaults`, `globalDefaults`). |
+| ENG-30 | `/ever db` persistence status | Done | `/auro db`, with a session-count canary. |
+| ENG-31 | Per-module settings versions and migrations; settings saved by a newer version are refused | Done | AuroUI addition (M2a): `version` and `migrate(db, from)`, run once per profile. |
 
 ### Settings window
 

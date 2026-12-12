@@ -10,8 +10,9 @@ env.IsLoggedIn = function() return false end
 local state = { combat = false, errors = {}, failHealth = false, names = { target = "First" } }
 state.now, state.casts = 100, {}
 local secretHealth = {}
-env.LibStub = function(name)
-    assert(name == "AuroClient-1.0")
+local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
+env.LibStub = function(name, silent)
+    if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
     return { Secret = { IsSecret = function(value) return value == secretHealth end } }
 end
 env.RAID_CLASS_COLORS = { MAGE = { r = 0.1, g = 0.2, b = 0.9 } }
@@ -176,7 +177,7 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine, frames = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 load("AuroFrames/Frame.lua", "AuroFrames", frames)
@@ -296,7 +297,7 @@ width:SetValue(1)
 assert(player.width == 150)
 state.combat = true
 width:SetValue(250)
-assert(engine.db.profiles.Default.AuroFrames.units.player.width == 250 and player.width == 150)
+assert(engine.db.namespaces.AuroFrames.profiles.Default.units.player.width == 250 and player.width == 150)
 state.combat = false
 events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
 assert(player.width == 250)
@@ -391,7 +392,7 @@ mover.scripts.OnDragStart(mover)
 assert(mover.moving)
 mover.centerX, mover.centerY = 610, 245
 mover.scripts.OnDragStop(mover)
-local positions = engine.db.profiles.Default.AuroFrames.positions
+local positions = engine.db.namespaces.AuroFrames.profiles.Default.positions
 assert(positions.player.x == 110 and positions.player.y == -55)
 assert(player.point[4] == 110 and player.point[5] == -55)
 env.SlashCmdList.AUROENGINE("frames lock")
@@ -523,12 +524,12 @@ if arg[1] == "both" then
     assert(env.ActionButton1.HotKey:GetText() == "SHIFT-1" and player.watched)
 end
 positions.player.x, positions.player.y = 42, -24
-engine.db.profiles.Default.AuroFrames.showHealthText = false
+engine.db.namespaces.AuroFrames.profiles.Default.showHealthText = false
 markerSetting.set(false)
 castSetting.set(false)
 local saved = env.AuroEngineDB
 local reloadedEngine, reloadedFrames = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "ModuleOptions", "Options", "Commands" }) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", reloadedEngine)
 end
 load("AuroFrames/Frame.lua", "AuroFrames", reloadedFrames)
@@ -541,12 +542,29 @@ reloadEvents.scripts.OnEvent(reloadEvents, "PLAYER_LOGIN")
 assert(env.AuroEngineDB == saved)
 assert(env.AuroFramesPlayer.point[4] == 42 and env.AuroFramesPlayer.point[5] == -24)
 assert(env.AuroFramesPlayer.healthText.hidden)
-assert(env.AuroFramesPlayer.raidTarget.hidden and not saved.profiles.Default.AuroFrames.showRaidTarget)
-assert(env.AuroFramesPlayer.castBar.hidden and not saved.profiles.Default.AuroFrames.showCastBars)
+assert(env.AuroFramesPlayer.raidTarget.hidden and not saved.namespaces.AuroFrames.profiles.Default.showRaidTarget)
+assert(env.AuroFramesPlayer.castBar.hidden and not saved.namespaces.AuroFrames.profiles.Default.showCastBars)
 assert(env.AuroFramesPlayer.width == 250 and env.AuroFramesPlayer.height == 50)
-local savedSettings = saved.profiles.Default.AuroFrames
+local savedSettings = saved.namespaces.AuroFrames.profiles.Default
 savedSettings.units.player.width = 401
 local valid, failure = pcall(reloadedEngine.modules.AuroFrames.options.setup, savedSettings)
 assert(not valid and tostring(failure):find("invalid saved dimensions", 1, true))
 savedSettings.units.player.width = 250
+
+-- Profiles switch live: a new profile shows default sizes and positions, and
+-- switching back restores the saved ones.
+local created, why = reloadedEngine:CreateProfile("Second")
+assert(created, why)
+assert(reloadedEngine.profileName == "Second")
+-- The new profile starts with the preview off, as a new install would.
+assert(not reloadedEngine.modules.AuroFrames.store.profile.enabled)
+env.SlashCmdList.AUROENGINE("frames enable")
+assert(env.AuroFramesPlayer.width == 200 and env.AuroFramesPlayer.height == 36)
+assert(not env.AuroFramesPlayer.healthText.hidden and env.AuroFramesPlayer.point[4] ~= 42)
+assert(reloadedEngine:SetProfile("Default"))
+assert(env.AuroFramesPlayer.width == 250 and env.AuroFramesPlayer.point[4] == 42)
+assert(env.AuroFramesPlayer.healthText.hidden)
+state.combat = true
+assert(not reloadedEngine:SetProfile("Second") and env.AuroFramesPlayer.width == 250)
+state.combat = false
 print("AuroFrames: preview, movers, reload persistence and combat deferral passed")

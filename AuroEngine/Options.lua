@@ -7,6 +7,10 @@ local previousPage
 -- Engine-owned pages shown before the modules. Their settings are rebuilt on
 -- each refresh because some depend on which modules have registered frames.
 local pages = {
+    { name = "Profiles", status = "ready", builtin = true,
+      options = { description = "Who these settings are for: this character, a shared profile, or one per talent group.",
+          settings = {} },
+      build = function() return engine:BuildProfileSettings() end },
     { name = "Layout", status = "ready", builtin = true,
       options = { description = "Move every module's frames, align them to a grid and reset positions.",
           settings = {} },
@@ -25,28 +29,48 @@ local function pagesAndModules()
     return result
 end
 
-function engine:RequestDeleteProfile(name, onResult)
-    local allowed, failure = self:CanDeleteProfile(name)
-    if not allowed then return nil, failure end
-    StaticPopupDialogs.AUROUI_DELETE_PROFILE = {
-        text = "Delete the AuroUI profile '%s'? This cannot be undone.",
-        button1 = DELETE or "Delete",
+local function confirm(which, text, accept, onResult)
+    StaticPopupDialogs[which] = {
+        text = text,
+        button1 = YES or "Yes",
         button2 = CANCEL or "Cancel",
         OnAccept = function(_, data)
-            local ok, err = engine:DeleteProfile(data.name)
-            local message = ok and ("Profile deleted: " .. data.name .. ".") or err
+            local ok, err = accept()
+            local message = ok and data.success or err
             if data.onResult then data.onResult(message) else print("AuroUI: " .. message) end
             engine:RefreshOptions()
         end,
         OnCancel = function(_, data)
-            if data and data.onResult then data.onResult("Profile deletion cancelled.") end
+            if data.onResult then data.onResult("Cancelled.") end
         end,
         timeout = 0,
         whileDead = true,
         hideOnEscape = true,
     }
-    if not StaticPopup_Show("AUROUI_DELETE_PROFILE", name, nil, { name = name, onResult = onResult }) then
+end
+
+function engine:RequestDeleteProfile(name, onResult)
+    local allowed, references = self:CanDeleteProfile(name)
+    if not allowed then return nil, references end
+    local text = "Delete the AuroUI profile '%s'? This cannot be undone."
+    if #references > 0 then
+        text = text .. "\n\nThese will switch to Default: " .. table.concat(references, ", ") .. "."
+    end
+    confirm("AUROUI_DELETE_PROFILE", text, function() return engine:DeleteProfile(name) end)
+    if not StaticPopup_Show("AUROUI_DELETE_PROFILE", name, nil,
+        { onResult = onResult, success = "Profile deleted: " .. name .. "." }) then
         return nil, "Could not show the profile deletion confirmation."
+    end
+    return true
+end
+
+function engine:RequestResetProfile(onResult)
+    if not self.ace then return nil, "AuroUI settings are not available." end
+    confirm("AUROUI_RESET_PROFILE", "Reset every AuroUI setting in the profile '%s' to its default?",
+        function() return engine:ResetProfile() end)
+    if not StaticPopup_Show("AUROUI_RESET_PROFILE", self.profileName, nil,
+        { onResult = onResult, success = "Profile " .. self.profileName .. " reset to defaults." }) then
+        return nil, "Could not show the reset confirmation."
     end
     return true
 end
@@ -135,16 +159,13 @@ end
 
 function engine:RefreshOptions()
     if not window then return end
-    local db = self.db
-    window.profile:SetText(db and ("Active profile: " .. self.profileName) or "Settings unavailable")
-    local pending = db and self:GetPendingProfile()
-    window.pending:SetText(pending and ("Reload to switch to " .. pending .. ".") or "")
-    local names = {}
-    if db then
-        for name in pairs(db.profiles) do names[#names + 1] = name end
-        table.sort(names)
-    end
-    window.profiles:SetText("Profiles: " .. table.concat(names, ", "))
+    local ready = self.ace ~= nil
+    window.profile:SetText(ready and ("Active profile: " .. self.profileName) or "Settings unavailable")
+    local pending = ready and self.pendingProfile
+    local dual = ready and self:GetDualSpec().enabled
+    window.pending:SetText(pending and ("Reload to switch to " .. pending .. ".")
+        or (dual and "Dual spec: the profile follows your talent group.") or "")
+    window.profiles:SetText("Profiles: " .. (ready and table.concat(self:GetProfiles(), ", ") or ""))
     local modules = self:GetModules()
     if self.settings then
         for _, page in ipairs(pages) do
@@ -287,25 +308,25 @@ local function createWindow()
     input:SetSize(180, 22)
     input:SetPoint("TOPLEFT", 25, -108)
     input:SetAutoFocus(false)
-    input:SetMaxLetters(64)
+    input:SetMaxLetters(50)
     input:SetScript("OnEscapePressed", input.ClearFocus)
     local status = label(frame.overview, "GameFontHighlightSmall", 18, -138)
     status:SetWidth(400)
-    button(frame.overview, "Create", 220, function()
+    button(frame.overview, "New", 220, function()
         local ok, failure = engine:CreateProfile(input:GetText())
-        status:SetText(ok and "Profile created." or failure)
+        status:SetText(ok and "Profile created and in use." or failure)
         input:ClearFocus()
         engine:RefreshOptions()
     end)
     button(frame.overview, "Use", 315, function()
-        local ok, failure = engine:QueueProfile(input:GetText())
-        status:SetText(ok and (engine:GetPendingProfile() and "Reload to apply." or "No switch pending.") or failure)
+        local ok, failure = engine:SetProfile(input:GetText())
+        status:SetText(ok and (engine.pendingProfile and "Reload to apply." or "Profile in use.") or failure)
         input:ClearFocus()
         engine:RefreshOptions()
     end)
     button(frame.overview, "Copy", 410, function()
-        local ok, failure = engine:CopyProfile(engine.profileName, input:GetText())
-        status:SetText(ok and "Active profile copied." or failure)
+        local ok, failure = engine:CreateProfile(input:GetText(), true)
+        status:SetText(ok and "Current settings copied into the new profile, now in use." or failure)
         input:ClearFocus()
         engine:RefreshOptions()
     end)
@@ -315,7 +336,7 @@ local function createWindow()
         input:ClearFocus()
     end)
     local hint = label(frame.overview, "GameFontHighlightSmall", 18, -155)
-    hint:SetText("Enter a name. Copy duplicates the active profile; /auro profile list shows all.")
+    hint:SetText("Enter a name. Copy makes a new profile from the current settings. More on the Profiles page.")
     local heading = label(frame.overview, "GameFontNormal", 18, -180)
     heading:SetText("Installed modules")
     local scroll = CreateFrame("ScrollFrame", "AuroEngineOptionsScroll", frame.overview, "UIPanelScrollFrameTemplate")
@@ -335,8 +356,8 @@ local function createWindow()
 end
 
 function engine:ToggleOptions()
-    if not self.db then
-        print("AuroUI: settings are not initialized.")
+    if not self.ace then
+        print("AuroUI: settings are not available. Type /auro db for details.")
         return
     end
     if not window then window = createWindow() end

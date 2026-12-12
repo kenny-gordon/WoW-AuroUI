@@ -3,9 +3,9 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, grid = true, help = true, layout = true, lock = true, modules = true,
-    options = true, positions = true, profile = true, unlock = true }
-local reservedNames = { AuroEngine = true, Overview = true, Layout = true, Appearance = true }
+local reserved = { allow = true, db = true, grid = true, help = true, layout = true, lock = true, modules = true,
+    options = true, positions = true, profile = true, reset = true, unlock = true }
+local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
 local running = false
 
 function engine:ValidateSettings(settings)
@@ -44,8 +44,15 @@ function engine:RegisterModule(name, options)
     assert(type(options) == "table" and type(options.setup) == "function",
         "AuroEngine: module setup must be a function.")
     assert(not self.modules[name], "AuroEngine: module already registered: " .. name)
-    assert(options.defaults == nil or type(options.defaults) == "table",
-        "AuroEngine: module defaults must be a table.")
+    for _, key in ipairs({ "defaults", "charDefaults", "globalDefaults" }) do
+        assert(options[key] == nil or type(options[key]) == "table", "AuroEngine: module " .. key .. " must be a table.")
+    end
+    assert(options.version == nil or (type(options.version) == "number" and options.version >= 1
+        and options.version % 1 == 0), "AuroEngine: module version must be a positive integer.")
+    assert(options.migrate == nil or type(options.migrate) == "function",
+        "AuroEngine: module migrate must be a function.")
+    assert(options.onProfile == nil or type(options.onProfile) == "function",
+        "AuroEngine: module onProfile must be a function.")
     assert(options.description == nil or type(options.description) == "string",
         "AuroEngine: module descriptions must be text.")
     assert(options.secure == nil or type(options.secure) == "boolean",
@@ -96,16 +103,18 @@ function engine:GetModuleByCommand(command)
 end
 
 function engine:OnLogin()
-    if self.loggedIn then return end
-    assert(self.db, "AuroEngine: cannot start modules without a valid database.")
-    self.settings = self:GetModuleDB("AuroEngine", {
-        allowConflicts = {},
-        appearance = { palette = "charcoal", accent = "gold", opacity = 1 },
-        layout = { grid = false, gridSize = 32, snap = false },
-    })
+    if self.loggedIn or self.startFailed then return end
+    self.events:UnregisterEvent("PLAYER_LOGIN")
+    local ok, failure = self:InitializeDatabase()
+    if not ok then
+        self.startFailed = true
+        print("AuroUI: " .. failure .. " Type /auro db for details.")
+        return
+    end
+    self:SyncDualSpec(true)
+    self.Spec:Refresh()
     self.Skin:Apply()
     self.loggedIn = true
-    self.events:UnregisterEvent("PLAYER_LOGIN")
     self:RunPendingModules()
 end
 
@@ -130,7 +139,7 @@ function engine:RunPendingModules()
         local module = order[index]
         if module.status == "pending" then
             local ok, failure = xpcall(function()
-                local conflict = conflictingAddon(module, self.settings)
+                local conflict = conflictingAddon(module, self.charSettings)
                 if conflict then
                     module.status, module.conflict = "paused", conflict
                     print("AuroUI: " .. module.name .. " paused because " .. conflict
@@ -139,8 +148,13 @@ function engine:RunPendingModules()
                 end
                 if module.options.secure and InCombatLockdown() then return end
                 module.status = "starting"
-                local db = self:GetModuleDB(module.name, module.options.defaults)
-                module.options.setup(db)
+                local db, problem = self:PrepareModuleData(module)
+                if not db then
+                    module.status, module.problem = "failed", problem
+                    print("AuroUI: " .. problem)
+                    return
+                end
+                module.options.setup(db, module.store)
                 module.status = "ready"
             end, function(err) return err end)
             if not ok then
@@ -160,7 +174,7 @@ end
 function engine:AllowModule(name)
     local module = self.modules[name]
     if not module or module.status ~= "paused" then return nil, "Module is not paused by a conflict." end
-    self.settings.allowConflicts[name] = true
+    self.charSettings.allowConflicts[name] = true
     module.status, module.conflict = "pending", nil
     self:RunPendingModules()
     return true

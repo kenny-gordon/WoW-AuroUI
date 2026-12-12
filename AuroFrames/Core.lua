@@ -17,6 +17,15 @@ local function report(ok, failure)
     return ok
 end
 
+local function validate(settings)
+    for _, info in ipairs(frames.units) do
+        local unit = settings.units[info.unit]
+        assert(unit.width >= 150 and unit.width <= 400 and unit.width % 1 == 0
+            and unit.height >= 24 and unit.height <= 100 and unit.height % 1 == 0,
+            "AuroFrames: invalid saved dimensions for " .. info.unit .. ".")
+    end
+end
+
 local function resetPositions()
     if report(engine.Layout:Reset(addonName)) then print("AuroFrames: positions reset.") end
 end
@@ -104,7 +113,7 @@ settings[#settings + 1] = {
 }
 
 engine:RegisterModule(addonName, {
-    minApi = 2,
+    minApi = 3,
     secure = true,
     defaults = { enabled = false, showHealthText = true, showRaidTarget = true, showCastBars = true,
         positions = positions, units = unitDefaults },
@@ -120,12 +129,7 @@ engine:RegisterModule(addonName, {
           action = function() onCommand("values") end },
     },
     setup = function(settings)
-        for _, info in ipairs(frames.units) do
-            local unit = settings.units[info.unit]
-            assert(unit.width >= 150 and unit.width <= 400 and unit.width % 1 == 0
-                and unit.height >= 24 and unit.height <= 100 and unit.height % 1 == 0,
-                "AuroFrames: invalid saved dimensions for " .. info.unit .. ".")
-        end
+        validate(settings)
         db = settings
         for _, info in ipairs(frames.units) do
             local unit = info.unit
@@ -139,6 +143,12 @@ engine:RegisterModule(addonName, {
             })
         end
         apply()
+    end,
+    -- A new profile is active: frames, positions and sizes follow it.
+    onProfile = function(settings)
+        db = settings
+        validate(settings)
+        engine:WhenSafe(addonName .. ":enabled", apply)
     end,
     onCommand = onCommand,
 })

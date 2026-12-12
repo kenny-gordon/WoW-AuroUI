@@ -1,7 +1,9 @@
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.UIParent, env.UISpecialFrames, env.SlashCmdList = {}, {}, {}
-env.GetUnitName = function() return "Test Character" end
+env.InCombatLockdown = function() return false end
+env.geterrorhandler = function() return function(err) error(err, 0) end end
+env.LibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 local output, created = {}, {}
 local popup
 env.print = function(message) output[#output + 1] = message end
@@ -14,6 +16,8 @@ end
 local function widget()
     local object = { scripts = {}, visible = true }
     function object:SetSize() end
+    function object:RegisterEvent() end
+    function object:UnregisterEvent() end
     function object:SetHeight(height) self.height = height end
     function object:SetScrollChild(child) self.scrollChild = child end
     function object:SetVerticalScroll(value) self.scroll = value end
@@ -67,6 +71,7 @@ end
 local engine = {}
 local enabled = false
 local example = { name = "AuroExample", status = "ready", options = {
+    onProfile = function() end,
     controls = {
         { label = function() return enabled and "Disable" or "Enable" end,
           action = function() enabled = not enabled end },
@@ -85,7 +90,8 @@ local pending = { name = "AuroPending", status = "pending", options = {
 local modules = { example, pending }
 function engine:GetModules() return modules end
 function engine:GetModuleByCommand() end
-for _, file in ipairs({ "Database", "Skin", "ModuleOptions", "Options", "Commands" }) do
+for _, file in ipairs({ "Core", "Database", "Specialization", "Profiles", "Skin", "ModuleOptions", "Options",
+    "Commands" }) do
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))
@@ -96,9 +102,17 @@ for _, file in ipairs({ "Database", "Skin", "ModuleOptions", "Options", "Command
     chunk("AuroEngine", engine)
 end
 
+-- Engine services this test does not load; layout.lua and engine.lua cover them.
+engine.Layout = { Refresh = function() engine:RefreshOptions() end }
+function engine:BuildLayoutSettings() return {} end
+function engine:ValidateSettings() end
+function engine:RunPendingModules() end
+local framesBefore = #created
 env.SlashCmdList.AUROENGINE("")
-assert(#created == 0 and output[#output]:find("not initialized", 1, true))
-engine:InitializeDatabase()
+assert(#created == framesBefore and output[#output]:find("not started", 1, true))
+assert(engine:InitializeDatabase())
+-- Keep the engine's own pages out of the module navigation checks below.
+engine.settings = nil
 env.SlashCmdList.AUROENGINE("")
 local frame = assert(env.AuroEngineOptions)
 assert(frame:IsShown() and env.UISpecialFrames[1] == "AuroEngineOptions")
@@ -187,7 +201,7 @@ assert(frame.list.height == 56 and not frame.rows[13]:IsShown())
 local input, create, use, copy, delete
 for _, object in ipairs(created) do
     if object.template == "InputBoxTemplate" then input = object end
-    if object.text == "Create" then create = object end
+    if object.text == "New" then create = object end
     if object.text == "Use" then use = object end
     if object.text == "Copy" then copy = object end
     if object.text == "Delete" then delete = object end
@@ -195,25 +209,29 @@ end
 assert(input and create and use and copy and delete)
 input:SetText("Raid")
 create.scripts.OnClick()
-assert(engine.db.profiles.Raid and frame.profiles.text:find("Raid", 1, true))
+assert(engine.profileName == "Raid" and frame.profile.text == "Active profile: Raid")
+assert(frame.profiles.text:find("Raid", 1, true))
+input:SetText("Default")
 use.scripts.OnClick()
-assert(engine:GetPendingProfile() == "Raid" and frame.pending.text:find("Raid", 1, true))
-engine.db.profiles.Default.AuroExample = { layout = { x = 5 } }
+assert(engine.profileName == "Default" and frame.pending.text == "")
+example.store.profile.value = 5
 input:SetText("Copy of Default")
 copy.scripts.OnClick()
-local copied = engine.db.profiles["Copy of Default"]
-assert(copied and copied.AuroExample.layout.x == 5)
-copied.AuroExample.layout.x = 10
-assert(engine.db.profiles.Default.AuroExample.layout.x == 5)
+assert(engine.profileName == "Copy of Default" and example.store.profile.value == 5)
+example.store.profile.value = 10
 delete.scripts.OnClick()
-assert(popup and popup.name == "Copy of Default" and engine.db.profiles["Copy of Default"])
+assert(engine:ProfileExists("Copy of Default"))
+input:SetText("Default")
+use.scripts.OnClick()
+assert(example.store.profile.value == 5)
+input:SetText("Copy of Default")
+delete.scripts.OnClick()
+assert(popup and popup.name == "Copy of Default")
 env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnCancel(nil, popup.data)
-assert(engine.db.profiles["Copy of Default"])
+assert(engine:ProfileExists("Copy of Default"))
 delete.scripts.OnClick()
 env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnAccept(nil, popup.data)
-assert(not engine.db.profiles["Copy of Default"] and not frame.profiles.text:find("Copy of Default", 1, true))
-env.SlashCmdList.AUROENGINE("profile use Default")
-assert(frame.pending.text == "")
+assert(not engine:ProfileExists("Copy of Default") and not frame.profiles.text:find("Copy of Default", 1, true))
 env.SlashCmdList.AUROENGINE("")
 assert(not frame:IsShown())
 env.SlashCmdList.AUROENGINE("options")

@@ -1,168 +1,166 @@
+-- Saved data on AceDB-3.0. AuroEngineDB carries a baseline marker and schema;
+-- the engine keeps its own settings at the AceDB root and each module gets a
+-- namespace with profile, char and global scopes. Defaults are never written
+-- to disk, so improved defaults reach existing profiles.
 local _, engine = ...
 
-local function validName(name)
-    return type(name) == "string" and name ~= "" and #name <= 64
-        and not name:find("[%c|]") and name:match("^%s*(.-)%s*$") == name
-end
+local BASELINE, SCHEMA = "AuroUI", 1
+engine.DEFAULT_PROFILE = "Default"
 
-local function copy(value, seen)
-    if type(value) ~= "table" then return value end
-    seen = seen or {}
-    if seen[value] then return seen[value] end
-    local result = {}
-    seen[value] = result
-    for key, child in pairs(value) do result[key] = copy(child, seen) end
-    return result
-end
+local engineDefaults = {
+    profile = {
+        appearance = { palette = "charcoal", accent = "gold", opacity = 1 },
+        layout = { grid = false, gridSize = 32, snap = false },
+    },
+    char = {
+        allowConflicts = {},
+        dualSpec = { enabled = false, profiles = {} },
+    },
+    global = {
+        profiles = { Default = true },
+    },
+}
 
-local function validateDefaults(saved, defaults, path)
-    for key, value in pairs(defaults) do
-        local existing = saved[key]
-        if existing ~= nil then
-            local label = path .. "." .. tostring(key)
-            if type(existing) ~= type(value) then
-                error("AuroEngine: invalid setting type at " .. label .. "; saved data was not changed.", 3)
-            end
-            if type(value) == "table" then validateDefaults(existing, value, label) end
-        end
-    end
-end
-
-local function applyDefaults(saved, defaults)
-    for key, value in pairs(defaults) do
-        if saved[key] == nil then
-            saved[key] = copy(value)
-        elseif type(value) == "table" then
-            applyDefaults(saved[key], value)
-        end
-    end
+local function fail(message)
+    engine.dbError = message
+    return nil, message
 end
 
 function engine:InitializeDatabase()
-    local character = GetUnitName and GetUnitName("player", true)
-    if (issecretvalue and issecretvalue(character)) or type(character) ~= "string" or character == "" then
-        error("AuroEngine: the player's full name is unavailable; saved data was not changed.")
+    if self.ace then return true end
+    if self.dbError then return nil, self.dbError end
+    local saved = AuroEngineDB
+    if saved ~= nil and type(saved) ~= "table" then
+        return fail("saved settings are unreadable, so AuroUI did not start. They have not been changed.")
     end
-    local db = AuroEngineDB
-    if db == nil then db = { schema = 2 } end
-    if type(db) ~= "table" or (db.schema ~= 1 and db.schema ~= 2) then
-        error("AuroEngine: unsupported or invalid saved data; it has not been changed.")
+    if saved == nil or next(saved) == nil then
+        saved = {}
+    elseif saved.baseline == nil then
+        saved = {}
+        print("AuroUI: settings from an earlier development build were reset to the new format.")
+    elseif saved.baseline ~= BASELINE then
+        return fail("saved settings are in an unknown format, so AuroUI did not start. They have not been changed.")
+    elseif type(saved.schema) ~= "number" or saved.schema % 1 ~= 0 or saved.schema < 1 then
+        return fail("saved settings have an invalid version, so AuroUI did not start. They have not been changed.")
+    elseif saved.schema > SCHEMA then
+        return fail("saved settings come from a newer AuroUI (format " .. saved.schema
+            .. "). Install that version again; your settings have not been changed.")
     end
-    if db.profiles ~= nil and type(db.profiles) ~= "table" then
-        error("AuroEngine: invalid profiles; saved data was not changed.")
-    end
-    local profiles = db.profiles or {}
-    for profileName, profile in pairs(profiles) do
-        if not validName(profileName) or type(profile) ~= "table" then
-            error("AuroEngine: invalid profile entry; saved data was not changed.")
+    for _, key in ipairs({ "profiles", "profileKeys", "char", "global", "namespaces", "probe" }) do
+        if saved[key] ~= nil and type(saved[key]) ~= "table" then
+            return fail("saved settings are damaged (" .. key .. "), so AuroUI did not start."
+                .. " They have not been changed.")
         end
     end
-    local keys, pending, name
-    if db.schema == 1 then
-        if db.activeProfile ~= nil and (not validName(db.activeProfile) or not profiles[db.activeProfile]) then
-            error("AuroEngine: active profile is missing or invalid; saved data was not changed.")
+    local AceDB = LibStub and LibStub("AceDB-3.0", true)
+    if not AceDB then return fail("AceDB-3.0 is missing. Reinstall AuroEngine.") end
+    local ok, ace = pcall(AceDB.New, AceDB, saved, engineDefaults, true)
+    if not ok then return fail("could not open saved settings: " .. tostring(ace)) end
+
+    saved.baseline, saved.schema = BASELINE, SCHEMA
+    -- Persistence canary: a count carried over from earlier sessions proves
+    -- the client writes saved variables back.
+    self.priorSessions = saved.probe and tonumber(saved.probe.sessions) or 0
+    saved.probe = { sessions = self.priorSessions + 1 }
+    AuroEngineDB = saved
+    self.db, self.ace = saved, ace
+    self.characterKey = ace.keys.char
+    self.profileName = ace:GetCurrentProfile()
+    ace.global.profiles[self.profileName] = true
+    self.settings, self.charSettings = ace.profile, ace.char
+    return true
+end
+
+-- Each module's namespace: store.profile, store.char and store.global.
+function engine:GetModuleStore(module)
+    assert(self.ace, "AuroEngine: database is not initialized.")
+    if module.store then return module.store end
+    local options = module.options
+    module.store = self.ace:GetNamespace(module.name, true) or self.ace:RegisterNamespace(module.name, {
+        profile = options.defaults, char = options.charDefaults, global = options.globalDefaults,
+    })
+    return module.store
+end
+
+local function checkTypes(saved, defaults, path)
+    for key, value in pairs(defaults) do
+        local existing = rawget(saved, key)
+        if existing ~= nil then
+            local label = path .. "." .. tostring(key)
+            if type(existing) ~= type(value) then return label end
+            if type(value) == "table" then
+                local bad = checkTypes(existing, value, label)
+                if bad then return bad end
+            end
         end
-        if db.pendingProfile ~= nil and (not validName(db.pendingProfile) or not profiles[db.pendingProfile]) then
-            error("AuroEngine: pending profile is missing or invalid; saved data was not changed.")
-        end
-        keys, pending = {}, {}
-        name = db.pendingProfile or db.activeProfile or "Default"
+    end
+end
+
+-- Runs a module's migrations for the active profile and checks saved types.
+-- Returns the profile table, or nil and a message for the player.
+function engine:PrepareModuleData(module)
+    local store, options = self:GetModuleStore(module), module.options
+    local raw = store.sv.profiles and store.sv.profiles[store.keys.profile]
+    local fresh = raw == nil or next(raw) == nil
+    local data = store.profile
+    local version = options.version or 1
+    if fresh then
+        data._version = version
     else
-        if (db.profileKeys ~= nil and type(db.profileKeys) ~= "table")
-            or (db.pendingProfiles ~= nil and type(db.pendingProfiles) ~= "table") then
-            error("AuroEngine: invalid profile assignments; saved data was not changed.")
+        local from = data._version or 1
+        if type(from) ~= "number" or from % 1 ~= 0 or from < 1 then
+            return nil, module.name .. " has an invalid settings version. Use /auro reset " .. module.name
+                .. " to restore its defaults."
         end
-        keys, pending = db.profileKeys or {}, db.pendingProfiles or {}
-        for key, profile in pairs(keys) do
-            if type(key) ~= "string" or key == "" or not validName(profile) or not profiles[profile] then
-                error("AuroEngine: invalid profile assignment; saved data was not changed.")
-            end
+        if from > version then
+            return nil, module.name .. " settings were saved by a newer version of " .. module.name
+                .. ". Update it; the settings have not been changed."
         end
-        for key, profile in pairs(pending) do
-            if type(key) ~= "string" or key == "" or not validName(profile) or not profiles[profile] then
-                error("AuroEngine: invalid pending profile assignment; saved data was not changed.")
-            end
+        if from < version then
+            if options.migrate then options.migrate(data, from) end
+            data._version = version
         end
-        name = pending[character] or keys[character] or "Default"
     end
-
-    profiles[name] = profiles[name] or {}
-    keys[character], pending[character] = name, nil
-    db.schema, db.profiles, db.profileKeys, db.pendingProfiles = 2, profiles, keys, pending
-    db.activeProfile, db.pendingProfile = nil, nil
-    AuroEngineDB = db
-    self.db = db
-    self.characterKey, self.profileName = character, name
-end
-
-function engine:CreateProfile(name)
-    assert(self.db, "AuroEngine: database is not initialized.")
-    if not validName(name) then return nil, "Profile names must be 1-64 characters without control characters or |." end
-    if self.db.profiles[name] ~= nil then return nil, "A profile with that name already exists." end
-    self.db.profiles[name] = {}
-    return true
-end
-
-function engine:CopyProfile(source, name)
-    assert(self.db, "AuroEngine: database is not initialized.")
-    if not validName(source) or type(self.db.profiles[source]) ~= "table" then
-        return nil, "Source profile not found or invalid."
+    local bad = checkTypes(data, options.defaults or {}, module.name)
+    if bad then
+        return nil, "the saved setting " .. bad .. " has the wrong type, so " .. module.name
+            .. " did not start. Use /auro reset " .. module.name .. " to restore its defaults."
     end
-    if not validName(name) then return nil, "Profile names must be 1-64 characters without control characters or |." end
-    if self.db.profiles[name] ~= nil then return nil, "A profile with that name already exists." end
-    self.db.profiles[name] = copy(self.db.profiles[source])
-    return true
-end
-
-function engine:CanDeleteProfile(name)
-    assert(self.db, "AuroEngine: database is not initialized.")
-    if not validName(name) or type(self.db.profiles[name]) ~= "table" then
-        return nil, "Profile not found or invalid."
-    end
-    if name == "Default" then return nil, "The Default profile cannot be deleted." end
-    if name == self.profileName then return nil, "The active profile cannot be deleted." end
-    for _, assigned in pairs(self.db.profileKeys) do
-        if assigned == name then return nil, "A character is using this profile." end
-    end
-    for _, pending in pairs(self.db.pendingProfiles) do
-        if pending == name then return nil, "A character has a pending switch to this profile." end
-    end
-    return true
-end
-
-function engine:DeleteProfile(name)
-    local allowed, failure = self:CanDeleteProfile(name)
-    if not allowed then return nil, failure end
-    self.db.profiles[name] = nil
-    return true
-end
-
-function engine:QueueProfile(name)
-    assert(self.db, "AuroEngine: database is not initialized.")
-    if not validName(name) then return nil, "Invalid profile name." end
-    if type(self.db.profiles[name]) ~= "table" then return nil, "Profile not found or invalid." end
-    self.db.pendingProfiles[self.characterKey] = name ~= self.profileName and name or nil
-    return true
-end
-
-function engine:GetPendingProfile()
-    assert(self.db, "AuroEngine: database is not initialized.")
-    return self.db.pendingProfiles[self.characterKey]
-end
-
-function engine:GetModuleDB(name, defaults)
-    assert(self.db, "AuroEngine: database is not initialized.")
-    assert(type(name) == "string" and name ~= "", "AuroEngine: a module name is required.")
-    assert(defaults == nil or type(defaults) == "table", "AuroEngine: module defaults must be a table.")
-    local profile = self.db.profiles[self.profileName]
-    local data = profile[name]
-    if data ~= nil and type(data) ~= "table" then
-        error("AuroEngine: invalid saved data for " .. name .. "; it has not been changed.")
-    end
-    data = data or {}
-    defaults = defaults or {}
-    validateDefaults(data, defaults, name)
-    applyDefaults(data, defaults)
-    profile[name] = data
     return data
+end
+
+function engine:ResetModule(name)
+    local module = self.modules[name]
+    if not self.ace then return nil, "AuroUI settings are not available." end
+    if not module or not module.store then return nil, "No settings to reset for " .. tostring(name) .. "." end
+    if InCombatLockdown() then return nil, "Reset settings after combat." end
+    module.store:ResetProfile()
+    if module.status == "ready" then
+        self:ApplyModuleProfile(module)
+    elseif module.status == "failed" and module.problem then
+        module.status, module.problem = "pending", nil
+        self:RunPendingModules()
+    end
+    self:RefreshOptions()
+    return true
+end
+
+function engine:GetDatabaseStatus()
+    if not self.ace then
+        return { "Settings are not available: " .. tostring(self.dbError or "AuroUI has not started yet.") }
+    end
+    local lines = {
+        "Saved data: AuroEngineDB, " .. BASELINE .. " format " .. SCHEMA .. ".",
+        "Profile: " .. self.profileName .. " (character " .. self.characterKey .. ").",
+    }
+    if self.priorSessions > 0 then
+        lines[#lines + 1] = "Sessions saved so far: " .. self.priorSessions .. ". Settings are being kept."
+    else
+        lines[#lines + 1] = "First recorded session. If this message repeats after /reload,"
+            .. " the game is not saving AuroUI's settings."
+    end
+    if self.pendingProfile then
+        lines[#lines + 1] = "Reload to switch to profile " .. self.pendingProfile .. "."
+    end
+    return lines
 end

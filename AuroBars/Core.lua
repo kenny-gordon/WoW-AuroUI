@@ -29,7 +29,7 @@ local function onCommand(rest)
 end
 
 engine:RegisterModule(addonName, {
-    minApi = 1,
+    minApi = 3,
     defaults = { enabled = false },
     command = "bars",
     description = "Configure AuroBars' early native action-button preview.",
@@ -47,6 +47,10 @@ engine:RegisterModule(addonName, {
     setup = function(settings)
         bars.db = settings
         apply()
+    end,
+    onProfile = function(settings)
+        bars.db = settings
+        engine:WhenSafe(addonName .. ":enabled", apply)
     end,
     onCommand = onCommand,
 })

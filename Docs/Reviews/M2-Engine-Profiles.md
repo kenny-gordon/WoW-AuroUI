@@ -122,3 +122,22 @@ These are added to M2a in BuildPlan.md:
   AuroBars adoption of it.
 
 The character-key fix follows the regional rule above.
+
+## Outcome (M2a built)
+
+Built as decided above, with these notes from the polish review:
+
+- **Right out of the box:** new characters start on Default. A module's
+  defaults are not saved, so later default improvements reach existing
+  profiles.
+- **Never the cause of an error:** saved data AuroUI cannot read is left
+  untouched. AuroUI then does not start, and says why in one line. A bad saved
+  value stops only its module, with a reset command.
+- **Few reloads:** profile switch, copy, reset, module reset and dual spec all
+  apply live. A module without `onProfile` makes a switch wait for a reload,
+  and says so.
+- **Explains itself:** one chat line per dual-spec switch, one warning for a
+  missing mapped profile, and `/auro db` for persistence status.
+- **Still open:** the full Profiles page with export and import strings, and
+  the text input type for profile names, come in M3. The Overview keeps its
+  name box until then.

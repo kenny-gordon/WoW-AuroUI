@@ -6,8 +6,9 @@ env.GetUnitName = function() return "Test Character" end
 env.IsLoggedIn = function() return false end
 local state = { combat = false, errors = {} }
 local secret = {}
-env.LibStub = function(name)
-    assert(name == "AuroClient-1.0")
+local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
+env.LibStub = function(name, silent)
+    if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
     return { Secret = { IsSecret = function(value) return value == secret end } }
 end
 env.InCombatLockdown = function() return state.combat end
@@ -52,7 +53,7 @@ local function load(path, addon, namespace)
     chunk(addon, namespace)
 end
 local engine, bars = {}, {}
-for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "Options", "Commands" }) do
+for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout", "Options", "Commands" }) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 load("AuroBars/Hotkeys.lua", "AuroBars", bars)

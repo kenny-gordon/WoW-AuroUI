@@ -1,4 +1,9 @@
-local function start(saved, isLoggedIn, character)
+-- AuroEngine saved data (AceDB), profiles, dual spec, module lifecycle,
+-- combat deferral and commands.
+local loadLibs = dofile("dev/tests/support/libs.lua")
+local CHARACTER = "Test Character - Test Realm"
+
+local function start(saved, isLoggedIn, character, talents)
     local env = setmetatable({}, { __index = _G })
     env._G = env
     env.AuroEngineDB = saved
@@ -17,22 +22,26 @@ local function start(saved, isLoggedIn, character)
         others[#others + 1] = other
         return other
     end
-    local state = { combat = false, output = {}, errors = {}, loaded = {} }
+    local state = { combat = false, output = {}, errors = {}, loaded = {}, talents = talents }
     env.print = function(message) state.output[#state.output + 1] = message end
     env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
     env.InCombatLockdown = function() return state.combat end
     env.IsLoggedIn = function() return isLoggedIn or false end
-    env.GetUnitName = function(_, full) assert(full); return character or "Test Character" end
     env.C_AddOns = { IsAddOnLoaded = function(name) return state.loaded[name] or false end }
+    env.GetNumTalentGroups = function() return state.talents and state.talents.count end
+    env.GetActiveTalentGroup = function() return state.talents and state.talents.active end
     env.StaticPopupDialogs = {}
     env.StaticPopup_Show = function(which, name, _, data)
         if state.noPopup then return nil end
         state.popup = { which = which, name = name, data = data }
         return state.popup
     end
+    local libs = loadLibs(env, { name = character })
+    env.LibStub = libs.LibStub
 
     local engine = {}
-    for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Skin", "Layout", "Options", "Commands" }) do
+    for _, file in ipairs({ "Core", "Database", "Modules", "Secure", "Specialization", "Profiles", "Skin", "Layout",
+        "Options", "Commands" }) do
         local chunk
         if setfenv then
             chunk = assert(loadfile("AuroEngine/" .. file .. ".lua"))
@@ -42,6 +51,8 @@ local function start(saved, isLoggedIn, character)
         end
         chunk("AuroEngine", engine)
     end
+    state.talentFrame = others[1]
+    state.logout = libs.logout
     return env, frame, engine, state
 end
 
@@ -49,70 +60,107 @@ local function fire(frame, event, ...)
     if frame.events[event] then frame.handler(frame, event, ...) end
 end
 
+local function login(frame)
+    fire(frame, "ADDON_LOADED", "AuroEngine")
+    fire(frame, "PLAYER_LOGIN")
+end
+
+local function lastOutput(state) return state.output[#state.output] or "" end
+
+local function changeTalents(state, active)
+    state.talents.active = active
+    state.talentFrame.handler(state.talentFrame, "ACTIVE_TALENT_GROUP_CHANGED")
+end
+
+-- First run -------------------------------------------------------------------
 local env, frame, engine, state = start()
-assert(env.AuroEngine == engine and env.SLASH_AUROENGINE1 == "/auro")
+assert(env.AuroEngine == engine and env.SLASH_AUROENGINE1 == "/auro" and engine.apiVersion == 3)
 fire(frame, "ADDON_LOADED", "AnotherAddon")
 assert(env.AuroEngineDB == nil)
 fire(frame, "ADDON_LOADED", "AuroEngine")
 assert(env.AuroEngineDB == nil)
 fire(frame, "PLAYER_LOGIN")
-assert(env.AuroEngineDB.schema == 2 and engine.db == env.AuroEngineDB)
-assert(engine.profileName == "Default" and type(engine.db.profiles.Default) == "table")
-assert(engine.db.profileKeys["Test Character"] == "Default")
-assert(not frame.events.ADDON_LOADED)
+local db = env.AuroEngineDB
+assert(db.baseline == "AuroUI" and db.schema == 1 and engine.db == db and engine.ace)
+assert(engine.characterKey == CHARACTER and engine.profileName == "Default")
+assert(db.profileKeys[CHARACTER] == "Default")
+assert(engine.settings.appearance.palette == "charcoal" and engine.settings.layout.gridSize == 32)
+assert(not frame.events.ADDON_LOADED and not frame.events.PLAYER_LOGIN)
 env.SlashCmdList.AUROENGINE("modules")
-assert(state.output[1]:find("no modules", 1, true))
+assert(lastOutput(state):find("no modules", 1, true))
+env.SlashCmdList.AUROENGINE("db")
+assert(table.concat(state.output, "\n"):find("First recorded session", 1, true))
+state.logout()
+local _, frame2, engine2, state2 = start(db)
+login(frame2)
+assert(engine2.priorSessions == 1)
+env.SlashCmdList = nil
 
-local saved = { schema = 1, data = "kept" }
-env, frame, engine = start(saved)
+-- Logging in after a reload while already logged in.
+env, frame, engine = start(nil, true)
 fire(frame, "ADDON_LOADED", "AuroEngine")
-fire(frame, "PLAYER_LOGIN")
-assert(engine.db == saved and env.AuroEngineDB.data == "kept")
+assert(engine.loggedIn and engine.ace and not frame.events.PLAYER_LOGIN)
 
+-- Development data from before the AceDB baseline starts fresh.
+env, frame, engine, state = start({ schema = 2, profiles = { Default = { Old = { value = 1 } } } })
+login(frame)
+assert(env.AuroEngineDB.baseline == "AuroUI" and not env.AuroEngineDB.profiles.Default.Old)
+assert(state.output[1]:find("earlier development build", 1, true))
+
+-- Saved data AuroUI cannot read is left alone and reported, not thrown.
 for _, bad in ipairs({
-    { schema = 3 },
-    { schema = 1, profiles = false },
-    { schema = 1, profiles = {}, activeProfile = "Missing" },
-    { schema = 1, profiles = { Default = {} }, pendingProfile = "Missing" },
-    { schema = 1, profiles = { Default = {}, [1] = {} } },
-    { schema = 2, profiles = { Default = {} }, profileKeys = { ["Test Character"] = "Missing" } },
+    "broken",
+    { baseline = "Other", schema = 1 },
+    { baseline = "AuroUI", schema = 2 },
+    { baseline = "AuroUI", schema = 0 },
+    { baseline = "AuroUI", schema = 1, profiles = false },
+    { baseline = "AuroUI", schema = 1, namespaces = 4 },
 }) do
-    env, frame = start(bad)
-    fire(frame, "ADDON_LOADED", "AuroEngine")
-    local ok = pcall(fire, frame, "PLAYER_LOGIN")
-    assert(not ok and env.AuroEngineDB == bad)
+    local badEnv, badFrame, badEngine, badState = start(bad)
+    local ran = badEngine:RegisterModule("Waiting", { setup = function() error("must not run") end })
+    assert(pcall(login, badFrame))
+    assert(badEnv.AuroEngineDB == bad and not badEngine.ace and badEngine.dbError and badEngine.startFailed)
+    assert(ran.status == "pending" and #badState.errors == 0)
+    if type(bad) == "table" then assert(bad.probe == nil) end
+    assert(badState.output[1]:find("/auro db", 1, true))
+    badEnv.SlashCmdList.AUROENGINE("grid")
+    assert(lastOutput(badState):find("/auro db", 1, true))
+    badEnv.SlashCmdList.AUROENGINE("db")
+    assert(lastOutput(badState):find("not available", 1, true))
+    badEnv.SlashCmdList.AUROENGINE("")
+    assert(#badState.errors == 0)
 end
 
+-- Module lifecycle --------------------------------------------------------------
 env, frame, engine, state = start()
 local calls = {}
 local defaults = { enabled = true, layout = { x = 5, y = 10 } }
-local first = engine:RegisterModule("First", { defaults = defaults, secure = true, setup = function(db)
-    calls[#calls + 1] = "First"
-    db.layout.x = 7
-end })
+local first = engine:RegisterModule("First", { defaults = defaults, secure = true,
+    setup = function(data) calls[#calls + 1] = "First"; data.layout.x = 7 end,
+    onProfile = function() end })
 engine:RegisterModule("Second", { setup = function()
     calls[#calls + 1] = "Second"
-    engine:RegisterModule("Nested", { setup = function() calls[#calls + 1] = "Nested" end })
-end })
-assert(not pcall(function() engine:RegisterModule("First", { setup = function() end }) end))
-assert(not pcall(function() engine:RegisterModule("InvalidControl", {
-    setup = function() end, controls = { { label = function() return "Test" end } },
-}) end))
-assert(not pcall(function() engine:RegisterModule("TooManyControls", {
-    setup = function() end, controls = {
-        { label = function() end, action = function() end },
-        { label = function() end, action = function() end },
-        { label = function() end, action = function() end },
-        { label = function() end, action = function() end },
-    },
-}) end))
-assert(not pcall(function() engine:RegisterModule("InvalidSettings", {
-    setup = function() end, settings = { { type = "range", label = "Width", min = 5, max = 1, step = 1,
-        get = function() return 1 end, set = function() end } },
-}) end))
-assert(not pcall(function() engine:RegisterModule("InvalidDescription", {
-    setup = function() end, description = {},
-}) end))
+    engine:RegisterModule("Nested", { setup = function() calls[#calls + 1] = "Nested" end,
+        onProfile = function() end })
+end, onProfile = function() end })
+for _, bad in ipairs({
+    { setup = function() end, controls = { { label = function() return "Test" end } } },
+    { setup = function() end, controls = {
+        { label = function() end, action = function() end }, { label = function() end, action = function() end },
+        { label = function() end, action = function() end }, { label = function() end, action = function() end } } },
+    { setup = function() end, settings = { { type = "range", label = "Width", min = 5, max = 1, step = 1,
+        get = function() return 1 end, set = function() end } } },
+    { setup = function() end, description = {} },
+    { setup = function() end, version = 0 },
+    { setup = function() end, version = 1.5 },
+    { setup = function() end, migrate = true },
+    { setup = function() end, onProfile = "no" },
+    { setup = function() end, charDefaults = 1 },
+}) do
+    assert(not pcall(engine.RegisterModule, engine, "Invalid", bad))
+end
+assert(not pcall(engine.RegisterModule, engine, "First", { setup = function() end }))
+assert(not pcall(engine.RegisterModule, engine, "Profiles", { setup = function() end }))
 fire(frame, "ADDON_LOADED", "AuroEngine")
 state.combat = true
 fire(frame, "PLAYER_LOGIN")
@@ -122,102 +170,278 @@ state.combat = false
 fire(frame, "PLAYER_REGEN_ENABLED")
 assert(table.concat(calls, ",") == "Second,Nested,First")
 assert(first.status == "ready" and not frame.events.PLAYER_REGEN_ENABLED)
-assert(defaults.layout.x == 5 and engine.db.profiles.Default.First.layout.x == 7)
+assert(defaults.layout.x == 5 and first.store.profile.layout.x == 7)
+assert(first.store.profile._version == 1)
 fire(frame, "PLAYER_REGEN_ENABLED")
 assert(#calls == 3)
-local late = engine:RegisterModule("Late", { setup = function() calls[#calls + 1] = "Late" end })
+local late = engine:RegisterModule("Late", { setup = function() calls[#calls + 1] = "Late" end,
+    onProfile = function() end })
 assert(late.status == "ready" and calls[4] == "Late")
-env.SlashCmdList.AUROENGINE("profile create Raid Healer")
-env.SlashCmdList.AUROENGINE("profile use Raid Healer")
-assert(engine.profileName == "Default" and engine:GetPendingProfile() == "Raid Healer")
-assert(engine:GetModuleDB("First", defaults).layout.x == 7)
-local reloaded, reloadFrame, reloadEngine = start(engine.db)
-fire(reloadFrame, "ADDON_LOADED", "AuroEngine")
-fire(reloadFrame, "PLAYER_LOGIN")
-assert(reloadEngine.profileName == "Raid Healer" and reloadEngine:GetPendingProfile() == nil)
-assert(reloadEngine:GetModuleDB("First", defaults).layout.x == 5)
-assert(reloaded.AuroEngineDB.profiles.Default.First.layout.x == 7)
-assert(not reloadEngine:CreateProfile("Raid Healer"))
-assert(not reloadEngine:CreateProfile("|bad"))
-assert(not reloadEngine:QueueProfile("Missing"))
-assert(reloadEngine:QueueProfile("Default"))
-assert(reloadEngine:QueueProfile("Raid Healer") and reloadEngine:GetPendingProfile() == nil)
-local _, otherFrame, otherEngine = start(engine.db, false, "Test Other")
-fire(otherFrame, "ADDON_LOADED", "AuroEngine")
-fire(otherFrame, "PLAYER_LOGIN")
-assert(otherEngine.profileName == "Default")
-assert(otherEngine.db.profileKeys["Test Character"] == "Raid Healer")
-assert(otherEngine.db.profileKeys["Test Other"] == "Default")
-env.SlashCmdList.AUROENGINE("profile copy Backup Profile")
-local backup = engine.db.profiles["Backup Profile"]
-assert(backup and backup.First.layout.x == 7 and backup.First ~= engine.db.profiles.Default.First)
-backup.First.layout.x = 99
-assert(engine.db.profiles.Default.First.layout.x == 7)
-assert(not engine:CopyProfile("Missing", "Another"))
-assert(not engine:CopyProfile("Default", "Backup Profile"))
-assert(not engine:CopyProfile("Default", "|bad"))
-assert(not engine:DeleteProfile("Default"))
-assert(not engine:DeleteProfile("Raid Healer"))
-assert(engine:QueueProfile("Backup Profile"))
-assert(not engine:DeleteProfile("Backup Profile"))
-assert(engine:QueueProfile("Default"))
-engine.db.pendingProfiles["Another Character"] = "Backup Profile"
-assert(not engine:DeleteProfile("Backup Profile"))
-engine.db.pendingProfiles["Another Character"] = nil
-state.noPopup = true
-env.SlashCmdList.AUROENGINE("profile delete Backup Profile")
-assert(engine.db.profiles["Backup Profile"] and state.output[#state.output]:find("confirmation", 1, true))
-state.noPopup = false
-env.SlashCmdList.AUROENGINE("profile delete Backup Profile")
-assert(state.popup and engine.db.profiles["Backup Profile"])
-engine.db.profileKeys["Another Character"] = "Backup Profile"
-env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnAccept(nil, state.popup.data)
-assert(engine.db.profiles["Backup Profile"] and state.output[#state.output]:find("using", 1, true))
-engine.db.profileKeys["Another Character"] = nil
-env.SlashCmdList.AUROENGINE("profile delete Backup Profile")
-env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnAccept(nil, state.popup.data)
-assert(not engine.db.profiles["Backup Profile"])
+
+-- Defaults are not written to disk, so a changed default reaches the profile.
+state.logout()
+local savedFirst = env.AuroEngineDB.namespaces.First.profiles.Default
+assert(savedFirst.layout.x == 7 and savedFirst.layout.y == nil and savedFirst.enabled == nil)
+local reloadEnv, reloadFrame, reloadEngine = start(env.AuroEngineDB)
+local reloaded
+reloadEngine:RegisterModule("First", { defaults = { enabled = false, layout = { x = 5, y = 20 } },
+    setup = function(data) reloaded = data end })
+login(reloadFrame)
+assert(reloaded.enabled == false and reloaded.layout.x == 7 and reloaded.layout.y == 20)
+assert(reloadEnv.AuroEngineDB.namespaces.First.profiles.Default.enabled == false)
+
+-- Live profiles -------------------------------------------------------------------
+env, frame, engine, state = start()
+local applied = {}
+local live = engine:RegisterModule("Live", { defaults = defaults,
+    setup = function(data) applied[#applied + 1] = data end,
+    onProfile = function(data) applied[#applied + 1] = data end })
+login(frame)
+applied[1].layout.x = 7
+assert(engine:CreateProfile("Raid Healer"))
+assert(engine.profileName == "Raid Healer" and env.AuroEngineDB.profileKeys[CHARACTER] == "Raid Healer")
+assert(#applied == 2 and applied[2].layout.x == 5 and engine.settings == engine.ace.profile)
+local fired
+local stop = engine:On("ProfileChanged", function(name) fired = name end)
+assert(engine:SetProfile("Default") and applied[3].layout.x == 7 and fired == "Default")
+stop()
+assert(engine:CreateProfile("Backup", true))
+assert(engine.profileName == "Backup" and applied[#applied].layout.x == 7)
+applied[#applied].layout.x = 99
+assert(engine:SetProfile("Default") and applied[#applied].layout.x == 7)
+assert(engine:CopyProfile("Backup") and applied[#applied].layout.x == 99)
+assert(engine:ResetProfile() and applied[#applied].layout.x == 5)
+assert(engine:ProfileExists("Backup") and engine:ProfileExists("Raid Healer"))
+assert(table.concat(engine:GetProfiles(), ",") == "Backup,Default,Raid Healer")
+for _, name in ipairs({ "Backup", "", " padded", "bad|name", string.rep("x", 51) }) do
+    assert(not engine:CreateProfile(name))
+end
+assert(not engine:SetProfile("Missing") and not engine:CopyProfile("Missing") and not engine:CopyProfile("Default"))
 state.combat = true
-late = engine:RegisterModule("LateSecure", { secure = true, setup = function() calls[#calls + 1] = "LateSecure" end })
-assert(late.status == "pending" and frame.events.PLAYER_REGEN_ENABLED)
+local ok, failure = engine:SetProfile("Backup")
+assert(not ok and failure:find("combat", 1, true) and engine.profileName == "Default")
+assert(not engine:CreateProfile("In Combat") and not engine:ResetProfile() and not engine:DeleteProfile("Backup"))
+state.combat = false
+
+-- Settings window rows for profiles.
+local rows = engine:BuildProfileSettings()
+engine:ValidateSettings(rows)
+assert(rows[2].type == "select" and rows[2].get() == "Default")
+rows[2].set("Backup")
+assert(engine.profileName == "Backup")
+assert(engine:UseSharedProfile() and engine.profileName == "Default")
+
+-- Commands.
+env.SlashCmdList.AUROENGINE("profile new Tank")
+assert(engine.profileName == "Tank" and lastOutput(state):find("created", 1, true))
+env.SlashCmdList.AUROENGINE("profile use Default")
+assert(engine.profileName == "Default")
+env.SlashCmdList.AUROENGINE("profile list")
+assert(lastOutput(state):find("Backup, Default, Raid Healer, Tank", 1, true))
+env.SlashCmdList.AUROENGINE("profile use Missing")
+assert(lastOutput(state):find("not found", 1, true))
+
+-- Deleting: Default and the active profile are protected; users move to Default.
+assert(not engine:DeleteProfile("Default") and not engine:CanDeleteProfile("Missing"))
+assert(engine:SetProfile("Tank"))
+assert(not engine:DeleteProfile("Tank"))
+assert(engine:SetProfile("Default"))
+env.AuroEngineDB.profileKeys["Other - Test Realm"] = "Backup"
+env.AuroEngineDB.char["Other - Test Realm"] = { dualSpec = { enabled = true, shared = "Backup",
+    profiles = { ["talent:2"] = "Backup" } } }
+local allowed, references = engine:CanDeleteProfile("Backup")
+assert(allowed and #references == 3)
+state.noPopup = true
+env.SlashCmdList.AUROENGINE("profile delete Backup")
+assert(engine:ProfileExists("Backup") and lastOutput(state):find("confirmation", 1, true))
+state.noPopup = false
+env.SlashCmdList.AUROENGINE("profile delete Backup")
+assert(state.popup.which == "AUROUI_DELETE_PROFILE" and env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.text:find("Other"))
+env.StaticPopupDialogs.AUROUI_DELETE_PROFILE.OnAccept(nil, state.popup.data)
+assert(not engine:ProfileExists("Backup") and lastOutput(state):find("deleted", 1, true))
+assert(env.AuroEngineDB.profileKeys["Other - Test Realm"] == "Default")
+local other = env.AuroEngineDB.char["Other - Test Realm"].dualSpec
+assert(other.shared == "Default" and other.profiles["talent:2"] == "Default")
+assert(not env.AuroEngineDB.namespaces.Live.profiles.Backup)
+assert(engine:DeleteProfile("Tank", "Raid Healer"))
+assert(not engine:DeleteProfile("Raid Healer", "Missing"))
+
+-- Reset the whole profile from a command, after confirming.
+applied[#applied].layout.x = 12
+env.SlashCmdList.AUROENGINE("reset")
+assert(state.popup.which == "AUROUI_RESET_PROFILE")
+env.StaticPopupDialogs.AUROUI_RESET_PROFILE.OnAccept(nil, state.popup.data)
+assert(applied[#applied].layout.x == 5)
+
+-- A second character starts on Default and can take its own profile.
+state.logout()
+local otherEnv, otherFrame, otherEngine, otherState = start(env.AuroEngineDB, false, "Other")
+local otherApplied = {}
+otherEngine:RegisterModule("Live", { defaults = defaults,
+    setup = function(data) otherApplied[#otherApplied + 1] = data end,
+    onProfile = function(data) otherApplied[#otherApplied + 1] = data end })
+login(otherFrame)
+assert(otherEngine.characterKey == "Other - Test Realm" and otherEngine.profileName == "Default")
+otherApplied[1].layout.x = 33
+assert(otherEngine:UseCharacterProfile())
+assert(otherEngine.profileName == "Other - Test Realm" and otherApplied[#otherApplied].layout.x == 33)
+assert(otherEnv.AuroEngineDB.profileKeys[CHARACTER] == "Default")
+assert(otherEngine:UseSharedProfile() and otherEngine:UseCharacterProfile())
+assert(otherEngine.profileName == "Other - Test Realm")
+assert(#otherState.errors == 0)
+
+-- A module that cannot switch live makes the switch wait for a reload.
+env, frame, engine, state = start()
+engine:RegisterModule("Static", { setup = function() end })
+login(frame)
+assert(engine:ProfileExists("Default") and not engine:ProfileExists("Later"))
+local done, waiting = engine:CreateProfile("Later")
+assert(done and waiting == "reload" and engine.profileName == "Default" and engine.pendingProfile == "Later")
+assert(env.AuroEngineDB.profileKeys[CHARACTER] == "Later" and lastOutput(state):find("/reload", 1, true))
+assert(not engine:CreateProfile("Copy", true))
+local _, laterFrame, laterEngine = start(env.AuroEngineDB)
+login(laterFrame)
+assert(laterEngine.profileName == "Later")
+
+-- Versions and migrations ---------------------------------------------------------
+env, frame, engine, state = start()
+local versioned = engine:RegisterModule("Versioned", { defaults = { size = 10 },
+    setup = function(data) data.size = 4 end, onProfile = function() end })
+login(frame)
+assert(versioned.store.profile._version == 1)
+state.logout()
+local migrations = {}
+local _, migrateFrame, migrateEngine = start(env.AuroEngineDB)
+local migrated
+migrateEngine:RegisterModule("Versioned", { version = 2, defaults = { size = 10, scale = 1 },
+    migrate = function(data, from) migrations[#migrations + 1] = from; data.scale = data.size / 2 end,
+    setup = function(data) migrated = data end, onProfile = function() end })
+login(migrateFrame)
+assert(migrations[1] == 1 and migrated.scale == 2 and migrated._version == 2)
+assert(migrateEngine:CreateProfile("Fresh") and #migrations == 1)
+assert(migrateEngine.modules.Versioned.store.profile._version == 2)
+state.logout()
+-- Settings saved by a newer module version are refused, not changed.
+local _, newerFrame, newerEngine, newerState = start(env.AuroEngineDB)
+local newer = newerEngine:RegisterModule("Versioned", { defaults = { size = 10 },
+    setup = function() error("must not run") end })
+env.AuroEngineDB.namespaces.Versioned.profiles[env.AuroEngineDB.profileKeys[CHARACTER]]._version = 3
+login(newerFrame)
+assert(newer.status == "failed" and newer.problem:find("newer", 1, true) and #newerState.errors == 0)
+
+-- A saved value with the wrong type stops only that module, until it is reset.
+env, frame, engine, state = start({ baseline = "AuroUI", schema = 1,
+    namespaces = { Typed = { profiles = { Default = { layout = 1 } } } } })
+local typedRuns = 0
+local typed = engine:RegisterModule("Typed", { defaults = defaults, command = "typed",
+    setup = function() typedRuns = typedRuns + 1 end, onCommand = function() end })
+engine:RegisterModule("Healthy", { setup = function() end })
+login(frame)
+assert(typed.status == "failed" and typed.problem:find("Typed.layout", 1, true) and typedRuns == 0)
+assert(engine.modules.Healthy.status == "ready" and #state.errors == 0)
+assert(env.AuroEngineDB.namespaces.Typed.profiles.Default.layout == 1)
+env.SlashCmdList.AUROENGINE("typed")
+assert(lastOutput(state):find("/auro reset Typed", 1, true))
+state.combat = true
+assert(not engine:ResetModule("Typed"))
+state.combat = false
+env.SlashCmdList.AUROENGINE("reset typed")
+assert(typed.status == "ready" and typedRuns == 1 and lastOutput(state):find("restored", 1, true))
+assert(not engine:ResetModule("Missing"))
+
+-- Dual spec -----------------------------------------------------------------------
+local talents = { count = 2, active = 1 }
+env, frame, engine, state = start(nil, false, nil, talents)
+local profileCalls = {}
+engine:RegisterModule("Live", { defaults = defaults, setup = function() end,
+    onProfile = function() profileCalls[#profileCalls + 1] = engine.profileName end })
+login(frame)
+assert(engine.Spec:Active() == "talent:1" and #engine.Spec:Choices() == 2)
+assert(engine:CreateProfile("Healer") and engine:CreateProfile("Damage") and engine:SetProfile("Default"))
+local specEvents = {}
+engine:On("SpecChanged", function(key) specEvents[#specEvents + 1] = key end)
+assert(engine:SetDualSpecEnabled(true))
+local dual = engine:GetDualSpec()
+assert(dual.enabled and dual.shared == "Default" and dual.profiles["talent:1"] == "Default")
+assert(not engine:SetSpecProfile("talent:9", "Damage") and not engine:SetSpecProfile("talent:2", "Missing"))
+assert(engine:SetSpecProfile("talent:2", "Damage"))
+local before = #profileCalls
+changeTalents(state, 2)
+assert(engine.profileName == "Damage" and #profileCalls == before + 1 and specEvents[1] == "talent:2")
+assert(lastOutput(state):find("Talent group 2 is using profile Damage", 1, true))
+-- Choosing a profile by hand while dual spec is on assigns it to this group.
+assert(engine:SetProfile("Healer") and dual.profiles["talent:2"] == "Healer")
+-- In combat the switch waits until combat ends.
+state.combat = true
+changeTalents(state, 1)
+assert(engine.profileName == "Healer" and frame.events.PLAYER_REGEN_ENABLED)
 state.combat = false
 fire(frame, "PLAYER_REGEN_ENABLED")
-assert(late.status == "ready" and calls[5] == "LateSecure")
+assert(engine.profileName == "Default")
+local rowsWithSpec = engine:BuildProfileSettings()
+engine:ValidateSettings(rowsWithSpec)
+assert(rowsWithSpec[#rowsWithSpec].label == "Talent group 2 profile")
+assert(rowsWithSpec[#rowsWithSpec].get() == "Healer")
+-- A mapped profile that was deleted is reported once and the current one kept.
+changeTalents(state, 2)
+assert(engine.profileName == "Healer")
+assert(engine:SetProfile("Default") and dual.profiles["talent:1"] == "Default")
+changeTalents(state, 1)
+dual.profiles["talent:2"] = "Gone"
+changeTalents(state, 2)
+assert(engine.profileName == "Default" and lastOutput(state):find("no longer exists", 1, true))
+dual.profiles["talent:2"] = "Healer"
+changeTalents(state, 1)
+changeTalents(state, 2)
+assert(engine.profileName == "Healer")
+state.logout()
 
-engine:RegisterModule("Broken", { setup = function() error("expected failure") end })
-assert(engine.modules.Broken.status == "failed" and #state.errors == 1)
-assert(state.errors[1]:find("expected failure", 1, true))
-engine:RegisterModule("AfterFailure", { setup = function() calls[#calls + 1] = "AfterFailure" end })
-assert(engine.modules.AfterFailure.status == "ready")
-env.SlashCmdList.AUROENGINE("modules")
-assert(state.output[#state.output]:find("AfterFailure", 1, true))
+-- At login the mapped profile is chosen before modules start.
+local loginTalents = { count = 2, active = 2 }
+local _, specFrame, specEngine, specState = start(env.AuroEngineDB, false, nil, loginTalents)
+local setupProfile
+specEngine:RegisterModule("Live", { defaults = defaults,
+    setup = function() setupProfile = specEngine.profileName end, onProfile = function() end })
+login(specFrame)
+assert(setupProfile == "Healer" and specEngine.profileName == "Healer")
+-- Talent data that arrives late switches live afterwards.
+local lateTalents = { count = 2 }
+local _, lateFrame, lateEngine, lateState = start(env.AuroEngineDB, false, nil, lateTalents)
+lateEngine:RegisterModule("Live", { defaults = defaults, setup = function() end, onProfile = function() end })
+login(lateFrame)
+assert(lateEngine.profileName == "Healer")
+changeTalents(lateState, 1)
+assert(lateEngine.profileName == "Default")
+assert(not lateEngine:SetDualSpecEnabled(true) or lateEngine:GetDualSpec().enabled)
+-- Turning dual spec off returns to the profile from before it was on.
+changeTalents(lateState, 2)
+assert(lateEngine.profileName == "Healer")
+assert(lateEngine:SetDualSpecEnabled(false) and lateEngine.profileName == "Default")
+assert(not lateEngine:GetDualSpec().enabled and lateEngine:GetDualSpec().shared == nil)
+-- Without talent data dual spec cannot be turned on yet.
+lateTalents.active = nil
+local refused, reason = lateEngine:SetDualSpecEnabled(true)
+assert(not refused and reason:find("not loaded", 1, true))
+assert(#specState.errors == 0 and #lateState.errors == 0 and #state.errors == 0)
+
+-- Conflicts, failures and commands --------------------------------------------------
+env, frame, engine, state = start()
+engine:RegisterModule("Broken", { setup = function() error("startup failure") end })
+engine:RegisterModule("Healthy", { setup = function() end })
+login(frame)
+assert(engine.modules.Broken.status == "failed" and engine.modules.Healthy.status == "ready")
+assert(#state.errors == 1 and state.errors[1]:find("startup failure", 1, true))
 local commandArgs
 engine:RegisterModule("Commands", { command = "example", setup = function() end,
     onCommand = function(rest) commandArgs = rest end })
 env.SlashCmdList.AUROENGINE("example test value")
 assert(commandArgs == "test value")
-assert(not pcall(function() engine:RegisterModule("DuplicateCommand", {
-    command = "example", setup = function() end, onCommand = function() end,
-}) end))
-assert(not pcall(function() engine:RegisterModule("ReservedCommand", {
-    command = "profile", setup = function() end, onCommand = function() end,
-}) end))
-
-local invalid = { schema = 1, profiles = { Default = { First = { layout = 1 } } }, activeProfile = "Default" }
-env, frame, engine, state = start(invalid)
-engine:RegisterModule("First", { defaults = defaults, setup = function() error("must not run") end })
-fire(frame, "ADDON_LOADED", "AuroEngine")
-fire(frame, "PLAYER_LOGIN")
-assert(engine.modules.First.status == "failed" and #state.errors == 1)
-assert(invalid.profiles.Default.First.layout == 1 and invalid.profiles.Default.First.enabled == nil)
-
-env, frame, engine, state = start()
-engine:RegisterModule("Broken", { setup = function() error("startup failure") end })
-engine:RegisterModule("Healthy", { setup = function() end })
-fire(frame, "ADDON_LOADED", "AuroEngine")
-fire(frame, "PLAYER_LOGIN")
-assert(engine.modules.Broken.status == "failed" and engine.modules.Healthy.status == "ready")
-assert(#state.errors == 1)
+for _, command in ipairs({ "example", "profile", "reset", "db" }) do
+    assert(not pcall(engine.RegisterModule, engine, "Reserved" .. command, {
+        command = command, setup = function() end, onCommand = function() end }))
+end
+env.SlashCmdList.AUROENGINE("nonsense")
+assert(lastOutput(state):find("unknown command", 1, true))
 
 env, frame, engine, state = start()
 state.loaded.OtherFrames = true
@@ -226,8 +450,7 @@ local conflict = engine:RegisterModule("Conflicted", {
     conflicts = { "OtherFrames" }, secure = true, setup = function() didSetup = true end,
 })
 local future = engine:RegisterModule("Future", { minApi = 999, setup = function() error("must not run") end })
-fire(frame, "ADDON_LOADED", "AuroEngine")
-fire(frame, "PLAYER_LOGIN")
+login(frame)
 assert(conflict.status == "paused" and conflict.conflict == "OtherFrames" and not didSetup)
 assert(future.status == "incompatible")
 state.combat = true
@@ -236,22 +459,16 @@ assert(conflict.status == "pending" and frame.events.PLAYER_REGEN_ENABLED and no
 state.combat = false
 fire(frame, "PLAYER_REGEN_ENABLED")
 assert(conflict.status == "ready" and didSetup)
-local _, againFrame, againEngine, againState = start(engine.db)
+assert(env.AuroEngineDB.char[CHARACTER].allowConflicts.Conflicted == true)
+local _, againFrame, againEngine, againState = start(env.AuroEngineDB)
 againState.loaded.OtherFrames = true
-local again = againEngine:RegisterModule("Conflicted", {
-    conflicts = { "OtherFrames" }, setup = function() end,
-})
-fire(againFrame, "ADDON_LOADED", "AuroEngine")
-fire(againFrame, "PLAYER_LOGIN")
+local again = againEngine:RegisterModule("Conflicted", { conflicts = { "OtherFrames" }, setup = function() end })
+login(againFrame)
 assert(again.status == "ready")
 
-env, frame, engine = start(nil, true)
-fire(frame, "ADDON_LOADED", "AuroEngine")
-assert(engine.loggedIn and not frame.events.PLAYER_LOGIN)
-
+-- Combat deferral -------------------------------------------------------------------
 env, frame, engine, state = start()
-fire(frame, "ADDON_LOADED", "AuroEngine")
-fire(frame, "PLAYER_LOGIN")
+login(frame)
 local work = {}
 assert(engine:WhenSafe("position", function() work[#work + 1] = "immediate" end))
 state.combat = true
@@ -280,4 +497,12 @@ assert(frame.events.PLAYER_REGEN_ENABLED and #work == 4)
 state.combat = false
 fire(frame, "PLAYER_REGEN_ENABLED")
 assert(work[5] == "after combat" and not frame.events.PLAYER_REGEN_ENABLED)
-print("AuroEngine: database, lifecycle, combat deferral and commands passed")
+
+-- Engine events isolate listener errors.
+local heard = {}
+local removeBroken = engine:On("Example", function() error("listener failure") end)
+engine:On("Example", function(value) heard[#heard + 1] = value end)
+engine:Fire("Example", 42)
+assert(heard[1] == 42 and state.errors[#state.errors]:find("listener failure", 1, true))
+removeBroken()
+print("AuroEngine: saved data, profiles, dual spec, lifecycle, combat deferral and commands passed")

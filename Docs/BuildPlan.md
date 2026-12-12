@@ -176,8 +176,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | --- | --- | --- |
 | M0 | Parity checklist | Done |
 | M1 | Engine layout editor and appearance | Done (in-game check pending) |
-| M2a | Engine data: AceDB, profiles and dual spec | Now |
-| M2b | Engine module platform | |
+| M2a | Engine data: AceDB, profiles and dual spec | Done (in-game check pending) |
+| M2b | Engine module platform | Next |
 | M3 | Engine look: media and settings window | |
 | M4 | Engine Blizzard services and coordination | |
 | M5 | AuroFrames | |
@@ -212,7 +212,7 @@ Review: [M2-Engine-Profiles.md](Reviews/M2-Engine-Profiles.md).
 - **Character key:** use "Name-Realm", or the regional key when Forever has
   regionally unique names, exactly as EverCore did.
 - **Data scopes** (ENG-29): profile, character-only and account-wide stores
-  (`GetModuleDB(name, defaults, scope)`).
+  (a module namespace with `profile`, `char` and `global`).
 - **Specialization service** (ENG-28): use the talent group first and the
   modern spec as the fallback. Fire `SpecChanged`, and treat missing talent
   data as "not yet".

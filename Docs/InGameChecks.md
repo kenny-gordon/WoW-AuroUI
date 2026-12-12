@@ -29,7 +29,36 @@ Not yet run.
 
 ## M2a: Engine data: AceDB, profiles and dual spec
 
-Written when M2a is finished.
+Not yet run. The first login after updating resets AuroUI's development
+settings once, with a chat line saying so.
+
+- [ ] First login: one chat line about the reset, no errors. `/auro db` says
+  "First recorded session". After `/reload`, `/auro db` says sessions are
+  being kept.
+- [ ] `/auro` opens on Overview, and the sidebar starts with Profiles, Layout,
+  Appearance.
+- [ ] Profiles page: create a profile from the Overview (New). The palette and
+  frame positions change to defaults at once, with no reload. Switching back
+  to Default brings your settings back.
+- [ ] "Use a profile just for this character" creates a profile named after the
+  character with the same settings. "Use the shared Default profile" returns.
+- [ ] Log in on a second character: it uses Default.
+- [ ] Copy (Overview) makes a new profile with the current settings.
+  `/auro profile from <name>` copies another profile into the active one.
+- [ ] Deleting a profile asks first, and lists any character still using it.
+  Default and the active profile cannot be deleted.
+- [ ] `/auro reset` asks, then returns the active profile to defaults.
+  `/auro reset AuroFrames` restores only AuroFrames.
+- [ ] Profile changes are refused during combat (training dummy) with one
+  chat line.
+- [ ] **Dual spec** (needs dual spec bought at a class trainer): turn on
+  "Switch profile with talent group", give talent group 2 another profile,
+  then switch spec. The profile changes once the switch finishes, with one
+  chat line. Switching back returns the first profile.
+- [ ] Log out on talent group 2 and back in: that group's profile is active
+  from the start.
+- [ ] Turning dual spec off returns to the profile used before it was on.
+- [ ] Nothing in BugSack during any of the above.
 
 ## M2b: Engine module platform
 

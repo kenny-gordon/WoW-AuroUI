@@ -11,6 +11,8 @@ env.IsLoggedIn = function() return false end
 env.geterrorhandler = function() return function(err) error(err, 0) end end
 env.C_Timer = { After = function() end }
 env.C_ChatInfo = { SendAddonMessage = function() return 0 end }
+-- WoW APIs AceDB reads; the libraries themselves load from the TOC below.
+dofile("dev/tests/support/libs.lua")(env)
 local frames = {}
 env.CreateFrame = function()
     local frame = { events = {}, scripts = {} }
@@ -86,5 +88,10 @@ end
 assert(engine.loggedIn and env.AuroEngineDB == engine.db)
 assert((engine.modules.AuroFrames ~= nil) == (mode == "frames" or mode == "both"))
 assert((engine.modules.AuroBars ~= nil) == (mode == "bars" or mode == "both"))
+for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
+assert(env.LibStub("AceDB-3.0") and env.LibStub("CallbackHandler-1.0") and engine.ace)
+-- Every installed module switches profiles live, alone or together.
+assert(engine:CreateProfile("Runtime") and engine.profileName == "Runtime" and not engine.pendingProfile)
+assert(engine:SetProfile("Default") and engine.profileName == "Default")
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
 print("AuroUI: " .. mode .. " TOCs, embedded libraries and Forever startup passed")
