@@ -180,7 +180,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M2b | Engine module platform | Done (in-game check pending) |
 | M3 | Engine look: media and settings window | Done (in-game check pending) |
 | M4 | Engine Blizzard services and coordination | Done (in-game check pending) |
-| M5 | AuroFrames | Next |
+| M5 | AuroFrames | Now (review written) |
 | M6 | AuroTips | |
 | M7 | AuroBars | |
 | M8 | AuroClick | |
@@ -440,7 +440,8 @@ Each module milestone follows the same shape:
 
 Module order and notes:
 
-- **M5 AuroFrames:** solo frames to the Ever layout.
+- **M5 AuroFrames:** solo frames to the Ever layout. Review:
+  [M5-AuroFrames.md](Reviews/M5-AuroFrames.md), built as M5a to M5f.
   - The shared builder moves into the engine (D6).
   - Cast bar; Ever, Blizzard, Both or Hidden display; health colors and
     prediction; status icons; auras.

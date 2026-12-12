@@ -169,6 +169,8 @@ checks in [Acceptance](#acceptance).
 
 ## AuroFrames (EverFrames)
 
+Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
+
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | FRM-01 | Player, target, focus, pet, target-of-target, focus-target frames | Done | |
