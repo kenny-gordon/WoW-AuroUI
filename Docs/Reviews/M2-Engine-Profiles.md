@@ -1,4 +1,4 @@
-# Review: engine profiles, character profiles and dual spec (M2)
+# Review: engine profiles, character profiles and dual spec (M2a)
 
 The first review under [BuildPlan.md](../BuildPlan.md#reviews-before-building).
 It compares EverSuit's EverCore with the addons people already use for the same
@@ -53,6 +53,15 @@ needed a reload**. That includes switching spec, so a healer swapping to their
 damage spec at a dungeon entrance had to /reload. Players used to Bartender4 or
 ElvUI expect the switch to just happen. That's the polish AuroUI should add.
 
+## Storage library
+
+The engine moves to **AceDB-3.0** for saved data (BuildPlan D10). AceDB saves
+only what the user changed, so improved defaults reach existing users. It also
+provides profile copy, reset and delete and live change notifications.
+LibDualSpec is **not** used: it keys on specialization, and Forever's two talent
+groups can report the same one. EverCore's talent-group service drives AceDB's
+live profile switch instead.
+
 ## Decisions
 
 ### Keep from EverSuit
@@ -94,18 +103,17 @@ ElvUI expect the switch to just happen. That's the polish AuroUI should add.
 
 ### Add
 
-- **New characters:** should a new character start on the shared "Default"
-  profile, as EverSuit did, or on its own character profile? This is still to
-  be decided. Either way, the Profiles page offers both in one click: "Use a
-  profile just for this character" and "Use the shared profile".
+- **New characters use the shared "Default" profile** (your decision,
+  2026-12-12; BuildPlan D11). The Profiles page offers "Use a profile just
+  for this character" in one click.
 - **Clear feedback:** one chat line when the spec switches the profile ("Holy:
   using profile Healer"), and nothing when the profile doesn't change.
 - **Profile export and import strings** (EverSuit's `ProfileShare`, a common
-  ElvUI feature). These come in M3 with the Profiles page, not M2.
+  ElvUI feature). These come in M3 with the Profiles page, not M2a.
 
-## Effect on the M2 scope
+## Effect on the M2a scope
 
-These are added to M2 in BuildPlan.md:
+These are added to M2a in BuildPlan.md:
 
 - character, account and profile stores (ENG-29);
 - the specialization service and event (ENG-28);

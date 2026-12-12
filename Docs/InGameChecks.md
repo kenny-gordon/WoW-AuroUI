@@ -27,6 +27,10 @@ Not yet run.
   The settings window stays fully opaque.
 - [ ] Settings search finds "palette", "grid" and "snap" and jumps to them.
 
-## M2: Engine stable core
+## M2a: Engine data: AceDB, profiles and dual spec
 
-Written when M2 is finished.
+Written when M2a is finished.
+
+## M2b: Engine module platform
+
+Written when M2b is finished.

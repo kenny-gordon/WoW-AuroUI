@@ -99,7 +99,7 @@ Comparable addons to research for each piece:
 
 | Milestone | EverSuit module | Comparable addons |
 | --- | --- | --- |
-| M2–M4 | EverCore | ElvUI, EllesmereUI, AceDB-3.0 with LibDualSpec-1.0, Bartender4's profiles |
+| M2a–M4 | EverCore | ElvUI, EllesmereUI, AceDB-3.0 with LibDualSpec-1.0, Bartender4's profiles |
 | M5 | EverFrames | Shadowed Unit Frames, PitBull4, Z-Perl, ElvUI unit frames; Grid2, Cell and VuhDo for raid |
 | M6 | EverTips | TipTac, TinyTooltip, idTip |
 | M7 | EverBars | Bartender4, Dominos, ElvUI action bars |
@@ -156,14 +156,17 @@ them can be revisited; change this table when one is.
 | ID | Decision | Why |
 | --- | --- | --- |
 | D1 | Build order is the milestone list below. | Dependencies first, so the engine is stable before modules. |
-| D2 | Engine-owned callback list (`engine:On(event, fn)`), not CallbackHandler. | Small and testable, with failures isolated through `geterrorhandler`. Skin already uses this pattern. |
-| D3 | Embed LibSharedMedia, CallbackHandler (needed by LSM), LibDataBroker and LibDBIcon. Masque support is optional. No Ace3. | These carry EverSuit's look and its integrations: media, launcher, panel feeds, minimap drawer. AuroEngine already has its own database and settings window, so Ace3 is dead weight. |
+| D2 | Engine events use **CallbackHandler** (`engine:On`, `engine:Fire` wrap it). | It is needed by LibSharedMedia and AceDB anyway, and other addons already know how to listen to it. |
+| D3 | **Established libraries where other addons depend on them or the problem is solved:** LibStub, CallbackHandler, AceDB-3.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, LibDeflate, and optional Masque support. Nothing else from Ace3. Each one is pinned with its license and upstream version noted. | Other addons share fonts, textures, minimap buttons and data feeds through these, and they cover years of edge cases. |
 | D4 | Carry over EverCore's OFL fonts (Inter default) and Ever bar textures, with their licenses. | They are part of the visual design you like. |
 | D5 | Ship the **Ever** layout as every module's default positions, aligned by named shared values (ENG-09). The Classic and Modern presets are not planned. | The Ever look is the product. EverSuit's three-way preset system was its most fragile part. |
 | D6 | Move the unit-frame builder, cast bar and aura rows into the engine during the AuroFrames milestone. | AuroPlates reuses them, as in EverCore. Moving them now avoids building them twice. |
 | D7 | Forever only. Code paths for other clients are dropped until a client review. | Fewer branches and fewer restricted-value cases. |
-| D8 | Keep LibAuro vendored in `AuroEngine/Libs` as the single copy. `WoW-LibAuro` is parked until a second addon needs it. | Avoids a sync workflow with no benefit yet. |
-| D9 | The engine is complete (M2–M4) before any module milestone starts. | You asked for a stable engine before modules. |
+| D8 | Keep LibAuro vendored in `AuroEngine/Libs` as the single copy, and don't extend it. Decide at M15 (AuroAlts) whether to keep it or move to AceComm-3.0 with ChatThrottleLib. `WoW-LibAuro` is parked. | Nothing needs player-to-player messaging until AuroAlts and AuroGuild. |
+| D9 | The engine is complete (M2a–M4) before any module milestone starts. | You asked for a stable engine before modules. |
+| D10 | **Saved data on AceDB-3.0**, with one namespace per module (`profile`, `char` and `global` scopes). Our own code adds the dual-spec service, per-module versions and migrations, validation and live switching on top. **Not LibDualSpec.** | AceDB saves only what the user changed, so improved defaults reach existing users. It also brings profile copy, reset and delete and live change notifications. LibDualSpec keys on specialization, but Forever's two talent groups can report the same one, so EverCore's talent-group service is used instead. |
+| D11 | **New characters use the shared "Default" profile.** The Profiles page offers "Use a profile just for this character" in one click. | Your choice (2026-12-12). It matches EverSuit, so alts look the same out of the box. |
+| D12 | Our own code stays the product: the settings window, layout editor, skin, module lifecycle and restricted-value helpers. These are hardened, not replaced by AceConfig or AceGUI. | They carry the EverSuit look and the Forever-specific behavior. No library does them our way. |
 
 ## Milestones
 
@@ -173,7 +176,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | --- | --- | --- |
 | M0 | Parity checklist | Done |
 | M1 | Engine layout editor and appearance | Done (in-game check pending) |
-| M2 | Engine stable core | Now |
+| M2a | Engine data: AceDB, profiles and dual spec | Now |
+| M2b | Engine module platform | |
 | M3 | Engine look: media and settings window | |
 | M4 | Engine Blizzard services and coordination | |
 | M5 | AuroFrames | |
@@ -191,13 +195,20 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M17 | AuroFishing | |
 | M18 | Release 1.0 | |
 
-### M2: Engine stable core
+### M2a: Engine data: AceDB, profiles and dual spec
 
 The engine must never lose or mix up data, never half-start, and always tell
 the user what happened.
 
 Review: [M2-Engine-Profiles.md](Reviews/M2-Engine-Profiles.md).
 
+- **Move to AceDB-3.0** (D10):
+  - embed LibStub, CallbackHandler and AceDB, pinned;
+  - each module gets a namespace whose defaults are not written to disk;
+  - there has been no release yet, so the development `AuroEngineDB` starts
+    fresh with a new baseline marker. Future schemas are still refused
+    without overwriting.
+- **New characters** use "Default" (D11).
 - **Character key:** use "Name-Realm", or the regional key when Forever has
   regionally unique names, exactly as EverCore did.
 - **Data scopes** (ENG-29): profile, character-only and account-wide stores
@@ -230,6 +241,43 @@ Review: [M2-Engine-Profiles.md](Reviews/M2-Engine-Profiles.md).
   - `/auro` explains what happened and how to recover, instead of throwing
     Lua errors;
   - add `/auro db` for persistence status (ENG-30).
+
+**Exit:** offline tests cover:
+
+- first run and reload;
+- defaults not saved, so a changed default reaches an existing profile;
+- a bad saved value and a migration;
+- resets and combat refusal;
+- two characters sharing a profile and one with its own;
+- a dual-spec switch out of combat, during combat, and with talent data
+  arriving late;
+- live switching for AuroFrames and AuroBars.
+
+### M2b: Engine module platform
+
+Everything a module needs to be built well, so no module repeats engine
+bookkeeping.
+
+- **Declarative settings:**
+  - each setting declares its saved path, default, limits, and whether it
+    needs a reload or must wait for combat to end;
+  - the engine validates and applies it, and handles search, per-section
+    reset and re-applying after a profile switch;
+  - scripts can set any setting the same way the window does (ENG-50).
+- **Module lifecycle:**
+  - each module has `onEnable` and `onDisable` steps in addition to `setup`;
+  - turning a module off in game cleans up everything it registered through
+    the engine: events, timers, hidden Blizzard frames and deferred protected
+    work;
+  - modules that cannot fully undo themselves declare that a reload is
+    needed.
+- **Event and timer service:**
+  - events are registered per module through one dispatcher and cleaned up
+    automatically on disable;
+  - player-only unit event filtering;
+  - one module's error is logged and doesn't stop the others;
+  - `Debounce` and `Coalesce` helpers for bursts of events;
+  - tickers that stop when idle.
 - **Diagnostics** (ENG-100, ENG-101):
   - a retained log with its own saved variable and a size cap;
   - `Log:Action`, `Warn`, `Error` and `Debug`, plus `Protect` for guarded
@@ -241,22 +289,23 @@ Review: [M2-Engine-Profiles.md](Reviews/M2-Engine-Profiles.md).
   direct `issecretvalue` in module code.
 - **Version check** (ENG-104): engine and module versions are compared
   locally, and `/auro version` lists them.
+- **Shared test client:**
+  - one mocked WoW API in `dev/tests/` that every test uses;
+  - a module contract suite every module must pass: works alone, enables and
+    disables cleanly, switches profiles live, and leaks no globals;
+  - a lint check for global writes.
 - **Events** (ENG-08, part): `engine:On` and `engine:Fire` for
   ModuleReady, ModuleFailed, SkinChanged, LayoutChanged, SpecChanged and
   ProfileChanged.
 - **Freeze:** engine API 3, documented in the README.
 
-**Exit:** offline tests cover:
+**Exit:**
 
-- first run and reload;
-- a bad saved value and a migration;
-- resets and combat refusal;
-- logging and a module setup failure;
-- two characters sharing a profile and one with its own;
-- a dual-spec switch out of combat, during combat, and with talent data
-  arriving late.
-
-Then the user runs the M1 and M2 in-game checks together.
+- AuroFrames and AuroBars are moved onto declarative settings, the
+  lifecycle and the event service, and they pass the contract suite.
+- Offline tests cover logging, a module setup failure, disabling and
+  re-enabling in and out of combat, and the event service's error isolation.
+- Then the user runs the M1, M2a and M2b in-game checks together.
 
 ### M3: Engine look: media and settings window
 
@@ -267,8 +316,15 @@ Everything a module draws with is ready and matches EverSuit.
   - a number font, outline and shadow;
   - bar background mode, icon zoom and adaptive bar text;
   - font-load fallback and retry.
-- **Pixel-perfect sizing:** 1px borders stay exact, and UI-scale changes
-  reflow geometry (EverSuit finding F2).
+- **Pixel-perfect helpers:**
+  - an exact 1-pixel size, and snapping frames to the pixel grid;
+  - a `ScaleChanged` event, so 1px borders stay exact and geometry reflows
+    (EverSuit finding F2).
+- **Shared on-screen controls** in the AuroUI look: button, checkbox, slider,
+  dropdown, scroll list, search box and icon button. Module windows (bags,
+  meter, alts) use these.
+- **Profile strings:** export and import a profile as one pasted line
+  (LibDeflate plus EverSuit's safe parser).
 - **Color and text options** (ENG-44): a color picker, custom accent and
   border color (ENG-81).
 - **Per-module appearance source** (ENG-88): suite or custom.
@@ -279,7 +335,7 @@ Everything a module draws with is ready and matches EverSuit.
   - remembers its size and position, and minimises to a restore bar (ENG-48);
   - `SetOption` for scripts (ENG-50);
   - Blizzard Options and addon-compartment entry (ENG-51);
-  - minimap launcher (ENG-52).
+  - minimap launcher with LibDataBroker and LibDBIcon (ENG-52).
 - **Polish:** a Profiles page with every operation, consistent section naming
   (General, then features, then Size and layout, Text, Appearance, Reset), and
   US spelling.
@@ -308,6 +364,10 @@ its taint bugs, so they get the most care.
 - **Shared layout values** (ENG-09) and screen-edge insets (ENG-71), so modules
   align to the Ever layout without reading each other's frames.
 - **Click-frame registry** (ENG-125) and window helpers (ENG-72).
+- **Measuring tools:**
+  - `/auro cpu` reports memory and CPU per module (ENG-103);
+  - `/auro probe` reports what this Forever build supports (ENG-102).
+  - Module reviews use these numbers.
 - **Layout editor finish:** align with nearby frames, arrow-key nudge and size
   readout (ENG-62, ENG-63), and undo (ENG-65).
 

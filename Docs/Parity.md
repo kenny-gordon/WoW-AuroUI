@@ -60,7 +60,7 @@ checks in [Acceptance](#acceptance).
 | ENG-05 | Minimum core API per module; mismatches refuse to start with a clear message | Done | |
 | ENG-06 | `ApplyWhenSafe(key, fn)`, coalesced by key until combat ends | Done | `AuroEngine:WhenSafe` |
 | ENG-07 | Capability ownership with weights (`provides`, `GetProvider`, `OwnsCapability`) | — | Needed before party/raid frames so two providers never build the same grid. |
-| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | — | D2: engine-owned `engine:On`/`Fire`. Core events in M2. |
+| ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | — | D2: CallbackHandler behind `engine:On`/`Fire`. Core events in M2b. |
 | ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | — | Used by panel/maps/bars (clock, addon button, panel edge, progress edge). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
 | ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
@@ -77,7 +77,7 @@ checks in [Acceptance](#acceptance).
 | ENG-24 | Reset active profile (`/ever reset`) | — | |
 | ENG-25 | Per-module reset of all settings, confirmed, reload required | — | |
 | ENG-26 | Profile changes refused in combat or while a reload is pending | — | No combat check today. Lower risk because switches apply on reload, but copy/delete still write during combat. |
-| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | — | M2. AuroUI switches live instead of queuing for reload; see [review](Reviews/M2-Engine-Profiles.md). |
+| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | — | M2a. AuroUI switches live instead of queuing for reload; see [review](Reviews/M2-Engine-Profiles.md). |
 | ENG-28 | Shared specialization service and change event | — | AuroClick needs it for per-spec bindings. |
 | ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | — | Needed by AuroPanel gold, AuroAlts, AuroGuild. |
 | ENG-30 | `/ever db` persistence status | — | |
