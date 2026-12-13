@@ -186,8 +186,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M8 | AuroClick | Done (checked in game 2026-12-13) |
 | M9 | AuroMaps | Done (in-game check pending; square-edge alignment deferred) |
 | M10 | AuroPanel | Done (in-game check pending; `progressEdge` deferred) |
-| M11 | AuroChat | Now |
-| M12 | AuroBags | |
+| M11 | AuroChat | Done (in-game check pending; dock and short channel names not built) |
+| M12 | AuroBags | Now |
 | M13 | AuroPlates | |
 | M14 | AuroMeter | |
 | M15 | AuroAlts | |
@@ -512,6 +512,15 @@ Module order and notes:
     [M10-AuroPanel.md](Reviews/M10-AuroPanel.md).
 - **M11 AuroChat:** uses Blizzard's message filters only, never hooks inside
   Blizzard's chat calls (EverSuit 0.4.1 lesson).
+  - **M11:** done: the panel, flat tabs, edit box, scroll bar and button
+    glyphs over Blizzard's chat windows, with Blizzard's art cleared and
+    given back; web links, keyword highlights with a sound and the repeat
+    filter through `ChatFrameUtil` message filters; the copy box; history
+    read from the main window at logout; the button modes (the Cleaner's
+    `chatButtons` group); Blizzard's timestamps, class colors, whisper mode
+    and message size on the page. Edit Mode keeps placing chat (no dock);
+    short channel names are not built. Review:
+    [M11-AuroChat.md](Reviews/M11-AuroChat.md).
 - **M12 AuroBags, M13 AuroPlates, M14 AuroMeter.**
 - **M15 AuroAlts:** never wipe saved data on a partial load (EverSuit 0.4.0
   lesson).

@@ -73,6 +73,9 @@ Cleaner.groups = {
     minimapCalendar = { names = { "GameTimeFrame" }, strategy = "fade" },
     minimapClock    = { names = { "TimeManagerClockButton" }, strategy = "fade" },
     compartment     = { names = { "AddonCompartmentFrame" }, strategy = "fade" },
+    -- Chat buttons AuroChat can hide (Docs/Reviews/M11-AuroChat.md); they keep their events.
+    chatButtons     = { names = { "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
+                          "ChatFrameToggleVoiceMuteButton" } },
 }
 
 -- Never hidden, whatever a group lists: every other minimap part lives on them.

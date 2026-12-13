@@ -18,8 +18,10 @@ each off until turned on:
 - **AuroPanel:** an information bar on the top or bottom edge: zone,
   friends, guild, gold across characters, bags, durability, performance,
   time, menus and other addons' data feeds.
+- **AuroChat:** a flat look for Blizzard's chat windows, web links,
+  keyword highlights, a repeat filter, chat history and a copy box.
 
-AuroChat is next; [Docs/BuildPlan.md](Docs/BuildPlan.md)
+AuroBags is next; [Docs/BuildPlan.md](Docs/BuildPlan.md)
 lists the rest.
 
 The planned shared runtime is AuroEngine. Each feature module will require
@@ -39,7 +41,7 @@ lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
 contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars`,
-`AuroClick`, `AuroMaps` and `AuroPanel` addon folders. To install this preview, copy those folders into
+`AuroClick`, `AuroMaps`, `AuroPanel` and `AuroChat` addon folders. To install this preview, copy those folders into
 the game's `Interface\AddOns` directory; changes in either location do not
 update the other.
 
@@ -76,6 +78,7 @@ lua dev\tests\runtime.lua tips
 lua dev\tests\runtime.lua click
 lua dev\tests\runtime.lua maps
 lua dev\tests\runtime.lua panel
+lua dev\tests\runtime.lua chat
 lua dev\tests\runtime.lua both
 lua dev\tests\window.lua
 lua dev\tests\frames.lua
@@ -91,6 +94,7 @@ lua dev\tests\bars.lua
 lua dev\tests\click.lua
 lua dev\tests\maps.lua
 lua dev\tests\panel.lua
+lua dev\tests\chat.lua
 lua dev\tests\lint.lua
 ```
 

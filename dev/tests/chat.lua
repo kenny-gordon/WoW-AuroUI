@@ -1,0 +1,649 @@
+-- M11: AuroChat. Blizzard's chat windows dressed and given back (art cleared
+-- and restored, the panel, flat tabs, the edit box, the scroll bar, the
+-- font, fading), the message filters (web links, keyword highlights, the
+-- sound, the repeat filter, restricted text), link clicks, the copy box,
+-- history saved at logout and added back at login, the button modes, new
+-- whisper windows, Blizzard's chat settings, repair, and everything released
+-- when AuroChat turns off.
+--
+-- Blizzard frames are guarded: a field written onto one fails the test.
+-- Usage: lua dev/tests/chat.lua
+local client = dofile("dev/tests/support/client.lua")
+local unpack = table.unpack or unpack
+
+local env = setmetatable({}, { __index = _G })
+env._G = env
+env.SlashCmdList = {}
+env.IsLoggedIn = function() return false end
+env.GetUnitName = function() return "Test Character" end
+local state = {
+    combat = false, errors = {}, output = {}, writes = {}, timers = {}, now = 100, sounds = {}, filters = {},
+    callbacks = {}, sizes = { 14, 14, 14, 14 }, selected = nil, shift = false,
+    cvars = { showTimestamps = "none", chatClassColorOverride = "2", whisperMode = "inline" },
+}
+env.print = function(message) state.output[#state.output + 1] = message end
+env.InCombatLockdown = function() return state.combat end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.GetTime = function() return state.now end
+local function timer(fn)
+    local t = { fn = fn }
+    function t:Cancel() self.cancelled = true end
+    state.timers[#state.timers + 1] = t
+    return t
+end
+env.C_Timer = {
+    After = function(_, fn) timer(fn) end,
+    NewTimer = function(_, fn) return timer(fn) end,
+    NewTicker = function(_, fn) local t = timer(fn); t.ticker = true; return t end,
+}
+-- Runs due timers; tickers run once per call.
+local function runTimers()
+    for _ = 1, 10 do
+        local due = state.timers
+        if #due == 0 then return end
+        state.timers = {}
+        local tickers = {}
+        for _, t in ipairs(due) do
+            if not t.cancelled then
+                t.fn()
+                if t.ticker and not t.cancelled then tickers[#tickers + 1] = t end
+            end
+        end
+        if #state.timers == 0 then
+            for _, t in ipairs(tickers) do state.timers[#state.timers + 1] = t end
+            return
+        end
+        for _, t in ipairs(tickers) do state.timers[#state.timers + 1] = t end
+    end
+end
+env.hooksecurefunc = function(object, method, hook)
+    if type(object) == "string" then object, method, hook = env, object, method end
+    local original = object[method]
+    rawset(object, method, function(...)
+        local result = { original(...) }
+        hook(...)
+        return unpack(result)
+    end)
+end
+
+-- The client --------------------------------------------------------------------------------------
+
+env.UnitName = function() return "Me" end
+env.GetNormalizedRealmName = function() return "Realm" end
+env.UnitClass = function() return "Mage", "MAGE" end
+env.IsShiftKeyDown = function() return state.shift end
+env.C_AddOns = { IsAddOnLoaded = function() return false end }
+env.SOUNDKIT = { TELL_MESSAGE = 3081, RAID_WARNING = 8959, READY_CHECK = 8960 }
+env.PlaySound = function(kit) state.sounds[#state.sounds + 1] = kit end
+env.C_CVar = {
+    GetCVar = function(name) return state.cvars[name] end,
+    SetCVar = function(name, value) state.cvars[name] = value end,
+}
+env.ChatFrameUtil = {
+    AddMessageEventFilter = function(event, fn)
+        state.filters[event] = state.filters[event] or {}
+        table.insert(state.filters[event], fn)
+    end,
+    RemoveMessageEventFilter = function(event, fn)
+        for i, entry in ipairs(state.filters[event] or {}) do
+            if entry == fn then table.remove(state.filters[event], i) return end
+        end
+    end,
+}
+env.EventRegistry = {
+    RegisterCallback = function(_, event, fn, owner) state.callbacks[event] = { fn = fn, owner = owner } end,
+}
+
+local created = client.install(env)
+client.methods.SetWordWrap = function() end
+client.methods.SetFrameStrata = function(self, strata) self.strata = strata end
+client.methods.SetAlpha = function(self, value) self.alpha = value end
+client.methods.GetAlpha = function(self) return self.alpha or 1 end
+client.methods.SetMultiLine = function(self, value) self.multiLine = value end
+client.methods.HighlightText = function(self) self.highlighted = true end
+
+-- Guarded Blizzard frames: AuroChat changes them only through their methods.
+local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+    width = true, height = true, scale = true, alpha = true, level = true, text = true, strata = true,
+    texture = true, allPoints = true, enabled = true, font = true, focused = true, fading = true,
+    timeVisible = true, scrolled = true, messages = true, mouseOver = true }
+local function guard(frame, label)
+    local base = getmetatable(frame)
+    setmetatable(frame, { __index = base.__index, __newindex = function(t, key, value)
+        if not mockFields[key] then state.writes[#state.writes + 1] = label .. "." .. tostring(key) end
+        rawset(t, key, value)
+    end })
+    return frame
+end
+local function guarded(kind, name, parent, label)
+    local frame = guard(client.widget(kind, name, parent), label or name or "?")
+    if name then env[name] = frame end
+    return frame
+end
+local function noWrites(where)
+    assert(#state.writes == 0, where .. ": AuroChat wrote to a frame it does not own: "
+        .. table.concat(state.writes, ", "))
+end
+-- A texture with Blizzard's file.
+local function art(name, parent, file, label)
+    local texture = guarded("Texture", name, parent, label)
+    texture.texture = file
+    return texture
+end
+
+local UIParent = env.UIParent
+local FRAME_ART = { "Background", "TopLeftTexture", "BottomLeftTexture", "TopRightTexture", "BottomRightTexture",
+    "LeftTexture", "RightTexture", "BottomTexture", "TopTexture" }
+local TAB_ART = { "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight", "HighlightLeft",
+    "HighlightMiddle", "HighlightRight" }
+
+-- A button whose state textures come from its getters.
+local function stateButton(button, files)
+    local textures = {}
+    for i, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+        textures[i] = art(nil, button, files[i], (button.name or "button") .. "." .. getter)
+        rawset(button, getter, function() return textures[i] end)
+    end
+    return textures
+end
+
+-- One of Blizzard's chat windows, with its tab, edit box, scroll bar and art.
+local windows = {}
+local function chatWindow(id, docked)
+    local name = "ChatFrame" .. id
+    local frame = guarded("ScrollingMessageFrame", name, UIParent)
+    frame.messages = {}
+    rawset(frame, "isDocked", docked)
+    rawset(frame, "GetID", function() return id end)
+    rawset(frame, "AddMessage", function(self, text, r, g, b)
+        table.insert(self.messages, { text, r, g, b })
+    end)
+    rawset(frame, "GetNumMessages", function(self) return #self.messages end)
+    rawset(frame, "GetMessageInfo", function(self, i) return unpack(self.messages[i] or {}) end)
+    rawset(frame, "SetFading", function(self, value) self.fading = value end)
+    rawset(frame, "GetFading", function(self) return self.fading end)
+    rawset(frame, "SetTimeVisible", function(self, value) self.timeVisible = value end)
+    rawset(frame, "GetTimeVisible", function(self) return self.timeVisible end)
+    rawset(frame, "ScrollToTop", function(self) self.scrolled = "top" end)
+    rawset(frame, "ScrollToBottom", function(self) self.scrolled = "bottom" end)
+    frame.fading, frame.timeVisible = true, 120
+    frame:SetFont("Fonts\\ARIALN.TTF", 14, "")
+    frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 32, 95)
+    for _, key in ipairs(FRAME_ART) do art(name .. key, frame, "art:" .. key) end
+    local column = guarded("Frame", name .. "ButtonFrame", UIParent)
+    rawset(frame, "buttonFrame", column)
+    for _, key in ipairs(FRAME_ART) do art(name .. "ButtonFrame" .. key, column, "column:" .. key) end
+    -- The tab.
+    local tab = guarded("Button", name .. "Tab", UIParent)
+    tab.text = name == "ChatFrame1" and "General" or ("Tab " .. id)
+    for _, key in ipairs(TAB_ART) do rawset(tab, key, art(nil, tab, "tab:" .. key, name .. "Tab." .. key)) end
+    -- The edit box, anchored as Blizzard's XML does.
+    local edit = guarded("EditBox", name .. "EditBox", frame)
+    rawset(frame, "editBox", edit)
+    edit.height = 32
+    edit:SetFont("Fonts\\ARIALN.TTF", 14, "")
+    edit:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -5, -2)
+    for _, key in ipairs({ "Left", "Right", "Mid" }) do art(name .. "EditBox" .. key, edit, "edit:" .. key) end
+    for _, key in ipairs({ "focusLeft", "focusRight", "focusMid" }) do
+        rawset(edit, key, art(nil, edit, "edit:" .. key, name .. "EditBox." .. key))
+    end
+    for _, key in ipairs({ "header", "headerSuffix", "languageHeader", "prompt" }) do
+        local label = guarded("FontString", nil, edit, name .. "EditBox." .. key)
+        label:SetFont("Fonts\\ARIALN.TTF", 14, "")
+        rawset(edit, key, label)
+    end
+    -- The scroll bar (MinimalScrollBar): atlases on the track and thumb.
+    local bar = guarded("Frame", nil, frame, name .. ".ScrollBar")
+    rawset(frame, "ScrollBar", bar)
+    local track = guarded("Frame", nil, bar, name .. ".Track")
+    rawset(bar, "Track", track)
+    local thumb = guarded("Button", nil, track, name .. ".Thumb")
+    rawset(track, "Thumb", thumb)
+    for _, key in ipairs({ "Begin", "Middle", "End" }) do
+        rawset(track, key, art(nil, track, nil, name .. ".Track." .. key))
+        rawset(thumb, key, art(nil, thumb, nil, name .. ".Thumb." .. key))
+    end
+    for _, key in ipairs({ "Back", "Forward" }) do
+        local stepper = guarded("Button", nil, bar, name .. "." .. key)
+        rawset(stepper, "Texture", art(nil, stepper, nil, name .. "." .. key .. ".Texture"))
+        rawset(bar, key, stepper)
+    end
+    local bottom = guarded("Button", nil, frame, name .. ".ScrollToBottomButton")
+    rawset(frame, "ScrollToBottomButton", bottom)
+    stateButton(bottom, {})
+    windows[id] = frame
+    return frame
+end
+
+-- Blizzard marks docked windows with isDocked = 1, undocked with nil.
+local frame1, frame2, frame3 = chatWindow(1, 1), chatWindow(2, 1), chatWindow(3, nil)
+-- The combat log's filter bar.
+local quick = guarded("Frame", "CombatLogQuickButtonFrame_Custom", frame2)
+quick.height = 24
+rawset(frame2, "CombatLogQuickButtonFrame", quick)
+art("CombatLogQuickButtonFrame_CustomTexture", quick, "quick:strip")
+env.COMBATLOG = frame2
+env.CHAT_FRAMES = { "ChatFrame1", "ChatFrame2", "ChatFrame3" }
+env.NUM_CHAT_WINDOWS = 3
+env.DEFAULT_CHAT_FRAME = frame1
+env.GENERAL_CHAT_DOCK = {}
+state.selected = frame1
+env.FCFDock_GetSelectedWindow = function() return state.selected end
+env.GetChatWindowInfo = function(id) return "Window " .. id, state.sizes[id] end
+env.FCF_SetChatWindowFontSize = function(_, frame, size)
+    local file, _, flags = frame:GetFont()
+    frame:SetFont(file, size, flags)
+    state.sizes[frame:GetID()] = size
+end
+
+-- Blizzard's chat buttons.
+local menuButton = guarded("DropdownButton", "ChatFrameMenuButton", frame1.buttonFrame)
+local menuArt = stateButton(menuButton, { "chat:up", "chat:down", "chat:disabled", "hilight" })
+local channelButton = guarded("Button", "ChatFrameChannelButton", frame1.buttonFrame)
+
+local libs = dofile("dev/tests/support/libs.lua")(env)
+env.LibStub = libs.LibStub
+
+-- AuroEngine and AuroChat --------------------------------------------------------------------------
+
+local function load(path, addon, namespace)
+    local chunk
+    if setfenv then
+        chunk = assert(loadfile(path))
+        setfenv(chunk, env)
+    else
+        chunk = assert(loadfile(path, "t", env))
+    end
+    chunk(addon, namespace)
+end
+local engine, chat = {}, {}
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+    load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
+end
+env.AuroEngine = env.AuroEngine or engine
+for _, file in ipairs({ "Blizzard", "Text", "Skin", "Buttons", "History", "Core" }) do
+    load("AuroChat/" .. file .. ".lua", "AuroChat", chat)
+end
+engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
+engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+runTimers()
+local function fire(event, ...)
+    for _, frame in ipairs(created) do
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+    end
+end
+local function set(key, value)
+    local ok, failure = engine:SetOption("AuroChat", key, value)
+    assert(ok, failure)
+    runTimers()
+end
+local function hasOutput(fragment)
+    for _, line in ipairs(state.output) do
+        if line:find(fragment, 1, true) then return true end
+    end
+    return false
+end
+local function setting(label)
+    for _, module in ipairs(engine:GetModules()) do
+        if module.name == "AuroChat" then
+            for _, entry in ipairs(module.options.settings) do
+                if entry.label == label then return entry end
+            end
+        end
+    end
+    error("no setting " .. label)
+end
+local function filterCount()
+    local count = 0
+    for _, list in pairs(state.filters) do count = count + #list end
+    return count
+end
+-- Runs a message through the filters as Blizzard does: true hides it, else
+-- the (maybe changed) text.
+local lineID = 0
+local function deliver(event, message, author, frame, extra)
+    lineID = lineID + 1
+    local args = { message, author or "Someone-Realm", "", "", "", "", 0, 0, extra or "", 0, lineID }
+    for _, filter in ipairs(state.filters[event] or {}) do
+        local result = { filter(frame or frame1, event, unpack(args, 1, 11)) }
+        if result[1] then return true end
+        if result[2] ~= nil then args = { unpack(result, 2, 12) } end
+    end
+    return args[1]
+end
+local function command(text) env.SlashCmdList.AUROENGINE("chat " .. text) end
+local function hexOf(color)
+    return string.format("%02x%02x%02x", math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5),
+        math.floor(color[3] * 255 + 0.5))
+end
+
+-- Off -----------------------------------------------------------------------------------------
+
+assert(#state.errors == 0, state.errors[1])
+assert(env.AuroChat == chat and chat.db, "AuroChat is set up")
+assert(not engine:IsModuleEnabled("AuroChat"), "off until turned on")
+assert(filterCount() == 0, "no filters while off")
+assert(env.ChatFrame1Background.texture == "art:Background")
+assert(state.callbacks.SetItemRef, "link clicks listen through EventRegistry")
+noWrites("off")
+
+-- On: the look ---------------------------------------------------------------------------------
+
+frame1:AddMessage("Before AuroChat", 1, 1, 1)
+assert(engine:SetModuleEnabled("AuroChat", true))
+runTimers()
+assert(#state.errors == 0, state.errors[1])
+assert(chat.active, "on")
+-- CHT-03 and CHT-05: through Blizzard's message filters only.
+assert(filterCount() == #chat.MESSAGE_EVENTS + #chat.REPEAT_EVENTS, "one filter per event")
+-- CHT-01: Blizzard's art cleared, the panel behind each window.
+for _, key in ipairs(FRAME_ART) do
+    assert(env["ChatFrame1" .. key].texture == nil, key .. " cleared")
+    assert(env["ChatFrame1ButtonFrame" .. key].texture == nil, "button column " .. key .. " cleared")
+end
+assert(env.CombatLogQuickButtonFrame_CustomTexture.texture == nil, "the filter bar's strip cleared")
+-- Art whose file cannot be read is left alone: it could not be given back.
+local unreadable = art(nil, frame1, nil, "unreadable")
+unreadable.texture = nil
+chat.ClearArt(unreadable, true)
+assert(not chat.ArtCleared(unreadable), "unreadable art is not cleared")
+local panel1 = chat.panels[frame1]
+assert(panel1 and not panel1.hidden, "a panel behind the main window")
+assert(panel1.parent == frame1 and panel1.level == 0, "the panel sits under the window's text")
+local pad = chat.db.padding
+assert(panel1.points[1][1] == "TOPLEFT" and panel1.points[1][4] == -pad and panel1.points[1][5] == pad)
+assert(panel1.points[2][1] == "BOTTOMRIGHT" and panel1.points[2][4] == pad + 10, "room for the scroll bar")
+assert(panel1.points[2][5] == -pad - 32, "room for the edit box under the window")
+local panel2 = chat.panels[frame2]
+assert(panel2.points[1][5] == pad + engine.Pixel:Snap(24), "the combat log's filter bar inside the panel")
+-- The edit box fills the reserved area.
+local edit1 = frame1.editBox
+assert(edit1.points[1][1] == "TOPLEFT" and edit1.points[1][2] == frame1 and edit1.points[1][5] == -pad)
+assert(edit1.points[2][1] == "TOPRIGHT" and edit1.points[2][4] == pad + 10)
+for _, key in ipairs({ "Left", "Right", "Mid" }) do
+    assert(env["ChatFrame1EditBox" .. key].texture == nil, "edit box " .. key .. " cleared")
+end
+assert(edit1.focusMid.texture == nil, "focus art cleared")
+local plate = chat.editPlates[edit1]
+assert(plate and not plate.hidden and plate.allPoints == edit1, "a flat edit box")
+edit1:SetFocus()
+assert(select(2, engine.Skin:GetRoles(plate)) == "accent", "an accent border while typing")
+edit1:ClearFocus()
+assert(select(2, engine.Skin:GetRoles(plate)) == "border")
+-- CHT-02: flat tabs, the selected one marked.
+local tab1, tab2 = env.ChatFrame1Tab, env.ChatFrame2Tab
+for _, key in ipairs(TAB_ART) do assert(tab1[key].texture == nil, "tab " .. key .. " cleared") end
+local plate1, plate2 = chat.tabPlates[tab1], chat.tabPlates[tab2]
+assert(plate1 and not plate1.hidden and not plate1.marker.hidden, "the selected tab is marked")
+assert(plate2.marker.hidden, "other docked tabs are not")
+assert(not chat.tabPlates[env.ChatFrame3Tab].marker.hidden, "an undocked window is its own selection")
+state.selected = frame2
+tab2.scripts.OnClick(tab2)
+assert(plate1.marker.hidden and not plate2.marker.hidden, "the marker follows the dock's selection")
+state.selected = frame1
+tab1.scripts.OnClick(tab1)
+-- The scroll bar's atlases go to alpha 0, with thin fills of AuroChat's own.
+assert(frame1.ScrollBar.Track.Middle.alpha == 0 and frame1.ScrollBar.Track.Thumb.Middle.alpha == 0)
+assert(frame1.ScrollBar.Back.Texture.alpha == 0 and frame1.ScrollToBottomButton:GetNormalTexture().alpha == 0)
+assert(chat.glyphs[frame1.ScrollToBottomButton] and not chat.glyphs[frame1.ScrollToBottomButton].hidden)
+-- CHT-02: the chat menu button's files cleared, a glyph instead.
+assert(menuArt[1].texture == nil and menuArt[4].texture == nil, "menu button art cleared")
+local glyph = chat.glyphs[menuButton]
+assert(glyph and glyph.texture:find("menu.tga", 1, true), "a menu glyph")
+-- The font: the AuroUI font at Blizzard's saved size.
+local auroFont = engine.Media:GetFont(nil, "AuroChat")
+assert(frame1.font[1] == auroFont and frame1.font[2] == 14, "the AuroUI font at Blizzard's size")
+assert(edit1.font[1] == auroFont and edit1.header.font[1] == auroFont, "and in the edit box")
+-- Fading.
+assert(frame1.fading == true and frame1.timeVisible == 60)
+noWrites("on")
+
+-- CHT-09: Blizzard's message size, kept in the AuroUI font.
+setting("Main chat message size").set(16)
+assert(state.sizes[1] == 16 and frame1.font[1] == auroFont and frame1.font[2] == 16, "size through Blizzard")
+assert(setting("Main chat message size").get() == 16)
+frame1:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+assert(frame1.font[1] == auroFont and frame1.font[2] == 12, "Blizzard's SetFont keeps the AuroUI font")
+frame1:SetFont("Fonts\\ARIALN.TTF", 14, "")
+set("fontFlags", "OUTLINE")
+assert(frame1.font[3] == "OUTLINE")
+set("fontFlags", "")
+
+-- The text: links, keywords, the sound --------------------------------------------------------
+
+local accent = hexOf(engine.Skin:GetColors("AuroChat").accent)
+local out = deliver("CHAT_MSG_SAY", "see https://example.com/a.")
+assert(out == "see |cff" .. accent .. "|Haddon:AuroChat:url:https://example.com/a|h[https://example.com/a]|h|r.",
+    "a web link, without the full stop: " .. tostring(out))
+out = deliver("CHAT_MSG_GUILD", "visit www.example.org now")
+assert(out:find("|Haddon:AuroChat:url:www.example.org|h", 1, true), "www links too")
+assert(deliver("CHAT_MSG_GUILD", "an email@www.example.org") == "an email@www.example.org", "not inside an address")
+out = deliver("CHAT_MSG_PARTY", "hi me, Meat is here")
+assert(out == "hi |cff" .. accent .. "me|r, Meat is here", "my name, whole words only: " .. out)
+assert(#state.sounds == 0, "no sound unless asked")
+-- Blizzard's markup is opaque.
+local link = "|cff1eff00|Hitem:1234::::|h[Me Sword]|h|r"
+assert(deliver("CHAT_MSG_GUILD", link .. " for me") == link .. " for |cff" .. accent .. "me|r",
+    "links stay as they are")
+assert(deliver("CHAT_MSG_WHISPER", "me and |Kq1|k") == "me and |Kq1|k", "Battle.net tokens: left alone")
+assert(deliver("CHAT_MSG_SAY", "nothing here") == "nothing here")
+-- Keywords and the sound, once per line and every 3 seconds at most.
+set("keywords", "raid, Onyxia")
+set("keywordSound", true)
+out = deliver("CHAT_MSG_GUILD", "onyxia raid tonight")
+assert(out == "|cff" .. accent .. "onyxia|r |cff" .. accent .. "raid|r tonight", out)
+assert(#state.sounds == 1 and state.sounds[1] == 3081, "the whisper sound")
+deliver("CHAT_MSG_GUILD", "raid again")
+assert(#state.sounds == 1, "not twice within 3 seconds")
+state.now = state.now + 5
+-- A line Blizzard shows in two windows runs the filter twice: one sound.
+local id = lineID + 1
+deliver("CHAT_MSG_GUILD", "raid in two", nil, frame1)
+lineID = id - 1
+deliver("CHAT_MSG_GUILD", "raid in two", nil, frame3)
+assert(#state.sounds == 2, "one sound per line")
+-- The combat log is never changed.
+assert(deliver("CHAT_MSG_SAY", "raid", nil, frame2) == "raid", "the combat log is left alone")
+-- A failing transform is reported, and the message shows unchanged.
+local transform = chat.Transform
+chat.Transform = function() error("boom") end
+local warnings = engine.Log:Count("warn")
+assert(deliver("CHAT_MSG_SAY", "raid failing") == "raid failing")
+assert(engine.Log:Count("warn") == warnings + 1, "reported")
+chat.Transform = transform
+set("keywordSound", false)
+set("keywords", "")
+
+-- CHT-03: link clicks open the copy box.
+state.callbacks.SetItemRef.fn(nil, "addon:AuroChat:url:https://example.com/a")
+local box = env.AuroChatCopy
+assert(box and not box.hidden and box.edit.text == "https://example.com/a" and box.edit.highlighted, "copy the link")
+assert(box.search.hidden, "no search for a single link")
+box.edit:SetText("typed over")
+assert(box.edit.text == "https://example.com/a", "the box is for copying")
+box:Hide()
+state.callbacks.SetItemRef.fn(nil, "item:1234")
+assert(box.hidden, "other links are Blizzard's")
+
+-- The repeat filter ------------------------------------------------------------------------------
+
+assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Spam-Realm", nil, "Trade") == "WTS stuff")
+assert(deliver("CHAT_MSG_CHANNEL", "wts  STUFF", "Spam-Realm", nil, "Trade") == true, "a repeat is hidden")
+assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Spam-Realm", nil, "General") == "WTS stuff", "per channel")
+assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Other-Realm", nil, "Trade") == "WTS stuff", "per sender")
+assert(deliver("CHAT_MSG_SAY", "hello", "Me-Realm") == "hello")
+assert(deliver("CHAT_MSG_SAY", "hello", "Me-Realm") == "hello", "my own messages always show")
+assert(deliver("CHAT_MSG_GUILD", "same", "Spam-Realm") == "same")
+assert(deliver("CHAT_MSG_GUILD", "same", "Spam-Realm") == "same", "guild chat is not filtered")
+state.now = state.now + 31
+assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Spam-Realm", nil, "Trade") == "WTS stuff", "after the window")
+set("repeatFilter", false)
+assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Spam-Realm", nil, "Trade") == "WTS stuff", "off: all show")
+set("repeatFilter", true)
+noWrites("text")
+
+-- CHT-03 and CHT-07: copy and history -----------------------------------------------------------
+
+frame1:AddMessage("|cffff0000Red|r says |Hplayer:Bob|h[Bob]|h hi", 1, 0, 0)
+command("copy")
+assert(not box.hidden and not box.search.hidden, "copy the selected window")
+assert(box.edit.text == "Before AuroChat\nRed says [Bob] hi", "plain text: " .. tostring(box.edit.text))
+assert(box.title.text == "Copy chat: General")
+box.search:SetText("bob")
+assert(box.edit.text == "Red says [Bob] hi", "the search keeps matching lines")
+command("copy before")
+assert(box.edit.text == "Before AuroChat", "/auro chat copy text searches")
+box:Hide()
+
+-- CHT-07: history read at logout, added back once at login.
+frame1:AddMessage("|Kq9|k whispers: hi", 1, 1, 1)
+for i = 1, 5 do frame1:AddMessage("line " .. i, 0.5, 0.5, 0.5) end
+set("historyLines", 10)
+fire("PLAYER_LOGOUT")
+local history = chat.store.char.history
+assert(#history == 7, "the main window's lines, without Battle.net tokens: " .. #history)
+assert(history[1].text == "Before AuroChat" and history[7].text == "line 5" and history[7].r == 0.5)
+set("historyLines", 10)
+chat.store.char.history = {}
+for i = 1, 12 do frame1:AddMessage("more " .. i) end
+fire("PLAYER_LOGOUT")
+assert(#chat.store.char.history == 10 and chat.store.char.history[10].text == "more 12", "the last lines only")
+-- The next login.
+frame1.messages = {}
+fire("PLAYER_ENTERING_WORLD", true, false)
+assert(#frame1.messages == 11 and frame1.messages[1][1] == "more 3", "history added back")
+assert(frame1.messages[11][1] == chat.HISTORY_MARKER, "then the marker")
+fire("PLAYER_ENTERING_WORLD", false, false)
+assert(#frame1.messages == 11, "once per session")
+fire("PLAYER_LOGOUT")
+assert(#chat.store.char.history == 10, "the marker is never saved")
+for _, line in ipairs(chat.store.char.history) do assert(line.text ~= chat.HISTORY_MARKER) end
+command("clear")
+assert(#chat.store.char.history == 0 and hasOutput("chat history cleared"))
+set("history", false)
+fire("PLAYER_LOGOUT")
+assert(#chat.store.char.history == 0, "nothing saved with history off")
+set("history", true)
+
+-- Buttons, the edit box, Shift+wheel ---------------------------------------------------------------
+
+-- CHT-08: on mouseover (the default) a docked window's button column hides.
+runTimers()
+assert(frame1.buttonFrame.alpha == 0, "the docked button column hides")
+assert(frame3.buttonFrame.alpha == nil, "an undocked one is Blizzard's to fade")
+frame1.mouseOver = true
+runTimers()
+assert(frame1.buttonFrame.alpha == 1, "and shows on mouseover")
+frame1.mouseOver = false
+set("buttons", "hidden")
+assert(menuButton.parent ~= frame1.buttonFrame and channelButton.parent ~= frame1.buttonFrame, "parked")
+assert(frame1.buttonFrame.alpha == 1, "the column's alpha given back")
+set("buttons", "shown")
+assert(menuButton.parent == frame1.buttonFrame and channelButton.parent == frame1.buttonFrame, "back")
+set("buttons", "mouseover")
+runTimers()
+-- The edit box above the window, and back.
+set("editBoxTop", true)
+assert(edit1.points[1][1] == "BOTTOMLEFT" and edit1.points[1][3] == "TOPLEFT", "above the tabs")
+assert(chat.panels[frame1].points[2][5] == -pad, "no room reserved below")
+set("editBoxTop", false)
+set("editBoxArea", false)
+assert(edit1.points[1][1] == "TOPLEFT" and edit1.points[1][4] == -5 and edit1.points[1][5] == -2, "Blizzard's place")
+set("editBoxArea", true)
+-- Shift+wheel.
+frame1.scripts.OnMouseWheel(frame1, 1)
+assert(frame1.scrolled == nil, "the wheel alone is Blizzard's")
+state.shift = true
+frame1.scripts.OnMouseWheel(frame1, 1)
+assert(frame1.scrolled == "top")
+frame1.scripts.OnMouseWheel(frame1, -1)
+assert(frame1.scrolled == "bottom")
+state.shift = false
+-- Settings off: flat tabs and edit box, the AuroUI font, fading.
+set("flatTabs", false)
+assert(tab1.Left.texture == "tab:Left" and plate1.hidden, "Blizzard's tabs back")
+set("flatTabs", true)
+assert(tab1.Left.texture == nil and not plate1.hidden)
+set("sharedFont", false)
+assert(frame1.font[1] == "Fonts\\ARIALN.TTF" and frame1.font[2] == 16, "Blizzard's font at the saved size")
+set("sharedFont", true)
+set("fade", false)
+assert(frame1.fading == false)
+set("fade", true)
+noWrites("settings")
+
+-- New whisper windows are dressed.
+local frame4 = chatWindow(4, 1)
+table.insert(env.CHAT_FRAMES, "ChatFrame4")
+runTimers()
+assert(env.ChatFrame4Background.texture == nil and chat.panels[frame4], "a new window is dressed")
+
+-- Blizzard's chat settings on the page.
+assert(setting("Timestamps").get() == "none")
+setting("Timestamps").set("%H:%M ")
+assert(state.cvars.showTimestamps == "%H:%M ")
+state.cvars.chatClassColorOverride = "odd"
+assert(setting("Class-colored names").get() == "2", "an unknown value reads as Blizzard's default")
+setting("Whispers").set("popout")
+assert(state.cvars.whisperMode == "popout")
+
+-- Commands.
+command("keywords mana, heal")
+assert(chat.db.keywords == "mana, heal" and hasOutput("keywords: mana, heal"))
+command("bogus")
+assert(hasOutput("use /auro chat"))
+
+-- Repair -----------------------------------------------------------------------------------------
+
+local saved = chat.db
+saved.padding, saved.buttons, saved.backgroundAlpha, saved.keywords, saved.fade = 2.5, "maybe", 3, 5, "yes"
+local fixed = chat:Repair(saved)
+assert(#fixed == 5 and saved.padding == 4 and saved.buttons == "mouseover" and saved.backgroundAlpha == 0.6)
+assert(saved.keywords == "" and saved.fade == true)
+local char = { history = { { text = "ok" }, "bad", { text = 5 } } }
+chat.RepairHistory(char)
+assert(#char.history == 1 and char.history[1].text == "ok")
+
+-- Off: everything given back ---------------------------------------------------------------------
+
+assert(engine:SetModuleEnabled("AuroChat", false))
+runTimers()
+assert(#state.errors == 0, state.errors[1])
+assert(not chat.active and filterCount() == 0, "the filters are removed")
+for _, frame in ipairs({ frame1, frame2, frame3, frame4 }) do
+    local name = frame:GetName()
+    for _, key in ipairs(FRAME_ART) do
+        assert(env[name .. key].texture == "art:" .. key, name .. key .. " given back")
+    end
+    assert(chat.panels[frame].hidden, name .. "'s panel hidden")
+    assert(frame.font[1] == "Fonts\\ARIALN.TTF", name .. "'s font given back")
+    assert(frame.fading == true and frame.timeVisible == 120, name .. "'s fading given back")
+    assert(frame.ScrollBar.Track.Middle.alpha == 1 and frame.ScrollToBottomButton:GetNormalTexture().alpha == 1)
+end
+assert(env.CombatLogQuickButtonFrame_CustomTexture.texture == "quick:strip")
+assert(tab1.Left.texture == "tab:Left" and plate1.hidden, "tabs given back")
+assert(env.ChatFrame1EditBoxMid.texture == "edit:Mid" and edit1.focusMid.texture == "edit:focusMid")
+assert(chat.editPlates[edit1].hidden)
+assert(edit1.points[1][1] == "TOPLEFT" and edit1.points[1][4] == -5 and edit1.points[1][5] == -2,
+    "the edit box goes back to Blizzard's place")
+assert(edit1.font[1] == "Fonts\\ARIALN.TTF" and edit1.header.font[1] == "Fonts\\ARIALN.TTF")
+assert(menuArt[1].texture == "chat:up" and menuArt[4].texture == "hilight" and glyph.hidden, "the menu button")
+assert(frame1.buttonFrame.alpha == 1 and menuButton.parent == frame1.buttonFrame)
+assert(not engine.ModuleHandle.IsTicking(chat.handle, "buttons"), "the button watch stops")
+-- Inert: no filters, hooks do nothing, nothing saved.
+frame1:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+assert(frame1.font[1] == "Fonts\\FRIZQT__.TTF", "the SetFont hook is inert")
+state.shift = true
+frame1.scrolled = nil
+frame1.scripts.OnMouseWheel(frame1, 1)
+assert(frame1.scrolled == nil, "Shift+wheel is inert")
+state.shift = false
+chat.store.char.history = {}
+fire("PLAYER_LOGOUT")
+assert(#chat.store.char.history == 0, "no history while off")
+state.callbacks.SetItemRef.fn(nil, "addon:AuroChat:url:https://example.com")
+assert(box.hidden, "links inert while off")
+noWrites("off again")
+assert(#state.errors == 0, state.errors[1])
+
+print("AuroChat: the look on and off, filters (links, keywords, sound, repeats, restricted text), link clicks, copy, history, button modes, the edit box, Shift+wheel, new windows, Blizzard's settings, repair and release passed")

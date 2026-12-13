@@ -766,3 +766,46 @@ on from its page under Interface, or `/auro panel enable`.
   the top edge without a reload.
 - [ ] Taint: after a session with AuroPanel on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
+
+## M11: AuroChat
+
+AuroChat is a new addon folder: add a junction `AddOns\AuroChat` to this
+repo's `AuroChat` folder, then restart the client. It starts off: turn it
+on from its page under Interface, or `/auro chat enable`.
+
+- [ ] Turn AuroChat on: every chat window gets a flat dark panel, flat
+  tabs (the shown one with an accent line), a thin scroll bar and the
+  AuroUI font at the same size as before. Blizzard's chat art is gone.
+- [ ] The edit box (press Enter): flat, inside the panel under the window,
+  with an accent border while typing. Edit box above the window: it opens
+  above the tabs. Turn both off: it opens where Blizzard puts it.
+- [ ] Edit Mode: move and resize the main chat; the panel and edit box
+  follow. The combat log's filter bar sits inside its panel.
+- [ ] Type a message with https://example.com and one with www.example.org
+  in a channel or a whisper to yourself: both show as links; a click opens
+  a box with the address selected; Ctrl+C copies it.
+- [ ] Someone says your name (or a listed keyword): it shows in the accent;
+  with Sound on a highlight, one sound, not one per window.
+- [ ] Item, quest and player links, raid icons and colored text look exactly
+  as without AuroChat. A Battle.net whisper shows its name.
+- [ ] Trade chat: the same message from the same player within 30 seconds
+  shows once. Your own repeats always show.
+- [ ] `/auro chat copy`: the shown window's lines as plain text; type in
+  the search to keep matching lines.
+- [ ] `/reload`, then log out and in: the main window's last lines come
+  back once, followed by "-- end of chat history --".
+- [ ] Chat buttons On mouseover: the menu button shows only while the mouse
+  is over the main chat; Hidden: the menu, channel and voice buttons go;
+  Always: they stay. The menu button and the scroll-to-bottom arrow are
+  flat glyphs.
+- [ ] Change the message size from AuroChat's page and from the chat tab's
+  Font Size menu: both work and the AuroUI font stays.
+- [ ] Timestamps, Class-colored names and Whispers on the page match
+  Blizzard's own chat settings both ways.
+- [ ] Shift+wheel over chat jumps to the top or bottom.
+- [ ] `/auro chat disable`: Blizzard's chat art, font, tabs, edit box,
+  buttons and fading come back without a reload.
+- [ ] Taint: after a session with AuroChat on (combat, a dungeon, whispers,
+  a new whisper tab, Edit Mode), send a message in every chat type; no
+  `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
+  BugSack.

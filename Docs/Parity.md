@@ -40,7 +40,7 @@ checks in [Acceptance](#acceptance).
 | EverTips | AuroTips | Done | Every EverTips feature (M6), plus Targeted by and restricted health text; the fixed position is a layout mover. Off until turned on. |
 | EverPanel | AuroPanel | Partial | M10: every EverPanel feature but `progressEdge` (AuroBars' bars along the panel, deferred). Off until turned on. |
 | EverMaps | AuroMaps | Partial | M9: every EverMaps feature but square-edge alignment of uncollected addon buttons (MAP-03). Off until turned on. |
-| EverChat | AuroChat | — | |
+| EverChat | AuroChat | Partial | M11: Blizzard's chat windows dressed through message filters and their own methods; no dock (Edit Mode places chat) and no short channel names (both need Blizzard's chat calls hooked). Off until turned on. |
 | EverMeter | AuroMeter | — | |
 | EverAlts | AuroAlts | — | |
 | EverGuild | AuroGuild | — | Needs AuroComm guild sync contracts (plan step 4). |
@@ -160,7 +160,7 @@ checks in [Acceptance](#acceptance).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. In-game check pending. |
+| ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. M11: the `chatButtons` group. In-game check pending. |
 | ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). M5b: parts (`UnitFrame:AddPart`) add the portrait and combat feedback, the detail row, status icons, highlights and health prediction (`UnitFrameDetails.lua`, `UnitFramePrediction.lua`); each part's events are registered only where the client has them. Auras come with M5d. M5e step 1: `UnitFrame:Adopt` builds on secure buttons made by a group header (no unit of its own, no unit watching), and part events no longer block the frame's own update. M5e steps 3 and 6: `powerFilter` (healers only), fitted text (`fitText`, `minTextSize`) and the debuff type badge (`dispelBadge`). |
 | ENG-122 | Shared aura rows / AuraContainer service | Partial | M5d part 1: `AuroEngine.Auras` creates client-drawn `AuraContainer`s and paints each client button once (edges, zoomed icon, count, time on its own layer): right-click cancel, debuff type borders (red when untyped), purple weapon enchants, sort and growth. A client that refuses containers keeps Blizzard's frame. M5d part 2: the unit frame part (`UnitFrameAuras.lua`): rows under the detail row, one container per filter set kept for reuse, a timer sweep where the client drives one, the debuff type border; `UnitFrame:AuraRoom` for layouts. M5e step 1: auras inside compact cells (debuffs left, buffs right). In-game check pending. |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
@@ -328,15 +328,15 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| CHT-01 | Docked main chat panel with reserved edit-box area | — | |
-| CHT-02 | Flat tabs, edit box, scroll bar and buttons (Material Symbols) | — | |
-| CHT-03 | Short channel names; URL links; copy window | — | |
-| CHT-04 | Timestamps; class-colored names | — | |
-| CHT-05 | Keyword highlighting with sound | — | |
-| CHT-06 | Message fading; sticky channels; Shift+wheel to top/bottom | — | |
-| CHT-07 | Per-character chat history (100 lines) | — | |
-| CHT-08 | Chat buttons on mouseover / always / hidden | — | |
-| CHT-09 | Main chat message size | — | |
+| CHT-01 | Docked main chat panel with reserved edit-box area | Partial | M11: a flat panel behind every chat window (opacity, padding) with room for the scroll bar, the combat log's filter bar and the edit box; Blizzard's art cleared and given back. Position and size stay with Edit Mode: no dock (review decision 1). |
+| CHT-02 | Flat tabs, edit box, scroll bar and buttons (Material Symbols) | Done | M11: tab plates with an accent marker on the dock's selection; the edit box with an accent border while typing, below or above the window; thin scroll bar fills; menu, scroll and scroll-to-bottom glyphs. The AuroUI font at Blizzard's message size. Channel and voice buttons keep Blizzard's art (their icons follow voice state). |
+| CHT-03 | Short channel names; URL links; copy window | Partial | M11: web links as Blizzard `addon` links that open a copy box; the copy box with a search (`/auro chat copy [text]`). Short channel names are not built: Forever offers no way without replacing AddMessage (review decision 2). |
+| CHT-04 | Timestamps; class-colored names | Done | M11: Blizzard's own settings (`showTimestamps`, `chatClassColorOverride`, and `whisperMode`) on AuroChat's page. |
+| CHT-05 | Keyword highlighting with sound | Done | M11: the player's name and listed words, whole words only, in the accent; Blizzard's markup untouched; a Blizzard or LibSharedMedia sound once per line, at most every 3 seconds. Plus the repeat filter (channels, say, yell; your own messages always show). |
+| CHT-06 | Message fading; sticky channels; Shift+wheel to top/bottom | Done | M11: fading and its time recorded and given back; Shift+wheel jumps to the top or bottom. Sticky channels are Blizzard's defaults (review decision 3): writing `ChatTypeInfo` would taint the edit box. |
+| CHT-07 | Per-character chat history (100 lines) | Done | M11: read from the main window's buffer at logout or reload, added back once at login with a marker; restricted lines and Battle.net name tokens are never kept. No AddMessage hook. |
+| CHT-08 | Chat buttons on mouseover / always / hidden | Done | M11: mouseover drives docked windows' button columns (Blizzard fades undocked ones); hidden parks the menu, channel and voice buttons through the Cleaner (`chatButtons`). |
+| CHT-09 | Main chat message size | Done | M11: Blizzard's own size (`FCF_SetChatWindowFontSize`), saved by the game; the AuroUI font follows any size Blizzard's menu sets. |
 
 ## AuroMeter (EverMeter)
 

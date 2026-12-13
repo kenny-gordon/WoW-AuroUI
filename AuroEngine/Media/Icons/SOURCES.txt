@@ -11,6 +11,10 @@ Downloaded from symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg:
   swords         unit frame combat icon
   apps           minimap addon button drawer
   calendar_month minimap calendar icon
+  menu           chat menu button
+  expand_less    chat scroll up
+  expand_more    chat scroll down, combat log filters
+  keyboard_double_arrow_down  chat scroll to bottom
 
 Pictogrammers Material Design Icons, Apache License 2.0; see LICENSE.txt.
 Source repository: https://github.com/Templarian/MaterialDesign
