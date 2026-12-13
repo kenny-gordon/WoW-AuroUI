@@ -1,7 +1,7 @@
 -- Loads the real TOCs on a Forever-like client and checks the module contract:
 -- every installed module starts, turns on and off cleanly in and out of
 -- combat, switches profiles live and leaks no globals.
--- Usage: lua dev/tests/runtime.lua engine|frames|bars|tips|click|maps|panel|chat|bags|plates|meter|both (both: every module)
+-- Usage: lua dev/tests/runtime.lua engine|frames|bars|tips|click|maps|panel|chat|bags|plates|meter|alts|both (both: every module)
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.strmatch = string.match
@@ -136,7 +136,7 @@ local function snapshot()
 end
 local mode = arg[1] or "both"
 assert(mode == "engine" or mode == "frames" or mode == "bars" or mode == "tips" or mode == "click" or mode == "maps"
-    or mode == "panel" or mode == "chat" or mode == "bags" or mode == "plates" or mode == "meter"
+    or mode == "panel" or mode == "chat" or mode == "bags" or mode == "plates" or mode == "meter" or mode == "alts"
     or mode == "both",
     "unknown configuration")
 loadToc("AuroEngine", engine)
@@ -164,6 +164,7 @@ if mode == "chat" or mode == "both" then loadModule("AuroChat") end
 if mode == "bags" or mode == "both" then loadModule("AuroBags") end
 if mode == "plates" or mode == "both" then loadModule("AuroPlates") end
 if mode == "meter" or mode == "both" then loadModule("AuroMeter") end
+if mode == "alts" or mode == "both" then loadModule("AuroAlts") end
 
 for _, name in ipairs({ "AuroThrottle", "AuroComm", "AuroCodec", "AuroEvents", "AuroClient" }) do
     assert(env.LibStub(name .. "-1.0"), name .. " did not load")
@@ -186,6 +187,7 @@ assert((engine.modules.AuroChat ~= nil) == (mode == "chat" or mode == "both"))
 assert((engine.modules.AuroBags ~= nil) == (mode == "bags" or mode == "both"))
 assert((engine.modules.AuroPlates ~= nil) == (mode == "plates" or mode == "both"))
 assert((engine.modules.AuroMeter ~= nil) == (mode == "meter" or mode == "both"))
+assert((engine.modules.AuroAlts ~= nil) == (mode == "alts" or mode == "both"))
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
 assert(env.LibStub("AceDB-3.0") and env.LibStub("CallbackHandler-1.0") and engine.ace)
 local function fire(event, ...)

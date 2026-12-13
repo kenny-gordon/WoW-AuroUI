@@ -943,3 +943,34 @@ on from its page under Combat, or `/auro meter enable`.
   while hidden (check in its window after turning the setting off).
 - [ ] `/auro meter disable`: the meter goes and Blizzard's comes back,
   without a reload. Reset meter data clears both.
+
+## M15: AuroAlts
+
+AuroAlts is a new addon folder: add a junction `AddOns\AuroAlts` to this
+repo's `AuroAlts` folder, then restart the client. It starts off: turn it
+on from its page under Interface, or `/auro alts enable`.
+
+- [ ] Turn AuroAlts on: a bag button appears on the minimap (AuroMaps
+  collects it into its drawer when that is on). `/auro alts` opens the
+  window with this character listed, its gold, level, zone and bags.
+- [ ] Open the bank, the mailbox and each profession window once, then
+  look at Inventory and Professions: bank and mail items, recipes with
+  "Can make" counts. Close and reopen the bank: nothing is lost.
+- [ ] Log in on a second character with AuroAlts on. Mail it something from
+  the first: the alt's Inventory shows the items in mail at once.
+- [ ] Hover an item both characters hold: per-character counts and where.
+  Hover a crafted item: Craftable by, with materials. Hover a recipe
+  pattern: who can learn it. With four or more characters the tooltip is
+  compact; hold Shift for the full list (it redraws without moving).
+- [ ] Recipes tab: patterns on the account, Can learn only filters them.
+  Lockouts tab after a raid: saved characters, bosses and reset time.
+- [ ] Select a character: Hide takes it out of the account gold and
+  tooltips; Unhide brings it back. Forget asks for a second click and
+  removes it; shift-right-click in the sidebar asks in AuroUI's dialog.
+- [ ] Move and resize the window, switch tabs and sort, `/reload`: it opens
+  where you left it, on the same tab.
+- [ ] `/auro alts gold`, `find linen`, `hide <name>`, `minimap` (twice),
+  `recipes` and `lockouts` do what they say.
+- [ ] Log out and back in: gold and experience are right (not zero).
+- [ ] `/auro alts disable`: the window and minimap button go, tooltips have
+  no AuroAlts lines, without a reload. Records stay for when it is on again.

@@ -66,6 +66,36 @@ local function style(button)
     end
 end
 
+-- A module's own launcher (AuroAlts): a LibDataBroker object named name and,
+-- where there is a minimap, a LibDBIcon button styled like AuroUI's. db is the
+-- module's account-wide { hide, minimapPos }. spec: icon, label, OnClick,
+-- OnTooltipShow. Returns the object, or nil where the libraries are missing.
+function Launcher:RegisterModuleButton(owner, name, spec, db)
+    local ldb, icon = libs()
+    if not ldb then return nil end
+    local object = ldb:GetDataObjectByName(name) or ldb:NewDataObject(name, {
+        type = "launcher", label = spec.label or name, text = spec.label or name, icon = spec.icon,
+        iconCoords = { CROP - 0.05, 1 - CROP + 0.05, CROP - 0.05, 1 - CROP + 0.05 },
+        OnClick = spec.OnClick, OnTooltipShow = spec.OnTooltipShow,
+    })
+    if icon and Minimap and object and not icon:IsRegistered(name) then
+        local ok, failure = pcall(icon.Register, icon, name, object, db)
+        if ok then
+            style(icon:GetMinimapButton(name))
+        else
+            engine:ReportError(owner, "launcher.minimap", owner .. ": the minimap button failed: " .. tostring(failure))
+        end
+    end
+    return object
+end
+
+-- Shows or hides a module's minimap button without touching its saved state.
+function Launcher:ShowModuleButton(name, show)
+    local _, icon = libs()
+    if not (icon and icon:IsRegistered(name)) then return false end
+    return pcall(show and icon.Show or icon.Hide, icon, name) == true
+end
+
 function Launcher:RegisterBroker()
     if self.object then return end
     local ldb, icon = libs()

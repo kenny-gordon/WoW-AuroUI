@@ -162,7 +162,7 @@ them can be revisited; change this table when one is.
 | D5 | Ship the **Ever** layout as every module's default positions, aligned by named shared values (ENG-09). The Classic and Modern presets are not planned. | The Ever look is the product. EverSuit's three-way preset system was its most fragile part. |
 | D6 | Move the unit-frame builder, cast bar and aura rows into the engine during the AuroFrames milestone. | AuroPlates reuses them, as in EverCore. Moving them now avoids building them twice. |
 | D7 | Forever only. Code paths for other clients are dropped until a client review. | Fewer branches and fewer restricted-value cases. |
-| D8 | Keep LibAuro vendored in `AuroEngine/Libs` as the single copy, and don't extend it. Decide at M15 (AuroAlts) whether to keep it or move to AceComm-3.0 with ChatThrottleLib. `WoW-LibAuro` is parked. | Nothing needs player-to-player messaging until AuroAlts and AuroGuild. |
+| D8 | Keep LibAuro vendored in `AuroEngine/Libs` as the single copy, and don't extend it. Decide at AuroGuild whether to keep it or move to AceComm-3.0 with ChatThrottleLib (M15 found AuroAlts needs no messaging). `WoW-LibAuro` is parked. | Nothing needs player-to-player messaging until AuroGuild. |
 | D9 | The engine is complete (M2a–M4) before any module milestone starts. | You asked for a stable engine before modules. |
 | D10 | **Saved data on AceDB-3.0**, with one namespace per module (`profile`, `char` and `global` scopes). Our own code adds the dual-spec service, per-module versions and migrations, validation and live switching on top. **Not LibDualSpec.** | AceDB saves only what the user changed, so improved defaults reach existing users. It also brings profile copy, reset and delete and live change notifications. LibDualSpec keys on specialization, but Forever's two talent groups can report the same one, so EverCore's talent-group service is used instead. |
 | D11 | **New characters use the shared "Default" profile.** The Profiles page offers "Use a profile just for this character" in one click. | Your choice (2026-12-12). It matches EverSuit, so alts look the same out of the box. |
@@ -190,10 +190,10 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M12 | AuroBags | Done (in-game check pending; the bank stays Blizzard's) |
 | M13 | AuroPlates | Done (in-game check pending; Blizzard's auras stay) |
 | M14 | AuroMeter | Done (in-game check pending; the second window is deferred) |
-| M15 | AuroAlts | Now |
-| M16 | AuroGuild | |
-| M17 | AuroFishing | |
-| M18 | Release 1.0 | |
+| M15 | AuroAlts | Done (in-game check pending) |
+| M16 | AuroGuild | Postponed (2026-12-14) |
+| M17 | AuroFishing | Postponed (2026-12-14) |
+| M18 | Release 1.0 | Now |
 
 ### M2a: Engine data: AceDB, profiles and dual spec
 
@@ -552,8 +552,15 @@ Module order and notes:
     is deferred. Review: [M14-AuroMeter.md](Reviews/M14-AuroMeter.md).
 - **M15 AuroAlts:** never wipe saved data on a partial load (EverSuit 0.4.0
   lesson).
-- **M16 AuroGuild, M17 AuroFishing:** come last because they need the
-  messaging and secure-click contracts.
+  - **M15:** done: every EverAlts record, tab, tooltip line and command,
+    with its partial-read fixes; records in the account-wide store, repair
+    that sets damaged records aside, a LibDBIcon button through a new
+    engine helper (`Launcher:RegisterModuleButton`), tooltips through the
+    data processor only, and mail to alts through a `SendMail` hook. Review:
+    [M15-AuroAlts.md](Reviews/M15-AuroAlts.md).
+- **M16 AuroGuild, M17 AuroFishing:** postponed after 1.0 (asked
+  2026-12-14). They need the messaging and secure-click contracts; D8 is
+  decided with AuroGuild.
 
 ### M18: Release 1.0
 

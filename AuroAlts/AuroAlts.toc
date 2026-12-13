@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: AuroAlts
+## Notes: Alts for AuroUI: gold, items, mail, professions, recipes and lockouts across your characters.
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+## IconTexture: Interface\Icons\INV_Misc_Bag_10
+
+Data.lua
+List.lua
+Window.lua
+Tooltip.lua
+Core.lua

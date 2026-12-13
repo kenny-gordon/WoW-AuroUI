@@ -42,9 +42,9 @@ checks in [Acceptance](#acceptance).
 | EverMaps | AuroMaps | Partial | M9: every EverMaps feature but square-edge alignment of uncollected addon buttons (MAP-03). Off until turned on. |
 | EverChat | AuroChat | Partial | M11: Blizzard's chat windows dressed through message filters and their own methods; no dock (Edit Mode places chat) and no short channel names (both need Blizzard's chat calls hooked). Off until turned on. |
 | EverMeter | AuroMeter | Partial | M14: every EverMeter display, segment, tooltip, breakdown, death recap and report; Blizzard's meter parked through the engine Cleaner instead of hooks. The second window is deferred (review decision 1). Off until turned on. |
-| EverAlts | AuroAlts | — | |
-| EverGuild | AuroGuild | — | Needs AuroComm guild sync contracts (plan step 4). |
-| EverFishing | AuroFishing | — | Needs secure click contracts (plan step 4). |
+| EverAlts | AuroAlts | Done | M15: every EverAlts record, tab, tooltip line and command; records in the module's account-wide store, a LibDBIcon button instead of its own, tooltips through the data processor only. Off until turned on. |
+| EverGuild | AuroGuild | Postponed | Postponed after 1.0 (2026-12-14). Needs AuroComm guild sync contracts (plan step 4). |
+| EverFishing | AuroFishing | Postponed | Postponed after 1.0 (2026-12-14). Needs secure click contracts (plan step 4). |
 | LibEverComm | LibAuro (AuroComm etc.) | Partial | Renamed library embedded; real-client validation outstanding. |
 
 ## AuroEngine (EverCore)
@@ -353,12 +353,12 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| ALT-01 | Per-character records: gold, currencies, bags, bank, worn, mail, professions, recipes | — | Needs ENG-29. |
-| ALT-02 | Tracker tabs: Overview, Inventory, Currencies, Professions, Recipes, Lockouts | — | |
-| ALT-03 | Item tooltips: counts per character, who can craft, recipe learnability | — | |
-| ALT-04 | Hide and forget characters | — | |
-| ALT-05 | Gold history (90 days) | — | |
-| ALT-06 | Commands: `recipes`, `lockouts`, `hide`, `gold`, `find`, `minimap`, `delete` | — | |
+| ALT-01 | Per-character records: gold, currencies, bags, bank, worn, mail, professions, recipes | Done | M15: plus experience and rest, zone and hearthstone, lockouts, and mail sent to an alt (SendMail hook). Kept in `store.global` (ENG-29). A failed or partial read keeps the last record; repair sets damaged records aside, never wipes them. |
+| ALT-02 | Tracker tabs: Overview, Inventory, Currencies, Professions, Recipes, Lockouts | Done | M15: searchable and sortable; place, size, tab and character sort kept account-wide. |
+| ALT-03 | Item tooltips: counts per character, who can craft, recipe learnability | Done | M15: through `TooltipDataProcessor` only, acting only while on; compact above three characters, Shift for all; current faction only as an option. |
+| ALT-04 | Hide and forget characters | Done | M15: Forget asks in AuroUI's dialog or with a two-click button; never the character being played from the window. |
+| ALT-05 | Gold history (90 days) | Done | M15: one reading a day; 7-day change in the overview and banners. |
+| ALT-06 | Commands: `recipes`, `lockouts`, `hide`, `gold`, `find`, `minimap`, `delete` | Done | M15: under `/auro alts`; no `/ea`. |
 
 ## AuroGuild (EverGuild)
 
