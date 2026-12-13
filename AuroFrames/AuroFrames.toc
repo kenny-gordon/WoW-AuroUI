@@ -8,5 +8,7 @@
 
 Frame.lua
 Cast.lua
+PlayerAuras.lua
+ClassResources.lua
 Fader.lua
 Core.lua

@@ -180,7 +180,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M2b | Engine module platform | Done (in-game check pending) |
 | M3 | Engine look: media and settings window | Done (in-game check pending) |
 | M4 | Engine Blizzard services and coordination | Done (in-game check pending) |
-| M5 | AuroFrames | Now (M5a to M5c done, in-game check pending) |
+| M5 | AuroFrames | Now (M5a to M5d done, in-game check pending) |
 | M6 | AuroTips | |
 | M7 | AuroBars | |
 | M8 | AuroClick | |
@@ -451,6 +451,11 @@ Module order and notes:
   - **M5c done:** the engine cast bar (D6) with empowered stages and
     "Interrupted" or "Failed" feedback, the standalone player cast bar, and
     AuroUI's own breath and fatigue timers in place of Blizzard's.
+  - **M5d done:** client-drawn auras: the player buff and debuff boxes with
+    right-click cancel, aura rows and debuff type borders on the frames
+    (frames below make room), and class resources (combo points, holy
+    power, druid mana, totems). The dual spec fix for Forever 1.60's
+    `C_SpecializationInfo`.
   - The shared builder moves into the engine (D6).
   - Cast bar; Ever, Blizzard, Both or Hidden display; health colors and
     prediction; status icons; auras.

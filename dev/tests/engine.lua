@@ -515,4 +515,42 @@ engine:On("Example", function(value) heard[#heard + 1] = value end)
 engine:Fire("Example", 42)
 assert(heard[1] == 42 and state.errors[#state.errors]:find("listener failure", 1, true))
 removeBroken()
+-- Forever 1.60 has no GetActiveTalentGroup, GetNumTalentGroups or
+-- GetSpecialization globals (/auro probe, 2026-12-13): the talent group
+-- comes from C_SpecializationInfo instead.
+do
+    local modern = setmetatable({}, { __index = _G })
+    modern._G = modern
+    local group = 2
+    modern.C_SpecializationInfo = {
+        GetNumSpecGroups = function() return 2 end,
+        GetActiveSpecGroup = function() return group end,
+        GetSpecialization = function() return 1 end,
+        GetSpecializationInfo = function() return 65, "Holy" end,
+    }
+    local fired = {}
+    local fake = { IsSecret = function() return false end, loggedIn = false,
+        Fire = function(_, event, key) fired[#fired + 1] = { event, key } end }
+    modern.CreateFrame = function()
+        return { RegisterEvent = function() end, SetScript = function(self, _, fn) self.handler = fn end }
+    end
+    local chunk
+    if setfenv then
+        chunk = assert(loadfile("AuroEngine/Specialization.lua"))
+        setfenv(chunk, modern)
+    else
+        chunk = assert(loadfile("AuroEngine/Specialization.lua", "t", modern))
+    end
+    chunk("AuroEngine", fake)
+    assert(fake.Spec:Active() == "talent:2", "the talent group comes from C_SpecializationInfo")
+    local choices = fake.Spec:Choices()
+    assert(#choices == 2 and choices[2].value == "talent:2")
+    fake.Spec:Refresh()
+    group = 1
+    fake.Spec:Refresh()
+    assert(fired[2][1] == "SpecChanged" and fired[2][2] == "talent:1", "a switch is noticed")
+    -- One talent group: the specialization is the key.
+    modern.C_SpecializationInfo.GetNumSpecGroups = function() return 1 end
+    assert(fake.Spec:Active() == "spec:65")
+end
 print("AuroEngine: saved data, profiles, dual spec, lifecycle, combat deferral and commands passed")

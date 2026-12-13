@@ -196,6 +196,15 @@ function UnitFrame:ShowsDetails(frame)
     return false
 end
 
+-- The detail row's height under a frame with these options: its text and a
+-- little room (0 when nothing is shown there).
+function UnitFrame:DetailHeight(cfg, shared)
+    for _, key in ipairs(DETAIL_KEYS) do
+        if self:Resolve(cfg, shared, key) then return math.max(8, self:Resolve(cfg, shared, "textSize") - 1) + 3 end
+    end
+    return 0
+end
+
 -- The player's PvP timer counts down once a second while it runs.
 local function tick(clock, elapsed)
     local state = clock.owner.auro

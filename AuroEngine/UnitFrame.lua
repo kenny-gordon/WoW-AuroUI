@@ -76,7 +76,8 @@ local MAX_TAGS = 6
 local POLL_INTERVAL = 0.25
 
 -- Parts add surfaces to every frame (portrait, detail row, status icons,
--- health prediction: UnitFrameDetails.lua, UnitFramePrediction.lua). A part
+-- health prediction, auras: UnitFrameDetails.lua, UnitFramePrediction.lua,
+-- UnitFrameAuras.lua). A part
 -- is a table with any of:
 --   defaults      options it adds to UnitFrame.defaults
 --   configure     fn(frame), after the frame's own geometry (out of combat)
@@ -117,6 +118,15 @@ local function option(frame, key)
     return value
 end
 UnitFrame.Option = function(_, frame, key) return option(frame, key) end
+
+-- The same lookup without a frame (cfg, then shared, then defaults), for
+-- modules laying out frames that may not exist yet.
+function UnitFrame:Resolve(cfg, shared, key)
+    local value = cfg and cfg[key]
+    if value == nil and shared then value = shared[key] end
+    if value == nil then value = self.defaults[key] end
+    return value
+end
 UnitFrame.Known = function(_, value, kind) return not isSecret(value) and type(value) == kind end
 
 -- Logged once per frame and kind until it works again.
@@ -800,6 +810,7 @@ function UnitFrame:Create(owner, name, unit, options)
     frame.unitToken, frame.unit = unit, unit
     -- Parts build these on first use.
     frame.portrait, frame.detailText, frame.prediction, frame.statusIcons, frame.highlight = false, false, false, false, false
+    frame.auraRow, frame.dispelBorder = false, false
     frame.auro = { owner = owner, warned = {}, barColor = { 0.2, 0.55, 0.25 }, powerColor = { 0.25, 0.45, 0.75 },
         onUnitChanged = options.onUnitChanged, onUnavailable = options.onUnavailable, onUpdate = options.onUpdate }
     frame:SetAttribute("unit", unit)

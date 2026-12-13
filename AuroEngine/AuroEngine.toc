@@ -51,6 +51,8 @@ UnitFrame.lua
 UnitFrameDetails.lua
 UnitFramePrediction.lua
 CastBar.lua
+Auras.lua
+UnitFrameAuras.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua

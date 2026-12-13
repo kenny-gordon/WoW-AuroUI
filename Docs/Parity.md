@@ -6,7 +6,7 @@ which AuroUI addon owns each capability, and how far AuroUI has got. Use it to
 choose what to build next and to record deliberate differences before a feature
 is dropped or redesigned.
 
-**Reference:** WoW-EverSuit branch `eversuit/0.4.1-beta`, commit `615c967`
+**Reference:** [WoW-EverSuit](https://github.com/kenny-gordon/WoW-EverSuit) tag `0.4.1` (commit `615c967`); later commits on `main` are reviewed in the module reviews.
 (EverCore README, module READMEs and `dev/docs`). In this workspace, read the
 reference with `git -C <AddOns> show eversuit/0.4.1-beta:<path>`.
 
@@ -32,7 +32,7 @@ checks in [Acceptance](#acceptance).
 | EverSuit | AuroUI | Status | Summary of the gap |
 | --- | --- | --- | --- |
 | EverCore | AuroEngine | Partial | Lifecycle with on/off, AceDB profiles and dual spec, `/auro`, options window, declarative settings, event/timer service, diagnostics log, version check, comm router, shared layout editor and palettes exist. No fonts/textures or launcher yet. |
-| EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers and movers. No group, boss, auras, portraits, prediction or class resources. |
+| EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers, movers, portraits, details, prediction, auras, player buff boxes and class resources. No group, boss or raid tool frames yet (M5e, M5f). |
 | EverBars | AuroBars | Partial | Short hotkey text only. |
 | EverClick | AuroClick | — | |
 | EverPlates | AuroPlates | — | |
@@ -77,7 +77,7 @@ checks in [Acceptance](#acceptance).
 | ENG-24 | Reset active profile (`/ever reset`) | Done | `/auro reset` and the Profiles page, confirmed, applies live. |
 | ENG-25 | Per-module reset of all settings, confirmed, reload required | Done | `/auro reset <module>`, live. Also recovers a module stopped by an invalid saved value. |
 | ENG-26 | Profile changes refused in combat or while a reload is pending | Done | Refused in combat. With live switching there is no general reload lock. |
-| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | Done | Per character, by talent group. Applied at login and live on spec change; waits for combat to end. See [review](Reviews/M2-Engine-Profiles.md). |
+| ENG-27 | Specialization / dual-spec profile assignment, applied at login, queued on change | Done | Per character, by talent group. Applied at login and live on spec change; waits for combat to end. See [review](Reviews/M2-Engine-Profiles.md). M5d: Forever 1.60 has no talent group globals, so the engine falls back to `C_SpecializationInfo` (found by the in-combat probe). In-game check pending. |
 | ENG-28 | Shared specialization service and change event | Done | `engine.Spec:Active()/Choices()`, `SpecChanged` event. Ported from EverCore. |
 | ENG-29 | Account-wide stores for module data (gold history, alts, guild ledgers) separate from profiles | Done | Each module namespace has `char` and `global` scopes (`charDefaults`, `globalDefaults`). |
 | ENG-30 | `/ever db` persistence status | Done | `/auro db`, with a session-count canary. |
@@ -149,7 +149,7 @@ checks in [Acceptance](#acceptance).
 | --- | --- | --- | --- |
 | ENG-100 | Retained diagnostics log (500 entries / 256 KiB) in its own saved variable; viewer with filter and copy | Done | `AuroEngineLog`; `/auro logs [errors\|warnings\|module]` window. Ported from EverCore. A damaged log is left alone. |
 | ENG-101 | `Log:Action/Warn/Error/Debug`, `Protect`; BugGrabber integration | Done | BugGrabber observed when present, otherwise a chained error handler. Blocked/forbidden actions logged. |
-| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | Partial | M4b: `/auro probe` (client, scale, APIs, secure templates, restricted values, dual spec, Edit Mode, Cleaner, capabilities), saved for reading after reload. The heals and aura probes come with AuroFrames (M5). In-game check pending. |
+| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | Partial | M4b: `/auro probe` (client, scale, APIs, secure templates, restricted values, dual spec, Edit Mode, Cleaner, capabilities), saved for reading after reload. The heals and aura probes come with AuroFrames (M5). M5d: aura APIs and enums, the `AuraContainer` template, `C_Secrets.ShouldAurasBeSecret`, and the `C_SpecializationInfo` talent calls. In-game check pending. |
 | ENG-103 | `/ever cpu` memory/CPU per addon | Done | M4b: `/auro cpu [reset]`. In-game check pending. |
 | ENG-104 | Local version mismatch check between engine and modules | Done | TOC `## Version`; one chat line at login on mismatch; `/auro version`. |
 | ENG-105 | Peer version notices (guild/group), opt-out | — | Route through the `AUROUI` endpoint, not a separate prefix. |
@@ -162,14 +162,14 @@ checks in [Acceptance](#acceptance).
 | --- | --- | --- | --- |
 | ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. In-game check pending. |
 | ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). M5b: parts (`UnitFrame:AddPart`) add the portrait and combat feedback, the detail row, status icons, highlights and health prediction (`UnitFrameDetails.lua`, `UnitFramePrediction.lua`); each part's events are registered only where the client has them. Auras and group layouts come with M5d and M5e. |
-| ENG-122 | Shared aura rows / AuraContainer service | — | |
+| ENG-122 | Shared aura rows / AuraContainer service | Partial | M5d part 1: `AuroEngine.Auras` creates client-drawn `AuraContainer`s and paints each client button once (edges, zoomed icon, count, time on its own layer): right-click cancel, debuff type borders (red when untyped), purple weapon enchants, sort and growth. A client that refuses containers keeps Blizzard's frame. M5d part 2: the unit frame part (`UnitFrameAuras.lua`): rows under the detail row, one container per filter set kept for reuse, a timer sweep where the client drives one, the debuff type border; `UnitFrame:AuraRoom` for layouts. In-game check pending. |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
 | ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
 | ENG-125 | Click-frame registry (`ClickFrames:Register/Unregister`) | Done | M4b: owned per module, weak keys, `ClickFrameRegistered/Unregistered` events. |
 
 ## AuroFrames (EverFrames)
 
-Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
+Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); auras and class resources: [M5d-Auras.md](Reviews/M5d-Auras.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
@@ -192,16 +192,17 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-17 | Group role icons and role text | Done | M5b: role text (with main tank and main assist) in the detail row and a role icon on the top edge, both off by default. In-game check pending. |
 | FRM-18 | Out-of-combat fader | Done | M5a: player and pet, optionally focus; event-driven (EverSuit polled every 0.2 s). Group fading with M5e. In-game check pending. |
 | FRM-19 | Vehicle switching | Done | M5a: secure attribute driver on the player and pet frames; cast bars follow the unit. In-game check pending. |
-| FRM-20 | Unit-frame auras (client-drawn AuraContainer in combat); only-my-debuffs | — | |
-| FRM-21 | Player buff and debuff boxes replacing BuffFrame/DebuffFrame | — | |
-| FRM-22 | Class resources: native reparenting and flat segments | — | |
+| FRM-20 | Unit-frame auras (client-drawn AuraContainer in combat); only-my-debuffs | Done | M5d: EverSuit's counts and sizes on the six solo frames, only my debuffs on the target, only my buffs, time text, stacks and sweep. The pet and target of target move down to make room; the focus and its target lift. Frames moved by hand stay put. No hidden-aura list: the client draws the rows. In-game check pending. |
+| FRM-21 | Player buff and debuff boxes replacing BuffFrame/DebuffFrame | Done | M5d: two boxes left of the minimap, AuroUI by default, frame type Ever / Blizzard / Both / Hidden through the Cleaner (Blizzard's buff frame silenced, then given back working). Icons per row, sort (time left, name, order gained), growth, box size, time text; movers; weapon enchants on the buffs box. In-game check pending (right-click cancel in and out of combat). |
+| FRM-15b | HoT and DoT estimates (EverSuit after 0.4.1, 3f2814f) | — | Deferred: estimated from spell text, not readable values. Needs its own review; see [M5d-Auras.md](Reviews/M5d-Auras.md). |
+| FRM-22 | Class resources: native reparenting and flat segments | Done | M5d: AuroUI's own bars, no reparenting: flat squares for combo points (rogue, cat druid) and holy power (paladin) that fill from restricted values, druid mana while shapeshifted, and shaman totems on secure buttons (right-click destroys, the client draws the countdown). Above the player frame; Blizzard's bars come back with Blizzard's player frame. In-game check pending. |
 | FRM-23 | Party grid | — | Needs ENG-07. |
 | FRM-24 | Raid grid (10/20/40), compact cells, sorting, layout options | — | |
 | FRM-25 | Main tank / assist list | — | |
 | FRM-26 | Boss frames with side cast bars | — | |
 | FRM-27 | Party and raid pets | — | |
-| FRM-28 | Dispel/aggro/target highlights; debuff type badge; boss debuff in centre | Partial | M5b: aggro border and mouseover highlight on the solo frames. Dispel highlights come with the auras (M5d); target highlight and the badges with the group frames (M5e). |
-| FRM-29 | Private aura anchors | — | |
+| FRM-28 | Dispel/aggro/target highlights; debuff type badge; boss debuff in centre | Partial | M5b: aggro border and mouseover highlight on the solo frames. M5d: the debuff type border on the solo frames, client-drawn so it works in combat, on friendly units, optionally only for debuffs you can dispel. Target highlight and the badges with the group frames (M5e). In-game check pending. |
+| FRM-29 | Private aura anchors | — | Moved to M5e with the group cells that use them (off on the solo frames, as in EverSuit). |
 | FRM-30 | Power bars for all or healers only; out-of-range opacity | — | |
 | FRM-31 | Per-frame tooltip mode (always, out of combat, Shift, never) | Done | M5a: always, out of combat, with Shift, never; follows Shift and combat while hovered. In-game check pending. |
 | FRM-32 | Fit text on compact frames; minimum text size | — | |

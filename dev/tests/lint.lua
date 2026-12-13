@@ -7,6 +7,12 @@
 -- Needs luac (5.4) on PATH, like the rest of the suite needs lua.
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars" }
 
+-- Client templates that are behaviour, not look, like the Secure* ones:
+-- the aura container (the only aura display Forever allows in combat) and
+-- the layer that keeps addon text out of the client's layout scripts.
+local behaviourTemplates = { CustomAuraContainerTemplate = true, DisableUntrustedLayoutScriptsTemplate = true,
+    CooldownFrameTemplate = true }
+
 -- Globals each addon may assign. Everything else stays local or on its
 -- namespace table.
 local allowedGlobals = {
@@ -68,7 +74,7 @@ for _, addon in ipairs(ADDONS) do
             -- or GameFont objects (secure templates are behaviour, not look).
             if addon == "AuroEngine" then
                 for name in code:gmatch("[%w_]*Template") do
-                    if not name:find("^Secure") then
+                    if not name:find("^Secure") and not behaviourTemplates[name] then
                         problems[#problems + 1] = path .. ":" .. number .. " uses the Blizzard template " .. name
                     end
                 end

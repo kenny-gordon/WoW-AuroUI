@@ -67,7 +67,9 @@ Blizzard's frames stay visible beside it. Parity rows FRM-01, 02, 05, 06, 07,
   - status bars take restricted values directly;
   - text gets restricted values as format arguments;
   - the client paints color curves and draws `AuraContainer`s.
-  - HoT prediction is not possible on Forever; no Forever frame addon does it.
+  - HoT values can't be read on Forever. EverSuit 3f2814f (after 0.4.1)
+    estimates them from spell text instead; see
+    [M5d-Auras.md](M5d-Auras.md#eversuit-since-041-reviewed-2026-12-13).
 - **Accent repaint error.** Repainting aura buttons the client created raised
   "forbidden object" errors on group and spec changes. Client-created buttons
   are painted once, when created.
@@ -140,7 +142,8 @@ created mid-fight.
 
 - **Density presets and layout presets:** dropped (D5). Each grid has its own
   size settings.
-- **HoT and DoT prediction:** not possible on Forever (EverSuit's probes).
+- **HoT and DoT prediction:** values can't be read on Forever. EverSuit's
+  later estimate from spell text is deferred (FRM-15b).
 - **Turning AuroFrames on by default** is decided at release (M18). Until then
   it stays opt-in, so testing never surprises a player.
 
@@ -172,14 +175,16 @@ committed.
      Cleaner. EverSuit restyled Blizzard's bars in place, and that could
      not be undone when the module turned off.
    - Rows FRM-07, 08, 35.
-4. **M5d, auras:**
+4. **M5d, auras (done; in-game check pending)** (review:
+   [M5d-Auras.md](M5d-Auras.md)):
    - the engine aura rows and the `AuraContainer` path in combat;
-   - debuff type borders, filters, private aura anchors;
+   - debuff type borders and filters;
    - player buff and debuff boxes;
    - class resources.
-   - Rows FRM-20, 21, 22, 29.
+   - Rows FRM-20, 21, 22. Private aura anchors (FRM-29) moved to M5e.
 5. **M5e, groups:**
    - party, raid, main tank and boss frames, and pets;
+   - private aura anchors on the group cells (FRM-29, moved from M5d);
    - compact cells, sorting, power filter, range opacity;
    - highlights, boss debuff, debuff badge, fitted text.
    - Rows FRM-23 to 28, 30, 32.

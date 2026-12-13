@@ -1,0 +1,433 @@
+-- M5d: the engine's client-drawn aura buttons (AuroEngine.Auras).
+-- Part 1, AuroFrames' player buff and debuff boxes: containers, buttons
+-- painted once, right-click cancel, debuff type borders, weapon enchants,
+-- sorting and growth, frame types through the Cleaner (Blizzard's buff frame
+-- silenced and given back), clients that refuse containers, the layout
+-- editor, repair, combat deferral and turning the module off.
+-- Part 2, the unit frame aura rows (UnitFrameAuras.lua): rows under the
+-- detail row, filters, one container per filter set, settings, the debuff
+-- type border, and the frames below making room unless moved by hand.
+-- Usage: lua dev/tests/auras.lua
+local client = dofile("dev/tests/support/client.lua")
+
+-- A Forever-like client. options.containers = false: no AuraContainer
+-- enums; options.refuse = true: the client refuses aura groups.
+local function newClient(options)
+    options = options or {}
+    local env = setmetatable({}, { __index = _G })
+    env._G = env
+    env.SlashCmdList = {}
+    env.IsLoggedIn = function() return false end
+    env.print = function() end
+    local state = { combat = false, errors = {}, now = 100 }
+    env.InCombatLockdown = function() return state.combat end
+    env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+    env.GetTime = function() return state.now end
+    env.C_Timer = { After = function() end }
+    env.UIParent = client.widget("Frame", "UIParent")
+    env.UIParent.width, env.UIParent.height = 1000, 600
+    client.install(env)
+    local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
+    env.LibStub = function(name, silent)
+        if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
+        return { Secret = { IsSecret = function() return false end } }
+    end
+    client.methods.SetAlpha = function(self, value) self.alpha = value end
+    client.methods.SetWordWrap = function() end
+    env.UnitExists = function() return true end
+    env.UnitHealth, env.UnitHealthMax = function() return 100 end, function() return 100 end
+    env.UnitHealthMissing = function() return 0 end
+    env.UnitPower, env.UnitPowerMax = function() return 20 end, function() return 50 end
+    env.UnitPowerType = function() return 0, "MANA" end
+    env.UnitName = function(unit) return unit end
+    env.GetUnitName = env.UnitName
+    env.UnitIsUnit = function(a, b) return a == b end
+    env.UnitIsPlayer = function(unit) return unit == "player" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitReaction = function() return 2 end
+    env.UnitIsConnected = function() return true end
+    for _, query in ipairs({ "UnitIsTapDenied", "UnitIsGhost", "UnitIsFeignDeath", "UnitIsDeadOrGhost",
+        "UnitIsAFK", "UnitIsDND" }) do
+        env[query] = function() return false end
+    end
+    env.RAID_CLASS_COLORS = { MAGE = { r = 0.1, g = 0.2, b = 0.9 } }
+    env.FACTION_BAR_COLORS = { [2] = { r = 0.9, g = 0.1, b = 0.2 } }
+    env.PowerBarColor = { MANA = { r = 0, g = 0, b = 1 } }
+    env.UnitCastingInfo, env.UnitChannelInfo = function() end, function() end
+    env.RegisterUnitWatch = function(frame) frame:Show() end
+    env.UnregisterUnitWatch = function() end
+    env.RegisterAttributeDriver, env.UnregisterAttributeDriver = function() end, function() end
+    env.CreateColor = function(r, g, b, a) return { r, g, b, a } end
+
+    -- Blizzard's frames; the buff frame listens for UNIT_AURA.
+    for _, name in ipairs({ "PlayerFrame", "TargetFrame", "FocusFrame", "PetFrame", "BuffFrame", "DebuffFrame" }) do
+        env[name] = client.widget("Frame", name, env.UIParent)
+    end
+    env.BuffFrame:RegisterEvent("UNIT_AURA")
+
+    -- The client's aura container.
+    state.containers = {}
+    local createFrame = env.CreateFrame
+    env.CreateFrame = function(kind, name, parent, template)
+        local frame = createFrame(kind, name, parent, template)
+        if kind ~= "AuraContainer" then return frame end
+        frame.groups, frame.enchants, frame.layouts = {}, {}, {}
+        function frame:SetUnit(unit) self.auraUnit = unit end
+        function frame:AddAuraGroup(key, filter, opts)
+            if options.refuse then error("aura groups are not allowed") end
+            self.groups[key] = { filter = filter, opts = opts }
+        end
+        function frame:AddItemEnchantment(slot, opts) self.enchants[#self.enchants + 1] = { slot = slot, opts = opts } end
+        function frame:SetFlowLayoutAnchorPoint(point) self.flowAnchor = point end
+        function frame:SetFlowLayoutGrowthDirection(a, b) self.growth = { a, b } end
+        function frame:SetFlowLayoutMaximumLineSize(size) self.lineSize = size end
+        function frame:SetAuraGroupLayout(key, layout) self.layouts[key] = layout end
+        function frame:SetAuraGroupSortMethod(key, method, direction) self.sort = { key, method, direction } end
+        function frame:SetItemEnchantmentLayout(layout) self.enchantLayout = layout end
+        state.containers[#state.containers + 1] = frame
+        return frame
+    end
+    if options.containers ~= false then
+        env.AuraContainerSortMethod = { Expiration = "expiration", Name = "name", AuraInstanceIDOnly = "id" }
+        env.AuraContainerSortDirection = { Normal = "normal", Reverse = "reverse" }
+        env.AuraContainerItemEnchantmentSlot = { MainHand = 16, OffHand = 17 }
+        env.AnchorUtil = { FlowDirection = { Left = "left", Right = "right", Down = "down" } }
+        env.Enum = { CustomAuraButtonDispelTypeTextureStyle = { PreserveAsset = 1 } }
+    end
+
+    local function load(path, addon, namespace)
+        local chunk
+        if setfenv then
+            chunk = assert(loadfile(path))
+            setfenv(chunk, env)
+        else
+            chunk = assert(loadfile(path, "t", env))
+        end
+        chunk(addon, namespace)
+    end
+    local engine, frames = {}, {}
+    for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+        load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
+    end
+    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Fader", "Core" }) do
+        load("AuroFrames/" .. file .. ".lua", "AuroFrames", frames)
+    end
+    engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
+    engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+    return env, state, engine, frames
+end
+
+-- The client creating a button in a container's group (or weapon slot).
+local function spawn(container, key, slot)
+    local button = client.widget("Button")
+    button.registered = {}
+    function button:SetIcon(region) self.registered.icon = region end
+    function button:SetApplicationCount(region) self.registered.count = region end
+    function button:SetDurationText(region) self.registered.time = region end
+    function button:SetDurationCooldown(cooldown) self.registered.sweep = cooldown end
+    function button:SetCancelAuraButtons(which) self.cancel = which end
+    function button:SetTooltipAnchorPoint(point) self.tooltip = point end
+    function button:AddDispelTypeTexture(texture, info)
+        self.dispel = self.dispel or {}
+        self.dispel[#self.dispel + 1] = { texture, info }
+    end
+    local opts = slot and container.enchants[slot].opts or container.groups[key].opts
+    opts.initializeFrame(button)
+    return button
+end
+
+local function near(a, b) return math.abs(a - b) < 0.001 end
+
+-- The player boxes' containers, among every container made.
+local function boxes(state)
+    local count = 0
+    for _, container in ipairs(state.containers) do
+        if container.name and container.name:lower():find("^auroframes.*buffscontainer$") then count = count + 1 end
+    end
+    return count
+end
+
+local env, state, engine, frames = newClient()
+local hidden = engine.Cleaner.hiddenParent
+local function set(key, value)
+    local ok, failure = engine:SetOption("AuroFrames", key, value)
+    assert(ok, failure)
+end
+local function profile() return env.AuroEngineDB.namespaces.AuroFrames.profiles.Default end
+local function afterCombat()
+    state.combat = false
+    engine.events.scripts.OnEvent(engine.events, "PLAYER_REGEN_ENABLED")
+end
+
+-- Nothing is built while AuroFrames is off.
+assert(not env.AuroFramesBuffs and #state.containers == 0, "nothing while AuroFrames is off")
+assert(engine:SetModuleEnabled("AuroFrames", true))
+
+-- Two boxes left of the minimap, buffs above debuffs; Blizzard's frames
+-- parked with their aura events silenced.
+local buffs, debuffs = env.AuroFramesBuffs, env.AuroFramesDebuffs
+assert(buffs and debuffs and not buffs.hidden and not debuffs.hidden)
+assert(buffs.width == 222 and buffs.height == 62)
+assert(buffs.points[1][1] == "TOPRIGHT" and buffs.points[1][3] == "TOPRIGHT" and buffs.points[1][4] == -170
+    and buffs.points[1][5] == -30 and debuffs.points[1][5] == -108)
+local buffBox, debuffBox = buffs.container, debuffs.container
+assert(buffBox.auraUnit == "player" and buffBox.groups.buffs.filter == "HELPFUL"
+    and buffBox.groups.buffs.opts.maxFrameCount == 40)
+assert(debuffBox.groups.debuffs.filter == "HARMFUL" and #debuffBox.enchants == 0)
+assert(#buffBox.enchants == 2 and buffBox.enchants[1].slot == 16 and buffBox.enchants[2].slot == 17)
+assert(buffBox.flowAnchor == "TOPRIGHT" and buffBox.growth[1] == "left" and buffBox.growth[2] == "down")
+assert(buffBox.lineSize == 222 and buffBox.layouts.buffs.elementWidth == 35 and buffBox.layouts.buffs.elementSpacing == 2)
+assert(buffBox.enchantLayout.elementWidth == 35 and not debuffBox.enchantLayout)
+assert(buffBox.sort[2] == "expiration" and buffBox.sort[3] == "reverse", "longest first")
+assert(env.BuffFrame:GetParent() == hidden and env.DebuffFrame:GetParent() == hidden)
+assert(env.BuffFrame.events.UNIT_AURA == nil, "the hidden buff frame does not run its own updates")
+
+-- A buff: painted once, its regions registered, right-click cancels.
+local buff = spawn(buffBox, "buffs")
+assert(buff.cancel == "RightButtonUp" and buff.tooltip == "ANCHOR_BOTTOMLEFT")
+assert(buff.width == 35 and buff.registered.icon == buff.auro.icon and buff.registered.count == buff.auro.count
+    and buff.registered.time == buff.auro.time)
+assert(not buff.dispel and not buff.auro.timeLayer.hidden)
+local border = engine.Skin:GetColors("AuroFrames").border
+assert(near(buff.auro.edges[1].colorTexture[1], border[1]) and buff.auro.icon.texCoord[1] > 0)
+assert(buff.auro.time.font[3] == "OUTLINE" and buff.auro.time.font[2] == 14)
+-- A debuff: no cancel; its border shows the debuff type, red when untyped.
+local debuff = spawn(debuffBox, "debuffs")
+assert(not debuff.cancel and #debuff.dispel == 4 and debuff.dispel[1][1] == debuff.auro.edges[1])
+local map = debuff.dispel[1][2].customDispelColorMap
+assert(near(map.None[1], 0.8) and debuff.dispel[1][2].showWithoutDispelType == true)
+assert(debuff.auro.edges[1].colorTexture[1] == 1, "white, for the client to tint")
+-- A weapon enchant: purple border, cancellable.
+local weapon = spawn(buffBox, nil, 1)
+assert(near(weapon.auro.edges[1].colorTexture[1], 0.6) and weapon.cancel == "RightButtonUp" and not weapon.dispel)
+
+-- Settings: icons per row, time text, sort, growth, size.
+set("playerAuras.perRow", 7)
+assert(buffBox.layouts.buffs.elementWidth == 30 and buff.width == 30 and debuff.width == 30)
+set("playerAuras.showTime", false)
+assert(buff.auro.timeLayer.hidden and buff.registered.time == buff.auro.time, "the timer binding stays")
+assert(spawn(buffBox, "buffs").auro.timeLayer.hidden, "new buttons follow")
+set("playerAuras.showTime", true)
+set("playerAuras.sort", "name")
+assert(buffBox.sort[2] == "name" and buffBox.sort[3] == "normal")
+set("playerAuras.sort", "index")
+assert(buffBox.sort[2] == "id")
+set("playerAuras.growth", "right")
+assert(buffBox.flowAnchor == "TOPLEFT" and buffBox.growth[1] == "right" and buffBox.points[1][1] == "TOPLEFT")
+set("playerAuras.width", 300)
+set("playerAuras.height", 80)
+assert(buffs.width == 300 and buffs.height == 80 and buffBox.lineSize == 300)
+-- A button the client made forbidden is left alone.
+local before = debuff.width
+debuff.IsForbidden = function() return true end
+set("playerAuras.perRow", 8)
+assert(debuff.width == before and buff.width == 35)
+assert(#state.errors == 0, tostring(state.errors[1]))
+
+-- Frame types: Blizzard's buff frame back working, both, none.
+set("playerAuras.display", "blizzard")
+assert(buffs.hidden and debuffs.hidden and buffBox.hidden)
+assert(env.BuffFrame:GetParent() == env.UIParent and env.BuffFrame.events.UNIT_AURA == true,
+    "Blizzard's buff frame comes back with its events")
+assert(engine:SetOption("AuroFrames", "playerAuras.perRow", 6) == nil, "the size waits for AuroUI's boxes")
+set("playerAuras.display", "both")
+assert(not buffs.hidden and env.BuffFrame:GetParent() == env.UIParent)
+set("playerAuras.display", "hidden")
+assert(buffs.hidden and env.BuffFrame:GetParent() == hidden)
+set("playerAuras.display", "ever")
+assert(not buffs.hidden and not buffBox.hidden and env.BuffFrame:GetParent() == hidden)
+assert(boxes(state) == 2, "the containers are reused")
+
+-- The layout editor moves and resets them.
+local entry = engine.Layout:GetEntry("AuroFrames:buffs")
+assert(entry and engine.Layout:GetEntry("AuroFrames:debuffs"))
+assert(engine.Layout:SetUnlocked(true))
+engine.Layout:Nudge(entry, -10, 0)
+assert(profile().positions.buffs.x == -180 and buffs.points[1][4] == -180)
+assert(engine.Layout:SetUnlocked(false))
+assert(engine.Layout:Reset("AuroFrames"))
+assert(profile().positions.buffs.x == -170 and buffs.points[1][4] == -170)
+
+-- Damaged settings go back to their defaults.
+local saved = profile().playerAuras
+saved.perRow, saved.sort, saved.display, saved.showTime = 99, "random", "huge", "yes"
+profile().positions.debuffs = { x = "left" }
+local fixed = frames:Repair(profile())
+table.sort(fixed)
+assert(table.concat(fixed, ",") == "debuffs.position,playerAuras.display,playerAuras.perRow,playerAuras.showTime,"
+    .. "playerAuras.sort", table.concat(fixed, ","))
+assert(saved.perRow == 6 and saved.display == "ever" and saved.sort == "time" and saved.showTime == true)
+
+-- In combat a change waits; Blizzard's frame comes back after it.
+state.combat = true
+set("playerAuras.display", "blizzard")
+assert(not buffs.hidden and env.BuffFrame:GetParent() == hidden)
+afterCombat()
+assert(buffs.hidden and env.BuffFrame:GetParent() == env.UIParent)
+set("playerAuras.display", "ever")
+
+-- Turning AuroFrames off gives Blizzard's frames back working.
+assert(engine:SetModuleEnabled("AuroFrames", false))
+assert(buffs.hidden and debuffs.hidden and env.BuffFrame:GetParent() == env.UIParent
+    and env.DebuffFrame:GetParent() == env.UIParent and env.BuffFrame.events.UNIT_AURA == true)
+assert(engine:SetModuleEnabled("AuroFrames", true))
+assert(not buffs.hidden and env.BuffFrame:GetParent() == hidden and boxes(state) == 2)
+assert(#state.errors == 0, tostring(state.errors[1]))
+
+-- Part 2: frame aura rows -------------------------------------------------------------------
+
+local UnitFrame = engine.UnitFrame
+local player, target, focus, pet = env.AuroFramesPlayer, env.AuroFramesTarget, env.AuroFramesFocus, env.AuroFramesPet
+local function units() return profile().units end
+local function positions() return profile().positions end
+
+-- Under the detail row (player text 11: 10 + 3), from the frame's left edge.
+local row = player.auraRow
+assert(row and not row.hidden and row.points[1][1] == "TOPLEFT" and row.points[1][2] == player
+    and row.points[1][3] == "BOTTOMLEFT" and row.points[1][5] == -14)
+-- 187 wide, 18 icons and a gap of 1: 9 a row, so 3 + 3 fit one row.
+assert(row.width == 170 and row.height == 19 and UnitFrame:AuraRoom(units().player, profile()) == 19)
+local box = player.auro.auraContainer
+assert(box.auroUnit == "player" and box.groups.buffs.filter == "HELPFUL" and box.groups.buffs.opts.maxFrameCount == 3
+    and box.groups.debuffs.filter == "HARMFUL" and box.groups.debuffs.opts.maxFrameCount == 3)
+assert(box.flowAnchor == "TOPLEFT" and box.growth[1] == "right" and box.lineSize == 170
+    and box.layouts.buffs.elementWidth == 18 and box.layouts.debuffs.elementSpacing == 1)
+-- EverSuit's counts: the target 8 buffs and only your 12 debuffs (10 a row:
+-- two rows), the focus 8 and 12 (7 a row: three), the small frames 3 and 3 at 12.
+local targetBox = target.auro.auraContainer
+assert(targetBox.groups.buffs.opts.maxFrameCount == 8 and targetBox.groups.debuffs.filter == "HARMFUL|PLAYER"
+    and targetBox.groups.debuffs.opts.maxFrameCount == 12 and target.auraRow.height == 38)
+assert(focus.auraRow.height == 57 and focus.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
+assert(pet.auraRow.height == 13 and pet.auro.auraContainer.layouts.buffs.elementWidth == 12)
+assert(pet.auraRow.points[1][5] == -1, "no detail row on the pet")
+
+-- The frames below make room: the pet and the target of target move down by
+-- the rows above them, the focus and its target lift by the focus's rows.
+assert(positions().pet.y == -31 and positions().targettarget.y == -50)
+assert(positions().focus.y == 163 and positions().focustarget.y == 207)
+assert(profile().auraShift.pet == 19 and profile().auraShift.focus == 57)
+
+-- Buttons: painted once; debuffs show their type; the sweep is made and shown;
+-- the time text is off and stacks on by default.
+local buff, debuff = spawn(box, "buffs"), spawn(box, "debuffs")
+assert(buff.width == 18 and not buff.cancel and not buff.dispel and buff.registered.icon == buff.auro.icon)
+assert(#debuff.dispel == 4 and near(debuff.dispel[1][2].customDispelColorMap.None[1], 0.8))
+assert(buff.auro.sweep and buff.registered.sweep == buff.auro.sweep and not buff.auro.sweep.hidden)
+assert(buff.auro.timeLayer.hidden and not buff.auro.countLayer.hidden)
+set("units.player.auraTime", true)
+set("units.player.auraStacks", false)
+set("units.player.auraSweep", false)
+assert(not buff.auro.timeLayer.hidden and buff.auro.countLayer.hidden and buff.auro.sweep.hidden)
+assert(spawn(box, "buffs").auro.sweep.hidden, "new buttons follow")
+set("units.player.auraSweep", true)
+assert(not buff.auro.sweep.hidden)
+
+-- A bigger icon: 6 a row, still one row, and the pet moves with it.
+set("units.player.auraSize", 30)
+assert(buff.width == 30 and box.layouts.buffs.elementWidth == 30 and player.auraRow.height == 31)
+assert(positions().pet.y == -43 and pet.points[1][5] == -43 + engine.Layout:StackTop())
+
+-- A new filter set builds its own container; the old one is kept for later.
+local made = #state.containers
+set("units.player.buffCount", 6)
+local six = player.auro.auraContainer
+assert(six ~= box and box.hidden and not six.hidden and six.groups.buffs.opts.maxFrameCount == 6)
+assert(#state.containers == made + 1)
+set("units.player.buffCount", 3)
+assert(player.auro.auraContainer == box and not box.hidden and six.hidden and #state.containers == made + 1)
+set("units.target.onlyMyDebuffs", false)
+assert(target.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
+set("units.target.onlyMyBuffs", true)
+assert(target.auro.auraContainer.groups.buffs.filter == "HELPFUL|PLAYER")
+
+-- No icons: no row, and the target of target goes back up.
+set("units.target.buffCount", 0)
+set("units.target.debuffCount", 0)
+assert(target.auraRow.hidden and not target.auro.auraContainer and positions().targettarget.y == -12)
+set("units.target.buffCount", 8)
+assert(not target.auraRow.hidden and target.auraRow.height == 19 and positions().targettarget.y == -31)
+
+-- A frame moved by hand stays where it was put; Reset gives it the room again.
+assert(engine.Layout:SetUnlocked(true))
+engine.Layout:Nudge(engine.Layout:GetEntry("AuroFrames:pet"), 0, -5)
+assert(positions().pet.y == -48)
+assert(engine.Layout:SetUnlocked(false))
+set("units.player.auraSize", 18)
+assert(positions().pet.y == -48, "moved by hand: it stays")
+assert(engine.Layout:Reset("AuroFrames"))
+assert(positions().pet.y == -31 and pet.points[1][5] == -31 + engine.Layout:StackTop())
+
+-- Blizzard's player frame: no rows to make room for.
+set("units.player.display", "blizzard")
+assert(positions().pet.y == -12)
+set("units.player.display", "ever")
+assert(positions().pet.y == -31)
+
+-- The debuff type border: one client button whose four edges line the frame,
+-- in the debuff's type color, on friendly units only.
+local border = player.dispelBorder.containers.HARMFUL
+assert(border and not border.hidden and border.auroUnit == "player" and border.groups.dispel.opts.maxFrameCount == 1)
+local edge = spawn(border, "dispel")
+assert(#edge.dispel == 4 and edge.dispel[1][2].showWithoutDispelType == false and edge.auro.edges[1].points[1][2] == player)
+local colors = edge.dispel[1][2].customDispelColorMap
+assert(near(colors.Magic[3], 1) and colors.None[4] == 0, "untyped debuffs draw no border")
+env.UnitCanAssist = function(_, unit) return unit ~= "target" end
+UnitFrame:Update(target)
+UnitFrame:Update(player)
+assert(target.dispelBorder.containers.HARMFUL.hidden and not border.hidden, "an enemy's debuffs are yours")
+set("units.player.dispelOnlyMine", true)
+local mine = player.dispelBorder.containers["HARMFUL|RAID"]
+assert(mine and not mine.hidden and border.hidden)
+set("units.player.dispelHighlight", false)
+assert(mine.hidden and border.hidden)
+set("units.player.dispelHighlight", true)
+set("units.player.dispelOnlyMine", false)
+
+-- A vehicle: the rows follow the frame's unit.
+player.unit = "vehicle"
+UnitFrame:Update(player)
+assert(box.auroUnit == "vehicle" and border.auroUnit == "vehicle")
+player.unit = "player"
+UnitFrame:Update(player)
+
+-- Damaged counts go back to their defaults.
+units().focus.debuffCount, units().focus.auraSize, units().pet.auraSweep = 99, 2, "yes"
+profile().auraShift.focus = "far"
+local repaired = frames:Repair(profile())
+table.sort(repaired)
+assert(table.concat(repaired, ",") == "auraShift.focus,focus.auraSize,focus.debuffCount,pet.auraSweep",
+    table.concat(repaired, ","))
+assert(units().focus.debuffCount == 12 and units().focus.auraSize == 18 and profile().auraShift.focus == 0)
+
+-- In combat a change waits.
+state.combat = true
+set("units.player.auraSize", 24)
+assert(player.auraRow.height == 19 and positions().pet.y == -31)
+afterCombat()
+assert(player.auraRow.height == 25 and positions().pet.y == -37)
+set("units.player.auraSize", 18)
+assert(#state.errors == 0, tostring(state.errors[1]))
+
+-- A client without the container's enums keeps Blizzard's buff frame.
+env, state, engine = newClient({ containers = false })
+assert(engine:SetModuleEnabled("AuroFrames", true))
+assert(not env.AuroFramesBuffs and env.BuffFrame:GetParent() == env.UIParent)
+assert(not engine.Layout:GetEntry("AuroFrames:buffs").spec.isActive(), "no mover for a box that cannot show")
+assert(not env.AuroFramesPlayer.auraRow and env.AuroEngineDB.namespaces.AuroFrames.profiles.Default.positions.pet.y == -12,
+    "no rows, no room")
+
+-- A client that refuses the aura groups keeps it too, and says so once.
+env, state, engine = newClient({ refuse = true })
+assert(engine:SetModuleEnabled("AuroFrames", true))
+assert(env.AuroFramesBuffs.hidden and env.BuffFrame:GetParent() == env.UIParent)
+local logged = 0
+for _, item in ipairs(engine.Log.entries) do
+    if item.event == "auras.groups" then logged = logged + item.count end
+end
+assert(logged == 1)
+assert(engine:SetOption("AuroFrames", "playerAuras.sort", "name"))
+assert(env.BuffFrame:GetParent() == env.UIParent and boxes(state) == 1, "no retry until a reload")
+
+print("AuroEngine and AuroFrames: client aura buttons, player buff and debuff boxes, cancel, debuff borders, "
+    .. "weapon enchants, sorting, growth, frame aura rows, filters, dispel borders, room for the frames below, "
+    .. "frame types, fallbacks, layout, repair and combat passed")

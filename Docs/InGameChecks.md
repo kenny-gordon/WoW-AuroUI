@@ -316,3 +316,64 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   and work.
 - [ ] An Evoker (if Forever has empowered spells): an empowered spell fills
   up with a mark between each stage.
+
+## M5d: Player buffs and debuffs
+
+- [ ] `/reload` with AuroFrames on: your buffs show in a box left of the
+  minimap and your debuffs below it, with no error. Blizzard's buff frame
+  does not show.
+- [ ] Right-click a buff out of combat: it is cancelled. Do it again in
+  combat (a buff you can cancel, such as a mount aura or an Intellect buff):
+  say whether it is cancelled and whether any error shows.
+- [ ] Hover a buff: its tooltip shows. Debuffs have a border in their type's
+  color (red with no type), and a weapon enchant (poison, oil or a shaman
+  weapon) shows in the buffs box with a purple border; right-click cancels it.
+- [ ] Change **Icons per row**, **Sort by** and (advanced) **Grow toward**,
+  **Box width** and **Time left on each icon**: the boxes change at once.
+- [ ] Set **Buffs and debuffs** to Blizzard: Blizzard's buff frame comes back
+  and updates when you gain a buff. Both shows both; Hidden shows neither.
+  Back to AuroUI.
+- [ ] `/auro unlock`: "Player buffs" and "Player debuffs" movers show. Move
+  them, lock, `/reload`: they stay where they were put.
+- [ ] Change spec with dual spec, with a different profile on each spec: the
+  profile switches (it did not before this fix).
+- [ ] `/auro probe` out of combat and again in combat with buffs on you and
+  an enemy targeted; send both. They show whether auras are restricted now,
+  the `AuraContainer` template and the `C_SpecializationInfo` talent lines.
+- [ ] Turn AuroFrames off: Blizzard's buff and debuff frames come back and
+  work.
+
+### Frame auras
+
+- [ ] Target a friend with buffs and a mob you have debuffed: icons show
+  under the frames, below the level line. On the mob only your debuffs show.
+  Hover one: its tooltip shows.
+- [ ] Pull a mob and keep the target in combat: the rows keep updating and
+  their timers keep sweeping, with no error.
+- [ ] The pet sits below the player's auras and the target of target below
+  the target's; the focus and its target sit higher, clear of the target's
+  cast bar. Nothing overlaps.
+- [ ] Change **Buff icons**, **Debuff icons** and **Aura icon size** on the
+  target: the rows change and the target of target moves to fit. Move the
+  pet in `/auro unlock`, then change the player's icon size: the pet stays.
+- [ ] Get a magic, curse, disease or poison debuff (or target a friend with
+  one): the frame has a border in its color, in combat too. An enemy's
+  frame has none.
+- [ ] Enter a vehicle: the player frame's auras are the vehicle's.
+
+### Class resources
+
+- [ ] A rogue (or a druid in cat form): five squares above the player frame,
+  clear of the combat icon. They fill as you gain combo points, in combat
+  too, with no error. A talent that adds a point adds a square.
+- [ ] A paladin: holy power fills its squares in Blizzard's holy power color.
+- [ ] A druid: bear, cat and travel form show a thin mana bar above the
+  frame that drains as you spend mana; caster form hides it. In cat form
+  the combo points sit above the mana bar.
+- [ ] A shaman: drop totems. Each shows above the player frame with its time
+  counting down, in combat too. Right-click one: it is destroyed, in and out
+  of combat. Try it with "Cast action keybinds on key down" both on and off
+  (Options, Combat).
+- [ ] Set the player frame to Blizzard: Blizzard's own combo points, holy
+  power or totems show with it, and AuroUI's go.
+- [ ] `/auro probe` lists the Class resources APIs: send that part.

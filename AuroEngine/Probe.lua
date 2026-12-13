@@ -14,6 +14,9 @@ Probe.apis = {
         "hooksecurefunc", "EventRegistry.RegisterCallback", "AddonCompartmentFrame", "Settings.RegisterCanvasLayoutCategory",
         "InterfaceOptions_AddCategory" } },
     { "Talents", { "GetNumTalentGroups", "GetActiveTalentGroup", "GetSpecialization", "GetSpecializationInfo",
+        "C_SpecializationInfo.GetNumSpecGroups", "C_SpecializationInfo.GetActiveSpecGroup",
+        "C_SpecializationInfo.GetSpecialization", "C_SpecializationInfo.GetSpecializationInfo",
+        "GetNumSpecGroups", "GetActiveSpecGroup", "C_ClassTalents.GetActiveConfigID",
         "C_Traits" } },
     { "Edit Mode", { "EditModeManagerFrame", "EditModeManagerFrame.IsEditModeActive", "C_EditMode.GetLayouts" } },
     { "Units", { "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "UnitHealthMissing", "UnitPower",
@@ -22,9 +25,14 @@ Probe.apis = {
         "UnitCastingDuration", "UnitChannelDuration", "UnitPhaseReason", "UnitDetailedThreatSituation",
         "RegisterUnitWatch", "C_IncomingSummon.IncomingSummonStatus", "GetReadyCheckStatus",
         "AbbreviateNumbers", "AbbreviateLargeNumbers", "CurveConstants.ScaleTo100", "C_CurveUtil" } },
+    { "Class resources", { "Enum.PowerType.ComboPoints", "Enum.PowerType.HolyPower", "GetTotemInfo",
+        "DestroyTotem", "UnitHasVehicleUI", "SHAMAN_TOTEM_PRIORITIES", "PowerBarColor.COMBO_POINTS",
+        "PowerBarColor.HOLY_POWER" } },
     { "Auras", { "C_UnitAuras.GetAuraDataByIndex", "C_UnitAuras.GetAuraDataByAuraInstanceID",
         "C_UnitAuras.GetUnitAuraInstanceIDs", "C_UnitAuras.GetAuraDuration", "C_UnitAuras.AddPrivateAuraAnchor",
-        "AuraUtil.ForEachAura", "C_Secrets.ShouldUnitAuraIndexBeSecret" } },
+        "AuraUtil.ForEachAura", "C_Secrets.ShouldUnitAuraIndexBeSecret", "C_Secrets.ShouldAurasBeSecret",
+        "C_AuraContainerUtil", "AuraContainerSortMethod", "AuraContainerSortDirection",
+        "AuraContainerItemEnchantmentSlot", "Enum.CustomAuraButtonDispelTypeTextureStyle" } },
     { "Bags and items", { "C_Container.GetContainerNumSlots", "C_Container.GetContainerItemInfo",
         "C_Container.SortBags", "C_Item", "C_Bank", "ToggleAllBags" } },
     { "Other", { "C_Spell.GetSpellInfo", "GetSpellInfo", "C_NamePlate", "C_DamageMeter", "C_ClassColor",
@@ -37,6 +45,8 @@ Probe.templates = {
     { "Frame", "SecureHandlerStateTemplate" },
     { "Frame", "SecureHandlerBaseTemplate" },
     { "Frame", "SecureGroupHeaderTemplate" },
+    { "Frame", "SecureAuraHeaderTemplate" },
+    { "AuraContainer", "CustomAuraContainerTemplate" },
 }
 
 local UNIT_VALUES = { "UnitHealth", "UnitHealthMax", "UnitPower", "UnitPowerMax", "UnitGetTotalAbsorbs" }
@@ -97,7 +107,7 @@ function Probe:Build()
         add("")
     end
 
-    add("== Secure templates ==")
+    add("== Secure and client templates ==")
     if combat then
         add("Skipped in combat; run /auro probe again out of combat.")
     else
@@ -118,12 +128,15 @@ function Probe:Build()
             add(unit .. ": none")
         end
     end
+    local secrets = C_Secrets and C_Secrets.ShouldAurasBeSecret
+    add("Auras restricted now (C_Secrets.ShouldAurasBeSecret): " .. sample(secrets))
     add(combat and "Sampled in combat." or "Sampled out of combat; repeat in combat with an enemy target.")
     add("")
 
     add("== Dual spec ==")
-    add("Talent groups: " .. sample(GetNumTalentGroups) .. ", active: " .. sample(GetActiveTalentGroup)
-        .. ", specialization: " .. sample(GetSpecialization))
+    local api = engine.Spec.API
+    add("Talent groups: " .. sample(api.numGroups()) .. ", active: " .. sample(api.activeGroup())
+        .. ", specialization: " .. sample(api.specialization()))
     local key, label = engine.Spec:Active()
     add("AuroUI uses: " .. tostring(key) .. (label and (" (" .. label .. ")") or ""))
     add("")

@@ -6,6 +6,7 @@ local db, handle
 
 local LIMITS = {
     width = { 60, 400 }, height = { 16, 120 }, powerHeight = { 0, 30 }, textSize = { 8, 18 }, nameLength = { 0, 40 },
+    buffCount = { 0, 40 }, debuffCount = { 0, 40 }, auraSize = { 8, 32 },
 }
 local CHOICES = {
     display = frames.displays, healthFormat = UnitFrame.formats, powerFormat = UnitFrame.formats,
@@ -14,9 +15,14 @@ local CHOICES = {
 }
 
 -- Module-wide numbers: path -> { min, max }.
-local CAST_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }, ["castBar.height"] = { 10, 40 } }
-local CAST_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"] = frames.displays }
-local CAST_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime" }
+local EXTRA_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }, ["castBar.height"] = { 10, 40 },
+    ["playerAuras.width"] = { 80, 400 }, ["playerAuras.height"] = { 20, 300 }, ["playerAuras.perRow"] = { 3, 20 },
+    ["classResources.height"] = { 4, 20 }, ["classResources.totemSize"] = { 14, 40 } }
+local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"] = frames.displays,
+    ["playerAuras.display"] = frames.displays, ["playerAuras.growth"] = frames.auraGrowths,
+    ["playerAuras.sort"] = engine.Auras.sorts }
+local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
+    "classResources.enabled", "classResources.druidMana", "classResources.totems" }
 
 local function copy(position)
     return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y,
@@ -41,10 +47,29 @@ for _, info in ipairs(frames.units) do
         showThreat = false, showRole = false, showRoleIcon = false, showStateIcons = false,
         showCombatIcons = info.unit == "player", showHappiness = info.unit == "pet",
         highlightAggro = false, highlightMouseover = false,
+        -- M5d auras, EverSuit's counts: 3 and 3 on the player and the small
+        -- frames, 8 buffs and 12 debuffs on the target (only yours) and
+        -- focus; 18 icons on the main frames, 12 on the small ones. The
+        -- debuff type border is on everywhere, for every debuff.
+        buffCount = info.main and info.unit ~= "player" and 8 or 3,
+        debuffCount = info.main and info.unit ~= "player" and 12 or 3,
+        auraSize = info.main and 18 or 12,
+        onlyMyBuffs = false, onlyMyDebuffs = info.unit == "target",
+        auraTime = false, auraStacks = true, auraSweep = true,
+        dispelHighlight = true, dispelOnlyMine = false,
     }
 end
+-- The room each following frame was last given for aura rows (Frame.lua).
+local auraShift = {}
+for _, info in ipairs(frames.units) do
+    if info.follow then auraShift[info.unit] = 0 end
+end
 
-for key, position in pairs(frames.castPositions) do positions[key] = copy(position) end
+-- Positions of the cast bars, timers and aura boxes, by layout key.
+local extraPositions = {}
+for key, position in pairs(frames.castPositions) do extraPositions[key] = position end
+for key, position in pairs(frames.auraPositions) do extraPositions[key] = position end
+for key, position in pairs(extraPositions) do positions[key] = copy(position) end
 
 local defaults = {
     textStyle = "blizzard", showValues = true, showRaidTarget = true,
@@ -53,8 +78,13 @@ local defaults = {
     showCastBars = true, castHeight = 16,
     castBar = { display = "ever", width = 220, height = 18, showIcon = true, showTime = true },
     mirror = { display = "ever" },
+    -- M5d: the player buff and debuff boxes (EverSuit's 222 x 62, 6 a row).
+    playerAuras = { display = "ever", width = 222, height = 62, perRow = 6, growth = "left", sort = "time",
+        showTime = true },
+    -- M5d: class resources above the player frame (EverSuit's 8-high strip).
+    classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22 },
     fader = { enabled = false, alpha = 30, focus = false },
-    positions = positions, units = unitDefaults,
+    positions = positions, units = unitDefaults, auraShift = auraShift,
 }
 
 -- Reads and writes a dotted path ("castBar.width") in a settings table.
@@ -106,7 +136,7 @@ local function repair(settings)
             fixed[#fixed + 1] = unit .. ".position"
         end
     end
-    for path, range in pairs(CAST_LIMITS) do
+    for path, range in pairs(EXTRA_LIMITS) do
         local parent, key = at(settings, path)
         local value = parent[key]
         if type(value) ~= "number" or value % 1 ~= 0 or value < range[1] or value > range[2] then
@@ -115,7 +145,7 @@ local function repair(settings)
             fixed[#fixed + 1] = path
         end
     end
-    for path, choices in pairs(CAST_CHOICES) do
+    for path, choices in pairs(EXTRA_CHOICES) do
         local parent, key = at(settings, path)
         if not listed(choices, parent[key]) then
             local stockParent = at(defaults, path)
@@ -123,7 +153,7 @@ local function repair(settings)
             fixed[#fixed + 1] = path
         end
     end
-    for _, path in ipairs(CAST_TOGGLES) do
+    for _, path in ipairs(EXTRA_TOGGLES) do
         local parent, key = at(settings, path)
         if type(parent[key]) ~= "boolean" then
             local stockParent = at(defaults, path)
@@ -131,10 +161,17 @@ local function repair(settings)
             fixed[#fixed + 1] = path
         end
     end
-    for key, position in pairs(frames.castPositions) do
+    for key, position in pairs(extraPositions) do
         if not engine.Layout:IsValidPosition(settings.positions[key]) then
             settings.positions[key] = copy(position)
             fixed[#fixed + 1] = key .. ".position"
+        end
+    end
+    for unit in pairs(auraShift) do
+        local value = settings.auraShift[unit]
+        if type(value) ~= "number" or value < 0 or value > 2000 then
+            settings.auraShift[unit] = 0
+            fixed[#fixed + 1] = "auraShift." .. unit
         end
     end
     if not listed(UnitFrame.textStyles, settings.textStyle) then
@@ -159,6 +196,8 @@ local function apply(shown)
     if shown == nil then shown = handle:IsEnabled() end
     frames:Apply(db, shown)
     frames:ApplyCasts(db, shown)
+    frames:ApplyPlayerAuras(db, shown)
+    frames:ApplyClassResources(db, shown)
     frames:ApplyFader()
     engine.Layout:Refresh()
 end
@@ -231,18 +270,18 @@ local settings = {
     { type = "header", label = "Cast bars" },
     { type = "toggle", key = "showCastBars", label = "Cast bars on the target and focus",
       description = "Casts and channels above the target and focus frames.", apply = refresh, safe = true },
-    { type = "range", key = "castHeight", label = "Their height", min = CAST_LIMITS.castHeight[1],
-      max = CAST_LIMITS.castHeight[2], step = 1, advanced = true, apply = refresh, safe = true,
+    { type = "range", key = "castHeight", label = "Their height", min = EXTRA_LIMITS.castHeight[1],
+      max = EXTRA_LIMITS.castHeight[2], step = 1, advanced = true, apply = refresh, safe = true,
       disabled = function() return not db.showCastBars end, disabledReason = "Turn on the cast bars first." },
     { type = "select", key = "castBar.display", label = "Player cast bar", choices = frames.displays,
       description = "AuroUI's bar above the action bars, Blizzard's, both, or none. Move it from the Layout page.",
       apply = refresh, safe = true },
-    { type = "range", key = "castBar.width", label = "Player cast bar width", min = CAST_LIMITS["castBar.width"][1],
-      max = CAST_LIMITS["castBar.width"][2], step = 1, advanced = true, apply = refresh, safe = true,
+    { type = "range", key = "castBar.width", label = "Player cast bar width", min = EXTRA_LIMITS["castBar.width"][1],
+      max = EXTRA_LIMITS["castBar.width"][2], step = 1, advanced = true, apply = refresh, safe = true,
       disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
       disabledReason = "Choose AuroUI or Both for the player cast bar first." },
-    { type = "range", key = "castBar.height", label = "Player cast bar height", min = CAST_LIMITS["castBar.height"][1],
-      max = CAST_LIMITS["castBar.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
+    { type = "range", key = "castBar.height", label = "Player cast bar height", min = EXTRA_LIMITS["castBar.height"][1],
+      max = EXTRA_LIMITS["castBar.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
       disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
       disabledReason = "Choose AuroUI or Both for the player cast bar first." },
     { type = "toggle", key = "castBar.showIcon", label = "Player cast bar spell icon", advanced = true,
@@ -254,6 +293,57 @@ local settings = {
     { type = "select", key = "mirror.display", label = "Breath and fatigue timers", choices = frames.displays,
       description = "Breath, fatigue and feign death bars: AuroUI's, Blizzard's, both, or none.",
       apply = refresh, safe = true },
+    { type = "header", label = "Player buffs and debuffs" },
+    { type = "select", key = "playerAuras.display", label = "Buffs and debuffs", choices = frames.displays,
+      description = "AuroUI's two boxes left of the minimap, Blizzard's buff frame, both, or none. "
+          .. "Right-click a buff to cancel it. Move the boxes from the Layout page.",
+      apply = refresh, safe = true },
+    { type = "range", key = "playerAuras.perRow", label = "Icons per row", min = EXTRA_LIMITS["playerAuras.perRow"][1],
+      max = EXTRA_LIMITS["playerAuras.perRow"][2], step = 1, apply = refresh, safe = true,
+      description = "Icons grow to fill the box width.",
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "select", key = "playerAuras.sort", label = "Sort by", choices = engine.Auras.sorts,
+      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "select", key = "playerAuras.growth", label = "Grow toward", choices = frames.auraGrowths,
+      advanced = true, apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "range", key = "playerAuras.width", label = "Box width", min = EXTRA_LIMITS["playerAuras.width"][1],
+      max = EXTRA_LIMITS["playerAuras.width"][2], step = 1, advanced = true, apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "range", key = "playerAuras.height", label = "Box height", min = EXTRA_LIMITS["playerAuras.height"][1],
+      max = EXTRA_LIMITS["playerAuras.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
+      description = "The box the mover shows. Many auras flow on below it.",
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon", advanced = true,
+      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "header", label = "Class resources" },
+    { type = "toggle", key = "classResources.enabled", label = "Class resources",
+      description = "Combo points, holy power, a druid's mana while shapeshifted and a shaman's totems, above "
+          .. "AuroUI's player frame. Blizzard's show with Blizzard's player frame.",
+      apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.units.player.display) end,
+      disabledReason = "Choose AuroUI or Both for the player frame first." },
+    { type = "toggle", key = "classResources.druidMana", label = "Druid mana while shapeshifted",
+      description = "A thin mana bar while in bear, cat or travel form.", apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "toggle", key = "classResources.totems", label = "Shaman totem timers",
+      description = "Each totem with its time left. Right-click one to destroy it.", apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "range", key = "classResources.height", label = "Combo point and holy power height",
+      min = EXTRA_LIMITS["classResources.height"][1], max = EXTRA_LIMITS["classResources.height"][2], step = 1,
+      advanced = true, apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "range", key = "classResources.totemSize", label = "Totem icon size",
+      min = EXTRA_LIMITS["classResources.totemSize"][1], max = EXTRA_LIMITS["classResources.totemSize"][2], step = 1,
+      advanced = true, apply = refresh, safe = true,
+      disabled = function() return not (db.classResources.enabled and db.classResources.totems) end,
+      disabledReason = "Turn on Shaman totem timers first." },
     { type = "header", label = "Fading" },
     { type = "toggle", key = "fader.enabled", label = "Fade player and pet out of combat",
       description = "They come back in combat, with a target, while casting, when hurt and while hovered.",
@@ -307,6 +397,36 @@ for _, info in ipairs(frames.units) do
         description = "The unit's face beside the bars, as on Blizzard's frames." })
     frameSetting({ type = "toggle", key = "showPrediction", label = "Health prediction",
         description = "Incoming heals, absorbs, heal absorbs and lost maximum health over the health bar." })
+    -- Auras (M5d): counts, size and only yours at the top; the rest advanced.
+    local function noAuras()
+        return db.units[unit].buffCount + db.units[unit].debuffCount == 0
+    end
+    frameSetting({ type = "range", key = "buffCount", label = "Buff icons", min = 0, max = LIMITS.buffCount[2], step = 1,
+        description = "Buffs under the frame, below its detail row. 0 shows none. Frames below move to make room." })
+    frameSetting({ type = "range", key = "debuffCount", label = "Debuff icons", min = 0, max = LIMITS.debuffCount[2],
+        step = 1, description = "Debuffs after the buffs. 0 shows none." })
+    frameSetting({ type = "range", key = "auraSize", label = "Aura icon size", min = LIMITS.auraSize[1],
+        max = LIMITS.auraSize[2], step = 1, disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
+    frameSetting({ type = "toggle", key = "onlyMyDebuffs", label = "Only my debuffs",
+        description = "Debuffs you applied, as on Blizzard's target frame.",
+        disabled = function() return db.units[unit].debuffCount == 0 end,
+        disabledReason = "Show some debuff icons first." })
+    frameSetting({ type = "toggle", key = "onlyMyBuffs", label = "Only my buffs", advanced = true,
+        description = "Buffs you cast, such as your heals over time.",
+        disabled = function() return db.units[unit].buffCount == 0 end, disabledReason = "Show some buff icons first." })
+    frameSetting({ type = "toggle", key = "auraTime", label = "Aura time text", advanced = true,
+        disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
+    frameSetting({ type = "toggle", key = "auraStacks", label = "Aura stack counts", advanced = true,
+        disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
+    frameSetting({ type = "toggle", key = "auraSweep", label = "Aura timer sweep", advanced = true,
+        description = "The icon darkens as the aura runs out.",
+        disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
+    frameSetting({ type = "toggle", key = "dispelHighlight", label = "Debuff type border", advanced = true,
+        description = "A border in the debuff's type color (magic, curse, disease, poison) on friendly units, "
+            .. "in combat too." })
+    frameSetting({ type = "toggle", key = "dispelOnlyMine", label = "Only debuffs you can dispel", advanced = true,
+        disabled = function() return not db.units[unit].dispelHighlight end,
+        disabledReason = "Turn on Debuff type border first." })
     frameSetting({ type = "text", key = "healthCustom", label = "Custom health text", maxLetters = 60, advanced = true,
         description = "Used when Health text is Custom. Tags: " .. UnitFrame.CUSTOM_TAGS .. ", e.g. [cur] ([perc]%).",
         disabled = format(false), disabledReason = "Set Health text to Custom first." })
@@ -436,6 +556,17 @@ handle = engine:RegisterModule(addonName, {
             isActive = function() return handle:IsEnabled() and frames:StandaloneShown(db) end,
             apply = function() frames:PlaceCasts(db) end,
         })
+        for _, box in ipairs({ { "buffs", "Player buffs" }, { "debuffs", "Player debuffs" } }) do
+            local key = box[1]
+            engine.Layout:Register(addonName, key, {
+                label = box[2],
+                default = copy(frames.auraPositions[key]),
+                get = function() return db.positions[key] end,
+                size = function() return db.playerAuras.width, db.playerAuras.height end,
+                isActive = function() return handle:IsEnabled() and frames:PlayerAurasShown(db) end,
+                apply = function() frames:PlacePlayerAuras(db) end,
+            })
+        end
         engine.Layout:Register(addonName, "mirror", {
             label = "Breath and fatigue timers",
             default = copy(frames.castPositions.mirror),
