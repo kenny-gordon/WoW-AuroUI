@@ -155,7 +155,12 @@ function methods:SetAttribute(key, value) self.attributes = self.attributes or {
 function methods:GetAttribute(key) return self.attributes and self.attributes[key] end
 
 -- Text.
+-- The client refuses text on a font string with no font yet ("Font not set"):
+-- every font string needs SetFont or SetFontObject before its first text.
 function methods:SetText(text)
+    if self.kind == "FontString" and not self.font and not self.fontObject and text ~= nil and text ~= "" then
+        error("FontString:SetText(): Font not set", 2)
+    end
     self.text = text
     if self.kind == "EditBox" then fire(self, "OnTextChanged", true) end
 end
@@ -166,6 +171,8 @@ function methods:SetFont(path, size, flags)
     return true
 end
 function methods:GetFont() if self.font then return unpack(self.font) end end
+function methods:SetFontObject(object) self.fontObject = object end
+function methods:GetFontObject() return self.fontObject end
 function methods:SetTextColor(...) self.textColor = { ... } end
 function methods:GetStringHeight()
     if not self.text or self.text == "" then return 0 end

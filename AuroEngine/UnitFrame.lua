@@ -927,13 +927,19 @@ function UnitFrame:Adopt(owner, frame, unit, options)
     overlay:SetAllPoints(frame)
     overlay:SetFrameLevel(frame:GetFrameLevel() + 3)
     frame.overlay = overlay
-    frame.nameText = overlay:CreateFontString(nil, "OVERLAY")
-    frame.nameText:SetJustifyH("LEFT")
+    -- Blizzard's font from the start: the client refuses text on a font
+    -- string without one ("Font not set"), and OnShow or a unit change can
+    -- set text before the first layout styles it.
+    local function newText(justify)
+        local text = overlay:CreateFontString(nil, "OVERLAY")
+        Media:SetFixedFont(text, 12, "", nil, true)
+        text:SetJustifyH(justify)
+        return text
+    end
+    frame.nameText = newText("LEFT")
     frame.nameText:SetWordWrap(false)
-    frame.valueText = overlay:CreateFontString(nil, "OVERLAY")
-    frame.valueText:SetJustifyH("RIGHT")
-    frame.powerText = overlay:CreateFontString(nil, "OVERLAY")
-    frame.powerText:SetJustifyH("RIGHT")
+    frame.valueText = newText("RIGHT")
+    frame.powerText = newText("RIGHT")
     frame.powerText:SetPoint("RIGHT", frame.power, "RIGHT", -4, 0)
     frame.raidTarget = overlay:CreateTexture(nil, "OVERLAY")
     frame.raidTarget:SetSize(20, 20)

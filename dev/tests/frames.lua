@@ -131,6 +131,7 @@ if arg[1] == "both" then
         object[method] = function(self, ...) original(self, ...); callback(self, ...) end
     end
     local hotkey = client.widget("FontString")
+    hotkey:SetFontObject("NumberFontNormalSmallGray") -- Blizzard's hotkey text has one.
     hotkey:SetText("SHIFT-1")
     env.ActionButton1 = { HotKey = hotkey }
 end

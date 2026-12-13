@@ -155,6 +155,8 @@ local function tooltip(name, kind)
         local n = #self.lines + 1
         local line = client.widget("FontString", name and name .. "TextLeft" .. n, self)
         line.text, line.textColor = text, { r or 1, g or 0.82, b or 0 }
+        -- The client's lines come with the tooltip's font object.
+        line.fontObject = "GameTooltipText"
         self.lines[n] = line
         if name then env[name .. "TextLeft" .. n] = line end
     end

@@ -252,6 +252,8 @@ local function build()
     engine.Appearance:SetOwner(tab, "AuroFrames")
     engine.Skin:Flat(tab, "surface", "border")
     tab.label = tab:CreateFontString(nil, "OVERLAY")
+    -- A font before any text: the client refuses text on a font string without one.
+    styleText(tab.label, 11)
     tab.label:SetText("Raid")
     tab.chevron = tab:CreateTexture(nil, "OVERLAY")
     tab.chevron:SetSize(12, 12)
@@ -267,8 +269,10 @@ local function build()
     if secure then tab:SetFrameRef("drawer", drawer) end
     tab.drawer = drawer
     drawer.title = drawer:CreateFontString(nil, "OVERLAY")
+    styleText(drawer.title, 12)
     drawer.title:SetJustifyH("LEFT")
     drawer.count = drawer:CreateFontString(nil, "OVERLAY")
+    styleText(drawer.count, 12)
     drawer.count:SetJustifyH("RIGHT")
 
     drawer.targets = markerGrid(drawer, false)
