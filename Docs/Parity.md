@@ -31,10 +31,10 @@ checks in [Acceptance](#acceptance).
 
 | EverSuit | AuroUI | Status | Summary of the gap |
 | --- | --- | --- | --- |
-| EverCore | AuroEngine | Partial | Lifecycle with on/off, AceDB profiles and dual spec, `/auro`, options window, declarative settings, event/timer service, diagnostics log, version check, comm router, shared layout editor and palettes exist. No fonts/textures or launcher yet. |
+| EverCore | AuroEngine | Partial | Engine complete for M2a to M4 (profiles and dual spec, module platform, look, media, Blizzard services); the unit frame, cast bar and aura builders moved in with M5. Open rows are listed in its section. |
 | EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers, movers, portraits, details, prediction, auras, player buff boxes and class resources. Party, raid, main tank, pet and boss frames on secure group headers (M5e); raid tools and group fading (M5f). HoT and DoT estimates deferred (FRM-15b). |
-| EverBars | AuroBars | Partial | Short hotkey text only. |
-| EverClick | AuroClick | — | |
+| EverBars | AuroBars | Partial | M7: everything but BAR-09's skinned micro and bag buttons. |
+| EverClick | AuroClick | Done | M8, checked in game 2026-12-13. |
 | EverPlates | AuroPlates | — | |
 | EverBags | AuroBags | — | |
 | EverTips | AuroTips | Done | Every EverTips feature (M6), plus Targeted by and restricted health text; the fixed position is a layout mover. Off until turned on. |
@@ -310,6 +310,8 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | PNL-09 | Shared values: `panelClock`, `panelAddons`, `panelEdge`, `progressEdge` | — | Needs ENG-09. |
 
 ## AuroMaps (EverMaps)
+
+Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |

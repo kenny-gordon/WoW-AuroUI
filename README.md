@@ -1,12 +1,21 @@
 # AuroUI
 
 AuroUI is a new modular interface for WoW: Forever, informed by EverSuit.
-It is in development and is not ready for use: AuroEngine currently provides
-profile storage, a module lifecycle, the `/auro` window, a shared layout editor
-and shared palettes.
-AuroFrames (opt-in) replaces Blizzard's solo unit frames; auras, the player cast bar and group frames are not implemented yet.
-AuroBars has an opt-in native hotkey-formatting preview; it is not
-feature-complete.
+It is in development and is not ready for use. AuroEngine provides profiles
+with dual spec, the module platform, the `/auro` window, the layout editor,
+media and appearance, and the Blizzard frame services. Four modules are built,
+each off until turned on:
+
+- **AuroFrames:** solo, party, raid, main tank, pet and boss frames, cast
+  bars, auras, player buff boxes, class resources and raid tools.
+- **AuroTips:** flat tooltips with unit, item and ID details.
+- **AuroBars:** Blizzard's action buttons on AuroUI's bars, the micro menu,
+  bags and XP, reputation and honor bars.
+- **AuroClick:** click casting on AuroUI's, Blizzard's and other addons'
+  unit frames.
+
+AuroMaps (the minimap) is next; [Docs/BuildPlan.md](Docs/BuildPlan.md) lists
+the rest.
 
 The planned shared runtime is AuroEngine. Each feature module will require
 AuroEngine but not another feature module, whether used alone, with a selection
@@ -24,10 +33,10 @@ order and the definition of done. [Docs/InGameChecks.md](Docs/InGameChecks.md)
 lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
-contains the current `AuroEngine`, `AuroFrames` and `AuroBars` addon folders.
-These were copied from the live `AddOns` directory; changes in either location
-do not automatically update the other. To install this preview, copy those
-three folders into the game's `Interface\AddOns` directory.
+contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars` and
+`AuroClick` addon folders. To install this preview, copy those folders into
+the game's `Interface\AddOns` directory; changes in either location do not
+update the other.
 
 To update or verify the engine's embedded LibAuro files from the sibling
 `WoW-LibAuro` source directory, run from the suite repository root:
@@ -58,11 +67,21 @@ lua dev\tests\editor.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
+lua dev\tests\runtime.lua tips
+lua dev\tests\runtime.lua click
 lua dev\tests\runtime.lua both
 lua dev\tests\window.lua
 lua dev\tests\frames.lua
 lua dev\tests\frames.lua both
+lua dev\tests\cast.lua
+lua dev\tests\auras.lua
+lua dev\tests\resources.lua
+lua dev\tests\groups.lua
+lua dev\tests\cells.lua
+lua dev\tests\raidtools.lua
+lua dev\tests\tips.lua
 lua dev\tests\bars.lua
+lua dev\tests\click.lua
 lua dev\tests\lint.lua
 ```
 
