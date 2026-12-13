@@ -21,3 +21,12 @@ function engine.SafeString(value, fallback)
     if isSecret(value) or type(value) ~= "string" or value == "" then return fallback end
     return value
 end
+
+-- True when t is a table the addon may index: restricted tables (whole
+-- tooltip data tables, aura data) error when read.
+local canAccess = client and client.Secret and client.Secret.CanAccessTable
+function engine.CanAccessTable(t)
+    if type(t) ~= "table" or isSecret(t) then return false end
+    if canAccess then return canAccess(t) == true end
+    return true
+end

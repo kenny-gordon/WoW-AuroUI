@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: AuroTips
+## Notes: Tooltips for AuroUI: AuroUI's look on Blizzard's tooltips.
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+
+Skin.lua
+Info.lua
+Inspect.lua
+Health.lua
+Anchor.lua
+Core.lua

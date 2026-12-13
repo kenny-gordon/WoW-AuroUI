@@ -490,3 +490,41 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   with no target, the group frames fade; hovering one brings its group
   back; entering combat brings them all back. Out-of-range members stay
   dimmer.
+
+## M6: AuroTips
+
+AuroTips is a new folder: restart the client (not just `/reload`) once so it
+loads. Then `/auro tips enable`.
+
+- [ ] Out of combat, `/auro probe`: send the "Tooltips" area.
+- [ ] Hover a mob, an item in your bags, a spell on your bars and a quest
+  with a progress bar: each has the flat dark panel with a 1 px border and
+  no stone edges, and the bar has AuroUI's texture.
+- [ ] Open a chat link (ItemRef) and compare two items (shopping
+  tooltips): both styled. Open a library tooltip (a minimap button): styled;
+  turn off **Style addon tooltips**: it goes back to Blizzard's.
+- [ ] A quest reward tooltip with an embedded item: nothing overlaps the
+  edge.
+- [ ] **Tooltip scale** and the text sizes change the tooltip live. **Text
+  style** Inter outlined, then Blizzard's font: Friz Quadrata with its soft
+  shadow comes back.
+- [ ] Hover a player: class border and class-colored name, Rank, and Item
+  level (another player's appears within a second or two, out of combat).
+  Your own item level matches the character sheet.
+- [ ] A mob targeting you shows Target: YOU. In a group, out of combat,
+  have a member target it: Targeted by shows them, and changes while you
+  keep hovering. In combat the line is left out.
+- [ ] An epic item has a purple border and an Item level line, unless the
+  client prints one already. A common item keeps the neutral border.
+- [ ] `/auro tips ids`: Item, Spell and NPC ID lines appear; again: gone.
+- [ ] The health bar sits flush under the tooltip, in the class or
+  reaction color. Set **Health text** to Current: the number shows on
+  mobs, also in combat, when the client hides their health.
+- [ ] **Tooltip position** Cursor, side Right: the tooltip follows the
+  cursor. Fixed position: `/auro unlock`, move the Tooltips mover, lock:
+  tooltips show there. Reset position puts it back above the bags.
+- [ ] **Hide in combat** World units: in combat a mob under the cursor
+  shows no tooltip; hold Shift and hover it again: it shows. Unit frames
+  still show.
+- [ ] `/auro tips disable`: Blizzard's tooltips, fonts, bar and position
+  come back without a reload.

@@ -181,8 +181,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M3 | Engine look: media and settings window | Done (in-game check pending) |
 | M4 | Engine Blizzard services and coordination | Done (in-game check pending) |
 | M5 | AuroFrames | Done (in-game check pending) |
-| M6 | AuroTips | |
-| M7 | AuroBars | |
+| M6 | AuroTips | Done (in-game check pending) |
+| M7 | AuroBars | Next |
 | M8 | AuroClick | |
 | M9 | AuroMaps | |
 | M10 | AuroPanel | |
@@ -471,6 +471,10 @@ Module order and notes:
     prediction; status icons; auras.
   - Then party, raid, boss and raid tools on capabilities.
 - **M6 AuroTips:** small, and exercises the skin and media.
+  - **M6 done:** the flat skin on Blizzard's and addons' tooltips, fonts,
+    borders and names, target and Targeted by lines, guild rank and item
+    levels, IDs, the health bar, cursor and fixed placement, and combat
+    hiding. Review: [M6-AuroTips.md](Reviews/M6-AuroTips.md).
 - **M7 AuroBars:** native secure buttons with press-and-hold casting.
   - Micro menu and bag rows, fades, Masque.
   - The existing AuroBars code is reviewed against EverBars, not kept as is.

@@ -37,7 +37,7 @@ checks in [Acceptance](#acceptance).
 | EverClick | AuroClick | — | |
 | EverPlates | AuroPlates | — | |
 | EverBags | AuroBags | — | |
-| EverTips | AuroTips | — | |
+| EverTips | AuroTips | Done | Every EverTips feature (M6), plus Targeted by and restricted health text; the fixed position is a layout mover. Off until turned on. |
 | EverPanel | AuroPanel | — | |
 | EverMaps | AuroMaps | — | |
 | EverChat | AuroChat | — | |
@@ -149,7 +149,7 @@ checks in [Acceptance](#acceptance).
 | --- | --- | --- | --- |
 | ENG-100 | Retained diagnostics log (500 entries / 256 KiB) in its own saved variable; viewer with filter and copy | Done | `AuroEngineLog`; `/auro logs [errors\|warnings\|module]` window. Ported from EverCore. A damaged log is left alone. |
 | ENG-101 | `Log:Action/Warn/Error/Debug`, `Protect`; BugGrabber integration | Done | BugGrabber observed when present, otherwise a chained error handler. Blocked/forbidden actions logged. |
-| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | Partial | M4b: `/auro probe` (client, scale, APIs, secure templates, restricted values, dual spec, Edit Mode, Cleaner, capabilities), saved for reading after reload. The heals and aura probes come with AuroFrames (M5). M5d: aura APIs and enums, the `AuraContainer` template, `C_Secrets.ShouldAurasBeSecret`, and the `C_SpecializationInfo` talent calls. M5e and M5f: the group and pet header templates, "Secure snippets run", `SecureHandlerClickTemplate`, and a Raid tools area (countdown, checks, world markers, convert, everyone assistant, leave). In-game check pending. |
+| ENG-102 | `/ever probe` API/frame report; `/ever probe heals` | Partial | M4b: `/auro probe` (client, scale, APIs, secure templates, restricted values, dual spec, Edit Mode, Cleaner, capabilities), saved for reading after reload. The heals and aura probes come with AuroFrames (M5). M5d: aura APIs and enums, the `AuraContainer` template, `C_Secrets.ShouldAurasBeSecret`, and the `C_SpecializationInfo` talent calls. M5e and M5f: the group and pet header templates, "Secure snippets run", `SecureHandlerClickTemplate`, and a Raid tools area (countdown, checks, world markers, convert, everyone assistant, leave). M6: a Tooltips area (data post-calls, shared backdrop style, default anchor, the health bar, fonts, inspect and item calls). In-game check pending. |
 | ENG-103 | `/ever cpu` memory/CPU per addon | Done | M4b: `/auro cpu [reset]`. In-game check pending. |
 | ENG-104 | Local version mismatch check between engine and modules | Done | TOC `## Version`; one chat line at login on mismatch; `/auro version`. |
 | ENG-105 | Peer version notices (guild/group), opt-out | — | Route through the `AUROUI` endpoint, not a separate prefix. |
@@ -282,14 +282,16 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| TIP-01 | Flat tooltip skin that survives native refreshes; covers load-on-demand tooltips | — | |
-| TIP-02 | Keep tooltip surfaces opaque | — | |
-| TIP-03 | Class/reaction and item-quality borders; class-colored names | — | |
-| TIP-04 | Target line; item/spell/NPC ID lines (`ids`) | — | |
-| TIP-05 | Health bar visibility, formats and height | — | |
-| TIP-06 | Anchor: follow cursor or one of nine fixed points with offsets | — | |
-| TIP-07 | Hide in combat by type with modifier override; scale; title size | — | |
-| TIP-08 | Manual rescan (`scan`) | — | |
+| TIP-01 | Flat tooltip skin that survives native refreshes; covers load-on-demand tooltips | Done | M6: post-hooks only; NineSlice and backdrops hidden through Blizzard's refreshes; padding is the larger of Blizzard's and AuroUI's; inset progress bars styled; addon tooltips found through `SharedTooltip_SetBackdropStyle`, embedded ones left native; follows Appearance. Off gives Blizzard's look back live. |
+| TIP-02 | Keep tooltip surfaces opaque | Done | M6. The health bar's frame follows it too. |
+| TIP-03 | Class/reaction and item-quality borders; class-colored names | Done | M6. A hidden name keeps Blizzard's text with only the color. Common items stay neutral. |
+| TIP-04 | Target line; item/spell/NPC ID lines (`ids`) | Done | M6. ID lines are off by default (`/auro tips ids`). New: Targeted by, group members in class colors, out of combat only, updated while the tooltip shows. |
+| TIP-05 | Health bar visibility, formats and height | Done | M6: the unit frames' formats and number styles; restricted health still shows as text (fixed from EverSuit). Class or reaction color, kept through Blizzard's recolors. |
+| TIP-06 | Anchor: follow cursor or one of nine fixed points with offsets | Done | M6: Blizzard's, cursor for world units, cursor (eight sides and a distance, or Blizzard's), or a fixed position moved with `/auro unlock` (`AuroTips:anchor`) instead of nine points and offsets. |
+| TIP-07 | Hide in combat by type with modifier override; scale; title size | Done | M6: never, world units, all units or all tooltips; Shift, Ctrl, Alt or none. A restricted modifier never shows it. Scale for Blizzard's tooltips; text style (Blizzard's font by default) and three sizes. |
+| TIP-08 | Manual rescan (`scan`) | Done | M6: `/auro tips scan`. |
+| TIP-09 | Guild rank and players' item level (inspect) | Done | M6: inspects only out of combat, never with the inspect window open, at most every 1.5 s, cached ten minutes. Your own uses the client's equipped average. |
+| TIP-10 | Item level on gear | Done | M6: not when the client prints one; none for shirts, tabards, bags and ammo. |
 
 ## AuroPanel (EverPanel)
 

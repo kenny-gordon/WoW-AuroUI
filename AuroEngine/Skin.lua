@@ -301,9 +301,55 @@ function Skin:Flat(frame, fillRole, border)
     end
     info.fill, info.border = fillRole, border
     sizeEdges(frame, info.edges)
-    self:Texture(info.background, fillRole)
-    for _, edge in ipairs(info.edges) do self:Texture(edge, border) end
+    self:Texture(info.background, fillRole, info.fillAlpha)
+    if info.borderColor then
+        local c = info.borderColor
+        for _, edge in ipairs(info.edges) do edge:SetColorTexture(c[1], c[2], c[3], c[4]) end
+    else
+        for _, edge in ipairs(info.edges) do self:Texture(edge, border) end
+    end
     return frame
+end
+
+-- Shows or hides what Skin:Flat and Skin:Shadow drew on a frame, for a
+-- skin a module lays over Blizzard's frames and takes off live.
+function Skin:SetSurfaceShown(frame, shown)
+    local info = surfaces[frame]
+    if info then
+        info.background:SetShown(shown)
+        for _, edge in ipairs(info.edges) do edge:SetShown(shown) end
+    end
+    for _, ring in ipairs(shadows[frame] or {}) do
+        for _, side in ipairs(ring) do side:SetShown(shown) end
+    end
+end
+
+-- Paints a Flat frame's border in a gameplay color (class, reaction, item
+-- quality); nil gives it back its role color, kept in step with the palette.
+function Skin:SetBorderColor(frame, r, g, b, a)
+    local info = surfaces[frame]
+    if not info then return end
+    if r == nil then
+        info.borderColor = nil
+        for _, edge in ipairs(info.edges) do self:Texture(edge, info.border) end
+        return
+    end
+    local c = info.borderColor or {}
+    c[1], c[2], c[3], c[4] = r, g, b, a or 1
+    info.borderColor = c
+    for _, edge in ipairs(info.edges) do
+        textures[edge] = nil
+        edge:SetColorTexture(c[1], c[2], c[3], c[4])
+    end
+end
+
+-- The fill's opacity, overriding the palette's surface opacity (nil: the
+-- palette's), for surfaces that must stay readable.
+function Skin:SetFillAlpha(frame, alpha)
+    local info = surfaces[frame]
+    if not info then return end
+    info.fillAlpha = alpha
+    self:Texture(info.background, info.fill, alpha)
 end
 
 -- The fill and border roles Skin:Flat last gave a frame (nil if none).

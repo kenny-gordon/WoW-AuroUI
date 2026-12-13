@@ -5,7 +5,7 @@
 --   * module code reads restricted values through AuroEngine.IsSecret, never
 --     issecretvalue or AuroClient directly, so one helper decides for all.
 -- Needs luac (5.4) on PATH, like the rest of the suite needs lua.
-local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars" }
+local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips" }
 
 -- Client templates that are behaviour, not look, like the Secure* ones:
 -- the aura container (the only aura display Forever allows in combat) and
@@ -19,6 +19,7 @@ local allowedGlobals = {
     AuroEngine = { AuroEngineDB = true, AuroEngineLog = true, SLASH_AUROENGINE1 = true },
     AuroFrames = {},
     AuroBars = {},
+    AuroTips = {},
 }
 
 local function tocFiles(addon)
