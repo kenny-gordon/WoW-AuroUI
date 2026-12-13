@@ -8,10 +8,16 @@
 -- Rules (see Docs/Reviews/M4-Engine-Blizzard.md):
 --   * Nothing is ever written to a Blizzard frame: no fields, no replaced
 --     methods, no hooks. All state lives in the tables below.
---   * Every group has one strategy, and both are reversible:
+--   * Every group has one strategy, and all are reversible:
 --       park     reparent to a hidden frame; events untouched (the default).
 --       silence  park, and unregister only the group's listed events,
 --                recording which were registered; restore replays them.
+--       fade     alpha 0 and mouse off, both recorded and given back. For a
+--                child of a layout frame that sizes itself from its shown
+--                children (MinimapCluster), or one others anchor to: it
+--                stays a shown child where it is, so nothing moves.
+--     None touches a frame's shown state, so a restored frame is shown or
+--     hidden as the client last asked, even if that changed meanwhile.
 --     UnregisterAllEvents is never used: it cannot be undone.
 --   * Changes wait for combat to end. Unit frames come back while Blizzard's
 --     Edit Mode is open, so it can move them.
@@ -55,24 +61,21 @@ Cleaner.groups = {
                        "ContainerFrame9", "ContainerFrame10", "ContainerFrame11", "ContainerFrame12",
                        "ContainerFrame13", "ContainerFrameCombinedBags", "ContainerFrameContainer",
                        "ContainerFrameSettingsDropdown" } },
-    -- Minimap parts AuroMaps replaces (Docs/Reviews/M9-AuroMaps.md). Frames only:
-    -- art textures stay with AuroMaps. Classic-era names first, Forever's after.
-    minimapZoom       = { names = { "MinimapZoomIn", "MinimapZoomOut", "Minimap.ZoomIn", "Minimap.ZoomOut",
-                            "Minimap.ZoomHitArea" } },
-    minimapWorldMap   = { names = { "MiniMapWorldMapButton" } },
-    minimapTracking   = { names = { "MiniMapTracking", "MinimapCluster.Tracking", "MinimapCluster.TrackingFrame" } },
-    minimapCalendar   = { names = { "GameTimeFrame", "MinimapCluster.GameTimeFrame" } },
-    -- Forever's day and night badge (Blizzard_Minimap\Camelot).
-    minimapDiel       = { names = { "MinimapCluster.DielFrame" } },
-    minimapClock      = { names = { "TimeManagerClockButton" } },
-    minimapZone       = { names = { "MinimapZoneTextButton", "MinimapCluster.ZoneTextButton" } },
-    minimapCoords     = { names = { "MinimapCluster.MinimapContainer.PlayerCoords" } },
-    minimapDifficulty = { names = { "MiniMapInstanceDifficulty", "GuildInstanceDifficulty", "MiniMapChallengeMode",
-                            "MinimapCluster.InstanceDifficulty" } },
-    compartment       = { names = { "AddonCompartmentFrame" } },
+    -- Minimap parts AuroMaps replaces, by Forever 1.60's names (Blizzard_Minimap;
+    -- Docs/Reviews/M9-AuroMaps.md). Frames only: art textures stay with AuroMaps.
+    -- Parts outside the cluster's layout park; the cluster's own children, which
+    -- size it and anchor each other on the zone button, fade.
+    minimapZoom     = { names = { "Minimap.ZoomIn", "Minimap.ZoomOut", "Minimap.ZoomHitArea" } },
+    minimapDiel     = { names = { "MinimapCluster.DielFrame" } },
+    minimapCoords   = { names = { "MinimapCluster.MinimapContainer.PlayerCoords" } },
+    minimapZone     = { names = { "MinimapCluster.ZoneTextButton" }, strategy = "fade" },
+    minimapTracking = { names = { "MinimapCluster.Tracking" }, strategy = "fade" },
+    minimapCalendar = { names = { "GameTimeFrame" }, strategy = "fade" },
+    minimapClock    = { names = { "TimeManagerClockButton" }, strategy = "fade" },
+    compartment     = { names = { "AddonCompartmentFrame" }, strategy = "fade" },
 }
 
--- Never parked, whatever a group lists: every other minimap part lives on them.
+-- Never hidden, whatever a group lists: every other minimap part lives on them.
 Cleaner.never = { Minimap = true, MinimapCluster = true }
 
 -- A global, or a dotted path of fields from one; nil unless it is a region.
@@ -106,7 +109,7 @@ local groupOf = {}
 for group, info in pairs(Cleaner.groups) do
     info.strategy = info.strategy or "park"
     for _, name in ipairs(info.names) do
-        assert(not Cleaner.never[name], "AuroEngine: the Cleaner never parks " .. name .. ".")
+        assert(not Cleaner.never[name], "AuroEngine: the Cleaner never hides " .. name .. ".")
         groupOf[name] = group
     end
 end
@@ -156,6 +159,22 @@ local function replay(frame, list)
     end
 end
 
+local function fade(frame, current)
+    local okAlpha, alpha = pcall(frame.GetAlpha, frame)
+    local okMouse, mouse = pcall(frame.IsMouseEnabled, frame)
+    current.faded = { alpha = okAlpha and engine.SafeNumber(alpha, 1) or 1,
+        mouse = not (okMouse and not engine.IsSecret(mouse) and mouse == false) }
+    frame:SetAlpha(0)
+    frame:EnableMouse(false)
+end
+
+local function unfade(frame, current)
+    local saved = current.faded
+    current.faded = nil
+    frame:SetAlpha(saved.alpha)
+    frame:EnableMouse(saved.mouse)
+end
+
 local function apply(name)
     local frame = resolve(name)
     if not frame then return end
@@ -169,13 +188,20 @@ local function apply(name)
     current = current or { parent = frame:GetParent(), where = "native" }
     state[frame] = current
     local info = Cleaner.groups[groupOf[name]]
-    if current.where == "hidden" then replay(frame, current.events); current.events = nil end
-    if target == "hidden" then
+    if current.faded then
+        unfade(frame, current)
+    elseif current.where == "hidden" then
+        replay(frame, current.events)
+        current.events = nil
+    end
+    if target == "hidden" and info.strategy == "fade" then
+        fade(frame, current)
+    elseif target == "hidden" then
         if info.strategy == "silence" then current.events = record(frame, info.events) end
         frame:SetParent(hidden)
     elseif target == "lifted" then
         frame:SetParent(UIParent)
-    else
+    elseif frame:GetParent() ~= current.parent then
         frame:SetParent(current.parent)
     end
     current.where = target

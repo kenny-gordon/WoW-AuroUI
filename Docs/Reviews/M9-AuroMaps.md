@@ -101,6 +101,47 @@ From the audit and the changelog:
 | [MinimapButtonHub](https://www.curseforge.com/wow/addons/minimapbuttonhub) | Collector, successor of MinimapButtonBag | Another collector to yield to. |
 | [Forever Minimap](https://www.curseforge.com/wow/addons/forever-minimap) | Forever only: replaces the minimap with a larger map drawn from map tiles; square, rounded or round; an optional button tray | A replacement, not a skin: it is a conflict, and its tray is another collector. Its folder name needs checking in game. |
 
+## Forever facts
+
+From Blizzard's own UI source for Forever 1.60.1 (build 71346), mirrored in
+[wow-ui-source, branch `forever`](https://github.com/Gethe/wow-ui-source/tree/forever)
+(`Interface/AddOns/Blizzard_Minimap`). Forever loads Mainline's
+`Minimap.xml` and `Minimap.lua`, with its own `Camelot` files on top.
+
+- **The cluster sizes itself:** `MinimapCluster` is a `ResizeLayoutFrame`
+  and an Edit Mode system. Its size comes from its *shown* children, and the
+  map's container is anchored to the cluster's top centre. Hiding or
+  reparenting a direct child (zone button, tracking, calendar, clock,
+  compartment) can resize the cluster at its next layout and **shift the map
+  sideways**. This plausibly explains EverSuit's "map slides away from the
+  edge" (0.4.1), which it put down to clamp insets alone.
+- **The zone button is the anchor hub:** tracking, the calendar
+  (`GameTimeFrame`), the clock (`TimeManagerClockButton`, parented to the
+  cluster) and the indicator row (mail) anchor to `ZoneTextButton`; the
+  compartment anchors to the calendar.
+- **Wheel zoom is native:** `Minimap`'s XML wires `OnMouseWheel` to
+  `Minimap_ZoomIn` / `Minimap_ZoomOut`. EverMaps' audit said Mainline had
+  none; on Forever AuroMaps adds no wheel code. The zoom buttons start
+  hidden and appear over `Minimap.ZoomHitArea`.
+- **No instance difficulty frame:** Forever's
+  `CreateInstanceDifficultyFrame` "intentionally omits" it. AuroMaps' badge
+  is the only difficulty display, not a replacement.
+- **The mask is reset when "Rotate minimap" changes:**
+  `UpdateMinimapConfig` (a `rotateMinimap` CVar callback) sets the mask
+  atlas `ui-hud-minimap-frame-generic-mask`, the compass atlas and size,
+  and shows `MinimapCompassTextureUnderlay` while rotating. A square map must
+  be reapplied after it.
+- **Coordinates are native and CVar-driven** (`minimapShowPlayerCoords`,
+  an `OnUpdate` on `MinimapCluster.MinimapContainer.PlayerCoords`).
+- **The day/night badge** (`MinimapCluster.DielFrame`) is made by
+  `Camelot/Diel.lua` on `MinimapContainer`, outside the cluster's layout.
+- **Mail** is `MinimapCluster.IndicatorFrame.MailFrame` in a
+  `HorizontalLayoutFrame` that lays itself out on every mail update.
+- **Clicks:** `OnMouseUp` pings the map for any mouse button.
+- **Absent on Forever:** `MinimapCluster.BorderTop`, `MinimapNorthTag`,
+  `MiniMapWorldMapButton`, `MiniMapTracking`, `MiniMapMailFrame` and the
+  other classic names EverMaps tried first (D7: not carried over).
+
 ## AuroUI today
 
 - **Native frames (ENG-70):** `PlaceNative`, `ReleaseNative`, Edit Mode
@@ -129,33 +170,41 @@ From the audit and the changelog:
 - **Secure module,** changes wait for combat; clicks on the map that open
   menus are ignored in combat.
 - **A native part is hidden only while something does its job** (zoom
-  buttons while the wheel zooms, the world map button while the zone text
-  opens it, tracking and calendar while their flat icons work).
+  buttons while the wheel zooms, tracking and calendar while their flat icons
+  work, the zone button while AuroMaps' zone text opens the world map).
 
 ### Fix
 
 - **Hidden frames go through the Cleaner,** not EverMaps' own `Show` /
-  `Hide` / `SetShown` hooks. A parked frame keeps its own shown state, so
-  restoring it gives back exactly what the client last asked for (mail,
-  badges) by construction. The Cleaner learns to resolve dotted paths
-  (`MinimapCluster.Tracking`) wherever it now reads `_G[name]`, and gains
-  minimap groups (`minimapZoom`, `minimapWorldMap`, `minimapTracking`,
-  `minimapCalendar`, `minimapDiel`, `minimapClock`, `minimapZone`,
-  `minimapCoords`, `minimapDifficulty`, `compartment`).
-  - `Minimap` and `MinimapCluster` are never parked.
-  - Before a part is added to a group, its Forever layout is checked: a part
-    other frames anchor to, or one inside a layout frame that re-flows its
-    siblings, stays in AuroMaps with the EverMaps watcher instead. The in-game
-    check lists each part.
-  - **Art textures** (border, compass, north tag) are not parked: AuroMaps
-    sets their alpha to 0 and gives back the saved alpha.
+  `Hide` / `SetShown` hooks. Neither of its strategies touches a frame's
+  shown state, so restoring gives back exactly what the client last asked
+  for (mail, badges) by construction. The Cleaner resolves dotted paths
+  (`MinimapCluster.Tracking`), uses Forever's names only, and gets a third
+  strategy for the cluster's own children:
+  - **park** (as before) for parts outside the cluster's layout:
+    `minimapZoom` (`Minimap.ZoomIn`, `ZoomOut`, `ZoomHitArea`),
+    `minimapDiel`, `minimapCoords`;
+  - **fade**, new: alpha 0 and mouse off, both saved and given back. The
+    frame stays a shown child where it is, so the cluster keeps its size and
+    every anchor on it holds: `minimapZone`, `minimapTracking`,
+    `minimapCalendar`, `minimapClock`, `compartment`.
+  - `Minimap` and `MinimapCluster` are never touched.
+  - **Art textures** (`MinimapCompassTexture` and its underlay) stay with
+    AuroMaps: alpha 0, saved alpha given back.
+- **Position by the visible map:** AuroMaps places the cluster so the *map*
+  lands on its spot, and places it again when the cluster's size changes
+  (`OnSizeChanged`), so no layout change of Blizzard's can move the map.
+- **Square again after Blizzard's mask reset:** a hook on
+  `MinimapCluster.UpdateMinimapConfig` reapplies the square mask and the art
+  alpha after "Rotate minimap" changes; the mask hook no longer records
+  Blizzard's own reset as the mask to restore.
 - **No fields on Blizzard's or other addons' frames:** `EverMapsCollected`,
   `EverMapsFlat`, `EverBG` and similar move into AuroMaps' weak tables. Our
   flat fills on collected buttons and the compartment are our own child
   frames behind them, removed on restore.
-- **No replaced scripts:** the wheel handler is added with `HookScript`, only
-  when `Minimap` has no wheel script of its own, and is gated on AuroMaps
-  being on; `EnableMouseWheel` is given back as it was. `GetMinimapShape` is
+- **No wheel code:** Forever zooms with the wheel natively, so EverMaps'
+  wheel handler and its setting are dropped; the zoom buttons are hidden
+  while the wheel works, as before. `GetMinimapShape` is
   the standard global addons define; AuroMaps writes it only while square,
   and on restore puts back what was there only if the global is still
   AuroMaps' (another addon's later definition is left alone). One lint
@@ -200,6 +249,9 @@ From the audit and the changelog:
 
 ### Drop or defer
 
+- **Classic-era frame names** (D7), the world map button setting (Forever
+  has no such button) and the wheel zoom setting (native).
+
 - **Other shapes:** square is the AuroUI identity, as before.
 - **A replacement clock:** AuroPanel (M10).
 - **The "in the panel" compartment option** is built now but only takes
@@ -211,11 +263,11 @@ From the audit and the changelog:
 M9 is committed when all parts are done.
 
 1. **The map (M9a):**
-   - engine: Cleaner paths and minimap groups, clamp insets in native
-     placement, the probe area;
-   - AuroMaps: square mask, blobs, HybridMinimap, `GetMinimapShape`, border,
-     custom size, wheel zoom, auto zoom-out, clutter, rotate, the Ever
-     position on a mover;
+   - engine: Cleaner paths, the fade strategy and minimap groups, clamp
+     insets in native placement, the probe area;
+   - AuroMaps: square mask (kept after Blizzard's reset), blobs,
+     HybridMinimap, `GetMinimapShape`, border, custom size, auto zoom-out,
+     clutter, rotate, the Ever position on a mover, placed by the map;
    - zone text, coordinates, difficulty badge, ping names;
    - tracking, calendar and mail icons, click menus, day/night badge,
      clock, the compartment.

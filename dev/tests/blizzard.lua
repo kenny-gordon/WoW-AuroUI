@@ -29,12 +29,17 @@ local callbacks = {}
 env.EventRegistry = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
 
 local created = client.install(env)
+-- Alpha and mouse, for the Cleaner's fade.
+client.methods.SetAlpha = function(self, value) self.alpha = value end
+client.methods.GetAlpha = function(self) return self.alpha or 1 end
+client.methods.EnableMouse = function(self, on) self.mouse = on and true or false end
+client.methods.IsMouseEnabled = function(self) return self.mouse ~= false end
 env.LibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 
 -- Fields the mock widget itself keeps; anything else written is engine code
 -- writing onto a Blizzard frame.
 local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
-    width = true, height = true, scale = true, alpha = true, level = true, text = true }
+    width = true, height = true, scale = true, alpha = true, level = true, text = true, mouse = true }
 local function blizzard(name, parent, kind)
     local frame = client.widget(kind or "Frame", name, parent or env.UIParent)
     local base = getmetatable(frame)
@@ -122,7 +127,7 @@ assert(Mock.status == "ready" and Mock.active and #state.errors == 0, state.erro
 assert(not pcall(Cleaner.Hide, Cleaner, "Mock", "PlayerFrame"), "raw frame names are refused")
 assert(not pcall(Cleaner.Hide, Cleaner, "", "player"), "an owner is required")
 for group, info in pairs(Cleaner.groups) do
-    assert(info.strategy == "park" or info.strategy == "silence", group .. " has a strategy")
+    assert(info.strategy == "park" or info.strategy == "silence" or info.strategy == "fade", group .. " has a strategy")
     assert(info.strategy ~= "silence" or #info.events > 0, group .. " lists the events it silences")
 end
 
@@ -213,36 +218,64 @@ Mock:RestoreBlizzard("pet")
 -- Dotted paths: Blizzard's parentKey children of the minimap cluster (M9).
 for name in pairs(Cleaner.never) do
     for group, info in pairs(Cleaner.groups) do
-        for _, listed in ipairs(info.names) do assert(listed ~= name, group .. " never parks " .. name) end
+        for _, listed in ipairs(info.names) do assert(listed ~= name, group .. " never hides " .. name) end
     end
 end
-assert(#Mock:HideBlizzard("minimapTracking") == 0, "no cluster part yet")
-assert(Cleaner.Resolve("MinimapCluster.Tracking") == nil)
-env.Tracking = blizzard(nil)
-assert(Cleaner.Resolve("MinimapCluster.Tracking") == nil, "a missing field is not read as a global")
-env.Tracking = nil
-assert(Cleaner.Resolve("MinimapCluster.Tracking.Nested") == nil)
-local tracking = blizzard(nil, MinimapCluster)
-rawset(MinimapCluster, "Tracking", tracking)
-assert(Cleaner.Resolve("MinimapCluster.Tracking") == tracking)
+assert(#Mock:HideBlizzard("minimapCoords") == 0, "no cluster part yet")
+local path = "MinimapCluster.MinimapContainer.PlayerCoords"
+assert(Cleaner.Resolve(path) == nil)
+env.MinimapContainer = blizzard(nil)
+assert(Cleaner.Resolve(path) == nil, "a missing field is not read as a global")
+env.MinimapContainer = nil
+local container = blizzard(nil, MinimapCluster)
+rawset(MinimapCluster, "MinimapContainer", container)
+assert(Cleaner.Resolve(path) == nil and Cleaner.Resolve(path .. ".Nested") == nil)
+local coords = blizzard(nil, container)
+rawset(container, "PlayerCoords", coords)
+assert(Cleaner.Resolve(path) == coords)
 broadcast("ADDON_LOADED", "Blizzard_Minimap")
-assert(tracking:GetParent() == hiddenParent and Cleaner:IsHidden("MinimapCluster.Tracking"))
+assert(coords:GetParent() == hiddenParent and Cleaner:IsHidden(path))
 -- The client keeps showing and hiding a parked part; restore gives back its last word.
-tracking:Hide()
-Mock:RestoreBlizzard("minimapTracking")
-assert(tracking:GetParent() == MinimapCluster and not tracking:IsShown(), "hidden by the client while parked")
-Mock:HideBlizzard("minimapTracking")
-tracking:Show()
-Mock:RestoreBlizzard("minimapTracking")
-assert(tracking:GetParent() == MinimapCluster and tracking:IsShown(), "shown by the client while parked")
-local coords = blizzard(nil, MinimapCluster)
-rawset(MinimapCluster, "MinimapContainer", { PlayerCoords = coords })
-assert(Cleaner.Resolve("MinimapCluster.MinimapContainer.PlayerCoords") == coords, "plain tables on the path")
-Mock:HideBlizzard("minimapCoords")
-assert(coords:GetParent() == hiddenParent)
+coords:Hide()
 Mock:RestoreBlizzard("minimapCoords")
-assert(coords:GetParent() == MinimapCluster)
+assert(coords:GetParent() == container and not coords:IsShown(), "hidden by the client while parked")
+Mock:HideBlizzard("minimapCoords")
+coords:Show()
+Mock:RestoreBlizzard("minimapCoords")
+assert(coords:GetParent() == container and coords:IsShown(), "shown by the client while parked")
 noWrites("paths")
+
+-- Fade: the cluster's own children stay where they are, shown, so the cluster
+-- keeps its size; only their alpha and mouse change, and both come back.
+assert(Cleaner.groups.minimapZone.strategy == "fade" and Cleaner.groups.minimapCoords.strategy == "park")
+local zone = blizzard(nil, MinimapCluster)
+rawset(MinimapCluster, "ZoneTextButton", zone)
+zone:SetAlpha(0.8)
+Mock:HideBlizzard("minimapZone")
+assert(zone:GetParent() == MinimapCluster and zone:IsShown(), "a faded part is not parked or hidden")
+assert(zone:GetAlpha() == 0 and not zone:IsMouseEnabled() and Cleaner:IsHidden("MinimapCluster.ZoneTextButton"))
+Other:HideBlizzard("minimapZone")
+Mock:RestoreBlizzard("minimapZone")
+assert(zone:GetAlpha() == 0, "faded while another owner wants it")
+zone:Hide()
+Other:RestoreBlizzard("minimapZone")
+assert(zone:GetAlpha() == 0.8 and zone:IsMouseEnabled() and not zone:IsShown(), "alpha, mouse and shown state")
+zone:Show()
+-- A part that took no mouse keeps taking none.
+zone:EnableMouse(false)
+Mock:HideBlizzard("minimapZone")
+Mock:RestoreBlizzard("minimapZone")
+assert(not zone:IsMouseEnabled())
+zone:EnableMouse(true)
+-- In combat a fade waits like a park.
+state.combat = true
+Mock:HideBlizzard("minimapZone")
+assert(zone:GetAlpha() == 0.8)
+endCombat()
+assert(zone:GetAlpha() == 0)
+Cleaner:ReleaseOwner("Mock")
+assert(zone:GetAlpha() == 0.8 and zone:IsMouseEnabled(), "a module turning off gives it back")
+noWrites("fade")
 
 -- The probe report.
 local rows = Cleaner:Describe()
@@ -250,8 +283,8 @@ local byGroup = {}
 for _, row in ipairs(rows) do byGroup[row.group] = row end
 assert(byGroup.buffs.strategy == "silence" and byGroup.player.strategy == "park")
 assert(byGroup.boss.frames[1].exists == false and byGroup.player.frames[1].where == "native")
-assert(byGroup.minimapTracking.frames[2].name == "MinimapCluster.Tracking"
-    and byGroup.minimapTracking.frames[2].exists and byGroup.minimapTracking.frames[2].where == "native")
+assert(byGroup.minimapZone.strategy == "fade" and byGroup.minimapZone.frames[1].exists
+    and byGroup.minimapZone.frames[1].where == "native" and byGroup.minimapTracking.frames[1].exists == false)
 noWrites("cleaner")
 
 -- Native placement -------------------------------------------------------------
