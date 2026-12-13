@@ -54,6 +54,8 @@ env.RegisterAttributeDriver, env.UnregisterAttributeDriver = function() end, fun
 env.CreateColor = function(r, g, b, a) return { r, g, b, a } end
 env.C_UnitAuras = {
     AddPrivateAuraAnchor = function(args)
+        -- Required in the client's AddPrivateAuraAnchorArgs; a missing field errors.
+        assert(type(args.isContainer) == "boolean", "isContainer is required")
         state.nextAnchor = state.nextAnchor + 1
         state.anchors[state.nextAnchor] = args
         return state.nextAnchor

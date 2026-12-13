@@ -470,7 +470,8 @@ local function anchorPrivate(frame)
     for i = 1, holder.count do
         local slot = holder.slots[i]
         local ok, id = pcall(C_UnitAuras.AddPrivateAuraAnchor, {
-            unitToken = frame.unit, auraIndex = i, parent = slot,
+            -- isContainer is a required field of the client's argument struct.
+            unitToken = frame.unit, auraIndex = i, parent = slot, isContainer = false,
             showCountdownFrame = true, showCountdownNumbers = false,
             iconInfo = {
                 iconWidth = holder.size, iconHeight = holder.size,
