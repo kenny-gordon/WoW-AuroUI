@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: AuroMeter
+## Notes: Meter for AuroUI: damage, healing, threat and more from the client's own meter, with reports.
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+## IconTexture: Interface\Icons\Ability_Warrior_BattleShout
+
+Data.lua
+Window.lua
+Breakdown.lua
+Report.lua
+Core.lua

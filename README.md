@@ -24,8 +24,10 @@ each off until turned on:
   selling and sorting; the bank stays Blizzard's.
 - **AuroPlates:** flat nameplates with role-aware threat colors, target
   emphasis and name-only plates; Blizzard's auras stay.
+- **AuroMeter:** a damage, healing and threat meter over the client's own
+  meter data, with past fights, spell breakdowns, death recaps and reports.
 
-AuroMeter is next; [Docs/BuildPlan.md](Docs/BuildPlan.md)
+AuroAlts is next; [Docs/BuildPlan.md](Docs/BuildPlan.md)
 lists the rest.
 
 The planned shared runtime is AuroEngine. Each feature module will require
@@ -45,7 +47,7 @@ lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
 contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars`,
-`AuroClick`, `AuroMaps`, `AuroPanel`, `AuroChat`, `AuroBags` and `AuroPlates` addon folders. To install this preview, copy those folders into
+`AuroClick`, `AuroMaps`, `AuroPanel`, `AuroChat`, `AuroBags`, `AuroPlates` and `AuroMeter` addon folders. To install this preview, copy those folders into
 the game's `Interface\AddOns` directory; changes in either location do not
 update the other.
 
@@ -85,6 +87,7 @@ lua dev\tests\runtime.lua panel
 lua dev\tests\runtime.lua chat
 lua dev\tests\runtime.lua bags
 lua dev\tests\runtime.lua plates
+lua dev\tests\runtime.lua meter
 lua dev\tests\runtime.lua both
 lua dev\tests\window.lua
 lua dev\tests\frames.lua
@@ -103,6 +106,7 @@ lua dev\tests\panel.lua
 lua dev\tests\chat.lua
 lua dev\tests\bags.lua
 lua dev\tests\plates.lua
+lua dev\tests\meter.lua
 lua dev\tests\lint.lua
 ```
 

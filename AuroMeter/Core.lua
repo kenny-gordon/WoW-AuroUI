@@ -1,0 +1,420 @@
+-- AuroMeter: settings, repair, visibility, events, commands and module
+-- registration (/auro meter). Data.lua reads the client, Window.lua draws
+-- the meter, Breakdown.lua the spell panel, Report.lua posts to chat.
+-- Review: Docs/Reviews/M14-AuroMeter.md.
+local addonName, meter = ...
+local engine = AuroEngine
+local db, handle
+
+-- min, max; whole numbers except the opacity.
+local LIMITS = {
+    rows = { 1, meter.MAX_ROWS }, width = { meter.MIN_WIDTH, meter.MAX_WIDTH }, barHeight = { 12, 32 },
+    spacing = { 0, 6 }, fontSize = { 8, 16 }, threatWarning = { 0, 100 }, reportLines = { 1, meter.MAX_REPORT_LINES },
+}
+local COMBAT_LINGER = 8
+
+meter.VISIBILITY = {
+    { value = "always", label = "Always" },
+    { value = "group", label = "In a group" },
+    { value = "instance", label = "In instances" },
+    { value = "combat", label = "In combat" },
+}
+local SEGMENT_CHOICES = { { value = "current", label = "Current fight" }, { value = "overall", label = "Overall" } }
+
+-- EverMeter 0.4.1's defaults; its position fields are one position table.
+local defaults = {
+    hideBlizzard = true, mode = "damage", segment = "current", visibility = "always",
+    rows = 10, width = 300, barHeight = 12, spacing = 1, fontSize = 12, backgroundAlpha = 0.6,
+    showRank = true, perSecond = true, showPercent = false, showIcons = true, pinPlayer = true,
+    threatWarning = 90, reportLines = 5, reportChannel = "auto",
+    position = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 28, y = 290 },
+}
+meter.defaults = defaults
+
+local function say(text) print("AuroMeter: " .. text) end
+meter.Say = say
+
+-- Repair ----------------------------------------------------------------------------------------
+
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, inner in pairs(value) do result[key] = copy(inner) end
+    return result
+end
+
+local function oneOf(list, value)
+    for _, choice in ipairs(list) do
+        if choice.value == value then return true end
+    end
+    return false
+end
+
+local function repair(saved)
+    local fixed = {}
+    local function restore(key)
+        saved[key] = copy(defaults[key])
+        fixed[#fixed + 1] = key
+    end
+    for key, range in pairs(LIMITS) do
+        local value = saved[key]
+        if type(value) ~= "number" or value ~= value or value < range[1] or value > range[2] or value % 1 ~= 0 then
+            restore(key)
+        end
+    end
+    local alpha = saved.backgroundAlpha
+    if type(alpha) ~= "number" or alpha ~= alpha or alpha < 0 or alpha > 1 then restore("backgroundAlpha") end
+    for key, value in pairs(defaults) do
+        if type(value) == "boolean" and type(saved[key]) ~= "boolean" then restore(key) end
+    end
+    if not meter:ModeById(saved.mode) then restore("mode") end
+    if not meter.SEGMENTS[saved.segment] then restore("segment") end
+    if not oneOf(meter.VISIBILITY, saved.visibility) then restore("visibility") end
+    if not oneOf(meter.CHANNELS, saved.reportChannel) then restore("reportChannel") end
+    if not engine.Layout:IsValidPosition(saved.position) then restore("position") end
+    if #fixed > 0 then
+        engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
+            .. table.concat(fixed, ", ") .. ".")
+    end
+    return fixed
+end
+meter.Repair = function(_, saved) return repair(saved) end
+
+-- Visibility (MTR-05) ----------------------------------------------------------------------------
+
+local function inInstance()
+    local check = rawget(_G, "IsInInstance")
+    if type(check) ~= "function" then return true end
+    local ok, inside, kind = pcall(check)
+    return ok and inside == true and kind ~= "none"
+end
+
+function meter:ShouldShow()
+    if not self.active then return false end
+    if self.unlocked then return true end
+    if self.hidden then return false end
+    local visibility = db.visibility
+    if visibility == "group" then return meter.InGroup() or meter.InRaid() end
+    if visibility == "instance" then return inInstance() end
+    if visibility == "combat" then return self.inCombat or self.linger ~= nil or meter.InCombat() end
+    return true
+end
+
+function meter:UpdateVisibility()
+    local frame = self.frame
+    if not frame then return end
+    local show = self:ShouldShow()
+    if show == frame:IsShown() then return end
+    frame:SetShown(show)
+    if show then self:Refresh() end
+end
+
+-- Applying --------------------------------------------------------------------------------------
+
+local function applyNative()
+    if meter.active and db.hideBlizzard then
+        handle:HideBlizzard("damageMeter")
+    else
+        handle:RestoreBlizzard("damageMeter")
+    end
+end
+
+-- Turns the meter on or off; with no argument, applies changed settings.
+function meter:Apply(on)
+    if on ~= nil then self.active = on and true or false end
+    if not self.active then
+        self:SetUnlocked(false)
+        self:HideBreakdown()
+        if self.frame then self.frame:Hide() end
+        self.linger = nil
+        return
+    end
+    self:CreateWindow()
+    self:Layout()
+    self:PlaceWindow()
+    applyNative()
+    local show = self:ShouldShow()
+    self.frame:SetShown(show)
+    if show then
+        self:Refresh()
+        self:Tick()
+    end
+end
+
+local function apply() if meter.active then meter:Apply() end end
+
+-- Commands --------------------------------------------------------------------------------------
+
+local function setEnabled(enabled)
+    local ok, state = engine:SetModuleEnabled(addonName, enabled)
+    if not ok then return say(state) end
+    say(enabled and "on." or "off.")
+end
+
+local function active()
+    if meter.active then return true end
+    say("turn AuroMeter on first.")
+    return false
+end
+
+local function toggleWindow()
+    meter.hidden = not meter.hidden or nil
+    meter:UpdateVisibility()
+    if meter.hidden then
+        say("hidden until you show it again (/auro meter toggle).")
+    elseif not meter.frame:IsShown() then
+        say("shown when its Show setting allows.")
+    end
+end
+
+local function reset()
+    local meterApi = rawget(_G, "C_DamageMeter")
+    if type(meterApi) ~= "table" or type(meterApi.ResetAllCombatSessions) ~= "function" then
+        return say("this client cannot reset the meter.")
+    end
+    if not pcall(meterApi.ResetAllCombatSessions) then return say("could not reset the meter.") end
+    meter.history, meter.offset = nil, 0
+    say("meter data reset.")
+    meter:QueueRefresh()
+end
+meter.Reset = reset
+
+local function modeList()
+    local ids = {}
+    for _, mode in ipairs(meter:AvailableModes()) do ids[#ids + 1] = mode.id end
+    return table.concat(ids, ", ")
+end
+
+local function modeCommand(argument)
+    if argument == "" then return say("display: " .. meter:Mode().label .. ". Choose: " .. modeList() .. ".") end
+    local mode = meter:FindMode(argument)
+    if not mode then return say("unknown display: " .. argument .. ". Choose: " .. modeList() .. ".") end
+    meter:SetMode(mode.id)
+    say("display: " .. mode.label .. ".")
+end
+
+local function segmentCommand(argument)
+    argument = argument:lower()
+    if argument == "" then
+        meter:SetSegment((meter.history or db.segment ~= "overall") and "overall" or "current")
+    elseif meter.SEGMENTS[argument] then
+        meter:SetSegment(argument)
+    elseif argument == "next" or argument == "older" then
+        meter:StepSegment(1)
+    elseif argument == "previous" or argument == "prev" or argument == "newer" then
+        meter:StepSegment(-1)
+    else
+        return say("unknown segment: " .. argument .. ". Choose: current, overall, next, previous.")
+    end
+    say("segment: " .. meter:SegmentLabel() .. ".")
+end
+
+local function setUnlocked(on)
+    meter:SetUnlocked(on)
+    meter:UpdateVisibility()
+    say(on and "unlocked: drag the header to move the meter and the corner to resize it, then /auro meter lock."
+        or "locked.")
+end
+
+local function resetPosition()
+    db.position = copy(defaults.position)
+    meter:PlaceWindow()
+    say("the meter is back in its default spot.")
+end
+
+local function onCommand(rest)
+    local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
+    command = (command or ""):lower()
+    if command == "enable" or command == "disable" then
+        setEnabled(command == "enable")
+    elseif command == "" or command == "toggle" then
+        if active() then toggleWindow() end
+    elseif command == "mode" then
+        if active() then modeCommand(argument) end
+    elseif command == "segment" then
+        if active() then segmentCommand(argument) end
+    elseif command == "reset" then
+        reset()
+    elseif command == "report" then
+        if active() then meter:Report(argument) end
+    elseif command == "unlock" or command == "lock" then
+        if active() then setUnlocked(command == "unlock") end
+    elseif command == "position" then
+        resetPosition()
+    else
+        say("use /auro meter [toggle], mode <display>, segment [current|overall|next|previous], reset, "
+            .. "report [count] [channel], unlock, lock, position, enable or disable.")
+    end
+end
+
+-- Settings --------------------------------------------------------------------------------------
+
+local function off() return not engine:IsModuleEnabled(addonName) end
+local OFF = "Turn on AuroMeter first."
+
+local function setting(entry)
+    entry.apply = entry.apply or apply
+    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
+    return entry
+end
+
+local function range(key, label, description)
+    return setting({ type = "range", key = key, label = label, min = LIMITS[key][1], max = LIMITS[key][2],
+        step = key == "threatWarning" and 5 or 1, description = description })
+end
+
+local function modeChoices()
+    local list = {}
+    for _, mode in ipairs(meter:AvailableModes()) do list[#list + 1] = { value = mode.id, label = mode.label } end
+    return list
+end
+
+local settings = {
+    { type = "header", label = "General" },
+    { type = "toggle", label = "Use AuroMeter",
+      description = "A damage, healing and threat meter over the client's own meter data.",
+      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
+    setting({ type = "toggle", key = "hideBlizzard", label = "Hide Blizzard's meter",
+      description = "Hides Blizzard's meter windows while AuroMeter is on. Its data keeps recording. "
+          .. "Waits for combat to end." }),
+    setting({ type = "select", key = "visibility", label = "Show", choices = meter.VISIBILITY,
+      description = "When the meter shows. In combat keeps it up for a few seconds afterwards." }),
+    setting({ type = "select", key = "mode", label = "Display", choices = modeChoices,
+      apply = function() if meter.active then meter:HideBreakdown(); meter.Changed() end end,
+      description = "Click or wheel the meter's header to switch." }),
+    setting({ type = "select", key = "segment", label = "Segment", choices = SEGMENT_CHOICES,
+      apply = function()
+          meter.history = nil
+          if meter.active then meter.Changed() end
+      end,
+      description = "Click the segment in the header to browse past fights too." }),
+    { type = "header", label = "Bars" },
+    setting({ type = "toggle", key = "perSecond", label = "Per-second values",
+      description = "Adds DPS or HPS after the total. Not for counts such as interrupts." }),
+    setting({ type = "toggle", key = "showPercent", label = "Share of the total",
+      description = "Shown while values are readable (out of combat)." }),
+    setting({ type = "toggle", key = "showRank", label = "Rank numbers" }),
+    setting({ type = "toggle", key = "showIcons", label = "Specialization icons" }),
+    setting({ type = "toggle", key = "pinPlayer", label = "Always show yourself",
+      description = "When you are below the shown bars, your bar takes the last one." }),
+    { type = "header", label = "Threat" },
+    range("threatWarning", "Warn at threat %",
+        "Your threat turns red at this share of the pull threshold, unless you are tanking. 0 turns it off."),
+    { type = "header", label = "Size" },
+    range("rows", "Bars"),
+    range("width", "Width"),
+    range("barHeight", "Bar height"),
+    range("spacing", "Bar spacing"),
+    range("fontSize", "Font size"),
+    setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05 }),
+    { type = "button", label = "Reset position", action = resetPosition, disabled = off, disabledReason = OFF,
+      description = "Bottom left, above the chat. /auro meter unlock lets you drag and resize it; "
+          .. "the layout editor moves it too." },
+    { type = "header", label = "Reports and data" },
+    setting({ type = "select", key = "reportChannel", label = "Report to", choices = meter.CHANNELS,
+      apply = function() end,
+      description = "Group (auto) uses instance, raid or party chat, and prints only for you when solo." }),
+    setting({ type = "range", key = "reportLines", label = "Report lines", min = LIMITS.reportLines[1],
+      max = LIMITS.reportLines[2], step = 1, apply = function() end }),
+    { type = "button", label = "Report", disabled = off, disabledReason = OFF,
+      description = "Posts the shown display. Values must be readable (out of combat). "
+          .. "Also shift-click the header, or /auro meter report [count] [channel].",
+      action = function() if active() then meter:Report("") end end },
+    { type = "button", label = "Reset meter data", confirm = true, action = reset,
+      description = "Clears the client's recorded fights, for every meter. Settings and position stay." },
+}
+
+-- Module ----------------------------------------------------------------------------------------
+
+local function registerEvents()
+    for _, event in ipairs({ "DAMAGE_METER_COMBAT_SESSION_UPDATED", "DAMAGE_METER_CURRENT_SESSION_UPDATED",
+        "DAMAGE_METER_RESET" }) do
+        handle:RegisterEvent(event, function()
+            if event == "DAMAGE_METER_RESET" then meter.history, meter.offset = nil, 0 end
+            if not meter:Mode().threat then meter:QueueRefresh() end
+        end)
+    end
+    for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE" }) do
+        handle:RegisterEvent(event, function()
+            if meter:Mode().threat then meter:QueueRefresh() end
+        end)
+    end
+    handle:RegisterUnitEvent("UNIT_TARGET", { "target" }, function()
+        if meter:Mode().threat then meter:QueueRefresh() end
+    end)
+    for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
+        handle:RegisterEvent(event, function()
+            meter:UpdateVisibility()
+            meter:QueueRefresh()
+        end)
+    end
+    handle:RegisterEvent("PLAYER_REGEN_DISABLED", function()
+        meter.inCombat, meter.linger = true, nil
+        meter:UpdateVisibility()
+        meter:Tick()
+    end)
+    handle:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+        meter.inCombat = nil
+        meter:QueueRefresh()
+        if db.visibility ~= "combat" then return end
+        local token = {}
+        meter.linger = token
+        handle:After(COMBAT_LINGER, function()
+            if meter.linger ~= token then return end
+            meter.linger = nil
+            meter:UpdateVisibility()
+        end)
+    end)
+end
+
+engine:On("MediaChanged", function() if meter.active then meter:Layout() end end)
+
+handle = engine:RegisterModule(addonName, {
+    minApi = 3,
+    version = 1,
+    enabledByDefault = false,
+    appearance = true,
+    defaults = defaults,
+    category = "Combat",
+    command = "meter",
+    description = "Meter: damage, healing, threat and more from the client's own meter, with reports.",
+    settings = settings,
+    conflicts = { "Details", "Skada", "Recount" },
+    controls = {
+        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
+          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
+        { label = function() return meter.hidden and "Show meter" or "Hide meter" end,
+          action = function() if active() then toggleWindow() end end },
+        { label = function() return "Report" end, action = function() if active() then meter:Report("") end end },
+    },
+    setup = function(saved)
+        repair(saved)
+        db = saved
+        meter.db, meter.handle = saved, handle
+        engine.Layout:Register(addonName, "window", {
+            label = "Meter",
+            default = defaults.position,
+            get = function() return db.position end,
+            size = function() return db.width, meter.WindowHeight(db) end,
+            isActive = function() return meter.active == true end,
+            apply = function() meter:PlaceWindow() end,
+        })
+    end,
+    onEnable = function()
+        meter.inCombat = meter.InCombat() or nil
+        meter.history, meter.offset, meter.hidden = nil, 0, nil
+        registerEvents()
+        meter:Apply(true)
+    end,
+    onDisable = function()
+        meter:Apply(false)
+    end,
+    onProfile = function(saved)
+        repair(saved)
+        db = saved
+        meter.db = saved
+        meter.history, meter.offset = nil, 0
+        if meter.active then meter:Apply() end
+    end,
+    onCommand = onCommand,
+})

@@ -903,3 +903,43 @@ on from its page under Interface, or `/auro plates enable`.
 - [ ] Taint: after a session with AuroPlates on (combat, a dungeon, a
   battleground), no `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in
   `/auro logs` or BugSack.
+
+## M14: AuroMeter
+
+AuroMeter is a new addon folder: add a junction `AddOns\AuroMeter` to this
+repo's `AuroMeter` folder, then restart the client. It starts off: turn it
+on from its page under Combat, or `/auro meter enable`.
+
+- [ ] Turn AuroMeter on: the meter shows bottom left above the chat;
+  Blizzard's meter windows disappear (after combat if you are fighting).
+  Fight something: bars fill in class colors, your bar marked, values
+  and per-second values update every second in combat.
+- [ ] In combat the values still show (abbreviated by the client) and
+  nothing errors in `/auro logs` or BugSack; after combat they read as
+  AuroMeter's own format.
+- [ ] Click, right-click and wheel the header: every display in turn,
+  Deaths and Enemy damage taken included. Click the segment: Current,
+  Overall, then your past fights by name; right-click goes back.
+- [ ] Hover a bar out of combat: rank, value, per second, share and the
+  top spells. Click it: the breakdown panel beside the meter; the same bar
+  again closes it.
+- [ ] Die (or watch a death) and open Deaths: click the death for the
+  recap, killing blow on top with the health left; Open Blizzard's recap
+  opens the game's own window.
+- [ ] Threat: target an enemy in a group; the tank on top with the red
+  mark; pull threat as damage and your value turns red at 90%. Target a
+  friend who targets the enemy: still that enemy's threat.
+- [ ] Show In combat: the meter appears when combat starts and goes about
+  8 seconds after it ends. In a group / In instances follow the group and
+  the zone. `/auro meter toggle` hides and shows it.
+- [ ] `/auro meter unlock`: drag the header to move, the corner grip to
+  resize (whole bars); `/auro meter lock`. The layout editor moves it too.
+- [ ] `/auro meter report`: solo prints for you only; in a party it posts
+  to party chat. `/auro meter report 3 say` and
+  `/auro meter report whisper "Name"` work; in combat it says to try
+  after combat when values are restricted.
+- [ ] Hide Blizzard's meter off: Blizzard's meter comes back working,
+  with its data; on again hides it. Blizzard's meter data keeps recording
+  while hidden (check in its window after turning the setting off).
+- [ ] `/auro meter disable`: the meter goes and Blizzard's comes back,
+  without a reload. Reset meter data clears both.

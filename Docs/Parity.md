@@ -41,7 +41,7 @@ checks in [Acceptance](#acceptance).
 | EverPanel | AuroPanel | Partial | M10: every EverPanel feature but `progressEdge` (AuroBars' bars along the panel, deferred). Off until turned on. |
 | EverMaps | AuroMaps | Partial | M9: every EverMaps feature but square-edge alignment of uncollected addon buttons (MAP-03). Off until turned on. |
 | EverChat | AuroChat | Partial | M11: Blizzard's chat windows dressed through message filters and their own methods; no dock (Edit Mode places chat) and no short channel names (both need Blizzard's chat calls hooked). Off until turned on. |
-| EverMeter | AuroMeter | — | |
+| EverMeter | AuroMeter | Partial | M14: every EverMeter display, segment, tooltip, breakdown, death recap and report; Blizzard's meter parked through the engine Cleaner instead of hooks. The second window is deferred (review decision 1). Off until turned on. |
 | EverAlts | AuroAlts | — | |
 | EverGuild | AuroGuild | — | Needs AuroComm guild sync contracts (plan step 4). |
 | EverFishing | AuroFishing | — | Needs secure click contracts (plan step 4). |
@@ -342,12 +342,12 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| MTR-01 | Window over `C_DamageMeter`: damage, healing, absorbs, taken, avoidable, interrupts, dispels | — | |
-| MTR-02 | Threat display with tank marker and aggro warning | — | |
-| MTR-03 | Current, overall and past segments | — | |
-| MTR-04 | Spell-breakdown tooltips; pinned own bar; scrolling | — | |
-| MTR-05 | Visibility rules; resize; background opacity; hide Blizzard meter | — | |
-| MTR-06 | `report [count] [channel]` | — | |
+| MTR-01 | Window over `C_DamageMeter`: damage, healing, absorbs, taken, avoidable, interrupts, dispels | Done | M14: plus deaths and enemy damage taken (documented enum values as fallbacks). Restricted values go to bars and text untouched and are formatted by the client; readable data is sorted. Click, right-click or wheel the header to switch. EverMeter's second window is deferred (review decision 1). |
+| MTR-02 | Threat display with tank marker and aggro warning | Done | M14: on the target, or the target's target when it is friendly; status colors; your value red at the warning share unless you tank. |
+| MTR-03 | Current, overall and past segments | Done | M14: the header's segment label steps Current, Overall, then past fights newest first; a fight the client drops falls back to Current. |
+| MTR-04 | Spell-breakdown tooltips; pinned own bar; scrolling | Done | M14: plus the click-a-bar breakdown panel (25 spells) and, in Deaths, the death recap with Blizzard's own recap one click away. |
+| MTR-05 | Visibility rules; resize; background opacity; hide Blizzard meter | Done | M14: always, in a group, in instances, in combat (8-second linger); `/auro meter unlock` drags and resizes, and the layout editor moves it. Blizzard's meter is parked by the engine Cleaner (`damageMeter`) after combat, never hooked, and comes back working. |
+| MTR-06 | `report [count] [channel]` | Done | M14: auto, self, say, party, raid, instance, guild, officer, whisper (quoted names); readable values only; shift-click the header. |
 
 ## AuroAlts (EverAlts)
 

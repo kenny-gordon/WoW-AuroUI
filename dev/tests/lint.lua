@@ -6,7 +6,7 @@
 --     issecretvalue or AuroClient directly, so one helper decides for all.
 -- Needs luac (5.4) on PATH, like the rest of the suite needs lua.
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel", "AuroChat",
-    "AuroBags", "AuroPlates" }
+    "AuroBags", "AuroPlates", "AuroMeter" }
 
 -- Client templates that are behaviour, not look, like the Secure* ones:
 -- the aura container (the only aura display Forever allows in combat) and
@@ -29,6 +29,7 @@ local allowedGlobals = {
     AuroChat = {},
     AuroBags = {},
     AuroPlates = {},
+    AuroMeter = {},
 }
 
 local function tocFiles(addon)

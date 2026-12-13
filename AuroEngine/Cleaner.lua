@@ -76,6 +76,10 @@ Cleaner.groups = {
     -- Chat buttons AuroChat can hide (Docs/Reviews/M11-AuroChat.md); they keep their events.
     chatButtons     = { names = { "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
                           "ChatFrameToggleVoiceMuteButton" } },
+    -- Forever's damage meter and its session windows (its children); AuroMeter
+    -- replaces it (Docs/Reviews/M14-AuroMeter.md). It keeps its events, and the
+    -- client keeps the data.
+    damageMeter     = { names = { "DamageMeter" } },
 }
 
 -- Never hidden, whatever a group lists: every other minimap part lives on them.

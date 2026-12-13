@@ -189,8 +189,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M11 | AuroChat | Done (in-game check pending; dock and short channel names not built) |
 | M12 | AuroBags | Done (in-game check pending; the bank stays Blizzard's) |
 | M13 | AuroPlates | Done (in-game check pending; Blizzard's auras stay) |
-| M14 | AuroMeter | Now |
-| M15 | AuroAlts | |
+| M14 | AuroMeter | Done (in-game check pending; the second window is deferred) |
+| M15 | AuroAlts | Now |
 | M16 | AuroGuild | |
 | M17 | AuroFishing | |
 | M18 | Release 1.0 | |
@@ -542,7 +542,14 @@ Module order and notes:
     prediction, Blizzard's nameplate settings. Blizzard's auras stay and
     the cast target name is not built. Review:
     [M13-AuroPlates.md](Reviews/M13-AuroPlates.md).
-- **M14 AuroMeter.**
+- **M14 AuroMeter:** hooks nothing on Blizzard's meter; the engine Cleaner
+  parks it and gives it back.
+  - **M14:** done: EverMeter's displays (plus deaths and enemy damage
+    taken), segments and past fights, restricted-value handling, threat,
+    spell tooltips, the breakdown panel and death recap, reports, visibility
+    with the combat linger, unlock, resize and the layout editor; Blizzard's
+    meter parked by a new Cleaner group (`damageMeter`). The second window
+    is deferred. Review: [M14-AuroMeter.md](Reviews/M14-AuroMeter.md).
 - **M15 AuroAlts:** never wipe saved data on a partial load (EverSuit 0.4.0
   lesson).
 - **M16 AuroGuild, M17 AuroFishing:** come last because they need the
