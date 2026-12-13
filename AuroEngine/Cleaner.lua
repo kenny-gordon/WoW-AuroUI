@@ -2,6 +2,9 @@
 -- when it turns off. Modules ask for groups ("player", "buffs", ...); a frame
 -- stays hidden while any module wants it hidden.
 --
+-- Names are globals or dotted paths from one (MinimapCluster.Tracking), for
+-- the parts Blizzard keeps only as fields of another frame.
+--
 -- Rules (see Docs/Reviews/M4-Engine-Blizzard.md):
 --   * Nothing is ever written to a Blizzard frame: no fields, no replaced
 --     methods, no hooks. All state lives in the tables below.
@@ -52,7 +55,43 @@ Cleaner.groups = {
                        "ContainerFrame9", "ContainerFrame10", "ContainerFrame11", "ContainerFrame12",
                        "ContainerFrame13", "ContainerFrameCombinedBags", "ContainerFrameContainer",
                        "ContainerFrameSettingsDropdown" } },
+    -- Minimap parts AuroMaps replaces (Docs/Reviews/M9-AuroMaps.md). Frames only:
+    -- art textures stay with AuroMaps. Classic-era names first, Forever's after.
+    minimapZoom       = { names = { "MinimapZoomIn", "MinimapZoomOut", "Minimap.ZoomIn", "Minimap.ZoomOut",
+                            "Minimap.ZoomHitArea" } },
+    minimapWorldMap   = { names = { "MiniMapWorldMapButton" } },
+    minimapTracking   = { names = { "MiniMapTracking", "MinimapCluster.Tracking", "MinimapCluster.TrackingFrame" } },
+    minimapCalendar   = { names = { "GameTimeFrame", "MinimapCluster.GameTimeFrame" } },
+    -- Forever's day and night badge (Blizzard_Minimap\Camelot).
+    minimapDiel       = { names = { "MinimapCluster.DielFrame" } },
+    minimapClock      = { names = { "TimeManagerClockButton" } },
+    minimapZone       = { names = { "MinimapZoneTextButton", "MinimapCluster.ZoneTextButton" } },
+    minimapCoords     = { names = { "MinimapCluster.MinimapContainer.PlayerCoords" } },
+    minimapDifficulty = { names = { "MiniMapInstanceDifficulty", "GuildInstanceDifficulty", "MiniMapChallengeMode",
+                            "MinimapCluster.InstanceDifficulty" } },
+    compartment       = { names = { "AddonCompartmentFrame" } },
 }
+
+-- Never parked, whatever a group lists: every other minimap part lives on them.
+Cleaner.never = { Minimap = true, MinimapCluster = true }
+
+-- A global, or a dotted path of fields from one; nil unless it is a region.
+-- Blizzard's parentKey children are plain fields, so they are read raw.
+local function resolve(name)
+    local object, first = nil, true
+    for part in name:gmatch("[^%.]+") do
+        if first then
+            object, first = _G[part], false
+        elseif type(object) == "table" then
+            object = rawget(object, part)
+        else
+            return nil
+        end
+    end
+    if type(object) ~= "table" or type(object.GetParent) ~= "function" then return nil end
+    return object
+end
+Cleaner.Resolve = resolve
 
 -- Frames that stay visible when only their parent frame is hidden: they are
 -- lifted onto UIParent and put back on restore.
@@ -66,7 +105,10 @@ end
 local groupOf = {}
 for group, info in pairs(Cleaner.groups) do
     info.strategy = info.strategy or "park"
-    for _, name in ipairs(info.names) do groupOf[name] = group end
+    for _, name in ipairs(info.names) do
+        assert(not Cleaner.never[name], "AuroEngine: the Cleaner never parks " .. name .. ".")
+        groupOf[name] = group
+    end
 end
 
 local hidden = CreateFrame("Frame")
@@ -87,7 +129,7 @@ end
 local function where(name)
     if wanted(name) then return "hidden" end
     local parent = children[name]
-    if parent and wanted(parent) and _G[parent] then return "lifted" end
+    if parent and wanted(parent) and resolve(parent) then return "lifted" end
     return "native"
 end
 
@@ -115,7 +157,7 @@ local function replay(frame, list)
 end
 
 local function apply(name)
-    local frame = _G[name]
+    local frame = resolve(name)
     if not frame then return end
     local target = where(name)
     local current = state[frame]
@@ -142,7 +184,7 @@ end
 
 -- Brings one frame in line with the requests, now or after combat.
 function Cleaner:Apply(name)
-    if not _G[name] then return false end
+    if not resolve(name) then return false end
     return engine:WhenSafe("AuroEngine:cleaner:" .. name, function()
         engine:Protect("AuroEngine", "cleaner", apply, name)
     end)
@@ -151,7 +193,7 @@ end
 local function applyGroup(group)
     local found = {}
     for _, name in ipairs(Cleaner.groups[group].names) do
-        if _G[name] then
+        if resolve(name) then
             found[#found + 1] = name
             Cleaner:Apply(name)
         end
@@ -191,7 +233,7 @@ function Cleaner:IsRequested(group)
 end
 
 function Cleaner:IsHidden(name)
-    local frame = _G[name]
+    local frame = resolve(name)
     local current = frame and state[frame]
     return current ~= nil and current.where == "hidden"
 end
@@ -220,7 +262,7 @@ function Cleaner:Describe()
         for owner in pairs(requests[group] or {}) do owners[#owners + 1] = owner end
         table.sort(owners)
         for _, name in ipairs(info.names) do
-            local frame = _G[name]
+            local frame = resolve(name)
             local current = frame and state[frame]
             frames[#frames + 1] = { name = name, exists = frame ~= nil,
                 where = frame and (current and current.where or "native") or nil }

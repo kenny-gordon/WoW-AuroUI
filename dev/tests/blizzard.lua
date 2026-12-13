@@ -210,12 +210,48 @@ Mock:HideBlizzard("pet")
 assert(forbidden:GetParent() == env.UIParent and #state.errors == 0)
 Mock:RestoreBlizzard("pet")
 
+-- Dotted paths: Blizzard's parentKey children of the minimap cluster (M9).
+for name in pairs(Cleaner.never) do
+    for group, info in pairs(Cleaner.groups) do
+        for _, listed in ipairs(info.names) do assert(listed ~= name, group .. " never parks " .. name) end
+    end
+end
+assert(#Mock:HideBlizzard("minimapTracking") == 0, "no cluster part yet")
+assert(Cleaner.Resolve("MinimapCluster.Tracking") == nil)
+env.Tracking = blizzard(nil)
+assert(Cleaner.Resolve("MinimapCluster.Tracking") == nil, "a missing field is not read as a global")
+env.Tracking = nil
+assert(Cleaner.Resolve("MinimapCluster.Tracking.Nested") == nil)
+local tracking = blizzard(nil, MinimapCluster)
+rawset(MinimapCluster, "Tracking", tracking)
+assert(Cleaner.Resolve("MinimapCluster.Tracking") == tracking)
+broadcast("ADDON_LOADED", "Blizzard_Minimap")
+assert(tracking:GetParent() == hiddenParent and Cleaner:IsHidden("MinimapCluster.Tracking"))
+-- The client keeps showing and hiding a parked part; restore gives back its last word.
+tracking:Hide()
+Mock:RestoreBlizzard("minimapTracking")
+assert(tracking:GetParent() == MinimapCluster and not tracking:IsShown(), "hidden by the client while parked")
+Mock:HideBlizzard("minimapTracking")
+tracking:Show()
+Mock:RestoreBlizzard("minimapTracking")
+assert(tracking:GetParent() == MinimapCluster and tracking:IsShown(), "shown by the client while parked")
+local coords = blizzard(nil, MinimapCluster)
+rawset(MinimapCluster, "MinimapContainer", { PlayerCoords = coords })
+assert(Cleaner.Resolve("MinimapCluster.MinimapContainer.PlayerCoords") == coords, "plain tables on the path")
+Mock:HideBlizzard("minimapCoords")
+assert(coords:GetParent() == hiddenParent)
+Mock:RestoreBlizzard("minimapCoords")
+assert(coords:GetParent() == MinimapCluster)
+noWrites("paths")
+
 -- The probe report.
 local rows = Cleaner:Describe()
 local byGroup = {}
 for _, row in ipairs(rows) do byGroup[row.group] = row end
 assert(byGroup.buffs.strategy == "silence" and byGroup.player.strategy == "park")
 assert(byGroup.boss.frames[1].exists == false and byGroup.player.frames[1].where == "native")
+assert(byGroup.minimapTracking.frames[2].name == "MinimapCluster.Tracking"
+    and byGroup.minimapTracking.frames[2].exists and byGroup.minimapTracking.frames[2].where == "native")
 noWrites("cleaner")
 
 -- Native placement -------------------------------------------------------------
