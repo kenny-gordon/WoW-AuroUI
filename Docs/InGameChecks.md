@@ -608,43 +608,45 @@ AuroClick is a new addon folder: add a junction `AddOns\AuroClick` to this
 repo's `AuroClick` folder, then restart the client. It starts off: turn it
 on from its page under Frames, or `/auro click enable`.
 
-- [ ] Out of combat, `/auro probe`: send the "Click casting" API list and
+Checked in game on 2026-12-13: all works.
+
+- [x] Out of combat, `/auro probe`: send the "Click casting" API list and
   area (Blizzard's binding count, who owns `ClickCastFrames` and
   `ClickCastHeader`, AuroClick's frames by source).
-- [ ] With Blizzard Click Casting at its defaults, turn AuroClick on: chat
+- [x] With Blizzard Click Casting at its defaults, turn AuroClick on: chat
   lists the class bindings it added. A priest at low level: Shift-left
   Lesser Heal, Shift-right Renew, Middle Power Word: Shield. Shift-left on a
   party member's AuroUI frame and on Blizzard's party frame heals them.
-- [ ] Plain left click still targets and right click opens the unit menu,
+- [x] Plain left click still targets and right click opens the unit menu,
   on AuroUI's and Blizzard's frames.
-- [ ] Hover a frame: the tooltip lists the bindings for that unit
+- [x] Hover a frame: the tooltip lists the bindings for that unit
   (friendly ones on friends, hostile ones on enemies, unlearned in grey).
-- [ ] `/auro click`: the editor opens. Click the record button with
+- [x] `/auro click`: the editor opens. Click the record button with
   Ctrl-right, type a spell (the list shows learned spells), click it: the
   binding is added and works. Drag a spell from the spellbook onto the
   record button. Remove a binding.
-- [ ] Hostile set: bind Ctrl-left to a damage spell; on an enemy frame
+- [x] Hostile set: bind Ctrl-left to a damage spell; on an enemy frame
   (target or focus) it casts that, on a friend it does the All units action.
-- [ ] In combat and Out of combat: bind Alt-left differently in each; check
+- [x] In combat and Out of combat: bind Alt-left differently in each; check
   both in and out of a fight.
-- [ ] Record a key (for example F) in All units: with the pointer on a unit
+- [x] Record a key (for example F) in All units: with the pointer on a unit
   frame, F casts on that unit; away from frames F does its normal job.
   The wheel the same way.
-- [ ] Anywhere: bind a key, then hover a mob or player in the world and
+- [x] Anywhere: bind a key, then hover a mob or player in the world and
   press it: it casts on them. Mouse clicks are refused for Anywhere.
-- [ ] Join a group or raid: new members' frames are bound without a reload,
+- [x] Join a group or raid: new members' frames are bound without a reload,
   also when they join during combat (AuroFrames' raid frames come from a
   header).
-- [ ] Separate bindings per talent group: switch groups and the bindings
+- [x] Separate bindings per talent group: switch groups and the bindings
   follow; turning the option off brings back the shared ones.
-- [ ] Frames view: exclude a frame; its clicks become its own after combat.
+- [x] Frames view: exclude a frame; its clicks become its own after combat.
   Include it again.
-- [ ] Blizzard Click Casting: add a custom binding there. AuroClick says it
+- [x] Blizzard Click Casting: add a custom binding there. AuroClick says it
   is paused, and its page and editor show Import and Import and clear.
   Import and clear: the binding moves into AuroClick and Blizzard's resets.
-- [ ] Remove the plain left Target (Clear in the editor): chat warns that
+- [x] Remove the plain left Target (Clear in the editor): chat warns that
   Target is on no mouse click. Remove that to bring it back.
-- [ ] `/auro click check` while hovering a frame lists what Blizzard reads
+- [x] `/auro click check` while hovering a frame lists what Blizzard reads
   for each binding.
-- [ ] `/auro click disable`: every frame's own clicks come back without a
+- [x] `/auro click disable`: every frame's own clicks come back without a
   reload, and Anywhere keys do their normal job again.

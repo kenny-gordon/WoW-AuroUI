@@ -183,7 +183,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M5 | AuroFrames | Done (in-game check pending) |
 | M6 | AuroTips | Done (in-game check pending) |
 | M7 | AuroBars | Done (steps 2 and 3: in-game check pending) |
-| M8 | AuroClick | Done (in-game check pending) |
+| M8 | AuroClick | Done (checked in game 2026-12-13) |
 | M9 | AuroMaps | Next |
 | M10 | AuroPanel | |
 | M11 | AuroChat | |
