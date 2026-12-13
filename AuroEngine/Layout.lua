@@ -7,7 +7,9 @@
 -- UIParent's relPoint plus the offset, so a frame near a screen edge stays
 -- near it on any screen shape. With stack, a bottom anchor is measured from
 -- the top of the bottom action stack (Shared.lua) instead of the screen
--- bottom, so the frame follows the action bars' height.
+-- bottom, so the frame follows the action bars' height. Without stack, a
+-- position anchored to the top or bottom edge moves by that edge's inset
+-- (the strip a panel reserves, Shared.lua), so it stays clear of the panel.
 --
 -- The editor works on frame centres (UIParent units from its centre), so
 -- selection, alignment, nudging, overlaps and undo are arithmetic on one
@@ -81,10 +83,19 @@ function Layout:StackTop()
     return STACK_FALLBACK + (self.GetInset and self:GetInset("BOTTOM") or 0)
 end
 
--- How far a position's y is lifted by the stack (0 unless stack applies).
+local function inset(edge)
+    return Layout.GetInset and Layout:GetInset(edge) or 0
+end
+
+-- How far a position's y moves: the stack for a stacked bottom anchor,
+-- else the inset of the screen edge it is anchored to.
 local function lift(position)
     local relative = position.relPoint or position.point
-    if position.stack and relative and vertical(relative) < 0 then return Layout:StackTop() end
+    if not relative then return 0 end
+    local side = vertical(relative)
+    if position.stack and side < 0 then return Layout:StackTop() end
+    if side < 0 then return inset("BOTTOM") end
+    if side > 0 then return -inset("TOP") end
     return 0
 end
 
@@ -908,8 +919,22 @@ local function followStack()
     if moved and unlocked then Layout:Refresh() end
 end
 engine:On("BottomStackChanged", followStack)
+-- Frames anchored to an edge move with its inset.
 engine:On("InsetsChanged", function(edge)
+    local moved = false
+    for _, entry in ipairs(order) do
+        local position = entry.spec.get()
+        local relative = type(position) == "table" and (position.relPoint or position.point)
+        if relative and not position.stack and isActive(entry) then
+            local side = vertical(relative)
+            if (edge == "TOP" and side > 0) or (edge == "BOTTOM" and side < 0) then
+                applyEntry(entry)
+                moved = true
+            end
+        end
+    end
     if edge == "BOTTOM" and not (Layout.GetBottomStack and Layout:GetBottomStack()) then followStack() end
+    if moved and unlocked then Layout:Refresh() end
 end)
 
 -- Another profile's positions are other tables: history cannot apply to them.

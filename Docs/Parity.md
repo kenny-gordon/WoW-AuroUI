@@ -38,8 +38,8 @@ checks in [Acceptance](#acceptance).
 | EverPlates | AuroPlates | — | |
 | EverBags | AuroBags | — | |
 | EverTips | AuroTips | Done | Every EverTips feature (M6), plus Targeted by and restricted health text; the fixed position is a layout mover. Off until turned on. |
-| EverPanel | AuroPanel | — | |
-| EverMaps | AuroMaps | — | |
+| EverPanel | AuroPanel | Partial | M10: every EverPanel feature but `progressEdge` (AuroBars' bars along the panel, deferred). Off until turned on. |
+| EverMaps | AuroMaps | Partial | M9: every EverMaps feature but square-edge alignment of uncollected addon buttons (MAP-03). Off until turned on. |
 | EverChat | AuroChat | — | |
 | EverMeter | AuroMeter | — | |
 | EverAlts | AuroAlts | — | |
@@ -119,7 +119,7 @@ checks in [Acceptance](#acceptance).
 | ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | Done | M4a: `EditMode.Enter/Exit` plus the manager's show and hide; exit waits one frame; hidden unit frames show for Edit Mode; `EditModeChanged` event. In-game check pending. |
 | ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
 | ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | Done | M4a: one owner per frame; Base methods watched; no Edit Mode metadata writes (the EverSuit taint). Unowned frames following insets come with ENG-71. In-game check pending. |
-| ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | Done | M4b: `SetInset`; placed native frames on that edge move; unplaced Blizzard frames only when a module asks (`FollowInsets`). |
+| ENG-71 | Screen-edge insets reserved for the panel; supported native anchors offset | Done | M4b: `SetInset`; placed native frames on that edge move; unplaced Blizzard frames only when a module asks (`FollowInsets`). M10: module frames whose saved position is anchored to that edge move too, in the layout editor as well. |
 | ENG-72 | `RegisterWindow` / `FitWindow` for floating windows | Done | `Pixel:RegisterWindow/FitWindow`, `UI.Window(name, w, h, title, strata)` and M4b's `UI.RememberPosition` for module windows. |
 
 ### Appearance and media
@@ -299,15 +299,15 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| PNL-01 | Top or bottom bar; height, font, labels, value color; fit-content widths | — | |
-| PNL-02 | Readouts: zone, XP, friends, guild, gold, bags, durability, performance, time | — | |
-| PNL-03 | Menu and Addons readouts | — | |
-| PNL-04 | Hover tooltips and click actions per readout | — | |
-| PNL-05 | Gold per character, account-wide | — | Needs ENG-29. |
-| PNL-06 | LibDataBroker feeds (opt-in) | — | D3. |
-| PNL-07 | Reserve screen-edge space | — | Needs ENG-71. |
-| PNL-08 | Progress strips (XP, reputation, honor) | — | Needs ENG-124. |
-| PNL-09 | Shared values: `panelClock`, `panelAddons`, `panelEdge`, `progressEdge` | — | Needs ENG-09. |
+| PNL-01 | Top or bottom bar; height, font, labels, value color; fit-content widths | Done | M10: top by default; accent, class or white values (warnings keep green, yellow and red); equal or fit-content widths. AuroUI's own frame, not secure: it updates in combat. Hidden while Edit Mode is open. |
+| PNL-02 | Readouts: zone, XP, friends, guild, gold, bags, durability, performance, time | Done | M10: plus ammo (hunters, or a projectile in the ammo slot) and soul shards (warlocks). The guild message of the day is read out of combat only; bag warnings count general-purpose slots; a failing readout shows Unavailable and reports once. |
+| PNL-03 | Menu and Addons readouts | Done | M10: one flat menu that closes on a click elsewhere or Escape. Addons lists the compartment and LibDataBroker launchers, each addon once, and comes on when AuroMaps asks (`minimapAddons`); Menu clicks Blizzard's micro buttons out of combat. |
+| PNL-04 | Hover tooltips and click actions per readout | Done | M10: tooltips open away from the panel's edge and refresh while shown; windows open out of combat only. |
+| PNL-05 | Gold per character, account-wide | Done | M10: the module's global store, keyed by character, with the class for colored names; the session's change and a total. |
+| PNL-06 | LibDataBroker feeds (opt-in) | Done | M10: a small window lists every data source and launcher as they appear (`/auro panel feeds`); chosen feeds are saved per profile. |
+| PNL-07 | Reserve screen-edge space | Done | M10: the bar, its strips and a gap; only the inset waits for combat and it is kept in Edit Mode. AuroUI's frames on that edge move (ENG-71); the minimap, buffs, debuffs, objective tracker and top-centre widgets follow; chat and bag frames do not. |
+| PNL-08 | Progress strips (XP, reputation, honor) | Done | M10: the engine's readers; off by default because AuroBars shows the same bars. Handing AuroBars' bars to the panel (`progressEdge`) is deferred. |
+| PNL-09 | Shared values: `panelClock`, `panelAddons`, `panelEdge`, `progressEdge` | Partial | M10: `panelClock`, `panelAddons` and `panelEdge`; `progressEdge` is deferred with the strips hand-off. |
 
 ## AuroMaps (EverMaps)
 

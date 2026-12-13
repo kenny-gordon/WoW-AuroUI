@@ -713,3 +713,56 @@ on from its page under Interface, or `/auro maps enable`.
   Blizzard's position. LibDBIcon buttons circle the round edge again.
 - [ ] Taint: after a session with AuroMaps on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
+
+## M10: AuroPanel
+
+AuroPanel is a new addon folder: add a junction `AddOns\AuroPanel` to this
+repo's `AuroPanel` folder, then restart the client. It starts off: turn it
+on from its page under Interface, or `/auro panel enable`.
+
+- [ ] Turn AuroPanel on: a flat bar across the top of the screen with Zone,
+  Friends, Guild, Gold, Bags, Durability, Performance and Time; a hunter
+  also sees Ammo, a warlock Soul shards.
+- [ ] Reserved space: the minimap, buffs and debuffs, the objective tracker
+  and the top-centre widgets sit just below the bar, not under it. With
+  AuroMaps on, its map moves down by the bar too, and its mover matches.
+  Turn Reserve space off: they go back to the top edge.
+- [ ] Screen edge Bottom: the bar moves to the bottom; the top frames go
+  back; AuroBars' bars (if on) and any AuroUI frame anchored to the bottom
+  edge move up clear of it. Chat stays where it is.
+- [ ] Hover each readout: the tooltip opens away from the bar (below a top
+  bar, above a bottom one) and updates while it shows. Clicks: Zone opens
+  the world map, Friends the friends list, Guild the guild window, Bags all
+  bags, Durability the character window, Time the calendar (right-click:
+  the stopwatch), Performance frees addon memory and says how much.
+- [ ] Gold: log in two characters; the tooltip lists both, in class
+  colors, with this session's change and a total.
+- [ ] Guild: the tooltip shows the message of the day and who is online.
+  In combat hover it: no `ADDON_ACTION_BLOCKED` in `/auro logs` or BugSack,
+  and the last message still shows.
+- [ ] Durability under 50%: yellow; under 25%: red. Bags with few free
+  general-purpose slots: yellow, then red; a quiver's free slots do not
+  count.
+- [ ] Turn on Menu: clicking a row opens that Blizzard window; in combat it
+  says to wait.
+- [ ] AuroMaps' Addon menu button set to In AuroPanel: the panel's Addons
+  readout comes on by itself, AuroMaps' button goes, and the menu lists
+  every addon with a compartment entry or launcher once; clicking an entry
+  works like Blizzard's menu. The AuroMaps clock hides while the panel
+  shows the time (clock Automatic).
+- [ ] `/auro panel feeds` with a LibDataBroker addon (Details, a broker
+  plugin): tick a feed; it shows on the bar, updates, and its tooltip and
+  click work. `/reload`: it is still there.
+- [ ] Turn on the Experience strip: a thin bar hangs under the panel, the
+  frames below move down by its height, and hovering it shows level, rested
+  and quest experience.
+- [ ] In combat change the bar height: the bar resizes at once; the frames
+  below move when combat ends.
+- [ ] Edit Mode: the bar hides but frames stay where they are; closing
+  Edit Mode brings it back.
+- [ ] Value color Class and Fit content widths: values turn the class
+  color (warnings keep theirs); short readouts shrink, long ones get room.
+- [ ] `/auro panel disable`: the bar goes and every moved frame returns to
+  the top edge without a reload.
+- [ ] Taint: after a session with AuroPanel on (combat, Edit Mode, a
+  dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.

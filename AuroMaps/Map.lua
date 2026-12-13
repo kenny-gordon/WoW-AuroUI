@@ -8,7 +8,6 @@
 -- AuroMaps is off.
 local _, maps = ...
 local engine = AuroEngine
-local Layout = engine.Layout
 
 local SQUARE_MASK = "Interface\\Buttons\\WHITE8X8"
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -320,11 +319,9 @@ function maps:ClusterPosition()
     local x, y = position.x, position.y
     local cx, cy = corner(cluster, point)
     local mx, my = corner(map, point)
+    -- Native placement moves the cluster by a panel's inset, as the layout
+    -- editor moves every frame anchored to that edge.
     if cx and mx then x, y = x + cx - mx, y + cy - my end
-    -- The engine moves frames anchored to a screen edge by that edge's inset;
-    -- the mover shows the map exactly where it is saved.
-    if vertical(relPoint) > 0 then y = y + Layout:GetInset("TOP")
-    elseif vertical(relPoint) < 0 then y = y - Layout:GetInset("BOTTOM") end
     local ratio = maps.Number(cluster, "GetEffectiveScale", 1) / maps.Number(UIParent, "GetEffectiveScale", 1)
     if ratio <= 0 then ratio = 1 end
     return { point = point, relPoint = relPoint, x = x / ratio, y = y / ratio }

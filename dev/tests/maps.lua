@@ -364,10 +364,12 @@ assert(near(cluster.points[1][4], (-24 + 16) / 2) and near(cluster.points[1][5],
 cluster.scale, cluster.rect = 1, { 1680, 800, 240, 280 }
 maps:ApplyPosition()
 runTimers()
--- AuroPanel's top inset would move edge-anchored Blizzard frames; the map stays on the mover.
+-- A top panel's inset moves the map down with every frame on that edge; the mover follows.
 Layout:SetInset("Panel", "TOP", 22)
 runTimers()
-assert(near(cluster.points[1][5], -24 + 52), "the map is not moved by the panel inset")
+assert(near(cluster.points[1][5], -24 + 52 - 22), "the map clears the panel")
+local cx, cy = Layout:CentreOf(maps.db.position, 198, 198)
+assert(near(cy, UIParent:GetHeight() / 2 - 24 - 22 - 99), "the mover moves with it")
 Layout:SetInset("Panel", "TOP", nil)
 runTimers()
 -- The mover.

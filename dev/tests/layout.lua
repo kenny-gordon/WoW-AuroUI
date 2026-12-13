@@ -309,4 +309,31 @@ Skin:Apply()
 assert(Skin:Get("palette") == "charcoal" and saved.appearance.palette == "neon")
 assert(#state.output == before + 1 and last():find("appearance is invalid", 1, true))
 assert(#state.errors == 1)
+-- M10: a panel's edge inset moves module frames anchored to that edge (not
+-- centre positions, not stacked ones), and their movers with them.
+local Layout = engine.Layout
+local top = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -4, y = -10 }
+local bottom = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 20 }
+local stacked = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 4, stack = true }
+local _, topBefore = Layout:CentreOf(top, 10, 10)
+local _, bottomBefore = Layout:CentreOf(bottom, 10, 10)
+local _, stackBefore = Layout:CentreOf(stacked, 10, 10)
+local _, centreBefore = Layout:CentreOf({ x = 0, y = 50 }, 10, 10)
+db.positions.one = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 20 }
+local count = applied
+Layout:SetInset("Panel", "BOTTOM", 24)
+assert(select(2, Layout:CentreOf(bottom, 10, 10)) == bottomBefore + 24, "bottom anchors clear a bottom panel")
+assert(select(2, Layout:CentreOf(stacked, 10, 10)) == stackBefore + 24, "the stack fallback includes it once")
+assert(select(2, Layout:CentreOf({ x = 0, y = 50 }, 10, 10)) == centreBefore, "centre positions stay")
+assert(applied == count + 1, "the frame on that edge is placed again")
+Layout:SetInset("Panel", "BOTTOM", nil)
+Layout:SetInset("Panel", "TOP", 22)
+assert(select(2, Layout:CentreOf(top, 10, 10)) == topBefore - 22, "top anchors clear a top panel")
+assert(applied == count + 2, "the bottom frame moves back; a top inset does not move it")
+Layout:SetInset("Panel", "TOP", nil)
+local frame = env.CreateFrame("Frame")
+Layout:SetInset("Panel", "BOTTOM", 30)
+Layout:Place(frame, bottom)
+assert(frame.point and frame.point[5] == 50, "Place lifts by the inset")
+Layout:SetInset("Panel", "BOTTOM", nil)
 print("AuroEngine: layout editor, skin, settings pages and commands passed")

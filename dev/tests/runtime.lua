@@ -1,7 +1,7 @@
 -- Loads the real TOCs on a Forever-like client and checks the module contract:
 -- every installed module starts, turns on and off cleanly in and out of
 -- combat, switches profiles live and leaks no globals.
--- Usage: lua dev/tests/runtime.lua engine|frames|bars|tips|click|maps|both (both: every module)
+-- Usage: lua dev/tests/runtime.lua engine|frames|bars|tips|click|maps|panel|both (both: every module)
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.strmatch = string.match
@@ -136,7 +136,7 @@ local function snapshot()
 end
 local mode = arg[1] or "both"
 assert(mode == "engine" or mode == "frames" or mode == "bars" or mode == "tips" or mode == "click" or mode == "maps"
-    or mode == "both",
+    or mode == "panel" or mode == "both",
     "unknown configuration")
 loadToc("AuroEngine", engine)
 -- Modules may add named frames; any other new global is a leak. AuroClick
@@ -158,6 +158,7 @@ if mode == "bars" or mode == "both" then loadModule("AuroBars") end
 if mode == "tips" or mode == "both" then loadModule("AuroTips") end
 if mode == "click" or mode == "both" then loadModule("AuroClick") end
 if mode == "maps" or mode == "both" then loadModule("AuroMaps") end
+if mode == "panel" or mode == "both" then loadModule("AuroPanel") end
 
 for _, name in ipairs({ "AuroThrottle", "AuroComm", "AuroCodec", "AuroEvents", "AuroClient" }) do
     assert(env.LibStub(name .. "-1.0"), name .. " did not load")
@@ -175,6 +176,7 @@ assert((engine.modules.AuroBars ~= nil) == (mode == "bars" or mode == "both"))
 assert((engine.modules.AuroTips ~= nil) == (mode == "tips" or mode == "both"))
 assert((engine.modules.AuroClick ~= nil) == (mode == "click" or mode == "both"))
 assert((engine.modules.AuroMaps ~= nil) == (mode == "maps" or mode == "both"))
+assert((engine.modules.AuroPanel ~= nil) == (mode == "panel" or mode == "both"))
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
 assert(env.LibStub("AceDB-3.0") and env.LibStub("CallbackHandler-1.0") and engine.ace)
 local function fire(event, ...)

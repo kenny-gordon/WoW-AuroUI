@@ -185,8 +185,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M7 | AuroBars | Done (steps 2 and 3: in-game check pending) |
 | M8 | AuroClick | Done (checked in game 2026-12-13) |
 | M9 | AuroMaps | Done (in-game check pending; square-edge alignment deferred) |
-| M10 | AuroPanel | Now |
-| M11 | AuroChat | |
+| M10 | AuroPanel | Done (in-game check pending; `progressEdge` deferred) |
+| M11 | AuroChat | Now |
 | M12 | AuroBags | |
 | M13 | AuroPlates | |
 | M14 | AuroMeter | |
@@ -504,6 +504,12 @@ Module order and notes:
     by the Cleaner; nothing is written on Blizzard's or other addons'
     frames. Publishes `minimapLeft` (AuroFrames' buff boxes follow it) and
     `minimapAddons`. Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
+  - **M10:** done: the bar on the top or bottom edge, eleven readouts with
+    tooltips and clicks, gold across characters, the Addons and Menu menus,
+    LibDataBroker feeds, progress strips, reserved space and the shared
+    values. The engine now moves module frames anchored to an edge by its
+    inset (ENG-71), so AuroMaps no longer works around the panel. Review:
+    [M10-AuroPanel.md](Reviews/M10-AuroPanel.md).
 - **M11 AuroChat:** uses Blizzard's message filters only, never hooks inside
   Blizzard's chat calls (EverSuit 0.4.1 lesson).
 - **M12 AuroBags, M13 AuroPlates, M14 AuroMeter.**

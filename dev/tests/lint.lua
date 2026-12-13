@@ -5,7 +5,7 @@
 --   * module code reads restricted values through AuroEngine.IsSecret, never
 --     issecretvalue or AuroClient directly, so one helper decides for all.
 -- Needs luac (5.4) on PATH, like the rest of the suite needs lua.
-local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps" }
+local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel" }
 
 -- Client templates that are behaviour, not look, like the Secure* ones:
 -- the aura container (the only aura display Forever allows in combat) and
@@ -23,6 +23,7 @@ local allowedGlobals = {
     AuroClick = {},
     -- The standard global minimap button libraries read, only while square.
     AuroMaps = { GetMinimapShape = true },
+    AuroPanel = {},
 }
 
 local function tocFiles(addon)

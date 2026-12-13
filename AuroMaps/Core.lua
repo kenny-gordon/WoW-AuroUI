@@ -263,10 +263,6 @@ end)
 engine:On("EditModeChanged", function()
     if maps.active then handle:WhenSafe("editMode", function() maps:ApplyPosition() end) end
 end)
--- The engine moves edge-anchored frames by a panel's inset; the map stays on its mover.
-engine:On("InsetsChanged", function()
-    if maps.active then maps:QueuePosition() end
-end)
 
 handle = engine:RegisterModule(addonName, {
     minApi = 3,

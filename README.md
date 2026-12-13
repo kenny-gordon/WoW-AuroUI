@@ -3,7 +3,7 @@
 AuroUI is a new modular interface for WoW: Forever, informed by EverSuit.
 It is in development and is not ready for use. AuroEngine provides profiles
 with dual spec, the module platform, the `/auro` window, the layout editor,
-media and appearance, and the Blizzard frame services. Five modules are built,
+media and appearance, and the Blizzard frame services. Six modules are built,
 each off until turned on:
 
 - **AuroFrames:** solo, party, raid, main tank, pet and boss frames, cast
@@ -15,8 +15,11 @@ each off until turned on:
   unit frames.
 - **AuroMaps:** a square, flat minimap with zone text, coordinates, flat
   icons and click menus, and a drawer for addon buttons.
+- **AuroPanel:** an information bar on the top or bottom edge: zone,
+  friends, guild, gold across characters, bags, durability, performance,
+  time, menus and other addons' data feeds.
 
-AuroPanel (the info panel) is next; [Docs/BuildPlan.md](Docs/BuildPlan.md)
+AuroChat is next; [Docs/BuildPlan.md](Docs/BuildPlan.md)
 lists the rest.
 
 The planned shared runtime is AuroEngine. Each feature module will require
@@ -36,7 +39,7 @@ lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
 contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars`,
-`AuroClick` and `AuroMaps` addon folders. To install this preview, copy those folders into
+`AuroClick`, `AuroMaps` and `AuroPanel` addon folders. To install this preview, copy those folders into
 the game's `Interface\AddOns` directory; changes in either location do not
 update the other.
 
@@ -72,6 +75,7 @@ lua dev\tests\runtime.lua bars
 lua dev\tests\runtime.lua tips
 lua dev\tests\runtime.lua click
 lua dev\tests\runtime.lua maps
+lua dev\tests\runtime.lua panel
 lua dev\tests\runtime.lua both
 lua dev\tests\window.lua
 lua dev\tests\frames.lua
@@ -86,6 +90,7 @@ lua dev\tests\tips.lua
 lua dev\tests\bars.lua
 lua dev\tests\click.lua
 lua dev\tests\maps.lua
+lua dev\tests\panel.lua
 lua dev\tests\lint.lua
 ```
 

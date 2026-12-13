@@ -1,0 +1,316 @@
+-- AuroPanel: settings, repair, commands and module registration (/auro panel).
+-- Readouts.lua has the readouts, Menus.lua the Addons and Menu readouts,
+-- Feeds.lua other addons' data feeds, Strips.lua the progress strips and
+-- Bar.lua the panel itself.
+local addonName, panel = ...
+local engine = AuroEngine
+_G.AuroPanel = panel
+panel.name = addonName
+local db, handle
+
+local LIMITS = { height = { 16, 40 }, fontSize = { 8, 16 }, edgePadding = { 0, 20 }, stripHeight = { 3, 16 } }
+
+local EDGES = { { value = "TOP", label = "Top" }, { value = "BOTTOM", label = "Bottom" } }
+local SIZING = { { value = "equal", label = "Equal" }, { value = "content", label = "Fit content" } }
+local VALUE_COLORS = {
+    { value = "accent", label = "Accent" }, { value = "class", label = "Class" }, { value = "white", label = "White" },
+}
+local CLOCKS = { { value = "local", label = "Local time" }, { value = "realm", label = "Realm time" } }
+local STRIP_TEXT = {
+    { value = "hover", label = "On mouseover" }, { value = "always", label = "Always" },
+    { value = "never", label = "Never" },
+}
+local STRIP_FORMATS = {
+    { value = "both", label = "1,234 / 5,000 (24.7%)" }, { value = "value", label = "1,234 / 5,000" },
+    { value = "percent", label = "24.7%" }, { value = "remaining", label = "3,766 to go" },
+}
+local CHOICES = { edge = EDGES, sizing = SIZING, valueColor = VALUE_COLORS, clockSource = CLOCKS,
+    stripText = STRIP_TEXT, stripFormat = STRIP_FORMATS }
+
+local defaults = {
+    -- The bar (decision 1: the top edge, as in EverPanel).
+    edge = "TOP", height = 22, fontSize = 12, labels = true, valueColor = "accent", sizing = "equal",
+    clockSource = "local", clock24 = true, reserveSpace = true, edgePadding = 2,
+    -- Readouts (decision 3: EverPanel's defaults).
+    show = {
+        location = true, xp = false, friends = true, guild = true, gold = true, bags = true, durability = true,
+        ammo = true, shards = true, performance = true, clock = true, addons = false, menu = false,
+    },
+    feeds = {},
+    -- Strips (decision 2: off, AuroBars shows these by default).
+    stripXP = false, stripReputation = false, stripHonor = false, stripHeight = 5, stripText = "hover",
+    stripFormat = "both", stripRested = true, stripTooltip = true, stripAutoWatch = false, honorMaxLevelOnly = true,
+}
+panel.defaults = defaults
+
+-- Repair ----------------------------------------------------------------------------------------
+
+local function repair(saved)
+    local fixed = {}
+    for key, range in pairs(LIMITS) do
+        local value = saved[key]
+        if type(value) ~= "number" or value % 1 ~= 0 or value < range[1] or value > range[2] then
+            saved[key] = defaults[key]
+            fixed[#fixed + 1] = key
+        end
+    end
+    for key, choices in pairs(CHOICES) do
+        local valid = false
+        for _, choice in ipairs(choices) do valid = valid or choice.value == saved[key] end
+        if not valid then
+            saved[key] = defaults[key]
+            fixed[#fixed + 1] = key
+        end
+    end
+    for key, value in pairs(defaults) do
+        if type(value) == "boolean" and type(saved[key]) ~= "boolean" then
+            saved[key] = value
+            fixed[#fixed + 1] = key
+        end
+    end
+    if type(saved.show) ~= "table" then
+        saved.show = {}
+        fixed[#fixed + 1] = "show"
+    end
+    for id, value in pairs(defaults.show) do
+        if type(saved.show[id]) ~= "boolean" then
+            saved.show[id] = value
+            fixed[#fixed + 1] = "show." .. id
+        end
+    end
+    if type(saved.feeds) ~= "table" then
+        saved.feeds = {}
+        fixed[#fixed + 1] = "feeds"
+    end
+    for name, value in pairs(saved.feeds) do
+        if type(name) ~= "string" or value ~= true then saved.feeds[name] = nil end
+    end
+    if #fixed > 0 then
+        engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
+            .. table.concat(fixed, ", ") .. ".")
+    end
+    return fixed
+end
+panel.Repair = function(_, saved) return repair(saved) end
+
+local function repairGold(global)
+    if type(global.gold) ~= "table" then global.gold = {} end
+    for name, entry in pairs(global.gold) do
+        if type(name) ~= "string" or type(entry) ~= "table" or type(entry.copper) ~= "number" then
+            global.gold[name] = nil
+        end
+    end
+end
+
+-- Commands --------------------------------------------------------------------------------------
+
+local say = panel.Say
+
+local function report(ok, failure)
+    if not ok then say(failure) end
+    return ok
+end
+
+local function setEnabled(enabled)
+    local ok, state = engine:SetModuleEnabled(addonName, enabled)
+    if not report(ok, state) then return end
+    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
+    say(enabled and "on." or "off.")
+end
+
+local function onCommand(rest)
+    local command = rest:lower():match("^(%S*)") or ""
+    if command == "enable" or command == "disable" then
+        setEnabled(command == "enable")
+    elseif command == "feeds" then
+        panel:ToggleFeedWindow()
+    elseif command == "refresh" then
+        if not panel.active then return say("turn AuroPanel on first.") end
+        panel:ReadStrips()
+        panel:Layout()
+        say("refreshed.")
+    else
+        say("use /auro panel enable, disable, feeds or refresh.")
+    end
+end
+
+-- Settings --------------------------------------------------------------------------------------
+
+local function off() return not engine:IsModuleEnabled(addonName) end
+local OFF = "Turn on AuroPanel first."
+local function refresh() panel:Apply() end
+local function strips() panel:ReadStrips(); panel:Layout() end
+
+local function setting(entry)
+    entry.apply = entry.apply or refresh
+    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
+    return entry
+end
+
+local function stripOff(key)
+    return function() return off() or not db[key] end
+end
+
+local function noHonor() return type(UnitHonorMax) ~= "function" end
+
+local settings = {
+    { type = "header", label = "General" },
+    { type = "toggle", label = "Use AuroPanel",
+      description = "An information bar along the top or bottom of the screen: zone, friends, guild, gold, bags, "
+          .. "durability, performance, time and other addons' data feeds.",
+      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
+    setting({ type = "select", key = "edge", label = "Screen edge", choices = EDGES }),
+    setting({ type = "range", key = "height", label = "Bar height", min = LIMITS.height[1], max = LIMITS.height[2],
+      step = 1 }),
+    setting({ type = "range", key = "fontSize", label = "Font size", min = LIMITS.fontSize[1],
+      max = LIMITS.fontSize[2], step = 1 }),
+    setting({ type = "toggle", key = "reserveSpace", label = "Reserve space for the bar",
+      description = "AuroUI's frames on that edge move clear of the bar, as do the minimap, buffs, the objective "
+          .. "tracker and the top-centre widgets. Chat windows stay put. Waits for combat to end." }),
+    setting({ type = "range", key = "edgePadding", label = "Gap beside the bar", min = LIMITS.edgePadding[1],
+      max = LIMITS.edgePadding[2], step = 1,
+      disabled = stripOff("reserveSpace"), disabledReason = "Turn on Reserve space first." }),
+    { type = "header", label = "Text" },
+    setting({ type = "toggle", key = "labels", label = "Show labels", description = "Gold: 12g 4s, or only 12g 4s." }),
+    setting({ type = "select", key = "sizing", label = "Readout widths", choices = SIZING,
+      description = "Fit content gives long readouts more room; equal keeps evenly spaced columns." }),
+    setting({ type = "select", key = "valueColor", label = "Value color", choices = VALUE_COLORS,
+      description = "Warnings such as low durability or high latency always use green, yellow and red." }),
+    setting({ type = "select", key = "clockSource", label = "Clock", choices = CLOCKS }),
+    setting({ type = "toggle", key = "clock24", label = "24-hour clock" }),
+    { type = "header", label = "Readouts" },
+}
+
+for _, spec in ipairs(panel.readouts) do
+    local entry = setting({ type = "toggle", key = "show." .. spec.id, label = spec.label, description = spec.desc,
+        hidden = spec.supported and function() return not panel:Supported(spec) end or nil })
+    if spec.requested then
+        entry.key, entry.apply = nil, nil
+        entry.get = function() return (db and db.show[spec.id]) or spec.requested() or false end
+        entry.set = function(value)
+            db.show[spec.id] = value and true or false
+            panel:Apply()
+        end
+        entry.disabled = function() return off() or spec.requested() end
+        entry.disabledReason = function()
+            return off() and OFF or "Shown because AuroMaps' Addon menu button is set to In AuroPanel."
+        end
+    end
+    settings[#settings + 1] = entry
+end
+
+local more = {
+    { type = "button", label = "Data feeds",
+      description = "Choose which of other addons' LibDataBroker feeds show on the panel. Also /auro panel feeds.",
+      action = function() panel:ToggleFeedWindow() end, disabled = off, disabledReason = OFF },
+    { type = "header", label = "Progress strips" },
+    setting({ type = "toggle", key = "stripXP", label = "Experience strip", apply = strips,
+      description = "A thin bar on the panel's inner edge. AuroBars shows its own experience bar by default; "
+          .. "turn one of them off." }),
+    setting({ type = "toggle", key = "stripRested", label = "Show rested and quest experience", apply = strips,
+      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
+    setting({ type = "toggle", key = "stripReputation", label = "Reputation strip", apply = strips,
+      description = "The faction watched in Blizzard's reputation window." }),
+    setting({ type = "toggle", key = "stripAutoWatch", label = "Watch the faction you last gained reputation with",
+      apply = strips, disabled = stripOff("stripReputation"), disabledReason = "Turn on Reputation strip first." }),
+    setting({ type = "toggle", key = "stripHonor", label = "Honor strip", apply = strips, hidden = noHonor }),
+    setting({ type = "toggle", key = "honorMaxLevelOnly", label = "Honor strip only at the level cap", apply = strips,
+      hidden = noHonor, disabled = stripOff("stripHonor"), disabledReason = "Turn on Honor strip first." }),
+    setting({ type = "range", key = "stripHeight", label = "Strip height", min = LIMITS.stripHeight[1],
+      max = LIMITS.stripHeight[2], step = 1 }),
+    setting({ type = "select", key = "stripText", label = "Strip text", choices = STRIP_TEXT, apply = strips,
+      description = "Text on thin strips is hard to read; raise the strip height to read it comfortably." }),
+    setting({ type = "select", key = "stripFormat", label = "Strip text format", choices = STRIP_FORMATS,
+      apply = strips }),
+    setting({ type = "toggle", key = "stripTooltip", label = "Strip tooltips", apply = strips }),
+}
+for _, entry in ipairs(more) do settings[#settings + 1] = entry end
+
+-- Module ----------------------------------------------------------------------------------------
+
+local function whenActive(fn)
+    return function(...) if panel.active then fn(...) end end
+end
+
+-- One handler per event: the readouts that read it, and the strips.
+local function events()
+    local map = {}
+    local function add(event, fn)
+        map[event] = map[event] or {}
+        table.insert(map[event], fn)
+    end
+    for _, spec in ipairs(panel.readouts) do
+        for _, event in ipairs(spec.events or {}) do
+            add(event, function() panel:Refresh(spec.id) end)
+        end
+    end
+    for _, event in ipairs(panel.StripEvents()) do
+        add(event, function(...) panel:OnStripEvent(...) end)
+    end
+    add("PLAYER_MONEY", function() panel:TrackGold() end)
+    add("PLAYER_ENTERING_WORLD", function()
+        panel:TrackGold()
+        panel:Refresh()
+    end)
+    -- The compartment and LibDataBroker can arrive with a later addon.
+    add("ADDON_LOADED", function()
+        panel:HookCompartment()
+        panel:HookBroker()
+    end)
+    -- Ammo and soul shards apply by class and gear; the readout set can change.
+    add("PLAYER_EQUIPMENT_CHANGED", function() handle:Coalesce("supported", function() panel:Layout() end, 0.2) end)
+    return map
+end
+
+-- Engine events outlive the module; they act only while it is on.
+engine:On("LayoutShared", function(name)
+    if panel.active and name == "minimapAddons" then panel:Layout() end
+end)
+engine:On("EditModeChanged", function()
+    if panel.active then panel:Layout() end
+end)
+engine.Skin:OnChange(function()
+    if panel.active then panel:Refresh() end
+end)
+
+handle = engine:RegisterModule(addonName, {
+    minApi = 3,
+    version = 1,
+    enabledByDefault = false,
+    appearance = true,
+    defaults = defaults,
+    globalDefaults = { gold = {} },
+    category = "Interface",
+    command = "panel",
+    description = "Information bar: zone, friends, guild, gold, bags, durability, performance, time and other "
+        .. "addons' data feeds.",
+    settings = settings,
+    conflicts = { "ElvUI", "Titan", "ChocolateBar" },
+    controls = {
+        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
+          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
+        { label = function() return "Data feeds" end, action = function() panel:ToggleFeedWindow() end },
+    },
+    setup = function(saved, store)
+        repair(saved)
+        repairGold(store.global)
+        db = saved
+        panel.db, panel.store, panel.handle = saved, store, handle
+    end,
+    onEnable = function()
+        for event, list in pairs(events()) do
+            handle:RegisterEvent(event, whenActive(function(...)
+                for _, fn in ipairs(list) do fn(...) end
+            end))
+        end
+        panel:Apply(true)
+    end,
+    onDisable = function() panel:Apply(false) end,
+    onProfile = function(saved)
+        repair(saved)
+        db = saved
+        panel.db = saved
+        panel:Apply()
+    end,
+    onCommand = onCommand,
+})

@@ -19,8 +19,8 @@
 --
 -- Insets (ENG-71): a strip along the top or bottom edge reserved by a module
 -- (AuroPanel). The largest request per edge wins. Placed Blizzard frames
--- anchored to that edge move by it (see Native.lua); module frames use centre
--- positions and read Layout:GetInset(edge) themselves. Fires InsetsChanged.
+-- anchored to that edge move by it (see Native.lua), and so do module frames
+-- whose saved position is anchored to it (see Layout.lua). Fires InsetsChanged.
 local _, engine = ...
 local Layout = engine.Layout
 
