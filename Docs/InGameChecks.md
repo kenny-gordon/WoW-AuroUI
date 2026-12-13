@@ -855,3 +855,51 @@ on from its page under Interface, or `/auro bags enable`.
   the bank, using items from the bags in combat), no
   `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
   BugSack.
+
+## M13: AuroPlates
+
+AuroPlates is a new addon folder: add a junction `AddOns\AuroPlates` to this
+repo's `AuroPlates` folder, then restart the client. It starts off: turn it
+on from its page under Interface, or `/auro plates enable`.
+
+- [ ] Turn AuroPlates on near enemies and friends: flat plates with a 1px
+  border, the name above the bar; Blizzard's bars, names and level art
+  never show under them. Blizzard's debuffs, crowd control and widgets
+  (objective bars, vehicles) are still there.
+- [ ] Walk away from a group of plates so Blizzard shrinks them: the border
+  stays one pixel on every side.
+- [ ] Your own plate (personal resource display), a widget-only plate and a
+  mailbox or herb under the soft-target cursor stay Blizzard's. Target the
+  mailbox: it gets AuroPlates' plate; clear the target: Blizzard's again.
+- [ ] Damage role: pull an enemy, its bar turns red; high threat yellow.
+  As a tank (or `/auro plates role tank`): green while holding, orange
+  changing hands, red when lost, purple when another tank or your pet
+  holds it.
+- [ ] In a boss encounter (threat hidden): bars still change color with
+  threat; `/auro logs` shows no threat errors.
+- [ ] Tapped enemies are grey; edited colors on the page apply at once.
+- [ ] Target an enemy: bright border, larger with Target size above 1;
+  other plates fade with Other plates' opacity below 1. Focus another: the
+  accent border. Hover a plate: it brightens until the cursor leaves.
+- [ ] An enemy targeting you (damage role) has an orange outline.
+- [ ] Name-only idle enemies: out-of-combat wolves show only a name; they
+  get their bar back when they fight you or you target them. Friendly
+  name-only: an innkeeper shows `<Innkeeper>` under the name.
+- [ ] Level badges: difficulty color, `+` elite, `R` rare, `??` boss; no
+  second level icon of Blizzard's beside it. In a battleground, honor
+  rank art shows and AuroPlates' `+`/`R` marks drop.
+- [ ] Quest objectives show the quest marker; raid markers sit left of the
+  bar (above the name on name-only plates).
+- [ ] Execute line at 20%: a line on enemy bars; Color bars in execute
+  range tints them at or below it, in a boss fight too.
+- [ ] Casts: AuroUI's cast bar under the plate; switch to Blizzard's and it
+  comes back with the cast target; turn Cast bars off and none show.
+- [ ] Health text and prediction: heals and absorbs show on the bar.
+- [ ] Blizzard's nameplate settings on the page change the game's own (check
+  Interface options); they are locked in combat. Blizzard's aggro flare
+  off: no flare above enemies' plates.
+- [ ] `/auro plates disable` (out of combat): Blizzard's plates come back
+  whole, at once, without a reload.
+- [ ] Taint: after a session with AuroPlates on (combat, a dungeon, a
+  battleground), no `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in
+  `/auro logs` or BugSack.

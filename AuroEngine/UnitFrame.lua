@@ -441,6 +441,32 @@ local function gradient()
     return gradientCurves
 end
 
+-- Paints bar (and its background texture bg) in the health gradient from
+-- restricted health, through the client's color curves. Returns true when
+-- the client drew it (AuroPlates draws hidden nameplate health this way).
+function UnitFrame:PaintHealthGradient(bar, bg, unit)
+    local curves = gradient()
+    if not curves then return false end
+    return pcall(function()
+        bar:SetStatusBarColor(UnitHealthPercent(unit, false, curves[1]):GetRGB())
+        if bg then
+            local back = UnitHealthPercent(unit, false, curves[2])
+            bg:SetVertexColor(1, 1, 1, 1)
+            bg:SetColorTexture(back:GetRGB())
+        end
+    end)
+end
+
+-- The color curve gives for unit's health, evaluated by the client so hidden
+-- health works: true, r, g, b, a (the components may be restricted), or
+-- false when it cannot.
+function UnitFrame:CurveColor(unit, curve)
+    if type(UnitHealthPercent) ~= "function" or not curve then return false end
+    local ok, r, g, b, a = pcall(function() return UnitHealthPercent(unit, false, curve):GetRGBA() end)
+    if ok then return true, r, g, b, a end
+    return false
+end
+
 local function healthPercent(unit)
     local ok, current, maximum = pcall(function() return UnitHealth(unit), UnitHealthMax(unit) end)
     current, maximum = ok and SafeNumber(current), ok and SafeNumber(maximum)
@@ -470,15 +496,9 @@ function UnitFrame:UpdateColor(frame)
         fill, back = { 0.16, 0.16, 0.16 }, { r * 0.75, g * 0.75, b * 0.75 }
     elseif mode == "gradient" then
         local percent = healthPercent(unit)
-        local curves = not percent and gradient()
         if percent then
             r, g, b = self:HealthGradient(percent)
-        elseif curves and pcall(function()
-            frame.health:SetStatusBarColor(UnitHealthPercent(unit, false, curves[1]):GetRGB())
-            local back = UnitHealthPercent(unit, false, curves[2])
-            frame.health.bg:SetVertexColor(1, 1, 1, 1)
-            frame.health.bg:SetColorTexture(back:GetRGB())
-        end) then
+        elseif self:PaintHealthGradient(frame.health, frame.health.bg, unit) then
             -- Text contrast for a restricted gradient is sized for its middle color.
             state.barColor = { self:HealthGradient(0.5) }
             paintText(frame)

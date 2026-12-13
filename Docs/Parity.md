@@ -35,7 +35,7 @@ checks in [Acceptance](#acceptance).
 | EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers, movers, portraits, details, prediction, auras, player buff boxes and class resources. Party, raid, main tank, pet and boss frames on secure group headers (M5e); raid tools and group fading (M5f). HoT and DoT estimates deferred (FRM-15b). |
 | EverBars | AuroBars | Partial | M7: everything but BAR-09's skinned micro and bag buttons. |
 | EverClick | AuroClick | Done | M8, checked in game 2026-12-13. |
-| EverPlates | AuroPlates | — | |
+| EverPlates | AuroPlates | Partial | M13: every EverPlates feature on AuroPlates' own overlay but its own aura row with the priority highlight (Blizzard's auras stay, PLT-07) and the cast target name (PLT-06); no display choice (turning AuroPlates off is Blizzard's display). Off until turned on. |
 | EverBags | AuroBags | Partial | M12: one window over Blizzard's item button template that follows Blizzard's bag state; the bank stays Blizzard's (BAG-09 to BAG-11 deferred, review decision 1). Off until turned on. |
 | EverTips | AuroTips | Done | Every EverTips feature (M6), plus Targeted by and restricted health text; the fixed position is a layout mover. Off until turned on. |
 | EverPanel | AuroPanel | Partial | M10: every EverPanel feature but `progressEdge` (AuroBars' bars along the panel, deferred). Off until turned on. |
@@ -250,18 +250,18 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| PLT-01 | Flat plates; display Ever / Blizzard / Hidden | — | |
-| PLT-02 | Target highlight, target size, other plates' opacity, mouseover highlight | — | |
-| PLT-03 | Role-aware threat colors, off-tank color, tapped gray; editable colors | — | |
-| PLT-04 | Health gradient; execute marker and execute-range color | — | |
-| PLT-05 | Level/classification badge | — | |
-| PLT-06 | Cast bars (Ever or Blizzard style), cast target name | — | |
-| PLT-07 | Auras: Blizzard display or Ever row; priority highlight | — | |
-| PLT-08 | Health overlays (shared prediction renderer) | — | |
-| PLT-09 | Outline enemies targeting you | — | |
-| PLT-10 | Name-only idle enemies; NPC titles | — | |
-| PLT-11 | Client nameplate CVar settings | — | |
-| PLT-12 | Native widgets, PvP classification, soft-target and CC kept | — | |
+| PLT-01 | Flat plates; display Ever / Blizzard / Hidden | Done | M13: AuroPlates' own frame on each plate's base frame (found through a weak table, no fields or hooks on Blizzard's), keeping UIParent's scale so the 1px border stays sharp, resized never scaled. Blizzard's health, name, level, marker, classification and (with AuroUI's cast bar) cast parts go to alpha 0 and get their alpha back when the unit leaves or AuroPlates turns off, pooled unit frames included. Your own, widget-only and untargeted soft-interact plates stay Blizzard's. Blizzard and Hidden displays: turn AuroPlates off, and Blizzard's Show enemy plates setting is on the page (review decision 2). In-game check pending. |
+| PLT-02 | Target highlight, target size, other plates' opacity, mouseover highlight | Done | M13: target border (text color), focus in the accent, target size, other plates faded only while the target is known not to be them, a mouseover wash polled only while shown. In-game check pending. |
+| PLT-03 | Role-aware threat colors, off-tank color, tapped gray; editable colors | Done | M13: EverPlates' order (class, tapped, threat, gradient, reaction) and colors, all editable. Hidden detailed threat falls back to `UnitThreatSituation`, then the unit read through `target`, then the client drawing the hidden tanking flag (`SetVertexColorFromBoolean`). Role automatic (group role, then specialization), tank or damage; `/auro plates threat` and `role`. In-game check pending. |
+| PLT-04 | Health gradient; execute marker and execute-range color | Done | M13: hidden health shaded and tinted through client color curves (the engine's `PaintHealthGradient` and `CurveColor`), never read. In-game check pending. |
+| PLT-05 | Level/classification badge | Done | M13: difficulty-colored level, `+` elite, `R` rare, `??` boss; Blizzard's level difference icon only while AuroPlates shows no level; no marks of its own while Blizzard shows PvP classification art. Quest marker and raid markers too. In-game check pending. |
+| PLT-06 | Cast bars (Ever or Blizzard style), cast target name | Partial | M13: the engine's cast bar under the plate, Blizzard's, or none (both hidden). The cast target name is not built (review decision 3); Blizzard's style shows it. In-game check pending. |
+| PLT-07 | Auras: Blizzard display or Ever row; priority highlight | Partial | M13: Blizzard's aura display stays, always (review decision 1); AuroPlates' own row and its priority highlight are not built. |
+| PLT-08 | Health overlays (shared prediction renderer) | Done | M13: the engine's prediction part on the overlay (`UnitFrame:ConfigurePrediction`), off on name-only plates. In-game check pending. |
+| PLT-09 | Outline enemies targeting you | Done | M13: four strips outside the border, damage role only; a hidden comparison counts as not targeting. In-game check pending. |
+| PLT-10 | Name-only idle enemies; NPC titles | Done | M13: name-only friendly plates and idle enemies (out of combat, not targeted; a hidden combat state keeps the bar), NPC titles from tooltip data cached by GUID. In-game check pending. |
+| PLT-11 | Client nameplate CVar settings | Done | M13: show enemies, friends, minions and minor enemies; stacking and its spacing; distance; distant shrinking; opacity behind walls; and Blizzard's aggro flare (a bit of `nameplateThreatDisplay`). Hidden when the client lacks one, locked in combat. In-game check pending. |
+| PLT-12 | Native widgets, PvP classification, soft-target and CC kept | Done | M13: auras (crowd control and loss of control included), widgets, the soft-target and behind-camera icons, PvP classification art and the aggro flare are never faded. In-game check pending. |
 
 ## AuroBags (EverBags)
 

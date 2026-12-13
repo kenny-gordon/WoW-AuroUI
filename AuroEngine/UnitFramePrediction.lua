@@ -86,6 +86,12 @@ local function configure(frame)
     UnitFrame:ClearPrediction(frame)
 end
 
+-- Lays the overlays out again after the health bar's geometry changed, for
+-- frames the builder does not configure (AuroPlates' overlays). The frame
+-- carries the same frame.auro geometry: healthWidth, healthHeight,
+-- healthRight and healthBottom.
+function UnitFrame:ConfigurePrediction(frame) configure(frame) end
+
 -- Readable values (out of combat on Forever): heals fill only missing health,
 -- heal absorbs eat into heals first, absorbs never exceed the maximum.
 local function readable(unit)

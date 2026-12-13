@@ -188,8 +188,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M10 | AuroPanel | Done (in-game check pending; `progressEdge` deferred) |
 | M11 | AuroChat | Done (in-game check pending; dock and short channel names not built) |
 | M12 | AuroBags | Done (in-game check pending; the bank stays Blizzard's) |
-| M13 | AuroPlates | Now |
-| M14 | AuroMeter | |
+| M13 | AuroPlates | Done (in-game check pending; Blizzard's auras stay) |
+| M14 | AuroMeter | Now |
 | M15 | AuroAlts | |
 | M16 | AuroGuild | |
 | M17 | AuroFishing | |
@@ -531,7 +531,18 @@ Module order and notes:
     keyring option. Publishes `bagToggle` (AuroPanel's Bags readout uses
     it). The bank stays Blizzard's. Review:
     [M12-AuroBags.md](Reviews/M12-AuroBags.md).
-- **M13 AuroPlates, M14 AuroMeter.**
+- **M13 AuroPlates:** writes no field and hooks nothing on Blizzard's
+  plates; what it fades it gives back.
+  - **M13:** done: AuroPlates' own overlay on each plate's base frame
+    (UIParent's scale), Blizzard's replaced parts at alpha 0 per unit and
+    given back per unit, pooled unit frames included; EverPlates' colors
+    with the hidden-threat fallbacks, target, focus, size, opacity,
+    mouseover, name-only plates and titles, level and quest markers,
+    execute, the targeting-you outline, the engine's cast bar and
+    prediction, Blizzard's nameplate settings. Blizzard's auras stay and
+    the cast target name is not built. Review:
+    [M13-AuroPlates.md](Reviews/M13-AuroPlates.md).
+- **M14 AuroMeter.**
 - **M15 AuroAlts:** never wipe saved data on a partial load (EverSuit 0.4.0
   lesson).
 - **M16 AuroGuild, M17 AuroFishing:** come last because they need the
