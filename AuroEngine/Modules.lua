@@ -38,6 +38,8 @@ function engine:RegisterModule(name, options)
         "AuroEngine: module category must be Frames, Combat, Interface or Tools.")
     assert(options.description == nil or type(options.description) == "string",
         "AuroEngine: module descriptions must be text.")
+    -- about: the longer text under the page title; description stays one line (the overview).
+    assert(options.about == nil or type(options.about) == "string", "AuroEngine: module about must be text.")
     assert(options.secure == nil or type(options.secure) == "boolean",
         "AuroEngine: module secure must be a boolean.")
     assert(options.minApi == nil or (type(options.minApi) == "number" and options.minApi >= 1
@@ -52,8 +54,8 @@ function engine:RegisterModule(name, options)
         "AuroEngine: module conflicts must be a list.")
     assert(options.controls == nil or type(options.controls) == "table",
         "AuroEngine: module controls must be a list.")
-    assert(not options.controls or #options.controls <= 3,
-        "AuroEngine: a module may have at most three controls.")
+    assert(not options.controls or #options.controls <= 2,
+        "AuroEngine: a module may have at most two controls.")
     for _, control in ipairs(options.controls or {}) do
         assert(type(control) == "table" and type(control.label) == "function"
             and type(control.action) == "function",

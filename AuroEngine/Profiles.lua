@@ -314,7 +314,19 @@ local function profileChoices()
     return choices
 end
 
+-- The profile the Delete button removes; kept while the window is open.
+local toDelete
+
+local function deletableChoices()
+    local choices = {}
+    for _, choice in ipairs(profileChoices()) do
+        if engine:CanDeleteProfile(choice.value) then choices[#choices + 1] = choice end
+    end
+    return choices
+end
+
 function engine:BuildProfileSettings()
+    if toDelete and not (self:ProfileExists(toDelete) and self:CanDeleteProfile(toDelete)) then toDelete = nil end
     local settings = {
         { type = "header", label = "Profile" },
         { type = "select", label = "Active profile",
@@ -322,7 +334,27 @@ function engine:BuildProfileSettings()
           choices = profileChoices,
           get = function() return engine.profileName end,
           set = function(value) report(engine:SetProfile(value)) end },
+        { type = "text", label = "New profile", maxLetters = 50,
+          description = "Type a name and press Enter: a new profile with default settings, used from now on.",
+          get = function() return "" end,
+          set = function(name) report(engine:CreateProfile(name)) end },
+        { type = "text", label = "Copy this profile as", maxLetters = 50,
+          description = "Type a name and press Enter: a new profile with the current settings, used from now on.",
+          get = function() return "" end,
+          set = function(name) report(engine:CreateProfile(name, true)) end },
     }
+    local deletable = deletableChoices()
+    if #deletable > 0 then
+        settings[#settings + 1] = { type = "select", label = "Profile to delete", choices = deletable,
+            description = "The active profile and the shared Default cannot be deleted.",
+            get = function() return toDelete end,
+            set = function(value) toDelete = value end }
+        settings[#settings + 1] = { type = "button", label = "Delete the chosen profile",
+            disabled = function() return toDelete == nil end, disabledReason = "Choose a profile to delete first.",
+            action = function()
+                if toDelete then report(engine:RequestDeleteProfile(toDelete)) end
+            end }
+    end
     if self.profileName ~= self.characterKey then
         settings[#settings + 1] = { type = "button", label = "Use a profile just for this character",
             description = "Copies the current settings into a profile named after this character and switches to it.",

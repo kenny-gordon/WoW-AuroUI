@@ -218,10 +218,6 @@ end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroTips",
-      description = "AuroUI's flat look on Blizzard's tooltips. Blizzard's lines stay as they are. Turning this off "
-          .. "gives Blizzard's tooltips back.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     setting({ type = "toggle", key = "addonTooltips", label = "Style addon tooltips",
       description = "Other addons' tooltips that use Blizzard's tooltip style, and library tooltips." }),
     setting({ type = "toggle", key = "opaque", label = "Keep tooltips opaque",
@@ -298,10 +294,8 @@ handle = engine:RegisterModule(addonName, {
     command = "tips",
     description = "Tooltips: AuroUI's look on Blizzard's tooltips, borders, names, targets, item levels and IDs.",
     settings = settings,
-    controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
-    },
+    about = "AuroUI's flat look on Blizzard's tooltips. Blizzard's lines stay as they are. Turning this off "
+        .. "gives Blizzard's tooltips back.",
     setup = function(saved)
         repair(saved)
         db = saved

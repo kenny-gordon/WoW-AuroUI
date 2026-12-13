@@ -17,11 +17,12 @@ end }
 
 local engine = {}
 local enabled = false
+local previews = 0
 local example = { name = "AuroExample", status = "ready", options = {
     onProfile = function() end,
+    description = "An example module.",
     controls = {
-        { label = function() return enabled and "Disable" or "Enable" end,
-          action = function() enabled = not enabled end },
+        { label = function() return "Preview" end, action = function() previews = previews + 1 end },
     },
     settings = {
         { type = "toggle", label = "Example setting",
@@ -36,6 +37,24 @@ local pending = { name = "AuroPending", status = "pending", options = {
 } }
 local modules = { example, pending }
 function engine:GetModules() return modules end
+-- Modules.lua is not loaded: its on/off state, as the window sees it.
+local moduleOn = { AuroExample = true }
+local combatNext = false
+function engine:IsModuleEnabled(name) return moduleOn[name] == true end
+function engine:SetModuleEnabled(name, on)
+    moduleOn[name] = on and true or false
+    if combatNext then combatNext = false; return true, "combat" end
+    return true
+end
+function engine:AllowModule(name)
+    for _, module in ipairs(modules) do
+        if module.name == name and module.status == "paused" then
+            module.status, module.conflict = "ready", nil
+            return true
+        end
+    end
+    return nil, "Module is not paused by a conflict."
+end
 function engine:GetModuleByCommand() end
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
     "Profiles", "Appearance", "Pixel", "Media", "Skin", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
@@ -70,20 +89,38 @@ assert(frame:IsShown() and env.UISpecialFrames[1] == "AuroEngineOptions")
 -- No Blizzard templates anywhere in the window.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end
 
--- Overview.
-assert(frame.profile.text == "Active profile: Default" and frame.crumb.text == "Overview")
-assert(frame.rows[1].label.text == "AuroExample - ready")
-assert(frame.rows[1].buttons[1]:GetText() == "Enable")
-assert(not frame.rows[1].buttons[2]:IsShown() and not frame.rows[2].buttons[1]:IsShown())
-frame.rows[1].buttons[1]:Click()
-assert(enabled and frame.rows[1].buttons[1]:GetText() == "Disable")
+-- Overview: the profile and a way to the Profiles page, then one row per
+-- module: its switch (the name), its state, what it does, its quick actions
+-- (while on) and Settings.
+assert(frame.profile.text == "Profile: Default" and frame.crumb.text == "Overview")
+assert(frame.manageProfiles:IsShown() and frame.manageProfiles:GetText() == "Manage profiles")
+local row = frame.rows[1]
+assert(row.switch.label.text == "AuroExample" and row.switch.mark:IsShown() and row.state.text == "On")
+assert(row.description.text == "An example module.")
+assert(row.buttons[1]:IsShown() and row.buttons[1]:GetText() == "Preview" and not row.buttons[2]:IsShown())
+row.buttons[1]:Click()
+assert(previews == 1)
+row.switch:Click()
+assert(not moduleOn.AuroExample and row.state.text == "Off" and not row.switch.mark:IsShown())
+assert(not row.buttons[1]:IsShown(), "quick actions wait until the module is on")
+assert(frame.status.text == "AuroExample is off.")
+combatNext = true
+row.switch:Click()
+assert(moduleOn.AuroExample and frame.status.text == "AuroExample turns on after combat.")
+-- A module that is not ready: no switch, no settings, its state in words.
+assert(frame.rows[2].switch.label.text == "AuroPending" and not frame.rows[2].switch:IsEnabled())
+assert(frame.rows[2].state.text == "Starting" and not frame.rows[2].open:IsEnabled())
+assert(not frame.rows[2].buttons[1]:IsShown())
 example.status = "failed"
-frame.rows[1].buttons[1]:Click()
-assert(enabled)
 engine:RefreshOptions()
-assert(frame.rows[1].label.text == "AuroExample - failed" and not frame.rows[1].buttons[1]:IsShown())
+assert(row.state.text == "Could not start" and not row.switch:IsEnabled() and not row.buttons[1]:IsShown())
 example.status = "ready"
 engine:RefreshOptions()
+-- Settings opens the module's page.
+row.open:Click()
+assert(frame.page:IsShown() and frame.crumb.text == "AuroExample")
+engine:SelectOptionsPage(nil)
+enabled = true
 
 -- Navigation: Overview under Setup, modules without a category under Modules.
 local headings = {}
@@ -98,11 +135,48 @@ frame.navigation[2]:Click()
 assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "AuroExample")
 assert(frame.navigation[2].selected and not frame.navigation[1].selected)
 assert(frame.page.title.text == "AuroExample" and frame.page.rows[1].control.mark:IsShown())
+assert(frame.page.switch:IsShown() and frame.page.switch.mark:IsShown() and not frame.page.state:IsShown())
+assert(frame.page.rows[1].control:IsEnabled())
 frame.navigation[3]:Click()
-assert(frame.page.title.text == "AuroPending" and frame.page.info.text:find("pending", 1, true))
-assert(#frame.page.rows == 0)
+assert(frame.page.title.text == "AuroPending" and frame.page.state.text:find("Starting", 1, true))
+assert(#frame.page.rows == 0 and not frame.page.switch:IsShown() and not frame.page.action:IsShown())
 frame.navigation[1]:Click()
 assert(frame.overview:IsShown() and not frame.page:IsShown())
+
+-- A module that is off: muted in the sidebar, its page locked with one line
+-- saying why and a Turn on button. whenOff settings (Blizzard's own options)
+-- stay usable; locked rows show no per-row reason.
+example.options.about = "The longer story, under the title."
+example.options.settings[2] = { type = "toggle", label = "Blizzard's option", whenOff = true,
+    get = function() return false end, set = function() end }
+example.options.settings[3] = { type = "toggle", label = "Guarded", disabled = function() return true end,
+    disabledReason = "Turn on AuroExample first.", get = function() return false end, set = function() end }
+moduleOn.AuroExample = false
+frame.navigation[2]:Click()
+assert(frame.navigation[2].unavailable, "an off module is muted in the sidebar")
+assert(frame.page.info.text == "The longer story, under the title.")
+assert(frame.page.state:IsShown() and frame.page.state.text:find("AuroExample is off", 1, true))
+assert(frame.page.action:IsShown() and frame.page.action:GetText() == "Turn on")
+assert(not frame.page.rows[1].control:IsEnabled() and frame.page.rows[2].control:IsEnabled())
+assert(not frame.page.rows[3].control:IsEnabled() and frame.page.rows[3].description.text == "")
+frame.page.action:Click()
+assert(moduleOn.AuroExample and not frame.page.state:IsShown() and frame.page.rows[1].control:IsEnabled())
+assert(not frame.navigation[2].unavailable and frame.status.text == "AuroExample is on.")
+-- The page's own switch.
+frame.page.switch:Click()
+assert(not moduleOn.AuroExample and frame.page.action:IsShown())
+frame.page.switch:Click()
+assert(moduleOn.AuroExample)
+example.options.settings[2], example.options.settings[3], example.options.about = nil, nil, nil
+-- Paused by another addon: Use anyway.
+pending.status, pending.conflict = "paused", "OtherFrames"
+frame.navigation[3]:Click()
+assert(frame.page.state.text:find("OtherFrames is loaded", 1, true) and frame.page.action:GetText() == "Use anyway")
+assert(frame.rows[2].state.text == "Paused: OtherFrames is loaded")
+frame.page.action:Click()
+assert(pending.status == "ready" and frame.status.text == "AuroPending runs alongside OtherFrames.")
+pending.status = "pending"
+frame.navigation[1]:Click()
 
 -- A category puts a module in its own group.
 example.options.category = "Frames"
@@ -146,7 +220,7 @@ frame.search:SetText("appearance")
 assert(frame.page.rows[1].label.text == "Appearance" and frame.page.rows[3].label.text == "Show border")
 assert(frame.navigation[2].pageName == "AuroPending" and frame.navigation[2]:IsShown())
 frame.navigation[2]:Click()
-assert(frame.page.title.text == "AuroPending" and frame.page.info.text:find("pending", 1, true))
+assert(frame.page.title.text == "AuroPending" and frame.page.state.text:find("Starting", 1, true))
 assert(#frame.page.rows == 0)
 frame.search:SetText("auroexample anchor")
 assert(frame.page.title.text == "AuroExample" and frame.page.rows[1].label.text == "Position")
@@ -215,7 +289,30 @@ assert(frame.page.rows[8].label.text == "Debug")
 frame.advanced:Click()
 assert(#frame.page.rows == 6)
 
+-- Sections: with two or more headers, the sidebar lists them under the page
+-- and a click scrolls the page to that header. Not while searching.
+local function sectionsShown()
+    local labels = {}
+    for _, sub in ipairs(frame.navSections) do
+        if sub:IsShown() then labels[#labels + 1] = sub:GetText() end
+    end
+    return table.concat(labels, ",")
+end
+assert(sectionsShown() == "", "one visible section: no sub-entries")
+frame.advanced:Click()
+assert(sectionsShown() == "General,Expert")
+assert(frame.page.sections[1].offset == 0 and frame.page.sections[2].offset > 0)
+local expert = frame.page.sections[2].offset
+frame.navSections[2]:Click()
+assert(frame.page.scroll:GetVerticalScroll() == expert and frame.navSections[2].selected)
+assert(not frame.navSections[1].selected)
+frame.search:SetText("debug")
+assert(sectionsShown() == "")
+frame.search:SetText("")
+frame.advanced:Click()
+
 -- Footer: saved changes, reload needed, work waiting for combat.
+engine:SetOptionsStatus(nil)
 assert(frame.status.text == "Changes are saved as you make them." and not frame.reload:IsShown())
 example.reloadNeeded = true
 engine:RefreshOptions()
@@ -251,39 +348,47 @@ for i = 3, 13 do
     modules[i] = { name = "Module" .. i, status = "ready", options = {} }
 end
 frame.navigation[1]:Click()
-assert(#frame.rows == 13 and frame.list.height == 13 * 30 and frame.rows[13]:IsShown())
+assert(#frame.rows == 13 and frame.list.height == 13 * 44 and frame.rows[13]:IsShown())
 for i = 3, 13 do modules[i] = nil end
 engine:RefreshOptions()
-assert(frame.list.height == 60 and not frame.rows[13]:IsShown())
+assert(frame.list.height == 2 * 44 and not frame.rows[13]:IsShown())
 
--- Profile controls on the overview.
-local input, buttons = frame.profileInput, frame.profileButtons
-input:SetText("Raid")
-buttons.new:Click()
-assert(engine.profileName == "Raid" and frame.profile.text == "Active profile: Raid")
-assert(frame.profiles.text:find("Raid", 1, true) and frame.profileStatus.text == "Profile created and in use.")
-input:SetText("Default")
-buttons.use:Click()
+-- Profiles: new, copy and delete live on the Profiles page now; the
+-- overview only shows the profile and links there.
+local function profileSetting(label)
+    for _, setting in ipairs(engine:BuildProfileSettings()) do
+        if setting.label == label then return setting end
+    end
+end
+assert(profileSetting("Profile to delete") == nil, "nothing to delete yet")
+profileSetting("New profile").set("Raid")
+engine:RefreshOptions()
+assert(engine.profileName == "Raid" and frame.profile.text == "Profile: Raid")
+profileSetting("Active profile").set("Default")
 assert(engine.profileName == "Default" and frame.pending.text == "")
 example.store.profile.value = 5
-input:SetText("Copy of Default")
-buttons.copy:Click()
+profileSetting("Copy this profile as").set("Copy of Default")
 assert(engine.profileName == "Copy of Default" and example.store.profile.value == 5)
 example.store.profile.value = 10
-buttons.delete:Click()
-assert(engine:ProfileExists("Copy of Default"))
-input:SetText("Default")
-buttons.use:Click()
+profileSetting("Active profile").set("Default")
 assert(example.store.profile.value == 5)
-input:SetText("Copy of Default")
-buttons.delete:Click()
+local remove = profileSetting("Delete the chosen profile")
+assert(remove.disabled(), "nothing chosen yet")
+local choices = {}
+for _, choice in ipairs(engine:GetSettingChoices(profileSetting("Profile to delete"))) do choices[#choices + 1] = choice.value end
+assert(table.concat(choices, ",") == "Copy of Default,Raid", "never the active profile or Default")
+profileSetting("Profile to delete").set("Copy of Default")
+remove = profileSetting("Delete the chosen profile")
+assert(not remove.disabled())
+remove.action()
 local dialog = env.AuroEngineDialog
 assert(dialog:IsShown() and dialog.message.text:find("Copy of Default", 1, true))
 dialog.cancel:Click()
-assert(engine:ProfileExists("Copy of Default") and frame.profileStatus.text == "Cancelled.")
-buttons.delete:Click()
+assert(engine:ProfileExists("Copy of Default"))
+profileSetting("Delete the chosen profile").action()
 dialog.accept:Click()
-assert(not engine:ProfileExists("Copy of Default") and not frame.profiles.text:find("Copy of Default", 1, true))
+assert(not engine:ProfileExists("Copy of Default"))
+assert(profileSetting("Profile to delete").get() == nil, "a deleted profile is no longer chosen")
 env.SlashCmdList.AUROENGINE("")
 assert(not frame:IsShown())
 env.SlashCmdList.AUROENGINE("options")

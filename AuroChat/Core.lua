@@ -232,10 +232,6 @@ end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroChat",
-      description = "A flat look for Blizzard's chat windows, web links, keyword highlights, a repeat filter, "
-          .. "chat history and a copy box. Position and size stay with Edit Mode.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     { type = "header", label = "Look" },
     setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05 }),
     setting({ type = "range", key = "padding", label = "Padding", min = LIMITS.padding[1], max = LIMITS.padding[2],
@@ -290,11 +286,11 @@ local settings = {
     needsEntry({ type = "range", key = "historyLines", label = "History lines", min = LIMITS.historyLines[1],
       max = LIMITS.historyLines[2], step = 10 }, "history", "Turn on Keep chat history first."),
     { type = "button", label = "Clear history", confirm = true,
-      action = function() chat:ClearHistory() end, disabled = off, disabledReason = OFF },
+      action = function() chat:ClearHistory() end },
     setting({ type = "range", key = "copyLines", label = "Lines to copy", min = LIMITS.copyLines[1],
       max = LIMITS.copyLines[2], step = 50 }),
     { type = "button", label = "Copy chat", description = "The selected window's lines. Also /auro chat copy.",
-      action = function() copy("") end, disabled = off, disabledReason = OFF },
+      action = function() copy("") end },
 }
 
 -- Module ----------------------------------------------------------------------------------------
@@ -323,9 +319,9 @@ handle = engine:RegisterModule(addonName, {
     description = "Chat: a flat look, web links, keyword highlights, a repeat filter, history and a copy box.",
     settings = settings,
     conflicts = { "ElvUI", "Prat-3.0", "Chatter", "Glass", "GlassChat", "Chattynator" },
+    about = "A flat look for Blizzard's chat windows, web links, keyword highlights, a repeat filter, "
+        .. "chat history and a copy box. Position and size stay with Edit Mode.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
         { label = function() return "Copy chat" end, action = function() copy("") end },
     },
     setup = function(saved, store)

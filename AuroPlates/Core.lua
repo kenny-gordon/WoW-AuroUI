@@ -276,11 +276,7 @@ end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroPlates",
-      description = "Flat nameplates with role-aware threat colors. Blizzard's auras, widgets and icons stay; "
-          .. "turning it off gives Blizzard's plates back.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
-    { type = "button", label = "Refresh plates", action = refresh, disabled = off, disabledReason = OFF,
+    { type = "button", label = "Refresh plates", action = refresh,
       description = "Draws every visible nameplate again. Also /auro plates refresh." },
 
     { type = "header", label = "Colors" },
@@ -441,9 +437,9 @@ handle = engine:RegisterModule(addonName, {
     description = "Nameplates: flat plates with role-aware threat colors, target emphasis and name-only plates.",
     settings = settings,
     conflicts = { "ElvUI", "Plater", "Kui_Nameplates", "TidyPlates_ThreatPlates", "Platynator" },
+    about = "Flat nameplates with role-aware threat colors. Blizzard's auras, widgets and icons stay; "
+        .. "turning it off gives Blizzard's plates back.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
         { label = function() return "Refresh plates" end, action = refresh },
         { label = function() return db and db.threatColor and "Threat colors off" or "Threat colors on" end,
           action = function() onCommand("threat") end },

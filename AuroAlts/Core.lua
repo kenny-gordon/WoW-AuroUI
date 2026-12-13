@@ -434,32 +434,27 @@ local OFF = "Turn on AuroAlts first."
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroAlts",
-      description = "Records each character you play while it is on: gold, bags, bank, mail, currencies, "
-          .. "professions and lockouts. Open its bank, mailbox and each profession window once to record those too.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
-    { type = "button", label = "Open the window", disabled = off, disabledReason = OFF,
+    { type = "button", label = "Open the window",
       description = "Also /auro alts, or click the minimap button.",
       action = function() if active() then Window.Show() end end },
-    { type = "toggle", label = "Show minimap button", disabled = off, disabledReason = OFF,
+    { type = "toggle", label = "Show minimap button",
       description = "Opens the window; right-click it for these settings. Broker displays list AuroAlts either way. "
           .. "Shared by every character.",
       get = function() return alts.MinimapShown() end, set = function(value) alts.SetMinimapShown(value) end },
     { type = "header", label = "Item tooltips" },
-    { type = "toggle", key = "tooltipCounts", label = "Counts on your characters", disabled = off, disabledReason = OFF,
+    { type = "toggle", key = "tooltipCounts", label = "Counts on your characters",
       description = "How many of an item each character holds in bags, bank, worn gear and mail." },
-    { type = "toggle", key = "tooltipCrafters", label = "Who can craft it", disabled = off, disabledReason = OFF,
+    { type = "toggle", key = "tooltipCrafters", label = "Who can craft it",
       description = "The characters whose recorded recipes make the item, and whether the account has the materials." },
-    { type = "toggle", key = "tooltipLearners", label = "Who can learn a recipe", disabled = off, disabledReason = OFF,
+    { type = "toggle", key = "tooltipLearners", label = "Who can learn a recipe",
       description = "On recipe items, each character with that profession: can learn now, needs more skill, "
           .. "or already knows it." },
-    { type = "select", key = "tooltipDetail", label = "Detail", choices = DETAIL, disabled = off, disabledReason = OFF,
+    { type = "select", key = "tooltipDetail", label = "Detail", choices = DETAIL,
       description = "Full lists every character; compact is a one-line summary. Hold Shift for the full list either way." },
     { type = "select", key = "tooltipFaction", label = "Characters in tooltips", choices = FACTIONS,
-      disabled = off, disabledReason = OFF,
       description = "Mail does not cross factions; limit tooltips to the characters you can mail." },
     { type = "header", label = "Characters" },
-    { type = "button", label = "Hide or forget a character", disabled = off, disabledReason = OFF,
+    { type = "button", label = "Hide or forget a character",
       description = "Select it in the window: its banner has Hide (out of totals and tooltips) and Forget. "
           .. "Also /auro alts hide <name> and /auro alts delete <name>.",
       action = function() if active() then Window.Show() end end },
@@ -489,9 +484,9 @@ handle = engine:RegisterModule(addonName, {
         .. "and who can learn or craft what.",
     settings = settings,
     conflicts = { "Altoholic", "DataStore" },
+    about = "Records each character you play while it is on: gold, bags, bank, mail, currencies, "
+        .. "professions and lockouts. Open its bank, mailbox and each profession window once to record those too.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
         { label = function() return "Open window" end, action = function() if active() then Window.Show() end end },
         { label = function() return "Recipes" end, action = function() if active() then Window.ShowTab("recipes") end end },
     },

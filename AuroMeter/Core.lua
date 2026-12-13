@@ -271,9 +271,6 @@ end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroMeter",
-      description = "A damage, healing and threat meter over the client's own meter data.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     setting({ type = "toggle", key = "hideBlizzard", label = "Hide Blizzard's meter",
       description = "Hides Blizzard's meter windows while AuroMeter is on. Its data keeps recording. "
           .. "Waits for combat to end." }),
@@ -307,7 +304,7 @@ local settings = {
     range("spacing", "Bar spacing"),
     range("fontSize", "Font size"),
     setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05 }),
-    { type = "button", label = "Reset position", action = resetPosition, disabled = off, disabledReason = OFF,
+    { type = "button", label = "Reset position", action = resetPosition,
       description = "Bottom left, above the chat. /auro meter unlock lets you drag and resize it; "
           .. "the layout editor moves it too." },
     { type = "header", label = "Reports and data" },
@@ -316,7 +313,7 @@ local settings = {
       description = "Group (auto) uses instance, raid or party chat, and prints only for you when solo." }),
     setting({ type = "range", key = "reportLines", label = "Report lines", min = LIMITS.reportLines[1],
       max = LIMITS.reportLines[2], step = 1, apply = function() end }),
-    { type = "button", label = "Report", disabled = off, disabledReason = OFF,
+    { type = "button", label = "Report",
       description = "Posts the shown display. Values must be readable (out of combat). "
           .. "Also shift-click the header, or /auro meter report [count] [channel].",
       action = function() if active() then meter:Report("") end end },
@@ -380,9 +377,8 @@ handle = engine:RegisterModule(addonName, {
     description = "Meter: damage, healing, threat and more from the client's own meter, with reports.",
     settings = settings,
     conflicts = { "Details", "Skada", "Recount" },
+    about = "A damage, healing and threat meter over the client's own meter data.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
         { label = function() return meter.hidden and "Show meter" or "Hide meter" end,
           action = function() if active() then toggleWindow() end end },
         { label = function() return "Report" end, action = function() if active() then meter:Report("") end end },

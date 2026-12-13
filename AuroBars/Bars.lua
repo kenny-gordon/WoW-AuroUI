@@ -7,10 +7,18 @@
 -- turns off or Blizzard's Edit Mode opens.
 --
 -- Paging (answer 3, Blizzard's paging only): a button takes its page from
--- its parent ("useparent-actionpage"), so each adopted button gets its own
--- "actionpage": the bar's fixed page, or for bar 1 a secure page driver with
--- Blizzard's rules (vehicles and possess, the page arrows, stance and form
--- pages). Any attribute change makes a button update its action.
+-- its parent ("useparent-actionpage"), as it did on Blizzard's bar, so the
+-- page lives on AuroBars' bar frame: the bar's fixed page, or for bar 1 a
+-- secure page driver with Blizzard's rules (vehicles and possess, the page
+-- arrows, stance and form pages).
+--
+-- Taint: AuroBars never sets an attribute on Blizzard's buttons that makes
+-- them recompute their action, and never calls Blizzard's bar methods. Either
+-- runs Blizzard's UpdateAction and UpdateShownButtons as AuroBars' code, which
+-- leaves tainted values in Blizzard's bars (the button's action, the divider
+-- pool) and blocks every SetShown the next page change makes in combat. The
+-- bar frame starts on the page Blizzard's buttons already show, so moving
+-- them changes nothing; only the secure page driver moves them on.
 --
 -- Every change to these frames waits for combat to end.
 local addonName, bars = ...
@@ -58,10 +66,16 @@ local PAGE_SNIPPET = [[
         end
     end
     page = tonumber(page) or 1
+    if page == self:GetAttribute("actionpage") then return end
+    self:SetAttribute("actionpage", page)
     self:SetAttribute("auro-page", page)
+    local spare = self:GetFrameRef("spare")
+    if spare then spare:SetAttribute("actionpage", page) end
+    -- The buttons read the page from their parent; any attribute change makes
+    -- them recompute their action, here in the secure handler.
     for i = 1, self:GetAttribute("auro-buttons") or 0 do
         local button = self:GetFrameRef("button" .. i)
-        if button then button:SetAttribute("actionpage", page) end
+        if button then button:SetAttribute("auro-page", page) end
     end
 ]]
 bars.PAGE_SNIPPET = PAGE_SNIPPET
@@ -71,7 +85,6 @@ local SHOW_RULES = { combat = "[nocombat]hide", nocombat = "[combat]hide" }
 local list = {}      -- key -> { spec, header, buttons, adopted }
 bars.list = list
 local natives = setmetatable({}, { __mode = "k" }) -- button -> what Blizzard had
-local hiddenParent
 
 local function usable(frame)
     return type(frame) == "table" and type(frame.GetParent) == "function"
@@ -136,12 +149,28 @@ end
 
 -- Frames ---------------------------------------------------------------------------------------
 
-local function hidden()
-    if not hiddenParent then
-        hiddenParent = CreateFrame("Frame", nil, UIParent)
-        hiddenParent:Hide()
+-- Buttons past the bar's count wait on a hidden child of the bar, which
+-- carries the bar's page too, so their action stays the same.
+local function spareOf(bar)
+    if not bar.spare then
+        bar.spare = CreateFrame("Frame", nil, bar.header)
+        bar.spare:Hide()
+        if bar.spec.page then bar.header:SetFrameRef("spare", bar.spare) end
     end
-    return hiddenParent
+    return bar.spare
+end
+
+-- The page Blizzard's main bar shows now (Blizzard keeps it current).
+local function nativePage()
+    local main = MainActionBar
+    local page = usable(main) and type(main.GetAttribute) == "function" and main:GetAttribute("actionpage")
+    page = SafeNumber(page, 1)
+    return page > 0 and page or 1
+end
+
+local function setPage(bar, page)
+    bar.header:SetAttribute("actionpage", page)
+    spareOf(bar):SetAttribute("actionpage", page)
 end
 
 local function header(spec)
@@ -196,20 +225,28 @@ local function adopt(bar)
     local spec, frame = bar.spec, bar.header
     bar.buttons = buttonsOf(spec)
     local count = bars:ButtonCount(spec.key)
+    -- The page first, before any button moves in (see the top of this file).
+    if spec.paging then
+        if not bar.drivers.page then setPage(bar, nativePage()) end
+    elseif spec.page then
+        setPage(bar, spec.page)
+    end
+    local spare = spareOf(bar)
     for i, button in ipairs(bar.buttons) do
         local saved = remember(button)
         if saved.container and saved.container.EnableMouse then saved.container:EnableMouse(false) end
         watch(bar, button)
         if i <= count then
             if button:GetParent() ~= frame then button:SetParent(frame) end
-        elseif button:GetParent() ~= hidden() then
-            button:SetParent(hidden())
+        elseif button:GetParent() ~= spare then
+            button:SetParent(spare)
         end
         if spec.page then
             frame:SetFrameRef("button" .. i, button)
-            if not spec.paging then button:SetAttribute("actionpage", spec.page) end
             local flyout = bars:Config(spec.key).flyout
-            if flyout then button:SetAttribute("flyoutDirection", flyout) end
+            if flyout and button:GetAttribute("flyoutDirection") ~= flyout then
+                button:SetAttribute("flyoutDirection", flyout)
+            end
         end
     end
     if spec.page then frame:SetAttribute("auro-buttons", #bar.buttons) end
@@ -227,7 +264,6 @@ local function release(bar)
     for _, button in ipairs(bar.buttons) do
         local saved = natives[button]
         if saved then
-            if bar.spec.page then button:SetAttribute("actionpage", nil) end
             button:SetParent(saved.parent)
             button:SetScale(saved.scale or 1)
             button:ClearAllPoints()

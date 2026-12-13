@@ -158,15 +158,12 @@ end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroMaps",
-      description = "A square, flat minimap with tidy addon buttons. Turning this off gives Blizzard's minimap back.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     setting({ type = "toggle", key = "managePosition", label = "Place the minimap",
       description = "Move the map with /auro unlock; Edit Mode moves Blizzard's own position while it is open. "
           .. "Off hands the position back to Blizzard and Edit Mode." }),
     { type = "button", label = "Reset position", confirm = true,
       description = "The map goes back to the top-right corner.",
-      action = function() report(engine.Layout:Reset(addonName)) end, disabled = off, disabledReason = OFF },
+      action = function() report(engine.Layout:Reset(addonName)) end },
     { type = "header", label = "Map" },
     setting({ type = "toggle", key = "square", label = "Square map",
       description = "Also tells minimap button libraries the map is square, so their buttons follow its edge." }),
@@ -277,10 +274,7 @@ handle = engine:RegisterModule(addonName, {
     description = "Minimap: square and flat, tidy addon buttons, zone text, coordinates and click menus.",
     settings = settings,
     conflicts = { "ElvUI", "SexyMap", "BasicMinimap", "Chinchilla", "ForeverMinimap" },
-    controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
-    },
+    about = "A square, flat minimap with tidy addon buttons. Turning this off gives Blizzard's minimap back.",
     setup = function(saved)
         repair(saved)
         db = saved

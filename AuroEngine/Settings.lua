@@ -35,6 +35,7 @@ function engine:ValidateSettings(settings)
             "AuroEngine: settings require a label.")
         assert(optional(setting.description, "string"), "AuroEngine: setting descriptions must be text.")
         assert(optional(setting.advanced, "boolean"), "AuroEngine: setting advanced must be a boolean.")
+        assert(optional(setting.whenOff, "boolean"), "AuroEngine: setting whenOff must be a boolean.")
         assert(setting.disabled == nil or type(setting.disabled) == "boolean" or type(setting.disabled) == "function",
             "AuroEngine: setting disabled must be a boolean or function.")
         assert(setting.disabledReason == nil or type(setting.disabledReason) == "string"

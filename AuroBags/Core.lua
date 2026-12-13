@@ -218,10 +218,6 @@ end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroBags",
-      description = "All your bags in one window with search, tabs, junk selling and sorting. "
-          .. "Blizzard's bag frames are hidden while it is on; the bank stays Blizzard's.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     { type = "header", label = "Layout" },
     range("slotSize", "Slot size"),
     range("spacing", "Spacing"),
@@ -240,7 +236,7 @@ local settings = {
       description = "Hover a bag to light its slots; drag to swap bags out of combat." }),
     setting({ type = "toggle", key = "showKeyring", label = "Show the keyring",
       hidden = function() return bags.KEYRING == nil end }),
-    { type = "button", label = "Reset position", action = resetPosition, disabled = off, disabledReason = OFF,
+    { type = "button", label = "Reset position", action = resetPosition,
       description = "Bottom right, above the panel. Drag the window to move it, or use the layout editor." },
     { type = "header", label = "Item cues" },
     setting({ type = "toggle", key = "itemLevel", label = "Item level on gear" }),
@@ -249,7 +245,7 @@ local settings = {
     setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
       description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "
           .. "Drag an item onto the junk button to mark or unmark it.", apply = function() end }),
-    { type = "button", label = "Forget junk marks", confirm = true, disabled = off, disabledReason = OFF,
+    { type = "button", label = "Forget junk marks", confirm = true,
       description = "Clears the items you marked as junk and the ones you protected.",
       action = function()
           for key in pairs(db.markedJunk) do db.markedJunk[key] = nil end
@@ -260,7 +256,7 @@ local settings = {
       disabled = function() return off() or not bags:CanReverseSort() end,
       disabledReason = function() return off() and OFF or "This client cannot change the sort direction." end }),
     { type = "button", label = "Sort bags", description = "Blizzard's bag cleanup. Also /auro bags sort.",
-      action = function() if active() then bags:Sort() end end, disabled = off, disabledReason = OFF },
+      action = function() if active() then bags:Sort() end end },
 }
 
 -- Module ----------------------------------------------------------------------------------------
@@ -346,9 +342,9 @@ handle = engine:RegisterModule(addonName, {
     description = "Bags: one window with search, filter tabs, junk selling and sorting.",
     settings = settings,
     conflicts = { "ElvUI", "Bagnon", "AdiBags", "ArkInventory", "BetterBags", "Baganator", "Combuctor", "OneBag3" },
+    about = "All your bags in one window with search, tabs, junk selling and sorting. "
+        .. "Blizzard's bag frames are hidden while it is on; the bank stays Blizzard's.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
         { label = function() return "Open bags" end, action = function() if active() then toggle() end end },
         { label = function() return "Sort" end, action = function() if active() then bags:Sort() end end },
     },

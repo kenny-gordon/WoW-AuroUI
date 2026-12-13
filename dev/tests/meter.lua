@@ -670,8 +670,8 @@ set("visibility", "always")
 assert(meter.frame:IsShown())
 command("toggle")
 assert(not meter.frame:IsShown() and hasOutput("hidden until you show it again"), "toggle hides")
-assert(engine.modules.AuroMeter.options.controls[2].label() == "Show meter")
-engine.modules.AuroMeter.options.controls[2].action()
+assert(engine.modules.AuroMeter.options.controls[1].label() == "Show meter")
+engine.modules.AuroMeter.options.controls[1].action()
 assert(meter.frame:IsShown(), "and shows")
 
 -- Unlock, move and resize.

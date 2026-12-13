@@ -684,18 +684,25 @@ function bars:AuxiliaryButtons()
     return found
 end
 
--- Blizzard's own bar decides which of its buttons show: ask it again after
--- a showgrid change (the button's bar, or the bar the spec names).
-local function nativeBarOf(button, key)
-    if type(button.bar) == "table" then return button.bar end
-    local spec = key and bars.byKey[key]
-    return spec and spec.native and present(_G[spec.native]) or nil
-end
-
-local function refreshNativeBars(changed)
-    for nativeBar in pairs(changed) do
-        if type(nativeBar.UpdateShownButtons) == "function" then pcall(nativeBar.UpdateShownButtons, nativeBar) end
+-- After a showgrid change, show or hide the button by Blizzard's own rule
+-- (ActionBarMixin:UpdateShownButtons), out of combat. Never call Blizzard's
+-- bar method: run as AuroBars' code it taints the bar (its divider pool), and
+-- the page changes Blizzard then makes in combat are blocked.
+local function refreshShown(button)
+    if InCombatLockdown() then return end
+    local show = not button:GetAttribute("statehidden")
+    if show then
+        local bar, index = button.bar, SafeNumber(button.index, 0)
+        if type(bar) == "table" and index > 0 and index > SafeNumber(bar.numButtonsShowable, index) then
+            show = false
+        end
     end
+    if show then
+        local grid = type(button.GetShowGrid) == "function" and button:GetShowGrid()
+        local has = type(button.HasAction) == "function" and button:HasAction()
+        show = (grid and not IsSecret(grid)) or (has and not IsSecret(has)) or false
+    end
+    button:SetShown(show and true or false)
 end
 
 -- Every skinned button in step with the settings. Out of combat (ApplyNow).
@@ -716,12 +723,10 @@ function bars:ApplySkin()
             end
         end
     end
-    local changed = {}
     for button in pairs(skinned) do
         if wanted[button] == nil then
             local info = unskin(button)
-            local nativeBar = info and info.gridChanged and nativeBarOf(button, info.key)
-            if nativeBar then changed[nativeBar] = true end
+            if info and info.gridChanged then refreshShown(button) end
         end
     end
     for button, key in pairs(wanted) do
@@ -729,11 +734,9 @@ function bars:ApplySkin()
         local info = skinned[button]
         if info.gridChanged then
             info.gridChanged = nil
-            local nativeBar = nativeBarOf(button, info.key)
-            if nativeBar then changed[nativeBar] = true end
+            refreshShown(button)
         end
     end
-    refreshNativeBars(changed)
 end
 
 -- The cursor picked something up or put it down: empty buttons show fully.

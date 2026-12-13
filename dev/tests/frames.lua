@@ -183,13 +183,16 @@ local hidden = engine.Cleaner.hiddenParent
 -- Off by default: nothing is built and Blizzard's frames stay.
 assert(engine.modules.AuroFrames.status == "ready" and not env.AuroFramesPlayer)
 assert(env.PlayerFrame:GetParent() == env.UIParent)
+-- The overview's switch turns it on; the module's own quick action is Move.
 local controls = engine.modules.AuroFrames.options.controls
-assert(controls[1].label() == "Enable" and controls[2].label() == "Move")
+assert(#controls == 1 and controls[1].label() == "Move")
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
-assert(options.rows[1].label.text == "AuroFrames - ready")
-options.rows[1].buttons[1]:Click()
-assert(controls[1].label() == "Disable")
+assert(options.rows[1].switch.label.text == "AuroFrames" and options.rows[1].state.text == "Off")
+assert(not options.rows[1].buttons[1]:IsShown(), "quick actions wait until the module is on")
+options.rows[1].switch:Click()
+assert(engine:IsModuleEnabled("AuroFrames") and options.rows[1].state.text == "On")
+assert(options.rows[1].buttons[1]:IsShown() and options.rows[1].buttons[1]:GetText() == "Move")
 if arg[1] == "both" then
     env.SlashCmdList.AUROENGINE("bars enable")
     assert(env.ActionButton1.HotKey:GetText() == "S1")
@@ -845,7 +848,7 @@ assert(engine.Appearance:Set(nil, "outline", "auto"))
 
 -- Turning AuroFrames off (deferred in combat) gives every Blizzard frame back.
 state.combat = true
-options.rows[1].buttons[1]:Click()
+options.rows[1].switch:Click()
 assert(player.watched)
 afterCombat()
 assert(player.hidden and not player.watched and next(player.events) == nil and not player.driver)

@@ -155,10 +155,6 @@ local function noHonor() return type(UnitHonorMax) ~= "function" end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroPanel",
-      description = "An information bar along the top or bottom of the screen: zone, friends, guild, gold, bags, "
-          .. "durability, performance, time and other addons' data feeds.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     setting({ type = "select", key = "edge", label = "Screen edge", choices = EDGES }),
     setting({ type = "range", key = "height", label = "Bar height", min = LIMITS.height[1], max = LIMITS.height[2],
       step = 1 }),
@@ -202,7 +198,7 @@ end
 local more = {
     { type = "button", label = "Data feeds",
       description = "Choose which of other addons' LibDataBroker feeds show on the panel. Also /auro panel feeds.",
-      action = function() panel:ToggleFeedWindow() end, disabled = off, disabledReason = OFF },
+      action = function() panel:ToggleFeedWindow() end },
     { type = "header", label = "Progress strips" },
     setting({ type = "toggle", key = "stripXP", label = "Experience strip", apply = strips,
       description = "A thin bar on the panel's inner edge. AuroBars shows its own experience bar by default; "
@@ -286,9 +282,9 @@ handle = engine:RegisterModule(addonName, {
         .. "addons' data feeds.",
     settings = settings,
     conflicts = { "ElvUI", "Titan", "ChocolateBar" },
+    about = "An information bar along the top or bottom of the screen: zone, friends, guild, gold, bags, "
+        .. "durability, performance, time and other addons' data feeds.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
         { label = function() return "Data feeds" end, action = function() panel:ToggleFeedWindow() end },
     },
     setup = function(saved, store)

@@ -325,22 +325,17 @@ local function paused() return click.nativeConflict == true end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroClick",
-      description = "Click casting on unit frames: mouse buttons, the wheel and keys, with Shift, Ctrl and Alt. "
-          .. "Turning this off gives every frame its own clicks back after combat.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
     { type = "button", label = "Open the binding editor",
       description = "Record a click, the wheel or a key, choose a spell or action, and choose the set: All units, "
           .. "Friendly, Hostile, In combat, Out of combat or Anywhere. Reaction sets win over combat sets, which win "
           .. "over All units. Plain left click targets and right click opens the unit menu unless you change them.",
-      action = function() click:OpenEditor() end, disabled = off, disabledReason = OFF },
+      action = function() click:OpenEditor() end },
     { type = "toggle", key = "perSpec", label = "Separate bindings per talent group",
       description = "Each talent group gets its own bindings, picked when you switch. A new set starts with the "
           .. "class bindings. Turning this off goes back to the shared bindings, unchanged.",
-      apply = settingsChanged, safe = true, disabled = off, disabledReason = OFF },
+      apply = settingsChanged, safe = true },
     { type = "toggle", key = "tooltip", label = "Show bindings in unit tooltips",
-      description = "Hovering a unit frame lists what each click does on that unit now. Unlearned spells are grey.",
-      disabled = off, disabledReason = OFF },
+      description = "Hovering a unit frame lists what each click does on that unit now. Unlearned spells are grey." },
     { type = "header", label = "Blizzard Click Casting", hidden = noNative },
     { type = "button", label = "Import Blizzard bindings", hidden = function() return noNative() or not paused() end,
       description = "AuroClick is paused: Blizzard Click Casting has custom bindings, and they act on every unit "
@@ -374,7 +369,7 @@ local settings = {
           .. "ElvUI, Grid2, Shadowed Unit Frames), plus Grid2, oUF, ElvUI and Cell frame lists. Nothing else is "
           .. "guessed. Exclude a frame by name to keep its own clicks. Clear Cell's own click bindings before "
           .. "allowing it alongside AuroClick.",
-      action = function() click:OpenEditor("frames") end, disabled = off, disabledReason = OFF },
+      action = function() click:OpenEditor("frames") end },
 }
 
 -- Module ----------------------------------------------------------------------------------------
@@ -410,10 +405,10 @@ handle = engine:RegisterModule(addonName, {
     description = "Click casting: mouse buttons, the wheel and keys on AuroUI's, Blizzard's and other addons' unit frames.",
     settings = settings,
     conflicts = { "Clique", "Clicked", "VuhDo", "HealBot", "Cell" },
+    about = "Click casting on unit frames: mouse buttons, the wheel and keys, with Shift, Ctrl and Alt. "
+        .. "Turning this off gives every frame its own clicks back after combat.",
     controls = {
         { label = function() return "Bindings" end, action = function() click:OpenEditor() end },
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
     },
     setup = function(saved)
         repair(saved)

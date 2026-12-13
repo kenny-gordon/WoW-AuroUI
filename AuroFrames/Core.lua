@@ -300,11 +300,6 @@ for _, info in ipairs(everyFrame) do unitChoices[#unitChoices + 1] = { value = i
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroFrames",
-      description = "Replace Blizzard's player, target, focus, pet, party, raid and boss frames with AuroUI's. Each frame's type "
-          .. "below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
-      get = function() return engine:IsModuleEnabled(addonName) end,
-      set = setEnabled },
     { type = "select", key = "textStyle", label = "Text style", choices = UnitFrame.textStyles,
       description = "Blizzard's font keeps the look of Blizzard's frames. Follow Appearance uses the font, "
           .. "outline and shadow chosen under Appearance.", apply = refresh, safe = true },
@@ -704,9 +699,9 @@ handle = engine:RegisterModule(addonName, {
     description = "Unit frames: player, target, focus, pet, the targets of target and focus, party, raid, "
         .. "main tanks, group pets and bosses.",
     settings = settings,
+    about = "Replace Blizzard's player, target, focus, pet, party, raid and boss frames with AuroUI's. Each frame's type "
+        .. "below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() onCommand(engine:IsModuleEnabled(addonName) and "disable" or "enable") end },
         { label = function() return engine.Layout:IsUnlocked() and "Lock" or "Move" end,
           action = function() onCommand(engine.Layout:IsUnlocked() and "lock" or "unlock") end },
     },

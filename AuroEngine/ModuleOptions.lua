@@ -3,6 +3,13 @@
 -- anchor to both edges, so resizing the window reflows them without
 -- rebuilding. Advanced settings show only with "Show advanced settings";
 -- disabled settings stay visible, muted, with their reason.
+--
+-- The engine owns a module's on/off state here, the same for every module:
+-- the switch beside the page title, and one line under it saying why the
+-- page is locked (off, paused by another addon, failed, starting). While a
+-- module is off its settings are locked, except those marked whenOff (a
+-- Blizzard option the module only offers a shortcut to). Headers split a
+-- page into sections; the sidebar lists them and jumps to each one.
 local _, engine = ...
 local UI, Skin = engine.UI, engine.Skin
 
@@ -62,6 +69,46 @@ end
 
 local function ready(row)
     return row.module and row.module.status == "ready"
+end
+
+-- A module (not an engine page) that is set up but turned off.
+function engine:IsModuleOff(module)
+    return not module.builtin and module.status == "ready" and not self:IsModuleEnabled(module.name)
+end
+
+-- Turns a module on or off from the settings window, and says what happened
+-- in the footer: at once, after combat or after a reload.
+function engine:ToggleModuleFromOptions(name, on)
+    local ok, state = self:SetModuleEnabled(name, on)
+    local message
+    if not ok then
+        message = state or (name .. " could not change.")
+    elseif state == "combat" then
+        message = name .. (on and " turns on" or " turns off") .. " after combat."
+    elseif state == "reload" then
+        message = name .. " turns off after a reload."
+    else
+        message = name .. (on and " is on." or " is off.")
+    end
+    self:SetOptionsStatus(message)
+    return ok, state
+end
+
+-- What the line under a page title says, and the action it offers, by state.
+local function pageState(module)
+    local status = module.status
+    if module.builtin or status == "ready" and engine:IsModuleEnabled(module.name) then return nil end
+    if status == "ready" then
+        return module.name .. " is off. Its settings are kept; turn it on to change them.", "on"
+    elseif status == "paused" then
+        return "Paused because " .. tostring(module.conflict) .. " is loaded, which does the same job.", "allow"
+    elseif status == "failed" then
+        return "Could not start" .. (module.problem and (": " .. module.problem) or ".")
+            .. " Type /auro logs for details.", nil
+    elseif status == "incompatible" then
+        return "Not available on this client.", nil
+    end
+    return "Starting. Its settings appear once it is ready.", nil
 end
 
 local function changed()
@@ -184,7 +231,9 @@ local function bindRow(row, module, setting)
         row.label:SetText(setting.label)
         return
     end
-    local enabled = ready(row) and not isDisabled(setting)
+    -- A module that is off locks its page; the line under the title says why.
+    local locked = engine:IsModuleOff(module) and not setting.whenOff
+    local enabled = ready(row) and not locked and not isDisabled(setting)
     if row.kind == "toggle" then
         row.label:SetText(setting.label)
         row.control:SetEnabled(enabled)
@@ -226,7 +275,7 @@ local function bindRow(row, module, setting)
         row.control:SetEnabled(enabled)
     end
     local description = setting.description or ""
-    if isDisabled(setting) then
+    if isDisabled(setting) and not locked then
         local reason = value(setting.disabledReason)
         description = (reason and reason ~= "" and ("Unavailable: " .. reason) or "Unavailable right now.")
             .. (description ~= "" and ("\n" .. description) or "")
@@ -246,49 +295,111 @@ end
 
 function engine:CreateModuleOptions(parent)
     local page = CreateFrame("Frame", nil, parent)
+    -- The module's own switch, beside the title (not on engine pages).
+    page.switch = UI.Toggle(page, "On", function()
+        return page.module ~= nil and engine:IsModuleEnabled(page.module.name)
+    end, function(on)
+        if page.module then
+            engine:ToggleModuleFromOptions(page.module.name, on)
+            engine:RefreshOptions()
+        end
+    end)
+    page.switch:SetWidth(56)
+    page.switch:SetPoint("TOPRIGHT", 0, 2)
+    UI.Tooltip(page.switch, "Turn this module on or off",
+        "Its settings are kept either way. Some modules finish turning off after a reload.")
     page.title = UI.Text(page, "", "title", "accent")
     page.title:SetPoint("TOPLEFT", 0, 0)
-    page.title:SetPoint("RIGHT")
+    page.title:SetPoint("RIGHT", page.switch, "LEFT", -8, 0)
+    page.title:SetWordWrap(false)
     page.info = UI.Text(page, "", "body", "muted")
     page.info:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -6)
     page.info:SetPoint("RIGHT")
     page.info:SetWordWrap(true)
+    -- Why the page is locked, and the one action that unlocks it.
+    page.state = UI.Text(page, "", "body", "accent")
+    page.state:SetPoint("TOPLEFT", page.info, "BOTTOMLEFT", 0, -6)
+    page.state:SetPoint("RIGHT")
+    page.state:SetWordWrap(true)
+    page.action = UI.Button(page, "", 120, 22, function()
+        local module = page.module
+        if not module then return end
+        if page.actionKind == "on" then
+            engine:ToggleModuleFromOptions(module.name, true)
+        elseif page.actionKind == "allow" then
+            local conflict = module.conflict -- AllowModule clears it
+            local ok, failure = engine:AllowModule(module.name)
+            engine:SetOptionsStatus(ok and (module.name .. " runs alongside " .. tostring(conflict) .. ".")
+                or failure)
+        end
+        engine:RefreshOptions()
+    end)
+    page.action:SetPoint("TOPLEFT", page.state, "BOTTOMLEFT", 0, -6)
     page.scroll = UI.ScrollArea(page)
-    page.scroll:SetPoint("TOPLEFT", page.info, "BOTTOMLEFT", 0, -12)
     page.scroll:SetPoint("BOTTOMRIGHT")
     page.list = page.scroll.content
-    page.rows, page.pool = {}, {}
+    page.rows, page.pool, page.sections = {}, {}, {}
     page.scroll:HookScript("OnSizeChanged", function() engine:LayoutModuleOptions(page) end)
     page:Hide()
     return page
 end
 
 -- Places the visible rows top to bottom. Called after binding and on resize.
+-- Each section (a header row) keeps its offset for the sidebar's jumps.
 function engine:LayoutModuleOptions(page)
     local width = page.scroll:Width() - 4
     local offset, first = 0, true
     for _, row in ipairs(page.rows) do
-        do
-            if not first then offset = offset + (row.kind == "header" and ROW_GAP + 4 or ROW_GAP) end
-            first = false
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -offset)
-            row:SetWidth(width)
-            local height = rowHeight(row)
-            row:SetHeight(height)
-            offset = offset + height
-        end
+        if not first then offset = offset + (row.kind == "header" and ROW_GAP + 4 or ROW_GAP) end
+        first = false
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -offset)
+        row:SetWidth(width)
+        if row.section then row.section.offset = offset end
+        local height = rowHeight(row)
+        row:SetHeight(height)
+        offset = offset + height
     end
     page.list:SetHeight(math.max(1, offset + 8))
     page.scroll:Update()
 end
 
+-- Scrolls the page so a section's header is at the top.
+function engine:ShowModuleSection(page, index)
+    local section = page.sections[index]
+    if not section then return false end
+    page.scroll:Scroll(math.min(section.offset or 0, page.scroll:GetRange()))
+    page.section = index
+    return true
+end
+
+local function placeHeader(page)
+    local message, action = pageState(page.module)
+    page.state:SetText(message or "")
+    page.state:SetShown(message ~= nil)
+    page.actionKind = action
+    if action == "on" then
+        page.action:SetText("Turn on")
+    elseif action == "allow" then
+        page.action:SetText("Use anyway")
+    end
+    page.action:SetShown(action ~= nil)
+    local below = action and page.action or (message and page.state or page.info)
+    page.scroll:ClearAllPoints()
+    page.scroll:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -12)
+    page.scroll:SetPoint("BOTTOMRIGHT")
+end
+
 function engine:RefreshModuleOptions(page, module, filteredSettings)
+    if page.module ~= module then page.section = nil end
+    page.module = module
     page.title:SetText(module.name)
-    local description = module.options.description
-    local message = module.status == "ready" and (description or "Module settings.")
-        or ("Module is " .. module.status .. (module.conflict and (" because " .. module.conflict .. " is loaded.") or "."))
-    page.info:SetText(message)
+    local switchable = not module.builtin and module.status == "ready"
+    page.switch:SetShown(switchable)
+    if switchable then page.switch:Refresh() end
+    local options = module.options
+    page.info:SetText(options.about or options.description or (module.builtin and "" or "Module settings."))
+    placeHeader(page)
     local all = module.status == "ready" and (filteredSettings or module.options.settings) or {}
     local advanced = self:ShowsAdvancedSettings()
     -- A search shows every match; otherwise hidden settings stay off the page.
@@ -309,6 +420,7 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
         page.info:SetText(#(all or {}) > 0 and "Only advanced settings here; turn on Show advanced settings below."
             or "No settings are available yet.")
     end
+    page.sections = {}
     -- page.rows lists this refresh's rows in order; page.pool keeps every row
     -- ever made, by type, for reuse.
     local used, rows = {}, {}
@@ -323,6 +435,11 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
             pool[used[kind]] = row
         end
         bindRow(row, module, setting)
+        row.section = nil
+        if kind == "header" then
+            row.section = { label = setting.label }
+            page.sections[#page.sections + 1] = row.section
+        end
         row:Show()
         rows[i] = row
     end

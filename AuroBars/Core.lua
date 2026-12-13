@@ -255,60 +255,51 @@ local editing = "1"
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Use AuroBars",
-      description = "Blizzard's own buttons on AuroUI's bars: Blizzard's actions, paging, keybindings and press "
-          .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
-      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
-    { type = "toggle", label = "Press and hold casting",
+    { type = "toggle", label = "Press and hold casting", whenOff = true,
       description = "Blizzard's option (Options > Combat): holding a key repeats its spell.",
       get = function() return readHold() == true end, set = setHold,
       disabled = function() return readHold() == nil end,
       disabledReason = "This client has no press and hold casting." },
     { type = "toggle", key = "shortHotkeys", label = "Short hotkeys", apply = apply,
-      description = "S1 for Shift-1, M4 for mouse button 4, and so on.", disabled = off, disabledReason = OFF },
+      description = "S1 for Shift-1, M4 for mouse button 4, and so on." },
     { type = "header", label = "Buttons" },
-    { type = "select", key = "skin", label = "Button style", apply = apply, disabled = off, disabledReason = OFF,
+    { type = "select", key = "skin", label = "Button style", apply = apply,
       choices = function() return bars:SkinChoices() end,
       description = "Flat: square buttons with a 1 px border. Masque shows when it is installed." },
-    { type = "toggle", key = "equippedBorder", label = "Green border on equipped items", apply = apply,
-      disabled = off, disabledReason = OFF },
+    { type = "toggle", key = "equippedBorder", label = "Green border on equipped items", apply = apply },
     { type = "select", key = "rangeTint", label = "Out of range", choices = bars.RANGE_TINTS, apply = apply,
-      disabled = off, disabledReason = OFF,
       description = "Turn the icon red, or only the hotkey as Blizzard does. Out of power stays Blizzard's blue." },
     { type = "toggle", key = "desaturate", label = "Grey out long cooldowns", apply = apply,
-      disabled = off, disabledReason = OFF,
       description = "Icons turn grey while on a cooldown longer than the global cooldown." },
     { type = "range", key = "emptyAlpha", label = "Empty buttons", min = 0, max = 100, step = 5, apply = apply,
-      disabled = off, disabledReason = OFF, format = function(value) return value .. "%" end,
+      format = function(value) return value .. "%" end,
       description = "Opacity of empty buttons; 0 hides them as Blizzard does. They show fully while you drag a spell." },
-    { type = "toggle", key = "showHotkeys", label = "Show hotkeys", apply = apply, disabled = off, disabledReason = OFF },
-    { type = "toggle", key = "showMacroNames", label = "Show macro names", apply = apply,
-      disabled = off, disabledReason = OFF },
+    { type = "toggle", key = "showHotkeys", label = "Show hotkeys", apply = apply },
+    { type = "toggle", key = "showMacroNames", label = "Show macro names", apply = apply },
     { type = "toggle", key = "skinExtra", label = "Style Blizzard's extra buttons", apply = apply,
-      disabled = off, disabledReason = OFF,
       description = "The extra action, zone ability, vehicle and possess buttons get the same style." },
     { type = "range", key = "hotkeySize", label = "Hotkey text size", min = LIMITS.hotkeySize[1],
-      max = LIMITS.hotkeySize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+      max = LIMITS.hotkeySize[2], step = 1, apply = apply, advanced = true },
     { type = "range", key = "countSize", label = "Count text size", min = LIMITS.countSize[1],
-      max = LIMITS.countSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+      max = LIMITS.countSize[2], step = 1, apply = apply, advanced = true },
     { type = "range", key = "nameSize", label = "Macro name size", min = LIMITS.nameSize[1],
-      max = LIMITS.nameSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+      max = LIMITS.nameSize[2], step = 1, apply = apply, advanced = true },
     { type = "range", key = "cooldownSize", label = "Cooldown number size", min = LIMITS.cooldownSize[1],
-      max = LIMITS.cooldownSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+      max = LIMITS.cooldownSize[2], step = 1, apply = apply, advanced = true },
     { type = "select", key = "cooldownNumbers", label = "Cooldown numbers", choices = bars.COOLDOWN_NUMBERS,
-      apply = apply, disabled = off, disabledReason = OFF,
+      apply = apply,
       description = "Blizzard's setting is Options > Action Bars > Show numbers for cooldowns." },
     { type = "header", label = "Layout" },
     { type = "range", key = "buttonSize", label = "Shared button size", min = LIMITS.buttonSize[1],
-      max = LIMITS.buttonSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF,
+      max = LIMITS.buttonSize[2], step = 1, apply = apply,
       description = "Bars with Button size 0 use it." },
     { type = "range", key = "barSpacing", label = "Space between bars", min = LIMITS.barSpacing[1],
-      max = LIMITS.barSpacing[2], step = 1, apply = apply, disabled = off, disabledReason = OFF,
+      max = LIMITS.barSpacing[2], step = 1, apply = apply,
       description = "Between the right-edge columns, and beside bar 1." },
     { type = "range", key = "rowSpacing", label = "Space between stacked rows", min = LIMITS.rowSpacing[1],
-      max = LIMITS.rowSpacing[2], step = 1, apply = apply, disabled = off, disabledReason = OFF },
+      max = LIMITS.rowSpacing[2], step = 1, apply = apply },
     { type = "range", key = "bottomOffset", label = "Distance from the bottom edge", min = LIMITS.bottomOffset[1],
-      max = LIMITS.bottomOffset[2], step = 1, apply = apply, disabled = off, disabledReason = OFF },
+      max = LIMITS.bottomOffset[2], step = 1, apply = apply },
     { type = "button", label = "Reset positions", confirm = true, action = resetPositions,
       description = "Return every bar to the Ever layout. Move bars with /auro unlock; a moved bar stays put." },
     { type = "header", label = "Bars" },
@@ -362,7 +353,8 @@ for _, spec in ipairs(bars.SPECS) do
         end
         settings[#settings + 1] = setting
     end
-    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = off, disabledReason = OFF })
+    -- Its own guard (the module), so add() does not lock it behind the bar being on.
+    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = off })
     if not spec.single and not spec.stance then
         add({ type = "range", key = "buttons", label = "Buttons", min = 1, max = spec.count, step = 1 })
     end
@@ -416,7 +408,7 @@ for _, spec in ipairs({
     { "fadeIn", "Fade in", 0, 2 }, { "fadeOut", "Fade out", 0, 2 }, { "fadeDelay", "Delay before fading out", 0, 5 },
 }) do
     settings[#settings + 1] = { type = "range", key = spec[1], label = spec[2], min = spec[3], max = spec[4],
-        step = 0.1, apply = apply, disabled = off, disabledReason = OFF,
+        step = 0.1, apply = apply,
         format = function(value) return string.format("%.1f s", value) end }
 end
 
@@ -454,12 +446,12 @@ for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" } }) do
         addMenu(setting)
     end, function() return db[key] end, menuOff)
 end
-settings[#settings + 1] = { type = "toggle", label = "Free bag slots on the backpack",
+settings[#settings + 1] = { type = "toggle", label = "Free bag slots on the backpack", whenOff = true,
     description = "Blizzard's option: the backpack shows how many bag slots are free.",
     get = function() return bars:ReadFreeSlots() == true end, set = function(on) bars:SetFreeSlots(on) end,
     disabled = function() return bars:ReadFreeSlots() == nil end,
     disabledReason = "This client has no free bag slots option." }
-settings[#settings + 1] = { type = "button", label = "Quick Keybind", action = openKeybind,
+settings[#settings + 1] = { type = "button", label = "Quick Keybind", action = openKeybind, whenOff = true,
     description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." }
 
 -- Registration ---------------------------------------------------------------------------------
@@ -484,9 +476,10 @@ handle = engine:RegisterModule(addonName, {
     command = "bars",
     description = "Action bars: Blizzard's own buttons, with press and hold casting, on AuroUI's bars.",
     settings = settings,
+    about = "Blizzard's own buttons on AuroUI's bars: Blizzard's actions, paging, keybindings and press "
+        .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
     controls = {
-        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
-          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
+        { label = function() return "Keybinds" end, action = openKeybind },
     },
     setup = function(saved)
         repair(saved)

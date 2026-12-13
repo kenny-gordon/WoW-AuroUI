@@ -262,9 +262,15 @@ assert(engine.Cleaner:IsHidden("MainActionBar") and engine.Cleaner:IsHidden("Pet
 assert(near(one.scale, 0.8) and point(one)[1] == "TOPLEFT" and point(one)[2] == bar1)
 assert(near(point(two)[4], 40 / 0.8) and near(point(two)[5], 0))
 assert(bar1.width == 12 * 36 + 11 * 4 and bar1.height == 36)
--- Fixed pages for bars 2 to 8; bar 1 pages through its driver.
-assert(env.MultiBarBottomLeftButton1.attributes.actionpage == 6 and env.MultiBarRightButton3.attributes.actionpage == 3)
-assert(env.MultiBar5Button1.attributes.actionpage == 13)
+-- Fixed pages for bars 2 to 8 on AuroBars' bar frames, which the buttons read
+-- as their parent ("useparent-actionpage"); bar 1 pages through its driver.
+-- The buttons themselves get no page: setting one runs Blizzard's
+-- UpdateAction as AuroBars' code and taints Blizzard's bar.
+assert(header("2").attributes.actionpage == 6 and header("4").attributes.actionpage == 3)
+assert(header("6").attributes.actionpage == 13)
+assert(env.MultiBarBottomLeftButton1.attributes.actionpage == nil and env.MultiBarRightButton3.attributes.actionpage == nil)
+assert(bar1.attributes.actionpage == 1, "bar 1 starts on the page Blizzard's main bar shows")
+assert(main.shownUpdates == nil, "AuroBars never runs Blizzard's UpdateShownButtons")
 assert(bar1.drivers.page == bars.PAGE_DRIVER and bar1.attributes["_onstate-page"] == bars.PAGE_SNIPPET)
 assert(bar1.attributes["auro-buttons"] == 12 and bar1:GetFrameRef("button12") == env.ActionButton12)
 
@@ -275,17 +281,24 @@ local function page(newstate, client)
     local chunk = assert(_G.load(bars.PAGE_SNIPPET, "page", "t", snippetEnv))
     chunk()
 end
+-- The page goes on the bar (and its spare frame); each button gets a poke
+-- so it recomputes its action from its parent, in the secure handler.
 page("2")
-assert(one.attributes.actionpage == 2 and env.ActionButton12.attributes.actionpage == 2 and bar1.attributes["auro-page"] == 2)
+assert(bar1.attributes.actionpage == 2 and bar1.attributes["auro-page"] == 2)
+assert(one.attributes["auro-page"] == 2 and env.ActionButton12.attributes["auro-page"] == 2)
+assert(one.attributes.actionpage == nil and bar1:GetFrameRef("spare").attributes.actionpage == 2)
 page("7")
-assert(one.attributes.actionpage == 7, "a stance or form page")
+assert(bar1.attributes.actionpage == 7, "a stance or form page")
 page("possess", { HasBonusActionBar = function() return true end, GetBonusBarIndex = function() return 11 end })
-assert(one.attributes.actionpage == 11)
+assert(bar1.attributes.actionpage == 11)
 page("possess", { HasVehicleActionBar = function() return true end, GetVehicleBarIndex = function() return 12 end })
-assert(one.attributes.actionpage == 12)
+assert(bar1.attributes.actionpage == 12)
 page("possess", {})
-assert(one.attributes.actionpage == 1, "nothing to possess: page 1")
+assert(bar1.attributes.actionpage == 1, "nothing to possess: page 1")
+-- The same page again (as on the driver's first run, from AuroBars' own code) leaves the buttons alone.
+one.attributes["auro-page"] = nil
 page("1")
+assert(one.attributes["auro-page"] == nil)
 
 -- The Ever layout: bars 1 to 3 stacked at the bottom, then bar 6, stance and pet.
 local function at(key) return (bars.db.bars[key] or bars.db[key]).position end
@@ -370,10 +383,10 @@ assert(not bars.db.bars["2"].moved and at("2").x == 0 and at("2").y == 66 and at
 -- A turned-off bar leaves the stack and goes back to Blizzard (parked).
 set("bars.3.enabled", false)
 local bottomRight = env.MultiBarBottomRightButton1
-assert(bottomRight:GetParent() == env.MultiBarBottomRightButtonContainer1 and bottomRight.attributes.actionpage == nil)
+assert(bottomRight:GetParent() == env.MultiBarBottomRightButtonContainer1)
 assert(at("6").y == 24 + 84 and not engine.Layout:GetEntry("AuroBars:bar3").spec.isActive())
 set("bars.3.enabled", true)
-assert(bottomRight:GetParent() == header("3") and bottomRight.attributes.actionpage == 5)
+assert(bottomRight:GetParent() == header("3") and header("3").attributes.actionpage == 5)
 -- Bars the client lacks are not offered.
 assert(not bars:Available("7") and not bars:IsShownBar("7"))
 
@@ -527,7 +540,8 @@ state.actions[5] = false
 local five = env.ActionButton5
 five:Update()
 assert(near(five.alpha, 0.35) and one.alpha == 1, "bar 1's own 35 %")
-assert(five.attributes.showgrid == 1024 and main.shownUpdates > 0)
+assert(five.attributes.showgrid == 1024 and five:IsShown(), "AuroBars shows the empty button itself")
+assert(main.shownUpdates == nil, "and never runs Blizzard's UpdateShownButtons (it taints the bar)")
 local bl5 = env.MultiBarBottomLeftButton5
 state.actions[5] = false
 bl5:Update()
@@ -780,7 +794,7 @@ assert(env.QuickKeybindFrame:IsShown())
 -- Edit Mode: Blizzard's bars come back so it can move them, then AuroBars takes them again.
 engine.EditMode:Set(true)
 assert(one:GetParent() == env.MainActionBarButtonContainer1 and not engine.Cleaner:IsHidden("MainActionBar"))
-assert(one.attributes.actionpage == nil and near(one.scale, 1) and point(one)[2] == env.MainActionBarButtonContainer1)
+assert(near(one.scale, 1) and point(one)[2] == env.MainActionBarButtonContainer1)
 engine.EditMode:Set(false)
 assert(one:GetParent() == bar1 and engine.Cleaner:IsHidden("MainActionBar"))
 
@@ -790,9 +804,9 @@ state.combat = true
 assert(engine:SetModuleEnabled("AuroBars", false))
 assert(one:GetParent() == bar1, "waits for combat to end")
 regen()
-assert(one:GetParent() == env.MainActionBarButtonContainer1 and one.scale == 1 and one.attributes.actionpage == nil)
+assert(one:GetParent() == env.MainActionBarButtonContainer1 and one.scale == 1 and main.shownUpdates == nil)
 assert(point(one)[1] == "CENTER" and env.MainActionBarButtonContainer1.mouse == true)
-assert(env.MultiBarBottomLeftButton1.attributes.actionpage == nil and leave:GetParent() == main)
+assert(env.MultiBarBottomLeftButton1:GetParent() == env.MultiBarBottomLeftButtonContainer1 and leave:GetParent() == main)
 assert(not engine.Cleaner:IsHidden("MainActionBar") and engine.Layout:GetBottomStack() == nil)
 assert(bar1.hidden and one.HotKey.text == "CTRL-Seite Auf")
 -- Blizzard's look back, live.

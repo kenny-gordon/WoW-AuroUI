@@ -155,6 +155,11 @@ for _, key in ipairs({ "micro", "bags" }) do
                 local width, height = footprint(key)
                 menu.holder:SetSize(math.max(width, 1), math.max(height, 1))
                 paint(menu)
+                -- Showing the micro menu runs Blizzard's layout, which reads the
+                -- holder's screen position: give it one before ApplyNow places it.
+                if menu.holder:GetNumPoints() == 0 then
+                    engine.Layout:Place(menu.holder, configFor(key).position)
+                end
                 menu.holder:Show()
             else
                 release(menu)

@@ -14,7 +14,8 @@ local lastChange
 
 local MIN_WIDTH, MIN_HEIGHT = 720, 480
 local TITLE_HEIGHT, SIDEBAR_WIDTH, FOOTER_HEIGHT, PAD = 32, 200, 30, 16
-local NAV_HEIGHT, GROUP_HEIGHT = 24, 26
+local NAV_HEIGHT, GROUP_HEIGHT, SECTION_HEIGHT = 24, 26, 20
+local ROW_HEIGHT = 44
 
 -- Engine-owned pages shown before the modules. Their settings are rebuilt on
 -- each refresh because some depend on which modules have registered frames.
@@ -91,6 +92,26 @@ local function moduleIcon(name)
     if ok and type(icon) == "string" and icon ~= "" then return icon end
 end
 
+-- A page's sections, under it in the sidebar: a click scrolls to the section.
+local function sectionButton(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetHeight(SECTION_HEIGHT)
+    button.label = UI.Text(button, "", "body")
+    button.label:SetPoint("LEFT", 30, 0)
+    button.label:SetPoint("RIGHT", -6, 0)
+    button.label:SetWordWrap(false)
+    function button:SetText(text) self.label:SetText(text) end
+    function button:GetText() return self.label:GetText() end
+    function button:Paint()
+        Skin:Flat(self, self.hovered and "hover" or "panel", self.hovered and "hover" or "panel")
+        Skin:Text(self.label, self.selected and "accent" or (self.hovered and "text" or "muted"))
+    end
+    button:SetScript("OnEnter", function(self) self.hovered = true; self:Paint() end)
+    button:SetScript("OnLeave", function(self) self.hovered = nil; self:Paint() end)
+    button:SetScript("OnClick", function(self) engine:ShowOptionsSection(self.sectionIndex) end)
+    return button
+end
+
 local function navigationButton(parent)
     local button = CreateFrame("Button", nil, parent)
     button:SetHeight(NAV_HEIGHT)
@@ -137,8 +158,11 @@ local function renderNavigation(matches)
         groups[group] = groups[group] or {}
         groups[group][#groups[group] + 1] = module
     end
-    local offset, navIndex, headingIndex = 6, 0, 0
-    local nav, headings = window.navigation, window.navHeadings
+    local offset, navIndex, headingIndex, sectionIndex = 6, 0, 0, 0
+    local nav, headings, sectionButtons = window.navigation, window.navHeadings, window.navSections
+    -- The selected page's sections (two or more), unless a search is on.
+    local page = window.page
+    local sections = searchText == "" and page:IsShown() and #page.sections > 1 and page.sections or nil
     for _, group in ipairs(order) do
         local entries = groups[group]
         if entries and #entries > 0 then
@@ -172,7 +196,8 @@ local function renderNavigation(matches)
                     button.pageName = entry.name
                     button:SetText(entry.name)
                     button.selected = entry.name == selectedPage
-                    button.unavailable = entry.status ~= "ready"
+                    -- Muted: not running (off, paused, failed or still starting).
+                    button.unavailable = entry.status ~= "ready" or engine:IsModuleOff(entry)
                 end
                 local icon = not entry.overview and not entry.builtin and moduleIcon(entry.name)
                 button.icon:SetShown(icon and true or false)
@@ -181,11 +206,31 @@ local function renderNavigation(matches)
                 button:Paint()
                 button:Show()
                 offset = offset + NAV_HEIGHT
+                if sections and button.selected and not entry.overview then
+                    for index, section in ipairs(sections) do
+                        sectionIndex = sectionIndex + 1
+                        local sub = sectionButtons[sectionIndex]
+                        if not sub then
+                            sub = sectionButton(list)
+                            sectionButtons[sectionIndex] = sub
+                        end
+                        sub:ClearAllPoints()
+                        sub:SetPoint("TOPLEFT", 0, -offset)
+                        sub:SetPoint("RIGHT", list, "RIGHT", 0, 0)
+                        sub.sectionIndex = index
+                        sub:SetText(section.label)
+                        sub.selected = page.section == index
+                        sub:Paint()
+                        sub:Show()
+                        offset = offset + SECTION_HEIGHT
+                    end
+                end
             end
         end
     end
     for i = navIndex + 1, #nav do nav[i]:Hide() end
     for i = headingIndex + 1, #headings do headings[i]:Hide() end
+    for i = sectionIndex + 1, #sectionButtons do sectionButtons[i]:Hide() end
     list:SetHeight(math.max(1, offset + 6))
     window.navScroll:Update()
 end
@@ -206,6 +251,19 @@ function engine:SelectOptionsPage(name)
         window.page.scroll:Scroll(0)
         self:RefreshOptions()
     end
+end
+
+-- Scrolls the open page to one of its sections (the sidebar's sub-entries).
+function engine:ShowOptionsSection(index)
+    if not window or not window.page:IsShown() then return false end
+    if not self:ShowModuleSection(window.page, index) then return false end
+    for _, sub in ipairs(window.navSections) do
+        if sub:IsShown() then
+            sub.selected = sub.sectionIndex == index
+            sub:Paint()
+        end
+    end
+    return true
 end
 
 function engine:SetOptionSearch(value)
@@ -259,6 +317,12 @@ local function updateFooter()
     window.advanced:Refresh()
 end
 
+-- A line for the footer: what just happened (a module turned on, a profile made).
+function engine:SetOptionsStatus(message)
+    lastChange = message
+    if window and window:IsShown() then updateFooter() end
+end
+
 engine:On("OptionChanged", function(name, key)
     local label = key
     local module = engine.modules[name]
@@ -271,16 +335,50 @@ end)
 
 -- Refresh --------------------------------------------------------------------------------
 
+-- A module's state in a word or two, for the overview.
+local function moduleState(module)
+    local status = module.status
+    if status == "ready" then
+        if module.reloadNeeded then return "Off after a reload", "accent" end
+        return engine:IsModuleEnabled(module.name) and "On" or "Off", engine:IsModuleEnabled(module.name)
+            and "accent" or "muted"
+    elseif status == "paused" then
+        return "Paused: " .. tostring(module.conflict) .. " is loaded", "accent"
+    elseif status == "failed" then
+        return "Could not start", "accent"
+    elseif status == "incompatible" then
+        return "Not for this client", "muted"
+    end
+    return "Starting", "muted"
+end
+
+-- One module on the overview: its switch (the name), its state, what it
+-- does, its own quick actions, and the way to its settings.
+local MAX_CONTROLS = 2
 local function moduleRow(index)
     local row = CreateFrame("Frame", nil, window.list)
-    row:SetHeight(30)
-    row.label = UI.Text(row, "", "label")
-    row.label:SetPoint("LEFT")
-    row.label:SetWidth(210)
-    row.label:SetWordWrap(false)
+    row:SetHeight(ROW_HEIGHT)
+    row.switch = UI.Toggle(row, "", function()
+        return row.module ~= nil and engine:IsModuleEnabled(row.module.name)
+    end, function(on)
+        if row.module and row.module.status == "ready" then
+            engine:ToggleModuleFromOptions(row.module.name, on)
+            engine:RefreshOptions()
+        end
+    end)
+    row.switch:SetPoint("TOPLEFT")
+    row.switch:SetWidth(150)
+    row.state = UI.Text(row, "", "body", "muted")
+    row.state:SetPoint("LEFT", row.switch, "RIGHT", 4, 0)
+    row.state:SetWordWrap(false)
+    row.open = UI.Button(row, "Settings", 76, 22, function()
+        if row.module then engine:SelectOptionsPage(row.module.name) end
+    end)
+    row.open:SetPoint("TOPRIGHT", 0, -1)
     row.buttons = {}
-    for slot = 1, 3 do
-        local control = UI.Button(row, "", 76, 22, function()
+    local previous = row.open
+    for slot = 1, MAX_CONTROLS do
+        local control = UI.Button(row, "", 96, 22, function()
             local current = row.module
             local option = current and current.status == "ready" and current.options
                 and current.options.controls and current.options.controls[slot]
@@ -289,33 +387,47 @@ local function moduleRow(index)
                 engine:RefreshOptions()
             end
         end)
-        control:SetPoint("LEFT", 216 + (slot - 1) * 82, 0)
+        control:SetPoint("RIGHT", previous, "LEFT", -6, 0)
         row.buttons[slot] = control
+        previous = control
     end
+    row.state:SetPoint("RIGHT", previous, "LEFT", -8, 0)
+    row.description = UI.Text(row, "", "body", "muted")
+    row.description:SetPoint("TOPLEFT", 22, -24)
+    row.description:SetPoint("RIGHT")
+    row.description:SetWordWrap(false)
     window.rows[index] = row
     return row
 end
 
 local function refreshOverview()
     local ready = engine.ace ~= nil
-    window.profile:SetText(ready and ("Active profile: " .. engine.profileName) or "Settings unavailable")
+    window.profile:SetText(ready and ("Profile: " .. engine.profileName) or "Settings unavailable")
     local pending = ready and engine.pendingProfile
     local dual = ready and engine:GetDualSpec().enabled
     window.pending:SetText(pending and ("Reload to switch to " .. pending .. ".")
         or (dual and "Dual spec: the profile follows your talent group.") or "")
-    window.profiles:SetText("Profiles: " .. (ready and table.concat(engine:GetProfiles(), ", ") or ""))
+    window.manageProfiles:SetEnabled(ready)
     local modules = engine:GetModules()
     window.empty:SetText(#modules == 0 and "No modules installed." or "")
     for index, module in ipairs(modules) do
         local row = window.rows[index] or moduleRow(index)
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * 30)
+        row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
         row:SetPoint("RIGHT", window.list, "RIGHT")
         row.module = module
-        row.label:SetText(module.name .. " - " .. module.status
-            .. (module.conflict and (" (" .. module.conflict .. ")") or ""))
-        Skin:Text(row.label, module.status == "ready" and "text" or "muted")
-        local controls = module.status == "ready" and module.options and module.options.controls or {}
+        local isReady = module.status == "ready"
+        row.switch.label:SetText(module.name)
+        row.switch:SetEnabled(isReady)
+        row.switch:Refresh()
+        local state, role = moduleState(module)
+        row.state:SetText(state)
+        Skin:Text(row.state, role)
+        row.description:SetText(module.options and module.options.description or "")
+        row.open:SetEnabled(isReady)
+        -- A module's quick actions show only while it is on.
+        local controls = isReady and engine:IsModuleEnabled(module.name) and module.options
+            and module.options.controls or {}
         for i, control in ipairs(row.buttons) do
             local option = controls[i]
             if option then
@@ -328,7 +440,7 @@ local function refreshOverview()
         row:Show()
     end
     for i = #modules + 1, #window.rows do window.rows[i]:Hide() end
-    window.list:SetHeight(math.max(1, #modules * 30))
+    window.list:SetHeight(math.max(1, #modules * ROW_HEIGHT))
     window.listScroll:Update()
 end
 
@@ -358,7 +470,6 @@ function engine:RefreshOptions()
         selectedPage = selected.name
     end
     if not selected then selectedPage = nil end
-    renderNavigation(matches)
     window.crumb:SetText(selected and selected.name or (searchText ~= "" and "Search" or "Overview"))
     if selected then
         window.noResults:Hide()
@@ -375,6 +486,8 @@ function engine:RefreshOptions()
         window.noResults:Hide()
         window.overview:Show()
     end
+    -- After the page: the sidebar lists the sections the page just laid out.
+    renderNavigation(matches)
     refreshOverview()
     updateFooter()
 end
@@ -409,63 +522,27 @@ local function createOverview(frame)
     local overview = CreateFrame("Frame", nil, frame)
     local title = UI.Text(overview, "Overview", "title", "accent")
     title:SetPoint("TOPLEFT")
+    -- The profile in use, and the way to the Profiles page (new, copy, delete, share).
+    frame.manageProfiles = UI.Button(overview, "Manage profiles", 130, 22, function()
+        engine:SelectOptionsPage("Profiles")
+    end)
+    frame.manageProfiles:SetPoint("TOPRIGHT", 0, -30)
     frame.profile = UI.Text(overview, "", "label")
     frame.profile:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -14)
+    frame.profile:SetPoint("RIGHT", frame.manageProfiles, "LEFT", -8, 0)
+    frame.profile:SetWordWrap(false)
     frame.pending = UI.Text(overview, "", "body", "muted")
     frame.pending:SetPoint("TOPLEFT", frame.profile, "BOTTOMLEFT", 0, -6)
-    frame.profiles = UI.Text(overview, "", "body", "muted")
-    frame.profiles:SetPoint("TOPLEFT", frame.pending, "BOTTOMLEFT", 0, -6)
-    frame.profiles:SetPoint("RIGHT")
-    frame.profiles:SetWordWrap(false)
+    frame.pending:SetPoint("RIGHT")
 
-    local input = UI.EditBox(overview, 200, 24, "Profile name")
-    input:SetMaxLetters(50)
-    input:SetPoint("TOPLEFT", frame.profiles, "BOTTOMLEFT", 0, -12)
-    frame.profileInput = input
-    local status = UI.Text(overview, "", "body", "muted")
-    status:SetPoint("TOPLEFT", input, "BOTTOMLEFT", 0, -8)
-    status:SetPoint("RIGHT")
-    frame.profileStatus = status
-    local function act(label, run)
-        return UI.Button(overview, label, 72, 24, function()
-            status:SetText(run(input:GetText()))
-            input:ClearFocus()
-            engine:RefreshOptions()
-        end)
-    end
-    frame.profileButtons = {
-        new = act("New", function(name)
-            local ok, failure = engine:CreateProfile(name)
-            return ok and "Profile created and in use." or failure
-        end),
-        use = act("Use", function(name)
-            local ok, failure = engine:SetProfile(name)
-            return ok and (engine.pendingProfile and "Reload to apply." or "Profile in use.") or failure
-        end),
-        copy = act("Copy", function(name)
-            local ok, failure = engine:CreateProfile(name, true)
-            return ok and "Current settings copied into the new profile, now in use." or failure
-        end),
-        delete = act("Delete", function(name)
-            local ok, failure = engine:RequestDeleteProfile(name, function(message) status:SetText(message) end)
-            return ok and "Confirm deletion in the dialog." or failure
-        end),
-    }
-    local previous = input
-    for _, key in ipairs({ "new", "use", "copy", "delete" }) do
-        frame.profileButtons[key]:SetPoint("LEFT", previous, "RIGHT", 8, 0)
-        previous = frame.profileButtons[key]
-    end
-    local hint = UI.Text(overview, "Enter a name. Copy makes a new profile from the current settings."
-        .. " More on the Profiles page.", "body", "muted")
-    hint:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -6)
-    hint:SetPoint("RIGHT")
-
-    local heading = UI.Header(overview, "Installed modules")
-    heading:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
+    local heading = UI.Header(overview, "Modules")
+    heading:SetPoint("TOPLEFT", frame.pending, "BOTTOMLEFT", 0, -8)
     heading:SetPoint("RIGHT")
+    local hint = UI.Text(overview, "Tick a module to turn it on. Its settings keep either way.", "body", "muted")
+    hint:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+    hint:SetPoint("RIGHT")
     local scroll = UI.ScrollArea(overview)
-    scroll:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
+    scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
     scroll:SetPoint("BOTTOMRIGHT")
     frame.listScroll = scroll
     frame.list = scroll.content
@@ -552,7 +629,7 @@ local function createWindow()
     frame.navScroll:SetPoint("TOPLEFT", frame.search, "BOTTOMLEFT", -10, -6)
     frame.navScroll:SetPoint("BOTTOMRIGHT", -1, 0)
     frame.navList = frame.navScroll.content
-    frame.navigation, frame.navHeadings = {}, {}
+    frame.navigation, frame.navHeadings, frame.navSections = {}, {}, {}
 
     -- Footer: status, advanced toggle, Reload UI.
     local footer = CreateFrame("Frame", nil, frame)
