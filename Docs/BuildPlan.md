@@ -182,8 +182,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M4 | Engine Blizzard services and coordination | Done (in-game check pending) |
 | M5 | AuroFrames | Done (in-game check pending) |
 | M6 | AuroTips | Done (in-game check pending) |
-| M7 | AuroBars | Next |
-| M8 | AuroClick | |
+| M7 | AuroBars | Done (steps 2 and 3: in-game check pending) |
+| M8 | AuroClick | Next |
 | M9 | AuroMaps | |
 | M10 | AuroPanel | |
 | M11 | AuroChat | |
@@ -478,6 +478,14 @@ Module order and notes:
 - **M7 AuroBars:** native secure buttons with press-and-hold casting.
   - Micro menu and bag rows, fades, Masque.
   - The existing AuroBars code is reviewed against EverBars, not kept as is.
+  - **M7 done:** Blizzard's own buttons on AuroBars' secure bars (bars 1 to
+    8, pet, stance, vehicle exit) with Blizzard's paging and press and hold
+    casting, the Ever layout on movers, visibility rules, the flat skin or
+    Masque with tints, desaturation and empty-button opacity, the XP,
+    reputation and honor bars on the engine's progress readers, the micro
+    menu and bag bar placed, fading, free bag slots and Quick Keybind. Turning
+    it off gives everything back without a reload. Review:
+    [M7-AuroBars.md](Reviews/M7-AuroBars.md).
 - **M8 AuroClick:** uses the click-frame registry and specialization service.
 - **M9 AuroMaps, M10 AuroPanel:** use the shared layout values and edge
   insets.

@@ -1,47 +1,217 @@
+-- M7: AuroBars. Blizzard's own action, pet and stance buttons on AuroBars'
+-- secure bars: adoption and live restore, the actionpage each button gets
+-- (fixed pages, bar 1's page driver and snippet), the grid, the Ever layout
+-- and its stacking, moved bars, the bottom stack, visibility drivers, stance
+-- forms, Blizzard's bars parked, Edit Mode, combat deferral, first-run
+-- toggles, short hotkeys, repair and profiles. The buttons (step 2): the
+-- flat skin and its live restore, Masque, the equipped border, range tint,
+-- long-cooldown desaturation, empty buttons and the cursor, hotkeys, the
+-- range dot, macro names, text sizes, cooldown numbers and extra buttons.
+-- Step 3: the engine's progress readers, the status bars and Blizzard's
+-- status bars parked, the micro menu and bag bar placed and given back (and
+-- left on the vehicle bar), fading and its driver, free bag slots, Quick
+-- Keybind and the repair of the new settings.
+-- Usage: lua dev/tests/bars.lua
+local client = dofile("dev/tests/support/client.lua")
+
 local env = setmetatable({}, { __index = _G })
 env._G = env
 env.SlashCmdList = {}
-env.KEY_PAGEUP = "Seite Auf"
-env.GetUnitName = function() return "Test Character" end
 env.IsLoggedIn = function() return false end
-local state = { combat = false, errors = {} }
-local secret = {}
+env.KEY_PAGEUP = "Seite Auf"
+local state = { combat = false, errors = {}, output = {}, forms = 3, toggles = { true, true, true, true, true, false } }
+local secret = setmetatable({}, { __tostring = function() return "secret" end })
+env.print = function(message) state.output[#state.output + 1] = message end
+env.InCombatLockdown = function() return state.combat end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.GetTime = function() return 100 end
+env.C_Timer = { After = function(_, fn) fn() end }
+env.hooksecurefunc = function(object, method, hook)
+    if type(object) == "string" then object, method, hook = env, object, method end
+    local original = object[method]
+    rawset(object, method, function(...)
+        local result = { original(...) }
+        hook(...)
+        return table.unpack(result)
+    end)
+end
+env.UIParent = client.widget("Frame", "UIParent")
+env.UIParent.width, env.UIParent.height = 1000, 600
+local created = client.install(env)
 local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 env.LibStub = function(name, silent)
+    if name == "Masque" then return state.masque end
     if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
     return { Secret = { IsSecret = function(value) return value == secret end } }
 end
-env.InCombatLockdown = function() return state.combat end
-env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
-env.print = function() end
-local events = {}
-env.CreateFrame = function()
-    local frame = { events = {}, scripts = {} }
-    function frame:RegisterEvent(event) self.events[event] = true end
-    function frame:UnregisterEvent(event) self.events[event] = nil end
-    function frame:SetScript(name, fn) self.scripts[name] = fn end
-    function frame:Hide() end
-    events[#events + 1] = frame
-    return frame
+client.methods.SetAlpha = function(self, value) self.alpha = value end
+client.methods.SetFrameRef = function(self, name, frame)
+    self.refs = self.refs or {}
+    self.refs[name] = frame
 end
-env.hooksecurefunc = function(object, method, callback)
-    local original = object[method]
-    object[method] = function(self, ...)
-        original(self, ...)
-        callback(self, ...)
+client.methods.GetFrameRef = function(self, name) return self.refs and self.refs[name] end
+client.methods.EnableMouse = function(self, on) self.mouse = on end
+client.methods.IsMouseEnabled = function(self) return self.mouse ~= false end
+-- Attribute changes make Blizzard's buttons update their action.
+client.methods.SetAttribute = function(self, key, value)
+    self.attributes = self.attributes or {}
+    self.attributes[key] = value
+    self.updates = (self.updates or 0) + 1
+end
+-- Secure snippets run on this client.
+env.SecureHandlerExecute = function(frame) frame:SetAttribute("auro-probe", 1) end
+env.GetNumShapeshiftForms = function() return state.forms end
+env.GetActionBarToggles = function() return table.unpack(state.toggles) end
+env.C_CVar = {
+    GetCVar = function(name)
+        if name == "displayFreeBagSlots" then return state.freeSlots end
+        return state.hold
+    end,
+    SetCVar = function(name, value)
+        if name == "displayFreeBagSlots" then state.freeSlots = value else state.hold = value end
+    end,
+}
+state.hold = "0"
+state.cooldowns, state.actions = {}, {}
+-- Experience and reputation, as the client reports them.
+state.level, state.xp, state.xpMax, state.rested = 20, 500, 2000, 300
+env.UnitLevel = function() return state.level end
+env.GetMaxLevelForPlayerExpansion = function() return 60 end
+env.UnitXP = function() return state.xp end
+env.UnitXPMax = function() return state.xpMax end
+env.GetXPExhaustion = function() return state.rested end
+-- Experience off until the status bar tests, so the stack above is the bars' alone.
+state.xpOff = true
+env.IsXPUserDisabled = function() return state.xpOff end
+env.UnitHonor = function() return 40 end
+env.UnitHonorMax = function() return 100 end
+env.UnitHonorLevel = function() return 3 end
+env.FACTION_STANDING_LABEL5 = "Friendly"
+env.FACTION_BAR_COLORS = { [5] = { r = 0, g = 0.6, b = 0.1 } }
+env.FACTION_STANDING_INCREASED = "Reputation with %s increased by %d."
+state.factions = { { name = "Darnassus", factionID = 69 }, { name = "Stormwind", factionID = 72 } }
+env.C_Reputation = {
+    GetWatchedFactionData = function()
+        if not state.watched then return nil end
+        return { name = state.watched, reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000,
+            currentStanding = 4500, factionID = 69 }
+    end,
+    GetNumFactions = function() return #state.factions end,
+    GetFactionDataByIndex = function(i) return state.factions[i] end,
+    SetWatchedFactionByIndex = function(i) state.watched = state.factions[i].name end,
+}
+env.UnitExists = function(unit) return unit == "target" and state.target or false end
+env.SecureCmdOptionParse = function(condition) return state.condition end
+state.freeSlots = "0"
+env.RANGE_INDICATOR = "\226\151\143"
+env.ACTIONBAR_HOTKEY_FONT_COLOR = { GetRGB = function() return 0.6, 0.6, 0.6 end }
+env.RED_FONT_COLOR = { GetRGB = function() return 1, 0.1, 0.1 end }
+env.C_ActionBar = { GetActionCooldown = function(action) return state.cooldowns[action] or { startTime = 0, duration = 0 } end }
+env.GetCursorInfo = function() return state.cursor end
+-- Blizzard's helpers, as ActionButton.lua has them.
+env.ActionButton_UpdateRangeIndicator = function(self, checksRange, inRange)
+    if checksRange and not inRange then self.HotKey:SetVertexColor(1, 0.1, 0.1) else self.HotKey:SetVertexColor(0.6, 0.6, 0.6) end
+end
+env.ActionButton_UpdateCooldown = function() end
+env.ActionButton_UpdateCooldownNumberHidden = function(self) self.cooldown:SetHideCountdownNumbers(state.cvarHide == true) end
+client.methods.GetAlpha = function(self) return self.alpha or 1 end
+client.methods.SetAtlas = function(self, atlas) self.atlas, self.colorTexture = atlas, nil end
+client.methods.GetAtlas = function(self) return self.atlas end
+client.methods.SetBlendMode = function(self, mode) self.blend = mode end
+client.methods.GetBlendMode = function(self) return self.blend or "BLEND" end
+client.methods.SetDesaturated = function(self, on) self.desaturated = on end
+client.methods.GetVertexColor = function(self) return table.unpack(self.vertexColor or { 1, 1, 1, 1 }) end
+client.methods.RemoveMaskTexture = function(self, mask) self.mask = nil end
+client.methods.AddMaskTexture = function(self, mask) self.mask = mask end
+client.methods.SetHideCountdownNumbers = function(self, hide) self.hideNumbers = hide end
+client.methods.GetFontObject = function(self) return self.fontObject end
+client.methods.SetFontObject = function(self, object) self.fontObject, self.font = object, nil end
+client.methods.SetJustifyH = function(self, justify) self.justify = justify end
+client.methods.GetJustifyH = function(self) return self.justify or "CENTER" end
+client.methods.GetNormalTexture = function(self) return self.NormalTexture end
+client.methods.GetHighlightTexture = function(self) return self.highlightTexture end
+client.methods.GetPushedTexture = function(self) return self.pushedTexture end
+client.methods.GetCheckedTexture = function(self) return self.checkedTexture end
+
+-- Blizzard's bars: each button sits in its own container on the bar.
+local function nativeBar(name, prefix, count, size)
+    local bar = client.widget("Frame", name, env.UIParent)
+    env[name] = bar
+    for i = 1, count do
+        local container = client.widget("Frame", name .. "ButtonContainer" .. i, bar)
+        env[name .. "ButtonContainer" .. i] = container
+        local button = client.widget("CheckButton", prefix .. i, container)
+        button.width, button.height = size, size
+        button:SetPoint("CENTER", container, "CENTER", 0, 0)
+        button.HotKey = client.widget("FontString", nil, button)
+        button.HotKey.text = "SHIFT-" .. i
+        button.HotKey.fontObject = "NumberFontNormalSmallGray"
+        button.HotKey:SetPoint("TOPRIGHT", button, "TOPRIGHT", -4, -5)
+        button.Count = client.widget("FontString", nil, button)
+        button.Count.fontObject = "NumberFontNormal"
+        button.Name = client.widget("FontString", nil, button)
+        button.icon = client.widget("Texture", nil, button)
+        button.icon:SetPoint("CENTER", button, "CENTER", 0, 0)
+        button.IconMask = client.widget("MaskTexture", nil, button)
+        button.icon.mask = button.IconMask
+        button.cooldown = client.widget("Cooldown", nil, button)
+        button.cooldown:SetPoint("CENTER", button, "CENTER", 0, 0)
+        button.Border = client.widget("Texture", nil, button)
+        button.Border:Hide()
+        for _, key in ipairs({ "NormalTexture", "SlotArt", "SlotBackground", "Flash" }) do
+            button[key] = client.widget("Texture", nil, button)
+            button[key].atlas = "UI-HUD-ActionBar-" .. key
+        end
+        for _, key in ipairs({ "highlightTexture", "pushedTexture", "checkedTexture" }) do
+            button[key] = client.widget("Texture", nil, button)
+            button[key].atlas = "UI-HUD-ActionBar-IconFrame-" .. key
+        end
+        button.checkedTexture.blend = "ADD"
+        button.action, button.bar = i, bar
+        -- Blizzard's mixin methods the skin hooks.
+        button.UpdateUsable = function(self)
+            local usable = state.usable and state.usable[self.action]
+            if usable == "mana" then self.icon:SetVertexColor(0.5, 0.5, 1) else self.icon:SetVertexColor(1, 1, 1) end
+        end
+        button.Update = function(self)
+            self.icon:SetDesaturated(false)
+            env.ActionButton_UpdateCooldown(self)
+        end
+        button.HasAction = function(self) return state.actions[self.action] ~= false end
+        button:SetAttribute("useparent-actionpage", true)
+        button.updates = 0
+        env[prefix .. i] = button
     end
+    bar.UpdateShownButtons = function(self) self.shownUpdates = (self.shownUpdates or 0) + 1 end
+    return bar
 end
-local function label(initial)
-    local object = { text = initial }
-    function object:GetText() return self.text end
-    function object:SetText(value)
-        if self.failOn == value then error("blocked text") end
-        self.text = value
-    end
-    return object
-end
-local first = label("SHIFT-1")
-env.ActionButton1 = { HotKey = first }
+nativeBar("MainActionBar", "ActionButton", 12, 45)
+nativeBar("MultiBarBottomLeft", "MultiBarBottomLeftButton", 12, 45)
+nativeBar("MultiBarBottomRight", "MultiBarBottomRightButton", 12, 45)
+nativeBar("MultiBarRight", "MultiBarRightButton", 12, 45)
+nativeBar("MultiBarLeft", "MultiBarLeftButton", 12, 45)
+nativeBar("MultiBar5", "MultiBar5Button", 12, 45)
+nativeBar("PetActionBar", "PetActionButton", 10, 30)
+nativeBar("StanceBar", "StanceButton", 10, 30)
+-- The micro menu and bag bar at Blizzard's bottom right; the vehicle bar; the status bars.
+local microContainer = client.widget("Frame", "MicroMenuContainer", env.UIParent)
+microContainer.width, microContainer.height = 300, 40
+microContainer:SetPoint("BOTTOMRIGHT", env.UIParent, "BOTTOMRIGHT", 0, 0)
+env.MicroMenuContainer = microContainer
+local microButton = client.widget("Button", "CharacterMicroButton", microContainer)
+microContainer.GetChildren = function() return microButton end
+local bagsBar = client.widget("Frame", "BagsBar", env.UIParent)
+bagsBar.width, bagsBar.height = 200, 40
+bagsBar:SetPoint("BOTTOMRIGHT", microContainer, "TOPRIGHT", 0, 4)
+env.BagsBar = bagsBar
+env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
+env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
+env.MainStatusTrackingBarContainer = client.widget("Frame", "MainStatusTrackingBarContainer", env.UIParent)
+env.QuickKeybindFrame = client.widget("Frame", "QuickKeybindFrame", env.UIParent)
+env.QuickKeybindFrame:Hide()
+local leave = client.widget("Button", "MainMenuBarVehicleLeaveButton", env.MainActionBar)
+leave.width, leave.height = 30, 30
+env.MainMenuBarVehicleLeaveButton = leave
 
 local function load(path, addon, namespace)
     local chunk
@@ -57,64 +227,607 @@ local engine, bars = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-load("AuroBars/Hotkeys.lua", "AuroBars", bars)
-load("AuroBars/Core.lua", "AuroBars", bars)
+for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
-assert(engine.modules.AuroBars.status == "ready" and first:GetText() == "SHIFT-1")
-local controls = engine.modules.AuroBars.options.controls
-assert(controls[1].label() == "Enable")
-controls[1].action()
-assert(controls[1].label() == "Disable")
-assert(first:GetText() == "S1")
-first:SetText("CTRL-SHIFT-2")
-assert(first:GetText() == "CS2")
-env.SlashCmdList.AUROENGINE("bars disable")
-assert(first:GetText() == "CTRL-SHIFT-2")
-first:SetText("ALT-3")
-assert(first:GetText() == "ALT-3")
-env.SlashCmdList.AUROENGINE("bars enable")
-assert(first:GetText() == "A3")
-first:SetText(secret)
-assert(first:GetText() == secret)
-first:SetText("s-4")
-assert(first:GetText() == "S4")
-first:SetText("CTRL-Page Up")
-assert(first:GetText() == "CPU")
-first:SetText("SHIFT-Seite Auf")
-assert(first:GetText() == "SPU")
-first:SetText("ALT-Mouse Button 10")
-assert(first:GetText() == "AM10")
-first:SetText("CTRL-Num Pad 9")
-assert(first:GetText() == "CN9")
-first:SetText("SHIFT-Page Up Extra")
-assert(first:GetText() == "SPage Up Extra")
-env.SlashCmdList.AUROENGINE("bars disable")
-assert(first:GetText() == "SHIFT-Page Up Extra")
-env.SlashCmdList.AUROENGINE("bars enable")
-first.failOn = "S8"
-first:SetText("SHIFT-8")
-assert(first:GetText() == "SHIFT-8" and #state.errors == 1)
-first.failOn = nil
-first:SetText("SHIFT-9")
-assert(first:GetText() == "S9")
-
-local late = label("CTRL-5")
-env.MultiBar5Button1 = { HotKey = late }
-for _, frame in ipairs(events) do
-    if frame.events.ADDON_LOADED then frame.scripts.OnEvent(frame, "ADDON_LOADED", "Blizzard_ActionBar") end
+local function set(key, value)
+    local ok, failure = engine:SetOption("AuroBars", key, value)
+    assert(ok, failure)
 end
-assert(late:GetText() == "C5")
+local function regen()
+    state.combat = false
+    engine.events.scripts.OnEvent(engine.events, "PLAYER_REGEN_ENABLED")
+end
+local function near(a, b) return math.abs(a - b) < 0.001 end
+local function header(key) return bars.list[key].header end
+local function point(frame, i) return frame.points[i or 1] end
+local main, one, two = env.MainActionBar, env.ActionButton1, env.ActionButton2
+
+-- Off: Blizzard's bars as they are ------------------------------------------------------------------
+
+assert(not engine:IsModuleEnabled("AuroBars"))
+assert(one:GetParent() == env.MainActionBarButtonContainer1 and one.HotKey.text == "SHIFT-1")
+-- First run: Blizzard's toggle for bar 6 (MultiBar5) turned it on.
+assert(bars.db.seeded and bars.db.bars["6"].enabled and not bars.db.bars["7"].enabled)
+
+-- On: Blizzard's buttons on AuroBars' bars ---------------------------------------------------------
+
+assert(engine:SetModuleEnabled("AuroBars", true))
+local bar1 = header("1")
+assert(env.AuroBarsBar1 == bar1 and bar1.template == "SecureHandlerStateTemplate")
+assert(one:GetParent() == bar1 and env.ActionButton12:GetParent() == bar1)
+assert(env.MainActionBarButtonContainer1.mouse == false, "the empty slot left behind takes no clicks")
+assert(engine.Cleaner:IsHidden("MainActionBar") and engine.Cleaner:IsHidden("PetActionBar"))
+-- The grid: 36 px buttons (Blizzard's 45 scaled), 4 apart, left to right.
+assert(near(one.scale, 0.8) and point(one)[1] == "TOPLEFT" and point(one)[2] == bar1)
+assert(near(point(two)[4], 40 / 0.8) and near(point(two)[5], 0))
+assert(bar1.width == 12 * 36 + 11 * 4 and bar1.height == 36)
+-- Fixed pages for bars 2 to 8; bar 1 pages through its driver.
+assert(env.MultiBarBottomLeftButton1.attributes.actionpage == 6 and env.MultiBarRightButton3.attributes.actionpage == 3)
+assert(env.MultiBar5Button1.attributes.actionpage == 13)
+assert(bar1.drivers.page == bars.PAGE_DRIVER and bar1.attributes["_onstate-page"] == bars.PAGE_SNIPPET)
+assert(bar1.attributes["auro-buttons"] == 12 and bar1:GetFrameRef("button12") == env.ActionButton12)
+
+-- Bar 1's page snippet, run as the secure handler would.
+local function page(newstate, client)
+    client = client or {}
+    local snippetEnv = setmetatable({ self = bar1, newstate = newstate, tonumber = tonumber }, { __index = client })
+    local chunk = assert(_G.load(bars.PAGE_SNIPPET, "page", "t", snippetEnv))
+    chunk()
+end
+page("2")
+assert(one.attributes.actionpage == 2 and env.ActionButton12.attributes.actionpage == 2 and bar1.attributes["auro-page"] == 2)
+page("7")
+assert(one.attributes.actionpage == 7, "a stance or form page")
+page("possess", { HasBonusActionBar = function() return true end, GetBonusBarIndex = function() return 11 end })
+assert(one.attributes.actionpage == 11)
+page("possess", { HasVehicleActionBar = function() return true end, GetVehicleBarIndex = function() return 12 end })
+assert(one.attributes.actionpage == 12)
+page("possess", {})
+assert(one.attributes.actionpage == 1, "nothing to possess: page 1")
+page("1")
+
+-- The Ever layout: bars 1 to 3 stacked at the bottom, then bar 6, stance and pet.
+local function at(key) return (bars.db.bars[key] or bars.db[key]).position end
+assert(at("1").point == "BOTTOM" and at("1").y == 24 and point(bar1)[1] == "BOTTOM" and point(bar1)[5] == 24)
+assert(at("2").y == 24 + 42 and at("3").y == 24 + 84 and at("6").y == 24 + 126)
+assert(at("stance").y == 24 + 168 and at("pet").y == 24 + 168 + 36, "pet and stance are 30 high")
+assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30), "the stack top for AuroFrames")
+-- Bars 4 and 5: columns at the right edge.
+assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -44)
+assert(header("4").width == 36 and header("4").height == 12 * 36 + 11 * 4)
+assert(point(env.MultiBarRightButton2)[1] == "TOPLEFT" and near(point(env.MultiBarRightButton2)[5], -40 / 0.8))
+-- The vehicle exit beside bar 1, on the left.
+assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(476 / 2 + 4 + 15)))
+-- Stance: three forms take room.
+assert(header("stance").width == 3 * 30 + 2 * 4)
+
+-- Visibility drivers.
+assert(bar1.drivers.visibility == "[petbattle]hide;show")
+assert(header("pet").drivers.visibility == "[petbattle]hide;[novehicleui,@pet,exists,nopossessbar]show;hide")
+-- Every driver ends in a rule that applies when nothing else does (a missing one never showed the stance bar).
+assert(header("stance").drivers.visibility == "[petbattle]hide;[vehicleui][overridebar][possessbar]hide;show")
+for key, bar in pairs(bars.list) do
+    local driver = bar.drivers.visibility
+    assert(not driver or driver == "hide" or driver:match(";show$") or driver:match(";hide$"), key)
+end
+set("bars.1.show", "combat")
+assert(bar1.drivers.visibility == "[petbattle]hide;[nocombat]hide;show")
+set("bars.1.show", "custom")
+set("bars.1.showCondition", "[mod:shift]show;hide")
+assert(bar1.drivers.visibility == "[petbattle]hide;[mod:shift]show;hide;show")
+set("bars.1.show", "always")
+set("bars.2.hideVehicle", true)
+assert(header("2").drivers.visibility == "[petbattle]hide;[vehicleui][overridebar]hide;show")
+set("bars.2.show", "hidden")
+assert(header("2").drivers.visibility == "hide")
+set("bars.2.show", "always")
+-- No forms: the stance bar hides.
+state.forms = 0
+for _, frame in ipairs(created) do
+    if frame.events.UPDATE_SHAPESHIFT_FORMS and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, "UPDATE_SHAPESHIFT_FORMS") end
+end
+assert(header("stance").drivers.visibility == "hide" and at("pet").y == 24 + 168, "pet drops into the stance slot")
+state.forms = 3
+bars:ApplyNow()
+
+-- Per-bar layout.
+set("bars.1.buttons", 6)
+assert(env.ActionButton7:GetParent() ~= bar1 and not env.ActionButton7:IsVisible() and bar1.width == 6 * 36 + 5 * 4)
+set("bars.1.rows", 2)
+assert(bar1.width == 3 * 36 + 2 * 4 and bar1.height == 2 * 36 + 4)
+assert(point(env.ActionButton4)[1] == "TOPLEFT" and near(point(env.ActionButton4)[5], -40 / 0.8), "second row")
+set("bars.1.growV", "UP")
+assert(point(env.ActionButton4)[1] == "BOTTOMLEFT" and near(point(env.ActionButton4)[5], 40 / 0.8))
+set("bars.1.growV", "DOWN")
+set("bars.1.rows", 1)
+set("bars.1.buttons", 12)
+assert(env.ActionButton7:GetParent() == bar1)
+-- Shared size: every bar left at 0 follows, and the stack follows the sizes.
+set("buttonSize", 40)
+assert(near(one.scale, 40 / 45) and at("2").y == 24 + 46 and at("3").y == 24 + 92)
+set("bars.2.size", 30)
+assert(at("3").y == 24 + 40 + 6 + 30 + 6)
+set("bars.2.size", 0)
+set("bars.3.scale", 1.5)
+assert(header("3").height == 60)
+set("bars.3.scale", 1)
+set("buttonSize", 36)
+
+-- A bar moved in the layout editor stays put; the others close the gap.
+assert(engine.Layout:SetUnlocked(true))
+local entry = engine.Layout:GetEntry("AuroBars:bar2")
+assert(entry and entry.spec.label == "Bar 2" and entry.spec.isActive())
+assert(engine.Layout:SetOffset(entry, "x", 30))
+assert(engine.Layout:SetUnlocked(false))
+assert(bars.db.bars["2"].moved and at("2").x == 30)
+assert(at("3").y == 24 + 42, "bar 3 takes bar 2's row")
+set("buttonSize", 40)
+assert(at("2").x == 30 and at("2").y == 66, "a moved bar keeps its spot")
+set("buttonSize", 36)
+assert(engine.Layout:Reset("AuroBars"))
+assert(not bars.db.bars["2"].moved and at("2").x == 0 and at("2").y == 66 and at("3").y == 108)
+-- A turned-off bar leaves the stack and goes back to Blizzard (parked).
+set("bars.3.enabled", false)
+local bottomRight = env.MultiBarBottomRightButton1
+assert(bottomRight:GetParent() == env.MultiBarBottomRightButtonContainer1 and bottomRight.attributes.actionpage == nil)
+assert(at("6").y == 24 + 84 and not engine.Layout:GetEntry("AuroBars:bar3").spec.isActive())
+set("bars.3.enabled", true)
+assert(bottomRight:GetParent() == header("3") and bottomRight.attributes.actionpage == 5)
+-- Bars the client lacks are not offered.
+assert(not bars:Available("7") and not bars:IsShownBar("7"))
+
+-- Blizzard re-anchors a button (a layout pass): AuroBars lays it out again after combat.
 state.combat = true
-first:SetText("SHIFT-6")
-assert(first:GetText() == "SHIFT-6" and engine.events.events.PLAYER_REGEN_ENABLED)
-state.combat = false
-engine.events.scripts.OnEvent(engine.events, "PLAYER_REGEN_ENABLED")
-assert(first:GetText() == "S6")
+two:ClearAllPoints()
+two:SetPoint("CENTER", env.MainActionBarButtonContainer2, "CENTER", 0, 0)
+assert(point(two)[2] ~= bar1)
+regen()
+assert(point(two)[2] == bar1 and near(point(two)[4], 50))
+
+-- Changes in combat wait.
 state.combat = true
-env.SlashCmdList.AUROENGINE("bars disable")
-assert(first:GetText() == "S6")
-state.combat = false
-engine.events.scripts.OnEvent(engine.events, "PLAYER_REGEN_ENABLED")
-assert(first:GetText() == "SHIFT-6" and late:GetText() == "CTRL-5")
-print("AuroBars: native hotkeys, restoration and combat deferral passed")
+set("bars.1.buttons", 4)
+assert(bar1.width == 476, "waits for combat to end")
+regen()
+assert(bar1.width == 4 * 36 + 3 * 4)
+set("bars.1.buttons", 12)
+
+-- Short hotkeys on Blizzard's buttons.
+assert(one.HotKey.text == "S1")
+one.HotKey:SetText("CTRL-Seite Auf")
+assert(one.HotKey.text == "CPU")
+set("shortHotkeys", false)
+assert(one.HotKey.text == "CTRL-Seite Auf")
+set("shortHotkeys", true)
+assert(one.HotKey.text == "CPU")
+
+-- Press and hold casting: Blizzard's own option.
+local hold
+for _, setting in ipairs(engine.modules.AuroBars.options.settings) do
+    if setting.label == "Press and hold casting" then hold = setting end
+end
+assert(hold.get() == false)
+hold.set(true)
+assert(state.hold == "1" and hold.get() == true)
+
+-- Buttons ------------------------------------------------------------------------------------------
+
+local icon, hotkey = one.icon, one.HotKey
+-- The flat skin: Blizzard's frame art hidden, a square cropped icon inside a 1 px border.
+assert(bars:IsSkinned(one) and bars:SkinInfo(one).mode == "flat" and bars:SkinInfo(one).key == "1")
+assert(one.NormalTexture.alpha == 0 and one.SlotArt.alpha == 0 and one.SlotBackground.alpha == 0 and one.Border.alpha == 0)
+assert(icon.mask == nil and icon.texCoord and icon.points[1][1] == "TOPLEFT", "no round mask, cropped, inset")
+assert(one.highlightTexture.colorTexture and one.checkedTexture.colorTexture and one.cooldown.allPoints == icon)
+assert(point(hotkey)[1] == "TOPRIGHT" and hotkey.justify == "RIGHT")
+assert(not bars:IsSkinned(leave), "the vehicle exit keeps Blizzard's look")
+-- Text sizes are UI units: the button is scaled to 0.8, so the font is 11 / 0.8.
+assert(hotkey.font and near(hotkey.font[2], 11 / 0.8) and near(one.Count.font[2], 12 / 0.8))
+set("hotkeySize", 14)
+assert(near(hotkey.font[2], 14 / 0.8))
+set("hotkeySize", 11)
+-- Pet and stance buttons share the skin.
+assert(bars:IsSkinned(env.PetActionButton1) and bars:IsSkinned(env.StanceButton1))
+
+-- Equipped items: the flat border turns green; Blizzard's ring stays hidden.
+local borderColors = {}
+local realBorder = engine.Skin.SetBorderColor
+engine.Skin.SetBorderColor = function(self, frame, r, g, b, a)
+    borderColors[frame] = r and { r, g, b, a } or nil
+    return realBorder(self, frame, r, g, b, a)
+end
+one.Border:Show()
+assert(one.Border.alpha == 0 and borderColors[one] and borderColors[one][2] == 1 and borderColors[one][1] == 0)
+set("equippedBorder", false)
+assert(borderColors[one] == nil, "the palette's border")
+set("equippedBorder", true)
+assert(borderColors[one][2] == 1)
+one.Border:Hide()
+assert(borderColors[one] == nil)
+engine.Skin.SetBorderColor = realBorder
+
+-- Range: the icon turns red, the hotkey keeps its color; back in range, Blizzard's own icon color.
+state.usable = { [1] = "mana" }
+one:UpdateUsable()
+assert(icon.vertexColor[3] == 1 and icon.vertexColor[1] == 0.5, "out of power stays Blizzard's blue")
+env.ActionButton_UpdateRangeIndicator(one, true, false)
+assert(bars:IsOutOfRange(one) and icon.vertexColor[1] > 0.8 and icon.vertexColor[2] < 0.2)
+assert(hotkey.vertexColor[1] == 0.6, "Icon tint: the hotkey keeps its color")
+one:UpdateUsable()
+assert(icon.vertexColor[1] > 0.8, "still out of range after a usable update")
+env.ActionButton_UpdateRangeIndicator(one, true, true)
+assert(not bars:IsOutOfRange(one) and icon.vertexColor[1] == 0.5 and icon.vertexColor[3] == 1)
+set("rangeTint", "hotkey")
+env.ActionButton_UpdateRangeIndicator(one, true, false)
+assert(icon.vertexColor[1] == 0.5 and hotkey.vertexColor[1] == 1, "Hotkey tint: Blizzard's way")
+env.ActionButton_UpdateRangeIndicator(one, true, true)
+set("rangeTint", "icon")
+-- Restricted range values are left alone, never compared.
+env.ActionButton_UpdateRangeIndicator(one, secret, secret)
+assert(#state.errors == 0 and not bars:IsOutOfRange(one))
+state.usable = nil
+one:UpdateUsable()
+
+-- The unbound range dot is hidden; hotkeys can be turned off.
+local twelve = env.ActionButton12
+twelve.HotKey:SetText(env.RANGE_INDICATOR)
+env.ActionButton_UpdateRangeIndicator(twelve, true, true)
+assert(twelve.HotKey.alpha == 0)
+twelve.HotKey:SetText("SHIFT-12")
+env.ActionButton_UpdateRangeIndicator(twelve, true, true)
+assert(twelve.HotKey.alpha == 1)
+set("showHotkeys", false)
+assert(hotkey.alpha == 0)
+set("showHotkeys", true)
+assert(hotkey.alpha == 1)
+set("showMacroNames", false)
+assert(one.Name.alpha == 0)
+set("showMacroNames", true)
+assert(one.Name.alpha == 1)
+
+-- Long cooldowns grey the icon; the global cooldown and short ones do not.
+state.cooldowns[1] = { startTime = 99, duration = 1.5, isOnGCD = true }
+one:Update()
+assert(not icon.desaturated)
+state.cooldowns[1] = { startTime = 99, duration = 30 }
+one:Update()
+assert(icon.desaturated and bars:IsDesaturated(one), "a 30 s cooldown")
+-- Blizzard's Update clears it; the hook puts it back while the cooldown runs.
+one:Update()
+assert(icon.desaturated)
+state.cooldowns[1] = { startTime = 0, duration = 0 }
+one.cooldown.scripts.OnCooldownDone(one.cooldown)
+assert(not icon.desaturated and not bars:IsDesaturated(one))
+-- Restricted cooldown values: unknown, the icon is left as it is.
+state.cooldowns[1] = { startTime = secret, duration = secret }
+one:Update()
+assert(not icon.desaturated and #state.errors == 0)
+state.cooldowns[1] = { startTime = 99, duration = 30 }
+set("desaturate", false)
+one:Update()
+assert(not icon.desaturated)
+set("desaturate", true)
+state.cooldowns[1] = nil
+one:Update()
+
+-- Cooldown numbers: Blizzard's setting, or always shown or hidden.
+state.cvarHide = true
+env.ActionButton_UpdateCooldownNumberHidden(one)
+assert(one.cooldown.hideNumbers == true)
+set("cooldownNumbers", "show")
+assert(one.cooldown.hideNumbers == false)
+env.ActionButton_UpdateCooldownNumberHidden(one)
+assert(one.cooldown.hideNumbers == false, "the CVar does not win over the setting")
+set("cooldownNumbers", "blizzard")
+assert(one.cooldown.hideNumbers == true)
+state.cvarHide = nil
+
+-- Empty buttons: shown (Blizzard's showgrid, AuroBars' own bit) at the bar's opacity.
+state.actions[5] = false
+local five = env.ActionButton5
+five:Update()
+assert(near(five.alpha, 0.35) and one.alpha == 1, "bar 1's own 35 %")
+assert(five.attributes.showgrid == 1024 and main.shownUpdates > 0)
+local bl5 = env.MultiBarBottomLeftButton5
+state.actions[5] = false
+bl5:Update()
+assert(near(bl5.alpha, 0.5), "the shared 50 %")
+-- Something on the cursor: every empty button shows fully.
+state.cursor = "spell"
+bars:RefreshEmpty()
+assert(five.alpha == 1 and bl5.alpha == 1)
+state.cursor = nil
+bars:RefreshEmpty()
+assert(near(five.alpha, 0.35))
+-- 0 hides them as Blizzard does: AuroBars' bit comes off, Blizzard's own stay.
+five.attributes.showgrid = 1024 + 2
+set("bars.1.emptyAlpha", 0)
+assert(five.attributes.showgrid == 2 and five.alpha == 1, "Blizzard hides and shows them")
+set("bars.1.emptyAlpha", 35)
+assert(five.attributes.showgrid == 1026)
+five.attributes.showgrid = 1024
+state.actions[5] = nil
+
+-- Blizzard's style: its art back, the fonts and settings kept.
+set("skin", "blizzard")
+assert(bars:SkinInfo(one).mode == "blizzard" and one.NormalTexture.alpha == 1 and icon.mask == one.IconMask)
+assert(one.highlightTexture.atlas == "UI-HUD-ActionBar-IconFrame-highlightTexture" and one.checkedTexture.blend == "ADD")
+assert(point(one.cooldown)[1] == "CENTER" and point(hotkey)[1] == "TOPRIGHT" and near(point(hotkey)[4], -4))
+assert(near(hotkey.font[2], 11 / 0.8))
+one.Border:Show()
+assert(one.Border.alpha == 1, "Blizzard's own green ring")
+one.Border:Hide()
+-- Masque: offered only while it is loaded; without it the flat skin is used.
+assert(not engine:SetOption("AuroBars", "skin", "masque"), "not offered without Masque")
+bars.db.skin = "masque" -- saved while Masque was loaded
+bars:ApplyNow()
+assert(bars:SkinMode() == "flat" and bars:SkinInfo(one).mode == "flat")
+local masqueButtons = {}
+state.masque = { Group = function(_, addon, label)
+    return { label = label, AddButton = function(self, button) masqueButtons[button] = self.label end,
+        RemoveButton = function(_, button) masqueButtons[button] = nil end }
+end }
+bars:ApplyNow()
+assert(bars:SkinInfo(one).mode == "masque" and masqueButtons[one] == "Bar 1" and masqueButtons[env.PetActionButton1] == "Pet bar")
+assert(one.NormalTexture.alpha == 1 and bars:SkinInfo(one).fonts == nil, "Masque owns the look")
+set("skin", "flat")
+assert(masqueButtons[one] == nil and bars:SkinInfo(one).mode == "flat" and one.NormalTexture.alpha == 0)
+state.masque = nil
+
+-- Blizzard's extra buttons get the style too; they stay where Blizzard puts them.
+local extraButton = client.widget("CheckButton", "ExtraActionButton1", env.UIParent)
+extraButton.icon = client.widget("Texture", nil, extraButton)
+extraButton.style = client.widget("Texture", nil, extraButton)
+env.ExtraActionButton1 = extraButton
+bars:ApplyNow()
+assert(bars:IsSkinned(extraButton) and extraButton.style.alpha == 0 and extraButton:GetParent() == env.UIParent)
+set("skinExtra", false)
+assert(not bars:IsSkinned(extraButton) and extraButton.style.alpha == 1)
+set("skinExtra", true)
+-- A turned-off bar goes back to Blizzard with Blizzard's look.
+set("bars.3.enabled", false)
+assert(not bars:IsSkinned(bottomRight) and bottomRight.NormalTexture.alpha == 1)
+set("bars.3.enabled", true)
+assert(bars:IsSkinned(bottomRight))
+
+-- Step 3 ---------------------------------------------------------------------------------------------
+
+-- The engine's readers.
+local Progress = engine.Progress
+assert(Progress:XP() == nil, "experience turned off")
+state.xpOff = false
+local xpData = Progress:XP()
+assert(xpData.current == 500 and xpData.max == 2000 and xpData.rested == 300 and xpData.level == 20)
+assert(Progress:Format(xpData, "both") == "500 / 2000 (25.0%)" and Progress:Format(xpData, "remaining") == "1500 to go")
+assert(Progress:Reputation() == nil, "no watched faction")
+state.watched = "Darnassus"
+local rep = Progress:Reputation()
+assert(rep.name == "Darnassus" and rep.current == 1500 and rep.max == 6000 and rep.standing == "Friendly")
+assert(Progress:Honor() and Progress:Honor().level == 3)
+assert(Progress:FactionFromMessage("Reputation with Stormwind increased by 1,250.") == "Stormwind")
+assert(Progress:FactionFromMessage(secret) == nil and Progress:FactionFromMessage("You died.") == nil)
+state.xp = secret
+assert(Progress:XP() == nil, "restricted experience reads as nothing")
+state.xp = 500
+
+-- The status bars: experience and reputation above the stack (honor waits for the level cap).
+local function fire(event, ...)
+    for _, frame in ipairs(created) do
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+    end
+end
+fire("PLAYER_XP_UPDATE")
+regen()
+local status = env.AuroBarsStatus
+local shownStatus = bars:VisibleStatus()
+assert(#shownStatus == 2 and shownStatus[1] == "xp" and shownStatus[2] == "reputation")
+assert(status:IsShown() and status.width == 476 and status.height == 10 + 2 + 10, "bar 1's width, two rows")
+assert(at("status").y == 24 + 168 + 36 + 30 + 6, "above the pet bar")
+assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30 + 6 + 22), "AuroFrames sits above them")
+assert(engine.Cleaner:IsHidden("StatusTrackingBarManager") and engine.Cleaner:IsHidden("MainStatusTrackingBarContainer"))
+-- New experience redraws without a layout pass; text shows on mouseover.
+state.xp = 1000
+fire("PLAYER_XP_UPDATE")
+assert(#state.errors == 0, tostring(state.errors[1]))
+set("status.text", "always")
+set("status.format", "percent")
+set("status.text", "hover")
+-- Off: Blizzard's status bars come back.
+set("status.enabled", false)
+assert(not status:IsShown() and not engine.Cleaner:IsHidden("StatusTrackingBarManager"))
+assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30))
+set("status.enabled", true)
+-- Watching the faction last gained.
+set("status.autoWatch", true)
+fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Stormwind increased by 250.")
+assert(state.watched == "Stormwind")
+set("status.autoWatch", false)
+fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Darnassus increased by 250.")
+assert(state.watched == "Stormwind")
+-- At the level cap: no experience bar, honor instead.
+state.level = 60
+fire("PLAYER_LEVEL_UP")
+regen()
+shownStatus = bars:VisibleStatus()
+assert(#shownStatus == 2 and shownStatus[1] == "reputation" and shownStatus[2] == "honor")
+state.level = 20
+fire("PLAYER_LEVEL_UP")
+regen()
+
+-- The micro menu and bag bar: in AuroBars' holders at Blizzard's corner, movable.
+local micro, bagHolder = env.AuroBarsMicroMenu, env.AuroBarsBagBar
+assert(microContainer:GetParent() == micro and bagsBar:GetParent() == bagHolder)
+assert(bars.db.micro.position.point == "BOTTOMRIGHT" and bars.db.micro.position.y == 4)
+assert(micro.width == 304 and micro.height == 44 and bars.db.bags.position.y == 4 + 44 + 2)
+assert(engine.Layout:GetEntry("AuroBars:micro").spec.isActive())
+set("micro.scale", 0.5)
+assert(microContainer.scale == 0.5 and micro.width == 154 and bars.db.bags.position.y == 4 + 24 + 2)
+set("micro.scale", 1)
+-- A vehicle: Blizzard takes the micro menu onto its bar and AuroBars leaves it there.
+microContainer:SetParent(env.OverrideActionBar)
+bars:ApplyNow()
+assert(microContainer:GetParent() == env.OverrideActionBar)
+microContainer:SetParent(env.UIParent)
+regen()
+assert(microContainer:GetParent() == micro, "back after the vehicle")
+-- Off: Blizzard's place.
+set("bags.enabled", false)
+assert(bagsBar:GetParent() == env.UIParent and point(bagsBar)[2] == microContainer and not bagHolder:IsShown())
+set("bags.enabled", true)
+assert(bagsBar:GetParent() == bagHolder)
+
+-- Fading: bar 2 on mouseover, to 20 %.
+local function tick(seconds)
+    for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+        for _, frame in ipairs(created) do
+            if frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame, 0.05) end
+        end
+    end
+end
+local bar2 = header("2")
+set("bars.2.fade", "mouseover")
+set("bars.2.fadeAlpha", 20)
+tick(0.4)
+assert(bar2.alpha == 1, "waits for the delay")
+tick(1)
+assert(near(bar2.alpha, 0.2) and not bars:IsFadeRunning(), "faded, and the driver sleeps")
+-- Hovering a button brings the bar back; leaving fades it again.
+bar2.mouseOver = true
+env.MultiBarBottomLeftButton3.scripts.OnEnter(env.MultiBarBottomLeftButton3)
+tick(0.3)
+assert(bar2.alpha == 1 and bars:IsFadeRunning(), "the driver polls while hovered")
+bar2.mouseOver = false
+env.MultiBarBottomLeftButton3.scripts.OnLeave(env.MultiBarBottomLeftButton3)
+tick(1.5)
+assert(near(bar2.alpha, 0.2) and not bars:IsFadeRunning())
+-- Something on the cursor shows it at once.
+state.cursor = "spell"
+fire("CURSOR_CHANGED")
+tick(0.05)
+assert(bar2.alpha == 1)
+state.cursor = nil
+fire("CURSOR_CHANGED")
+tick(1.5)
+-- In combat or on mouseover; with a target.
+set("bars.2.fade", "combat")
+tick(1.5)
+assert(near(bar2.alpha, 0.2))
+state.combat = true
+fire("PLAYER_REGEN_DISABLED")
+tick(0.05)
+assert(bar2.alpha == 1, "combat shows it at once")
+regen()
+tick(1.5)
+set("bars.2.fade", "target")
+state.target = true
+fire("PLAYER_TARGET_CHANGED")
+tick(0.05)
+assert(bar2.alpha == 1)
+state.target = false
+fire("PLAYER_TARGET_CHANGED")
+tick(1.5)
+assert(near(bar2.alpha, 0.2))
+-- A custom condition.
+set("bars.2.fade", "custom")
+set("bars.2.fadeCondition", "[mod:shift]show;fade")
+state.condition = "show"
+fire("MODIFIER_STATE_CHANGED")
+tick(0.05)
+assert(bar2.alpha == 1)
+state.condition = "fade"
+fire("MODIFIER_STATE_CHANGED")
+tick(1.5)
+assert(near(bar2.alpha, 0.2))
+-- The layout editor shows faded bars fully.
+assert(engine.Layout:SetUnlocked(true))
+tick(0.05)
+assert(bar2.alpha == 1)
+assert(engine.Layout:SetUnlocked(false))
+-- Back to always shown: full opacity, nothing left running.
+set("bars.2.fade", "never")
+assert(bar2.alpha == 1 and bars:FadeState("2") == nil)
+-- The status bars and the micro menu fade too.
+set("status.fade", "mouseover")
+set("micro.fade", "mouseover")
+tick(1.5)
+assert(near(status.alpha, 0) and near(micro.alpha, 0))
+micro.mouseOver = true
+microButton.scripts.OnEnter(microButton)
+tick(0.3)
+assert(micro.alpha == 1)
+micro.mouseOver = false
+set("status.fade", "never")
+set("micro.fade", "never")
+assert(status.alpha == 1 and micro.alpha == 1)
+
+-- Free bag slots: Blizzard's option.
+local freeSlots
+for _, setting in ipairs(engine.modules.AuroBars.options.settings) do
+    if setting.label == "Free bag slots on the backpack" then freeSlots = setting end
+end
+assert(freeSlots.get() == false)
+freeSlots.set(true)
+assert(state.freeSlots == "1" and freeSlots.get() == true)
+
+-- Quick Keybind: Blizzard's mode, from /auro bars bind; not in combat.
+state.combat = true
+env.SlashCmdList.AUROENGINE("bars bind")
+assert(not env.QuickKeybindFrame:IsShown() and state.output[#state.output]:find("after combat"))
+regen()
+env.SlashCmdList.AUROENGINE("bars bind")
+assert(env.QuickKeybindFrame:IsShown())
+
+-- Edit Mode: Blizzard's bars come back so it can move them, then AuroBars takes them again.
+engine.EditMode:Set(true)
+assert(one:GetParent() == env.MainActionBarButtonContainer1 and not engine.Cleaner:IsHidden("MainActionBar"))
+assert(one.attributes.actionpage == nil and near(one.scale, 1) and point(one)[2] == env.MainActionBarButtonContainer1)
+engine.EditMode:Set(false)
+assert(one:GetParent() == bar1 and engine.Cleaner:IsHidden("MainActionBar"))
+
+-- Off: Blizzard's bars back, live -------------------------------------------------------------------
+
+state.combat = true
+assert(engine:SetModuleEnabled("AuroBars", false))
+assert(one:GetParent() == bar1, "waits for combat to end")
+regen()
+assert(one:GetParent() == env.MainActionBarButtonContainer1 and one.scale == 1 and one.attributes.actionpage == nil)
+assert(point(one)[1] == "CENTER" and env.MainActionBarButtonContainer1.mouse == true)
+assert(env.MultiBarBottomLeftButton1.attributes.actionpage == nil and leave:GetParent() == main)
+assert(not engine.Cleaner:IsHidden("MainActionBar") and engine.Layout:GetBottomStack() == nil)
+assert(bar1.hidden and one.HotKey.text == "CTRL-Seite Auf")
+-- Blizzard's look back, live.
+assert(not bars:IsSkinned(one) and not bars:IsSkinned(extraButton) and one.NormalTexture.alpha == 1)
+assert(icon.mask == one.IconMask and point(icon)[1] == "CENTER" and one.highlightTexture.atlas ~= nil)
+assert(hotkey.fontObject == "NumberFontNormalSmallGray" and hotkey.font == nil and one.alpha == 1)
+assert(one.Name.alpha == 1 and extraButton.style.alpha == 1)
+-- The menus and status bars too.
+assert(microContainer:GetParent() == env.UIParent and bagsBar:GetParent() == env.UIParent)
+assert(not env.AuroBarsStatus:IsShown() and not engine.Cleaner:IsHidden("StatusTrackingBarManager"))
+assert(engine:SetModuleEnabled("AuroBars", true))
+assert(one:GetParent() == bar1)
+
+-- Repair -------------------------------------------------------------------------------------------
+
+local saved = bars.db
+saved.buttonSize, saved.bars["1"].rows, saved.bars["2"].show, saved.bars["4"].position = 500, 0, "maybe", { x = "a" }
+saved.bars.pet = nil
+saved.skin, saved.rangeTint, saved.desaturate, saved.bars["1"].emptyAlpha = "shiny", 3, "yes", -5
+local fixed = bars:Repair(saved)
+assert(saved.buttonSize == 36 and saved.bars["1"].rows == 1 and saved.bars["2"].show == "always")
+assert(saved.bars["4"].position.point == "RIGHT" and saved.bars.pet.size == 30)
+assert(saved.skin == "flat" and saved.rangeTint == "icon" and saved.desaturate == true and saved.bars["1"].emptyAlpha == 35)
+assert(#fixed == 9)
+saved.status.height, saved.micro.scale, saved.bars["2"].fade, saved.status.text, saved.fadeIn = 100, 9, "sometimes", 1, -1
+saved.bags = nil
+fixed = bars:Repair(saved)
+assert(saved.status.height == 10 and saved.micro.scale == 1 and saved.bars["2"].fade == "never")
+assert(saved.status.text == "hover" and saved.fadeIn == 0.2 and saved.bags.enabled == true and #fixed == 6)
+
+assert(#state.errors == 0, tostring(state.errors[1]))
+print("AuroBars: Blizzard's buttons on AuroBars' bars, pages and the page snippet, the grid, the Ever layout and "
+    .. "stacking, moved bars, the bottom stack, visibility, stance forms, Blizzard's bars parked, re-anchoring, "
+    .. "Edit Mode, combat deferral, first-run toggles, short hotkeys, press and hold casting, live restore and "
+    .. "repair, and the buttons: flat skin, Blizzard's and Masque, equipped border, range tint, desaturation, "
+    .. "empty buttons and the cursor, hotkeys, the range dot, macro names, text sizes, cooldown numbers and "
+    .. "extra buttons; progress readers, status bars, the micro menu and bag bar, fading, free bag slots and "
+    .. "Quick Keybind passed")

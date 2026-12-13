@@ -42,6 +42,15 @@ Probe.apis = {
         "GameTooltipText", "GameTooltipHeaderText", "GameTooltipTextSmall", "NotifyInspect", "CanInspect",
         "ClearInspectPlayer", "GetInventoryItemLink", "C_Item.GetDetailedItemLevelInfo", "GetGuildInfo",
         "GetAverageItemLevel", "C_Item.GetItemQualityByID", "C_Item.GetItemInfoInstant", "UnitIsTapDenied" } },
+    { "Action bars", { "MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
+        "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar", "PetActionBar", "PossessActionBar",
+        "OverrideActionBar", "MainMenuBarVehicleLeaveButton", "ExtraActionButton1", "ZoneAbilityFrame",
+        "MultiCastActionBarFrame", "GetActionBarToggles", "GetActionBarPage", "GetBonusBarOffset",
+        "C_ActionBar.GetActionBarPage", "C_ActionBar.IsUsableAction", "GetVehicleBarIndex", "GetOverrideBarIndex",
+        "GetTempShapeshiftBarIndex", "GetBonusBarIndex", "HasBonusActionBar", "GetNumShapeshiftForms",
+        "ActionButtonDown", "GetActionButtonForID", "QuickKeybindFrame", "MicroMenu", "MicroMenuContainer",
+        "BagsBar", "MainStatusTrackingBarContainer", "StatusTrackingBarManager", "C_Reputation.GetWatchedFactionData",
+        "GetWatchedFactionInfo", "UnitXP", "GetXPExhaustion", "UnitHonor", "IsXPUserDisabled" } },
     { "Bags and items", { "C_Container.GetContainerNumSlots", "C_Container.GetContainerItemInfo",
         "C_Container.SortBags", "C_Item", "C_Bank", "ToggleAllBags" } },
     { "Other", { "C_Spell.GetSpellInfo", "GetSpellInfo", "C_NamePlate", "C_DamageMeter", "C_ClassColor",
@@ -178,6 +187,84 @@ function Probe:Build()
 
     add("== Edit Mode ==")
     add("Open now: " .. tostring(engine.EditMode:IsActive()))
+    add("")
+
+    -- How Blizzard's buttons get their page (M7: AuroBars adopts them).
+    add("== Action buttons ==")
+    local function attribute(frame, name)
+        if type(frame) ~= "table" or type(frame.GetAttribute) ~= "function" then return "-" end
+        local ok, value = pcall(frame.GetAttribute, frame, name)
+        if not ok then return "error" end
+        if engine.IsSecret(value) then return "restricted" end
+        return tostring(value)
+    end
+    local function nameOf(frame)
+        if type(frame) ~= "table" then return "none" end
+        return (frame.GetName and frame:GetName()) or "unnamed"
+    end
+    for _, prefix in ipairs({ "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
+        "MultiBarRightButton", "MultiBarLeftButton", "MultiBar5Button", "PetActionButton", "StanceButton" }) do
+        local button = _G[prefix .. "1"]
+        if type(button) == "table" and button.GetParent then
+            local parent = button:GetParent()
+            local grand = parent and parent.GetParent and parent:GetParent()
+            add(prefix .. "1: parent " .. nameOf(parent) .. ", then " .. nameOf(grand)
+                .. ", size " .. sample(function() return math.floor((button:GetWidth() or 0) + 0.5) end)
+                .. ", useparent-actionpage " .. attribute(button, "useparent-actionpage")
+                .. ", actionpage " .. attribute(button, "actionpage") .. " / " .. attribute(parent, "actionpage")
+                .. " / " .. attribute(grand, "actionpage")
+                .. ", action " .. tostring(rawget(button, "action")) .. ", bar " .. nameOf(rawget(button, "bar")))
+        else
+            add(prefix .. "1: missing")
+        end
+    end
+    -- What a button skin can reach on ActionButton1, and how cooldowns read.
+    local first = _G.ActionButton1
+    if type(first) == "table" then
+        local parts = {}
+        for _, key in ipairs({ "icon", "IconMask", "SlotArt", "SlotBackground", "Border", "Flash", "NewActionTexture",
+            "SpellHighlightTexture", "HotKey", "Count", "Name", "cooldown", "chargeCooldown", "bar" }) do
+            parts[#parts + 1] = key .. (type(rawget(first, key)) == "table" and "" or " missing")
+        end
+        add("ActionButton1 regions: " .. table.concat(parts, ", "))
+        local methods = {}
+        for _, key in ipairs({ "Update", "UpdateUsable", "UpdateHotkeys", "HasAction", "GetShowGrid" }) do
+            methods[#methods + 1] = key .. (type(first[key]) == "function" and "" or " missing")
+        end
+        add("ActionButton1 methods: " .. table.concat(methods, ", ") .. ", showgrid " .. attribute(first, "showgrid"))
+        local action = rawget(first, "action")
+        local getCooldown = C_ActionBar and C_ActionBar.GetActionCooldown
+        if type(action) == "number" and type(getCooldown) == "function" then
+            add("C_ActionBar.GetActionCooldown(" .. action .. "): " .. sample(function()
+                local info = getCooldown(action)
+                if type(info) ~= "table" then return info end
+                return "table startTime " .. tostring(engine.IsSecret(info.startTime) and "restricted" or info.startTime)
+                    .. ", duration " .. tostring(engine.IsSecret(info.duration) and "restricted" or info.duration)
+                    .. ", isOnGCD " .. tostring(info.isOnGCD)
+            end))
+        end
+        local cooldown = rawget(first, "cooldown")
+        add("Countdown font string: " .. tostring(type(cooldown) == "table"
+            and type(cooldown.GetCountdownFontString) == "function"))
+    end
+    for _, name in ipairs({ "ActionButton_UpdateRangeIndicator", "ActionButton_UpdateCooldown",
+        "ActionButton_UpdateCooldownNumberHidden" }) do
+        add(name .. ": " .. type(_G[name]))
+    end
+    local getPage = C_ActionBar and C_ActionBar.GetActionBarPage or GetActionBarPage
+    add("Page: " .. sample(getPage) .. ", bonus offset: " .. sample(GetBonusBarOffset)
+        .. ", forms: " .. sample(GetNumShapeshiftForms))
+    if type(GetActionBarToggles) == "function" then
+        local toggles = { pcall(GetActionBarToggles) }
+        local parts = {}
+        for i = 2, #toggles do parts[#parts + 1] = tostring(toggles[i]) end
+        add("Blizzard's bar toggles: " .. table.concat(parts, ", "))
+    end
+    local getCVar = C_CVar and C_CVar.GetCVar or GetCVar
+    if type(getCVar) == "function" then
+        add("Press and hold casting (ActionButtonUseKeyHeldSpell): " .. sample(function()
+            return getCVar("ActionButtonUseKeyHeldSpell") end))
+    end
     add("")
 
     add("== Blizzard frames AuroUI can hide ==")

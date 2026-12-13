@@ -43,6 +43,7 @@ Cleaner.lua
 Native.lua
 EditMode.lua
 Shared.lua
+Progress.lua
 ClickFrames.lua
 Capabilities.lua
 Performance.lua

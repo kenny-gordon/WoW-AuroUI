@@ -74,6 +74,11 @@ local function shorten(text)
     end
 end
 
+-- Short hotkeys: AuroBars on with the setting on.
+local function shortening()
+    return bars.active and bars.db ~= nil and bars.db.shortHotkeys == true
+end
+
 local function usable(text)
     return not isSecret(text) and type(text) == "string"
 end
@@ -85,7 +90,7 @@ local function render(entry)
         return
     end
     local display
-    if bars.active then
+    if shortening() then
         display = shorten(entry.original)
     elseif entry.rendered and current == entry.rendered then
         display = entry.original
@@ -99,7 +104,7 @@ local function render(entry)
         entry.applying = false
         if not ok then error("AuroBars: hotkey update failed: " .. tostring(failure), 0) end
     end
-    entry.rendered = bars.active and display or nil
+    entry.rendered = shortening() and display or nil
 end
 
 local function onText(entry)
@@ -110,7 +115,7 @@ local function onText(entry)
         return
     end
     entry.original = text
-    if bars.active then
+    if shortening() then
         engine:WhenSafe(addonName .. ":hotkey:" .. entry.id, function() render(entry) end)
     end
 end
@@ -134,7 +139,7 @@ local function scan()
     end
 end
 
-function bars:Apply()
-    if self.active then scan() end
+function bars:ApplyHotkeys()
+    if shortening() then scan() end
     for _, entry in pairs(entries) do render(entry) end
 end

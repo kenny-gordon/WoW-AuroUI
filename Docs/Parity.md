@@ -164,7 +164,7 @@ checks in [Acceptance](#acceptance).
 | ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). M5b: parts (`UnitFrame:AddPart`) add the portrait and combat feedback, the detail row, status icons, highlights and health prediction (`UnitFrameDetails.lua`, `UnitFramePrediction.lua`); each part's events are registered only where the client has them. Auras come with M5d. M5e step 1: `UnitFrame:Adopt` builds on secure buttons made by a group header (no unit of its own, no unit watching), and part events no longer block the frame's own update. M5e steps 3 and 6: `powerFilter` (healers only), fitted text (`fitText`, `minTextSize`) and the debuff type badge (`dispelBadge`). |
 | ENG-122 | Shared aura rows / AuraContainer service | Partial | M5d part 1: `AuroEngine.Auras` creates client-drawn `AuraContainer`s and paints each client button once (edges, zoomed icon, count, time on its own layer): right-click cancel, debuff type borders (red when untyped), purple weapon enchants, sort and growth. A client that refuses containers keeps Blizzard's frame. M5d part 2: the unit frame part (`UnitFrameAuras.lua`): rows under the detail row, one container per filter set kept for reuse, a timer sweep where the client drives one, the debuff type border; `UnitFrame:AuraRoom` for layouts. M5e step 1: auras inside compact cells (debuffs left, buffs right). In-game check pending. |
 | ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
-| ENG-124 | Shared progress bars (XP, reputation, honor) | — | Used by bars and panel. |
+| ENG-124 | Shared progress bars (XP, reputation, honor) | Done | M7: `AuroEngine.Progress` readers (experience with rested and finished-quest experience, the watched faction, honor), number and text formats, the faction named in a reputation gain and watching it. Restricted values read as nothing. AuroBars draws them; AuroPanel (M10) will reuse them. |
 | ENG-125 | Click-frame registry (`ClickFrames:Register/Unregister`) | Done | M4b: owned per module, weak keys, `ClickFrameRegistered/Unregistered` events. |
 
 ## AuroFrames (EverFrames)
@@ -214,20 +214,20 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| BAR-01 | Short localized hotkeys (modifiers, mouse 4–31, wheel, numpad, navigation) | Done | |
-| BAR-02 | Flat 1px button skin, cropped icons, hide bar art | — | |
-| BAR-03 | Range tint (icon or hotkey) and out-of-power tint | — | |
-| BAR-04 | Equipped-item border; hide unbound dot; cooldown number font | — | |
-| BAR-05 | Compact centered layout (rows, button size, spacing, bottom offset) | — | |
-| BAR-06 | Position individual native bars with the layout editor | — | Needs ENG-60, ENG-70. |
-| BAR-07 | Fading per group (always, mouseover, combat, target) with timing | — | |
-| BAR-08 | XP, reputation and honor bars (above bars or along the panel) | — | Needs ENG-124. |
-| BAR-09 | Skin and position micro menu and bag buttons; game-icon micro buttons | — | |
-| BAR-10 | Skin vehicle/override/possess/extra-action/zone buttons | — | |
-| BAR-11 | Quick Keybind entry (`bind`) | — | |
-| BAR-12 | Masque support | — | D3: optional Masque support. M7. |
-| BAR-13 | Edit Mode handoff and post-combat layout reconciliation | — | |
-| BAR-14 | Press-and-hold casting option | — | |
+| BAR-01 | Short localized hotkeys (modifiers, mouse 4–31, wheel, numpad, navigation) | Done | M7: on Blizzard's buttons on AuroBars' bars; hotkeys and macro names can be hidden. |
+| BAR-02 | Flat 1px button skin, cropped icons, hide bar art | Done | M7 step 2: laid over Blizzard's own buttons (no round frame, slot art or mask), or Blizzard's art; every change is saved and given back live. Empty buttons at an opacity (shared 50 %, bar 1 35 %), shown fully while something is on the cursor. In-game check pending. |
+| BAR-03 | Range tint (icon or hotkey) and out-of-power tint | Done | M7 step 2: icon or hotkey red out of range (hooked on Blizzard's range helper, `ACTION_RANGE_CHECK_UPDATE` when it is missing); out of power stays Blizzard's blue; long cooldowns desaturated, never the global cooldown. Restricted values are left alone. In-game check pending. |
+| BAR-04 | Equipped-item border; hide unbound dot; cooldown number font | Done | M7 step 2: the flat border turns green (Blizzard's ring with its style); the unbound range dot is hidden; hotkey, count, macro name and cooldown number sizes in UI units; cooldown numbers follow Blizzard's option or are always shown or hidden. In-game check pending. |
+| BAR-05 | Compact centered layout (rows, button size, spacing, bottom offset) | Done | M7 step 1: the Ever layout, stacking as sizes change, the bottom stack for AuroFrames. Checked in game 2026-12-13. |
+| BAR-06 | Position individual native bars with the layout editor | Done | M7 step 1: every bar, the status bars, the micro menu and the bag bar are movers; a moved part stays put. Checked in game 2026-12-13 (bars). |
+| BAR-07 | Fading per group (always, mouseover, combat, target) with timing | Done | M7 step 3: per bar, status bars, micro menu and bag bar; mouseover, combat, target or a custom condition; shared fade times and delay; the cursor and the layout editor show bars at once. Opacity only: clickable and in combat. The driver sleeps when fades settle. In-game check pending. |
+| BAR-08 | XP, reputation and honor bars (above bars or along the panel) | Done | M7 step 3: above the action bars in the stack, rested and finished-quest experience, text on hover or always, formats, tooltips, a level-up flash, honor at the level cap, watching the last faction gained. Blizzard's status tracking bars are parked meanwhile. Along the panel: M10. In-game check pending. |
+| BAR-09 | Skin and position micro menu and bag buttons; game-icon micro buttons | Partial | M7 step 3: Blizzard's micro menu and bag bar in AuroBars' movers (no more covering bar 1), scale, an optional backdrop and fading; left on the vehicle bar during vehicles; free bag slots through Blizzard's option. Flat or game-icon micro buttons are not built. In-game check pending. |
+| BAR-10 | Skin vehicle/override/possess/extra-action/zone buttons | Done | M7 step 2: the extra action, zone ability, override and possess buttons get the button style where Blizzard puts them. In-game check pending. |
+| BAR-11 | Quick Keybind entry (`bind`) | Done | M7 step 3: `/auro bars bind` and a button on AuroBars' page open Blizzard's Quick Keybind mode (not in combat). In-game check pending. |
+| BAR-12 | Masque support | Done | M7 step 2: one Masque group per bar, offered only while Masque is loaded. In-game check pending. |
+| BAR-13 | Edit Mode handoff and post-combat layout reconciliation | Done | M7 step 1: Blizzard's bars come back while Edit Mode is open; Blizzard's re-anchoring is undone after combat. Checked in game 2026-12-13. |
+| BAR-14 | Press-and-hold casting option | Done | M7 step 1: Blizzard's own buttons keep it; the setting is a shortcut to Blizzard's option. Checked in game 2026-12-13. |
 
 ## AuroClick (EverClick)
 

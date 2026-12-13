@@ -1,38 +1,477 @@
+-- AuroBars: settings, repair, commands and module registration (/auro bars).
+-- Bars.lua puts Blizzard's buttons on AuroBars' bars, Buttons.lua styles
+-- them and Hotkeys.lua shortens their key text. Status.lua draws the XP,
+-- reputation and honor bars, Menus.lua places the micro menu and bag bar,
+-- Fade.lua fades them all. Changes to the bars wait for combat to end.
 local addonName, bars = ...
 local engine = AuroEngine
-local handle
+local db, handle
 
--- Hotkey text belongs to Blizzard's action buttons, so changes wait for combat
--- to end. One key: the latest on/off state wins.
-local function apply()
-    engine:WhenSafe(addonName .. ":apply", function() bars:Apply() end)
+local LIMITS = {
+    buttonSize = { 20, 64 }, barSpacing = { 0, 20 }, rowSpacing = { 0, 20 }, bottomOffset = { 0, 250 },
+    hotkeySize = { 6, 24 }, countSize = { 6, 24 }, nameSize = { 6, 24 }, cooldownSize = { 6, 32 },
+    emptyAlpha = { 0, 100 }, fadeIn = { 0, 2 }, fadeOut = { 0, 2 }, fadeDelay = { 0, 5 },
+}
+local FADE_ALPHA = { 0, 100 }
+-- The status bars and menus: kind and limits of each setting, for repair.
+local EXTRA_SCHEMA = {
+    status = { enabled = "boolean", xp = "boolean", reputation = "boolean", honor = "boolean", rested = "boolean",
+        questXP = "boolean", autoWatch = "boolean", moved = "boolean",
+        width = { 0, 1200 }, height = { 4, 30 }, spacing = { 0, 10 } },
+    micro = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
+    bags = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
+}
+local BAR_LIMITS = { buttons = { 1, 12 }, rows = { 1, 12 }, size = { 0, 64 }, padding = { 0, 20 },
+    emptyAlpha = { -1, 100 } }
+local FLAGS = { "shortHotkeys", "equippedBorder", "desaturate", "showHotkeys", "showMacroNames", "skinExtra" }
+local SCALE = { 0.5, 2 }
+
+local SHOW = {
+    { value = "always", label = "Always" },
+    { value = "combat", label = "Only in combat" },
+    { value = "nocombat", label = "Only out of combat" },
+    { value = "custom", label = "Custom condition" },
+    { value = "hidden", label = "Never" },
+}
+local GROW_H = { { value = "RIGHT", label = "Right" }, { value = "LEFT", label = "Left" } }
+local GROW_V = { { value = "DOWN", label = "Down" }, { value = "UP", label = "Up" } }
+local FLYOUT = { { value = "UP", label = "Up" }, { value = "DOWN", label = "Down" },
+    { value = "LEFT", label = "Left" }, { value = "RIGHT", label = "Right" } }
+bars.SHOW, bars.FLYOUT = SHOW, FLYOUT
+
+-- One bar's settings; the Ever layout's positions are computed (Bars.lua).
+local function bar(overrides)
+    local cfg = {
+        enabled = true, buttons = 12, rows = 1, size = 0, padding = 4, scale = 1, growH = "RIGHT", growV = "DOWN",
+        show = "always", showCondition = "", hideVehicle = false, flyout = "UP", moved = false, emptyAlpha = -1,
+        fade = "never", fadeAlpha = 0, fadeCondition = "",
+        position = { point = "BOTTOM", x = 0, y = 24 },
+    }
+    for key, value in pairs(overrides or {}) do cfg[key] = value end
+    return cfg
+end
+
+local defaults = {
+    shortHotkeys = true,
+    -- Buttons (Buttons.lua).
+    skin = "flat", equippedBorder = true, rangeTint = "icon", desaturate = true,
+    showHotkeys = true, showMacroNames = true, skinExtra = true,
+    hotkeySize = 11, countSize = 12, nameSize = 10, cooldownSize = 14, cooldownNumbers = "blizzard",
+    emptyAlpha = 50,
+    -- Fading (Fade.lua): shared times in seconds.
+    fadeIn = 0.2, fadeOut = 0.4, fadeDelay = 0.5,
+    -- The status bars (Status.lua), above the action bars.
+    status = {
+        enabled = true, xp = true, reputation = true, honor = true, rested = true, questXP = true,
+        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both",
+        fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
+        position = { point = "BOTTOM", x = 0, y = 24 },
+    },
+    -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
+    micro = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+        moved = false, position = { point = "BOTTOMRIGHT", x = -4, y = 4 } },
+    bags = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+        moved = false, position = { point = "BOTTOMRIGHT", x = -4, y = 44 } },
+    -- The Ever layout (EverBars' defaults).
+    buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
+    bars = {
+        -- Bar 1's empty buttons fainter than the rest, as in EverBars.
+        ["1"] = bar({ emptyAlpha = 35 }), ["2"] = bar(), ["3"] = bar(),
+        ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 0 } }),
+        ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -44, y = 0 } }),
+        ["6"] = bar({ enabled = false }), ["7"] = bar({ enabled = false }), ["8"] = bar({ enabled = false }),
+        pet = bar({ size = 30 }), stance = bar({ size = 30 }), vehicle = bar({ size = 30 }),
+    },
+}
+bars.defaultSettings = defaults
+
+local function apply() bars:Apply() end
+
+-- Repair -----------------------------------------------------------------------------------------
+
+local function inRange(value, range, whole)
+    return type(value) == "number" and value == value and value >= range[1] and value <= range[2]
+        and (not whole or value % 1 == 0)
+end
+
+local function isChoice(choices, value)
+    for _, choice in ipairs(choices) do if choice.value == value then return true end end
+    return false
+end
+
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, inner in pairs(value) do result[key] = copy(inner) end
+    return result
+end
+
+-- A damaged saved value goes back to its default and is logged.
+local repairFade
+local function repair(saved)
+    local fixed = {}
+    local function reset(target, key, default, label)
+        target[key] = copy(default)
+        fixed[#fixed + 1] = label
+    end
+    function repairFade(cfg, base, path)
+        if not isChoice(bars.FADE_MODES, cfg.fade) then reset(cfg, "fade", base.fade, path .. "fade") end
+        if not inRange(cfg.fadeAlpha, FADE_ALPHA, true) then reset(cfg, "fadeAlpha", base.fadeAlpha, path .. "fadeAlpha") end
+        if type(cfg.fadeCondition) ~= "string" then reset(cfg, "fadeCondition", "", path .. "fadeCondition") end
+    end
+    for key, range in pairs(LIMITS) do
+        local whole = not key:match("^fade")
+        if not inRange(saved[key], range, whole) then reset(saved, key, defaults[key], key) end
+    end
+    for _, name in ipairs(FLAGS) do
+        if type(saved[name]) ~= "boolean" then reset(saved, name, defaults[name], name) end
+    end
+    for name, choices in pairs({ skin = bars.SKINS, rangeTint = bars.RANGE_TINTS, cooldownNumbers = bars.COOLDOWN_NUMBERS }) do
+        if not isChoice(choices, saved[name]) then reset(saved, name, defaults[name], name) end
+    end
+    if type(saved.bars) ~= "table" then reset(saved, "bars", defaults.bars, "bars") end
+    for key, base in pairs(defaults.bars) do
+        local cfg = saved.bars[key]
+        if type(cfg) ~= "table" then
+            reset(saved.bars, key, base, "bars." .. key)
+        else
+            for name, range in pairs(BAR_LIMITS) do
+                if not inRange(cfg[name], range, true) then reset(cfg, name, base[name], "bars." .. key .. "." .. name) end
+            end
+            if not inRange(cfg.scale, SCALE) then reset(cfg, "scale", base.scale, "bars." .. key .. ".scale") end
+            for name, choices in pairs({ show = SHOW, growH = GROW_H, growV = GROW_V, flyout = FLYOUT }) do
+                if not isChoice(choices, cfg[name]) then reset(cfg, name, base[name], "bars." .. key .. "." .. name) end
+            end
+            for _, name in ipairs({ "enabled", "hideVehicle", "moved" }) do
+                if type(cfg[name]) ~= "boolean" then reset(cfg, name, base[name], "bars." .. key .. "." .. name) end
+            end
+            if type(cfg.showCondition) ~= "string" then reset(cfg, "showCondition", "", "bars." .. key .. ".showCondition") end
+            repairFade(cfg, base, "bars." .. key .. ".")
+            if not engine.Layout:IsValidPosition(cfg.position) then
+                reset(cfg, "position", base.position, "bars." .. key .. ".position")
+                cfg.moved = false
+            end
+        end
+    end
+    for key, schema in pairs(EXTRA_SCHEMA) do
+        local base = defaults[key]
+        if type(saved[key]) ~= "table" then reset(saved, key, base, key) end
+        local cfg = saved[key]
+        for name, kind in pairs(schema) do
+            local bad
+            if kind == "boolean" then bad = type(cfg[name]) ~= "boolean" else bad = not inRange(cfg[name], kind, true) end
+            if bad then reset(cfg, name, base[name], key .. "." .. name) end
+        end
+        if base.scale and not inRange(cfg.scale, SCALE) then reset(cfg, "scale", base.scale, key .. ".scale") end
+        if key == "status" then
+            if not isChoice(bars.STATUS_TEXT, cfg.text) then reset(cfg, "text", base.text, "status.text") end
+            if not isChoice(bars.STATUS_FORMATS, cfg.format) then reset(cfg, "format", base.format, "status.format") end
+        end
+        repairFade(cfg, base, key .. ".")
+        if not engine.Layout:IsValidPosition(cfg.position) then
+            reset(cfg, "position", base.position, key .. ".position")
+            cfg.moved = false
+        end
+    end
+    if #fixed > 0 then
+        engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
+            .. table.concat(fixed, ", ") .. ".")
+    end
+    return fixed
+end
+bars.Repair = function(_, saved) return repair(saved) end
+
+-- The first time: Blizzard's own bar toggles (Options > Action Bars) turn on
+-- bars 6 to 8, so switching to AuroBars keeps the player's extra bars.
+local function seed(saved)
+    if saved.seeded then return end
+    saved.seeded = true
+    if type(GetActionBarToggles) ~= "function" then return end
+    local toggles = { pcall(GetActionBarToggles) }
+    if not toggles[1] then return end
+    for i = 6, 8 do
+        if toggles[i] == true then saved.bars[tostring(i)].enabled = true end
+    end
+end
+
+-- Press and hold casting ----------------------------------------------------------------------
+-- Blizzard's option (Options > Combat); with Blizzard's buttons it just works.
+
+bars.HOLD_CVAR = "ActionButtonUseKeyHeldSpell"
+local function readHold()
+    local get = C_CVar and C_CVar.GetCVar or GetCVar
+    if type(get) ~= "function" then return nil end
+    local ok, value = pcall(get, bars.HOLD_CVAR)
+    if ok and not engine.IsSecret(value) and value ~= nil then return value == "1" or value == true end
+end
+local function setHold(on)
+    local set = C_CVar and C_CVar.SetCVar or SetCVar
+    if type(set) ~= "function" or readHold() == nil then return end
+    pcall(set, bars.HOLD_CVAR, on and "1" or "0")
+end
+
+-- Commands -------------------------------------------------------------------------------------
+
+local function report(ok, failure)
+    if not ok then print("AuroBars: " .. failure) end
+    return ok
 end
 
 local function setEnabled(enabled)
     local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not ok then
-        print("AuroBars: " .. state)
-    else
-        print("AuroBars: " .. (InCombatLockdown() and "change will apply after combat." or "updated."))
+    if report(ok, state) then
+        print("AuroBars: " .. (enabled and "on" or "off")
+            .. (InCombatLockdown() and "; the bars change after combat." or "."))
     end
+end
+
+local function resetPositions()
+    if report(engine.Layout:Reset(addonName)) then print("AuroBars: positions reset.") end
+end
+
+local function openKeybind()
+    local ok, failure = bars:OpenKeybind()
+    if not ok then print("AuroBars: " .. failure) end
 end
 
 local function onCommand(rest)
     local command = rest:lower()
     if command == "enable" or command == "disable" then
         setEnabled(command == "enable")
+    elseif command == "reset" then
+        resetPositions()
+    elseif command == "bind" then
+        openKeybind()
     else
-        print("AuroBars: use /auro bars enable or /auro bars disable for short hotkeys.")
+        print("AuroBars: use /auro bars enable, disable, reset or bind. Move bars with /auro unlock.")
     end
 end
 
+-- Settings -------------------------------------------------------------------------------------
+
+local function off() return not engine:IsModuleEnabled(addonName) end
+local OFF = "Turn on AuroBars first."
+local editing = "1"
+
+local settings = {
+    { type = "header", label = "General" },
+    { type = "toggle", label = "Use AuroBars",
+      description = "Blizzard's own buttons on AuroUI's bars: Blizzard's actions, paging, keybindings and press "
+          .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
+      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
+    { type = "toggle", label = "Press and hold casting",
+      description = "Blizzard's option (Options > Combat): holding a key repeats its spell.",
+      get = function() return readHold() == true end, set = setHold,
+      disabled = function() return readHold() == nil end,
+      disabledReason = "This client has no press and hold casting." },
+    { type = "toggle", key = "shortHotkeys", label = "Short hotkeys", apply = apply,
+      description = "S1 for Shift-1, M4 for mouse button 4, and so on.", disabled = off, disabledReason = OFF },
+    { type = "header", label = "Buttons" },
+    { type = "select", key = "skin", label = "Button style", apply = apply, disabled = off, disabledReason = OFF,
+      choices = function() return bars:SkinChoices() end,
+      description = "Flat: square buttons with a 1 px border. Masque shows when it is installed." },
+    { type = "toggle", key = "equippedBorder", label = "Green border on equipped items", apply = apply,
+      disabled = off, disabledReason = OFF },
+    { type = "select", key = "rangeTint", label = "Out of range", choices = bars.RANGE_TINTS, apply = apply,
+      disabled = off, disabledReason = OFF,
+      description = "Turn the icon red, or only the hotkey as Blizzard does. Out of power stays Blizzard's blue." },
+    { type = "toggle", key = "desaturate", label = "Grey out long cooldowns", apply = apply,
+      disabled = off, disabledReason = OFF,
+      description = "Icons turn grey while on a cooldown longer than the global cooldown." },
+    { type = "range", key = "emptyAlpha", label = "Empty buttons", min = 0, max = 100, step = 5, apply = apply,
+      disabled = off, disabledReason = OFF, format = function(value) return value .. "%" end,
+      description = "Opacity of empty buttons; 0 hides them as Blizzard does. They show fully while you drag a spell." },
+    { type = "toggle", key = "showHotkeys", label = "Show hotkeys", apply = apply, disabled = off, disabledReason = OFF },
+    { type = "toggle", key = "showMacroNames", label = "Show macro names", apply = apply,
+      disabled = off, disabledReason = OFF },
+    { type = "toggle", key = "skinExtra", label = "Style Blizzard's extra buttons", apply = apply,
+      disabled = off, disabledReason = OFF,
+      description = "The extra action, zone ability, vehicle and possess buttons get the same style." },
+    { type = "range", key = "hotkeySize", label = "Hotkey text size", min = LIMITS.hotkeySize[1],
+      max = LIMITS.hotkeySize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+    { type = "range", key = "countSize", label = "Count text size", min = LIMITS.countSize[1],
+      max = LIMITS.countSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+    { type = "range", key = "nameSize", label = "Macro name size", min = LIMITS.nameSize[1],
+      max = LIMITS.nameSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+    { type = "range", key = "cooldownSize", label = "Cooldown number size", min = LIMITS.cooldownSize[1],
+      max = LIMITS.cooldownSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF, advanced = true },
+    { type = "select", key = "cooldownNumbers", label = "Cooldown numbers", choices = bars.COOLDOWN_NUMBERS,
+      apply = apply, disabled = off, disabledReason = OFF,
+      description = "Blizzard's setting is Options > Action Bars > Show numbers for cooldowns." },
+    { type = "header", label = "Layout" },
+    { type = "range", key = "buttonSize", label = "Shared button size", min = LIMITS.buttonSize[1],
+      max = LIMITS.buttonSize[2], step = 1, apply = apply, disabled = off, disabledReason = OFF,
+      description = "Bars with Button size 0 use it." },
+    { type = "range", key = "barSpacing", label = "Space between bars", min = LIMITS.barSpacing[1],
+      max = LIMITS.barSpacing[2], step = 1, apply = apply, disabled = off, disabledReason = OFF,
+      description = "Between the right-edge columns, and beside bar 1." },
+    { type = "range", key = "rowSpacing", label = "Space between stacked rows", min = LIMITS.rowSpacing[1],
+      max = LIMITS.rowSpacing[2], step = 1, apply = apply, disabled = off, disabledReason = OFF },
+    { type = "range", key = "bottomOffset", label = "Distance from the bottom edge", min = LIMITS.bottomOffset[1],
+      max = LIMITS.bottomOffset[2], step = 1, apply = apply, disabled = off, disabledReason = OFF },
+    { type = "button", label = "Reset positions", confirm = true, action = resetPositions,
+      description = "Return every bar to the Ever layout. Move bars with /auro unlock; a moved bar stays put." },
+    { type = "header", label = "Bars" },
+}
+
+-- Fading settings for one bar, the status bars or a menu.
+local function addFade(add, cfg, disabled)
+    add({ type = "select", key = "fade", label = "Fade", choices = bars.FADE_MODES,
+          description = "Fade out while nothing needs it; it stays clickable. Dragging a spell shows it at once." })
+    add({ type = "range", key = "fadeAlpha", label = "Faded opacity", min = 0, max = 100, step = 5,
+          format = function(value) return value .. "%" end,
+          disabled = function() return disabled() or cfg().fade == "never" end })
+    add({ type = "text", key = "fadeCondition", label = "Fade condition", maxLetters = 200, advanced = true,
+          description = "A macro condition that shows it, e.g. [mod:shift][harm,exists]show;fade.",
+          validate = function(value)
+              if value == "" or type(SecureCmdOptionParse) ~= "function" then return true end
+              return pcall(SecureCmdOptionParse, value), "That condition could not be read."
+          end,
+          disabled = function() return disabled() or cfg().fade ~= "custom" end,
+          disabledReason = function() return disabled() and OFF or "Set Fade to Custom condition first." end })
+end
+
+local function barChoices()
+    local choices = {}
+    for _, spec in ipairs(bars.SPECS) do
+        if bars:Available(spec.key) then choices[#choices + 1] = { value = spec.key, label = spec.label } end
+    end
+    if #choices == 0 then choices[1] = { value = "1", label = "Bar 1" } end
+    return choices
+end
+settings[#settings + 1] = { type = "select", label = "Edit bar", choices = barChoices,
+    description = "Choose the bar whose settings show below.",
+    get = function() return editing end,
+    set = function(value)
+        editing = value
+        engine:RefreshOptions()
+    end }
+
+for _, spec in ipairs(bars.SPECS) do
+    local key = spec.key
+    local path = "bars." .. key .. "."
+    local function hidden() return editing ~= key end
+    local function barOff() return off() or not db.bars[key].enabled end
+    local function add(setting)
+        setting.key = path .. setting.key
+        setting.apply = setting.apply or apply
+        setting.hidden = hidden
+        setting.disabled = setting.disabled or barOff
+        setting.disabledReason = setting.disabledReason or function()
+            return off() and OFF or ("Turn on " .. spec.label .. " first.")
+        end
+        settings[#settings + 1] = setting
+    end
+    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = off, disabledReason = OFF })
+    if not spec.single and not spec.stance then
+        add({ type = "range", key = "buttons", label = "Buttons", min = 1, max = spec.count, step = 1 })
+    end
+    if not spec.single then
+        add({ type = "range", key = "rows", label = "Rows", min = 1, max = 12, step = 1 })
+    end
+    add({ type = "range", key = "size", label = "Button size", min = 0, max = 64, step = 1,
+          description = "0 uses the shared button size." })
+    if not spec.single then
+        add({ type = "range", key = "padding", label = "Button spacing", min = 0, max = 20, step = 1 })
+    end
+    add({ type = "range", key = "scale", label = "Scale", min = SCALE[1], max = SCALE[2], step = 0.05,
+          format = function(value) return math.floor(value * 100 + 0.5) .. "%" end })
+    if not spec.single then
+        add({ type = "select", key = "growH", label = "Buttons fill toward", choices = GROW_H, advanced = true })
+        add({ type = "select", key = "growV", label = "Rows grow", choices = GROW_V, advanced = true })
+    end
+    add({ type = "select", key = "show", label = "Show", choices = SHOW })
+    add({ type = "text", key = "showCondition", label = "Show condition", maxLetters = 200, advanced = true,
+          description = "A macro condition, e.g. [combat][harm,exists]show;hide.",
+          validate = function(value)
+              if value == "" or type(SecureCmdOptionParse) ~= "function" then return true end
+              return pcall(SecureCmdOptionParse, value), "That condition could not be read."
+          end,
+          disabled = function() return barOff() or db.bars[key].show ~= "custom" end,
+          disabledReason = function() return barOff() and OFF or "Set Show to Custom condition first." end })
+    add({ type = "toggle", key = "hideVehicle", label = "Hide in vehicles" })
+    addFade(add, function() return db.bars[key] end, barOff)
+    if spec.page then
+        add({ type = "range", key = "emptyAlpha", label = "Empty buttons", min = -1, max = 100, step = 1,
+              format = function(value) return value < 0 and "Shared" or (value .. "%") end,
+              description = "This bar's own opacity for empty buttons; Shared uses the one above." })
+        add({ type = "select", key = "flyout", label = "Flyout direction", choices = FLYOUT, advanced = true })
+    end
+end
+
+-- Fading, status bars and menus ---------------------------------------------------------------
+
+local function section(path, disabledFn)
+    return function(setting)
+        setting.key = path .. setting.key
+        setting.apply = setting.apply or apply
+        setting.disabled = setting.disabled or disabledFn
+        setting.disabledReason = setting.disabledReason or OFF
+        settings[#settings + 1] = setting
+    end
+end
+
+settings[#settings + 1] = { type = "header", label = "Fading" }
+for _, spec in ipairs({
+    { "fadeIn", "Fade in", 0, 2 }, { "fadeOut", "Fade out", 0, 2 }, { "fadeDelay", "Delay before fading out", 0, 5 },
+}) do
+    settings[#settings + 1] = { type = "range", key = spec[1], label = spec[2], min = spec[3], max = spec[4],
+        step = 0.1, apply = apply, disabled = off, disabledReason = OFF,
+        format = function(value) return string.format("%.1f s", value) end }
+end
+
+settings[#settings + 1] = { type = "header", label = "Status bars" }
+local function statusOff() return off() or not db.status.enabled end
+local addStatus = section("status.", statusOff)
+addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabled = off,
+    description = "Experience, reputation and honor above the action bars; Blizzard's bars hide while these show." })
+addStatus({ type = "toggle", key = "xp", label = "Experience" })
+addStatus({ type = "toggle", key = "rested", label = "Show rested experience" })
+addStatus({ type = "toggle", key = "questXP", label = "Show experience from finished quests" })
+addStatus({ type = "toggle", key = "reputation", label = "Reputation (the watched faction)" })
+addStatus({ type = "toggle", key = "autoWatch", label = "Watch the faction you last gained reputation with" })
+addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)" })
+addStatus({ type = "select", key = "text", label = "Text", choices = bars.STATUS_TEXT })
+addStatus({ type = "select", key = "format", label = "Text format", choices = bars.STATUS_FORMATS })
+addStatus({ type = "range", key = "width", label = "Width", min = 0, max = 1200, step = 10,
+    description = "0 follows bar 1's width." })
+addStatus({ type = "range", key = "height", label = "Bar height", min = 4, max = 30, step = 1 })
+addStatus({ type = "range", key = "spacing", label = "Space between bars", min = 0, max = 10, step = 1, advanced = true })
+addFade(addStatus, function() return db.status end, statusOff)
+
+settings[#settings + 1] = { type = "header", label = "Micro menu and bags" }
+for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" } }) do
+    local key, label = menu[1], menu[2]
+    local function menuOff() return off() or not db[key].enabled end
+    local addMenu = section(key .. ".", menuOff)
+    addMenu({ type = "toggle", key = "enabled", label = "Place Blizzard's " .. label:lower(), disabled = off,
+        description = "AuroBars places it (move it with /auro unlock). Off: Blizzard's place." })
+    addMenu({ type = "range", key = "scale", label = label .. " scale", min = SCALE[1], max = SCALE[2], step = 0.05,
+        format = function(value) return math.floor(value * 100 + 0.5) .. "%" end })
+    addMenu({ type = "toggle", key = "backdrop", label = label .. " backdrop" })
+    addFade(function(setting)
+        setting.label = label .. ": " .. setting.label:lower()
+        addMenu(setting)
+    end, function() return db[key] end, menuOff)
+end
+settings[#settings + 1] = { type = "toggle", label = "Free bag slots on the backpack",
+    description = "Blizzard's option: the backpack shows how many bag slots are free.",
+    get = function() return bars:ReadFreeSlots() == true end, set = function(on) bars:SetFreeSlots(on) end,
+    disabled = function() return bars:ReadFreeSlots() == nil end,
+    disabledReason = "This client has no free bag slots option." }
+settings[#settings + 1] = { type = "button", label = "Quick Keybind", action = openKeybind,
+    description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." }
+
+-- Registration ---------------------------------------------------------------------------------
+
 handle = engine:RegisterModule(addonName, {
     minApi = 3,
-    version = 2,
+    version = 3,
     enabledByDefault = false,
-    defaults = {},
-    -- Version 1 kept the on/off flag in AuroBars' own settings; the engine now
-    -- keeps it per profile.
+    appearance = true,
+    defaults = defaults,
+    -- Version 1 kept the on/off flag in AuroBars' own settings; the engine
+    -- keeps it per profile since version 2. Version 3 is the M7 rebuild.
     migrate = function(data, from)
         if from < 2 then
             if type(data.enabled) == "boolean" and engine.settings then
@@ -43,34 +482,90 @@ handle = engine:RegisterModule(addonName, {
     end,
     category = "Combat",
     command = "bars",
-    description = "Configure AuroBars' early native action-button preview.",
-    settings = {
-        { type = "header", label = "Hotkeys" },
-        { type = "toggle", label = "Shorten hotkeys",
-          description = "Shortens modifiers and common key names on Blizzard action buttons; bars remain native.",
-          get = function() return engine:IsModuleEnabled(addonName) end,
-          set = setEnabled },
-    },
+    description = "Action bars: Blizzard's own buttons, with press and hold casting, on AuroUI's bars.",
+    settings = settings,
     controls = {
         { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
           action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
     },
-    setup = function(settings)
-        bars.db = settings
+    setup = function(saved)
+        repair(saved)
+        seed(saved)
+        db = saved
+        bars.db, bars.handle = saved, handle
+        bars:ComputeDefaults()
+        for _, spec in ipairs(bars.SPECS) do
+            local key = spec.key
+            engine.Layout:Register(addonName, "bar" .. key, {
+                label = spec.label,
+                default = bars.defaults[key],
+                get = function() return db.bars[key].position end,
+                size = function()
+                    local width, height = bars:Footprint(key)
+                    return math.max(width, 20), math.max(height, 20)
+                end,
+                isActive = function() return bars:IsShownBar(key) end,
+                apply = apply,
+            })
+        end
+        for key, extra in pairs(bars.extras) do
+            engine.Layout:Register(addonName, key, {
+                label = extra.label,
+                default = bars.defaults[key],
+                get = function() return db[key].position end,
+                size = function()
+                    local width, height = extra.size()
+                    return math.max(width, 20), math.max(height, 8)
+                end,
+                isActive = function() return bars:IsShownBar(key) end,
+                apply = apply,
+            })
+        end
     end,
     onEnable = function()
-        bars.active = true
-        -- Buttons created later (other addons, new bars) and rebinding.
+        handle:RegisterEvent("PLAYER_ENTERING_WORLD", apply)
+        handle:RegisterEvent("UPDATE_SHAPESHIFT_FORMS", function() bars:Queue() end)
+        handle:RegisterEvent("UPDATE_BINDINGS", function() handle:WhenSafe("hotkeys", function() bars:ApplyHotkeys() end) end)
+        -- Buttons created later (other addons, load-on-demand bars).
         handle:RegisterEvent("ADDON_LOADED", apply)
-        handle:RegisterEvent("UPDATE_BINDINGS", apply)
-        apply()
+        -- Empty buttons and faded bars show fully while something is on the cursor.
+        for _, event in ipairs({ "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID", "CURSOR_CHANGED" }) do
+            handle:RegisterEvent(event, function()
+                bars:RefreshEmpty()
+                bars:RefreshFade()
+            end)
+        end
+        for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED",
+            "MODIFIER_STATE_CHANGED" }) do
+            handle:RegisterEvent(event, function() bars:RefreshFade() end)
+        end
+        for _, event in ipairs(bars:StatusEvents()) do
+            handle:RegisterEvent(event, function(name, ...) bars:OnStatusEvent(name, ...) end)
+        end
+        handle:RegisterEvent("ACTION_RANGE_CHECK_UPDATE", function(_, ...) bars:OnRangeEvent(...) end)
+        bars:Apply(true)
     end,
-    onDisable = function()
-        bars.active = false
-        apply()
-    end,
-    onProfile = function(settings)
-        bars.db = settings
+    onDisable = function() bars:Apply(false) end,
+    onProfile = function(saved)
+        repair(saved)
+        seed(saved)
+        db = saved
+        bars.db = saved
+        bars:Apply()
     end,
     onCommand = onCommand,
 })
+
+-- The layout editor names its entries "bar<key>".
+engine:On("LayoutChanged", function(owner, entry)
+    if owner == addonName and db then
+        local key = type(entry) == "string" and (bars.extras[entry] and entry or entry:match("^bar(.+)$"))
+        if key then bars:OnLayoutChanged(key) end
+    end
+end)
+-- Edit Mode open: Blizzard's bars come back so it can move them.
+engine:On("EditModeChanged", function()
+    if bars.active then bars:Apply() end
+end)
+-- The layout editor shows faded bars fully.
+engine:On("LayoutUnlocked", function() bars:RefreshFade() end)

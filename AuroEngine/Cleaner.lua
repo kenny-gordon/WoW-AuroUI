@@ -41,8 +41,12 @@ Cleaner.groups = {
                          "PLAYER_ENTERING_WORLD", "PLAYER_IN_COMBAT_CHANGED", "WEAPON_ENCHANT_CHANGED",
                          "WEAPON_SLOT_CHANGED" } },
     bars         = { names = { "MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight",
-                       "MultiBarLeft", "MultiBarRight", "StanceBar", "PetActionBar" } },
+                       "MultiBarLeft", "MultiBarRight", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar",
+                       "PetActionBar" } },
     bags         = { names = { "BagsBar", "MicroMenu" } },
+    -- Experience, reputation and honor; they keep their events.
+    status       = { names = { "StatusTrackingBarManager", "MainStatusTrackingBarContainer",
+                       "SecondaryStatusTrackingBarContainer" } },
     containerFrames = { names = { "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4",
                        "ContainerFrame5", "ContainerFrame6", "ContainerFrame7", "ContainerFrame8",
                        "ContainerFrame9", "ContainerFrame10", "ContainerFrame11", "ContainerFrame12",

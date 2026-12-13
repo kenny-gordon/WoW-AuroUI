@@ -1,10 +1,16 @@
 ## Interface: 16001
 ## Title: AuroBars
-## Notes: Optional native action-bar hotkey formatting for AuroUI (in development).
+## Notes: Action bars for AuroUI: Blizzard's own buttons, with press and hold casting, on AuroUI's bars.
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.0.0
 ## Dependencies: AuroEngine
+## OptionalDeps: Masque
 
+Bars.lua
+Buttons.lua
 Hotkeys.lua
+Status.lua
+Menus.lua
+Fade.lua
 Core.lua

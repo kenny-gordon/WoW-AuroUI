@@ -528,3 +528,73 @@ loads. Then `/auro tips enable`.
   still show.
 - [ ] `/auro tips disable`: Blizzard's tooltips, fonts, bar and position
   come back without a reload.
+
+## M7: AuroBars
+
+Step 1 (bars, paging, layout) was checked in game on 2026-12-13. Step 2
+added `AuroBars\Buttons.lua`: a new file, so restart the client once.
+
+### Buttons (step 2)
+
+- [ ] Out of combat, `/auro probe`: send the "Action buttons" area (the
+  ActionButton1 regions and methods, the cooldown reading, the hooks).
+- [ ] **Button style** Flat: square buttons with a 1 px border and cropped
+  icons. No round frame, slot art or mask. The pet and stance buttons match.
+- [ ] Equip a trinket or a fishing pole onto a bar: the flat border turns
+  green. Turn off **Green border on equipped items**: it goes back to the
+  normal border.
+- [ ] Target a mob out of range: the icon turns red, and turns normal again
+  in range. **Out of range** Hotkey: only the hotkey turns red, as with
+  Blizzard's. Out of mana stays blue.
+- [ ] Use a spell with a cooldown of 10 seconds or more: the icon greys out
+  until the cooldown ends. The global cooldown never greys anything. Note
+  whether it also works for a cooldown started in combat (the client may
+  hide those values).
+- [ ] Empty buttons show faint (bar 1 fainter than the others). Pick up a
+  spell from the spellbook: every empty button shows fully. Set **Empty
+  buttons** to 0: they hide as Blizzard's do, and show while you drag.
+- [ ] A button with no key bound shows no dot, and shows red when you are
+  out of range. **Show hotkeys** and **Show macro names** off, then on.
+- [ ] The text sizes (Advanced) change live. **Cooldown numbers** Show and
+  Hide override Blizzard's option. Blizzard's setting follows Options >
+  Action Bars.
+- [ ] The extra action button (in a quest or boss fight that has one) and
+  the vehicle and possess buttons get the flat style. Turn off **Style
+  Blizzard's extra buttons**: Blizzard's art comes back.
+- [ ] With Masque installed, **Button style** Masque: each bar is a Masque
+  group. Without Masque the choice is not offered.
+- [ ] **Button style** Blizzard's, then `/auro bars disable`: Blizzard's
+  round art, mask, fonts and hotkey place come back without a reload.
+
+### Status bars, menus and fading (step 3)
+
+New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
+`Progress.lua`): restart the client once.
+
+- [ ] Below the level cap: a purple experience bar above the action bars,
+  rested experience lighter blue behind it. Watch a faction: a reputation
+  bar above it, in its standing's color. Blizzard's own status bars are
+  gone, and AuroFrames' bottom frames sit above AuroBars' bars.
+- [ ] Hover a bar: the text and a tooltip (level, to go, rested, quests to
+  hand in). **Text** Always and each **Text format**.
+- [ ] Gain experience: the bar moves without a reload. Hand in a quest that
+  levels you: a short flash.
+- [ ] **Watch the faction you last gained reputation with**: kill a mob of
+  another faction; the reputation bar switches to it.
+- [ ] Turn off **Show status bars**: Blizzard's bars come back at once.
+- [ ] Blizzard's micro menu and bag bar sit in the bottom right corner and
+  no longer cover bar 1. `/auro unlock`: both move; **Micro menu scale**
+  and **backdrop** change live. Enter a vehicle: the micro menu goes onto
+  the vehicle bar, and comes back afterwards.
+- [ ] Turn off **Place Blizzard's micro menu**: it goes back to Blizzard's
+  place.
+- [ ] Bar 2 **Fade** On mouseover, Faded opacity 0: it fades after a
+  moment; hovering it brings it back, and its keys and clicks work while
+  faded. Pick up a spell: every faded bar shows. In combat or on mouseover:
+  it shows as combat starts. Fade the status bars and the micro menu too.
+- [ ] **Free bag slots on the backpack**: the backpack shows the free slot
+  count.
+- [ ] `/auro bars bind` (and the Quick Keybind button): Blizzard's Quick
+  Keybind mode opens and binds AuroBars' buttons; in combat it says to wait.
+- [ ] `/auro bars disable`: Blizzard's bars, buttons, micro menu, bag bar
+  and status bars all come back without a reload.
