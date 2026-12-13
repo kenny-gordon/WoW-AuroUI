@@ -275,7 +275,21 @@ AuroTips on its page. It has one file per part:
   back when it is released.
 - **`Core.lua`:** settings (General, Text, Placement, Combat, Units, Items
   and spells, Health bar), repair, profiles and `/auro tips enable`,
-  `disable`, `ids` and `scan`.
+  `disable`, `ids`, `scan` and `find`. `find` reports, 3 seconds later,
+  the visible tooltips addons can reach, whether each is styled, and what
+  is under the mouse.
+
+## Known limits
+
+- **Client-drawn aura buttons keep Blizzard's tooltip.** AuroFrames' player
+  buff boxes and unit frame aura rows use the client's AuraContainer
+  buttons (D6). The client shows their tooltip itself, on a forbidden
+  tooltip: `/auro tips find` over one reports no reachable tooltip and
+  nothing readable under the mouse, while GameTooltip stays hidden and
+  styled. No addon can style that tooltip. Blizzard's own buff frame uses
+  GameTooltip and is styled. Decision: leave it. Replacing the client's
+  tooltip with an addon one would work only out of combat, when aura data
+  is readable, so it was not done.
 
 Tests: `lua dev/tests/tips.lua`. The `tips` runtime check loads the addon
 alone; `both` loads every module.

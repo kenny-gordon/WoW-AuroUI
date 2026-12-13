@@ -193,8 +193,11 @@ local function onCommand(rest)
         else
             print("AuroTips: styled " .. tips:SkinAll() .. " tooltips.")
         end
+    elseif command == "find" then
+        print("AuroTips: hover the tooltip to check; the report follows in 3 seconds.")
+        tips:FindTooltips(function(line) print("AuroTips: " .. line) end)
     else
-        print("AuroTips: use /auro tips enable, disable, ids or scan.")
+        print("AuroTips: use /auro tips enable, disable, ids, scan or find.")
     end
 end
 

@@ -332,6 +332,33 @@ assert(text.font[1] == "Fonts\\FRIZQT__.TTF" and text.font[3] == "" and text.sha
 -- Commands.
 tips.handle.options.onCommand("scan")
 assert(state.output[#state.output]:find("styled %d+ tooltips"))
+-- find: visible tooltips, styled or not, and what is under the mouse; a
+-- forbidden frame (the client's aura buttons and their tooltip) is named so.
+do
+    local found = {}
+    local forbidden = { IsForbidden = function() return true end }
+    local shown = game:IsShown()
+    game:Show()
+    local frames = { game, forbidden }
+    env.EnumerateFrames = function(after)
+        if after == nil then return frames[1] end
+        for i, frame in ipairs(frames) do if frame == after then return frames[i + 1] end end
+    end
+    env.GetMouseFoci = function() return { forbidden } end
+    tips:FindTooltips(function(line) found[#found + 1] = line end, 0)
+    assert(found[1]:find("^GameTooltip %(GameTooltip%), styled"), found[1])
+    assert(found[2] == "under the mouse: a forbidden frame, in unreadable", found[2])
+    assert(found[3] == "GameTooltip: shown, styled.", found[3])
+    env.GetMouseFoci = function() return {} end
+    env.EnumerateFrames = function() return nil end
+    found = {}
+    tips:FindTooltips(function(line) found[#found + 1] = line end, 0)
+    assert(found[1] == "no tooltip addons can reach is showing." and found[2] == "under the mouse: nothing addons can read.")
+    env.EnumerateFrames, env.GetMouseFoci = nil, nil
+    if not shown then game:Hide() end
+    tips.handle.options.onCommand("find")
+    assert(state.output[#state.output]:find("report follows in 3 seconds"))
+end
 
 -- Off: Blizzard's look back, live -------------------------------------------------------------------
 

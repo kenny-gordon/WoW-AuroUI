@@ -517,6 +517,9 @@ loads. Then `/auro tips enable`.
 - [ ] An epic item has a purple border and an Item level line, unless the
   client prints one already. A common item keeps the neutral border.
 - [ ] `/auro tips ids`: Item, Spell and NPC ID lines appear; again: gone.
+- [ ] `/auro tips find`, then hover a buff in Blizzard's buff frame: the
+  report names GameTooltip, styled. Over an AuroFrames buff box it reports
+  no reachable tooltip: that tooltip keeps Blizzard's look (known limit).
 - [ ] The health bar sits flush under the tooltip, in the class or
   reaction color. Set **Health text** to Current: the number shows on
   mobs, also in combat, when the client hides their health.

@@ -282,14 +282,14 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| TIP-01 | Flat tooltip skin that survives native refreshes; covers load-on-demand tooltips | Done | M6: post-hooks only; NineSlice and backdrops hidden through Blizzard's refreshes; padding is the larger of Blizzard's and AuroUI's; inset progress bars styled; addon tooltips found through `SharedTooltip_SetBackdropStyle`, embedded ones left native; follows Appearance. Off gives Blizzard's look back live. |
+| TIP-01 | Flat tooltip skin that survives native refreshes; covers load-on-demand tooltips | Done | M6: post-hooks only; NineSlice and backdrops hidden through Blizzard's refreshes; padding is the larger of Blizzard's and AuroUI's; inset progress bars styled; addon tooltips found through `SharedTooltip_SetBackdropStyle`, embedded ones left native; follows Appearance. Off gives Blizzard's look back live. Known limit: tooltips on AuroFrames' client-drawn aura buttons (player buff boxes, unit frame aura rows) keep Blizzard's look. The client shows them on a forbidden tooltip that no addon can style; accepted, not worked around. |
 | TIP-02 | Keep tooltip surfaces opaque | Done | M6. The health bar's frame follows it too. |
 | TIP-03 | Class/reaction and item-quality borders; class-colored names | Done | M6. A hidden name keeps Blizzard's text with only the color. Common items stay neutral. |
 | TIP-04 | Target line; item/spell/NPC ID lines (`ids`) | Done | M6. ID lines are off by default (`/auro tips ids`). New: Targeted by, group members in class colors, out of combat only, updated while the tooltip shows. |
 | TIP-05 | Health bar visibility, formats and height | Done | M6: the unit frames' formats and number styles; restricted health still shows as text (fixed from EverSuit). Class or reaction color, kept through Blizzard's recolors. |
 | TIP-06 | Anchor: follow cursor or one of nine fixed points with offsets | Done | M6: Blizzard's, cursor for world units, cursor (eight sides and a distance, or Blizzard's), or a fixed position moved with `/auro unlock` (`AuroTips:anchor`) instead of nine points and offsets. |
 | TIP-07 | Hide in combat by type with modifier override; scale; title size | Done | M6: never, world units, all units or all tooltips; Shift, Ctrl, Alt or none. A restricted modifier never shows it. Scale for Blizzard's tooltips; text style (Blizzard's font by default) and three sizes. |
-| TIP-08 | Manual rescan (`scan`) | Done | M6: `/auro tips scan`. |
+| TIP-08 | Manual rescan (`scan`) | Done | M6: `/auro tips scan`. New: `/auro tips find` reports, 3 seconds later, which tooltips are showing, whether each is styled, and what is under the mouse. |
 | TIP-09 | Guild rank and players' item level (inspect) | Done | M6: inspects only out of combat, never with the inspect window open, at most every 1.5 s, cached ten minutes. Your own uses the client's equipped average. |
 | TIP-10 | Item level on gear | Done | M6: not when the client prints one; none for shirts, tabards, bags and ammo. |
 

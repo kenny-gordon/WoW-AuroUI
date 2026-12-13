@@ -309,6 +309,64 @@ function tips:UnskinAll()
     for tt in pairs(self.discovered) do self:UnskinTooltip(tt) end
 end
 
+-- Which tooltips are showing and what is under the mouse, for tooltips that
+-- show unstyled (/auro tips find). Every client call is guarded.
+local function describe(frame)
+    if type(frame) ~= "table" then return "none" end
+    local okForbidden, isForbidden = pcall(function() return frame:IsForbidden() end)
+    if okForbidden and isForbidden then return "a forbidden frame" end
+    local okName, name = pcall(function() return frame:GetName() end)
+    local okType, kind = pcall(function() return frame:GetObjectType() end)
+    name = okName and not engine.IsSecret(name) and name or nil
+    kind = okType and not engine.IsSecret(kind) and kind or "?"
+    return (name or "unnamed") .. " (" .. kind .. ")"
+end
+
+function tips:FindTooltips(out, delay)
+    local function report()
+        local found = 0
+        if type(EnumerateFrames) == "function" then
+            local ok, frame = pcall(EnumerateFrames)
+            while ok and frame do
+                local okShown, shown = pcall(function()
+                    return not frame:IsForbidden() and frame:IsVisible() and frame:GetObjectType() == "GameTooltip"
+                end)
+                if okShown and shown == true then
+                    found = found + 1
+                    local okOwner, owner = pcall(frame.GetOwner, frame)
+                    out(describe(frame) .. (tips:IsSkinned(frame) and ", styled" or ", not styled")
+                        .. ", owner " .. (okOwner and describe(owner) or "unreadable"))
+                end
+                ok, frame = pcall(EnumerateFrames, frame)
+            end
+        end
+        if found == 0 then out("no tooltip addons can reach is showing.") end
+        local foci
+        if type(GetMouseFoci) == "function" then
+            local ok, list = pcall(GetMouseFoci)
+            foci = ok and type(list) == "table" and list or nil
+        elseif type(GetMouseFocus) == "function" then
+            local ok, focus = pcall(GetMouseFocus)
+            foci = ok and { focus } or nil
+        end
+        if foci and #foci > 0 then
+            for _, focus in ipairs(foci) do
+                local okParent, parent = pcall(function() return focus:GetParent() end)
+                out("under the mouse: " .. describe(focus) .. ", in " .. (okParent and describe(parent) or "unreadable"))
+            end
+        else
+            out("under the mouse: nothing addons can read.")
+        end
+        out("GameTooltip: " .. (GameTooltip:IsShown() and "shown" or "hidden")
+            .. (tips:IsSkinned(GameTooltip) and ", styled." or ", not styled."))
+    end
+    if delay == 0 or not (C_Timer and C_Timer.After) then return report() end
+    C_Timer.After(delay or 3, function()
+        local ok, failure = pcall(report)
+        if not ok then out("the check failed: " .. engine.SafeString(failure, "restricted error")) end
+    end)
+end
+
 -- Blizzard styles every GameTooltipTemplate tooltip through one shared
 -- function, so hooking it finds other addons' tooltips. Embedded tooltips
 -- draw inside their parent and stay native. Installed once; inert while off.
