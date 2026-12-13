@@ -379,6 +379,14 @@ click("clock", "RightButton")
 assert(state.calendar == 1 and state.stopwatch == 1, "calendar and stopwatch")
 click("bags")
 assert(state.bags == 1)
+-- A bag module's own toggle wins over Blizzard's (AuroBags' bagToggle).
+local ownToggle = 0
+assert(engine.Layout:Publish("AuroBags", "bagToggle", function() ownToggle = ownToggle + 1 end))
+click("bags")
+assert(ownToggle == 1 and state.bags == 1, "the published toggle, not ToggleAllBags")
+engine.Layout:Publish("AuroBags", "bagToggle", nil)
+click("bags")
+assert(state.bags == 2, "Blizzard's again once withdrawn")
 
 -- Friends and guild.
 state.friends = { "Buddy" }

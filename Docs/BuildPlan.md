@@ -187,8 +187,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M9 | AuroMaps | Done (in-game check pending; square-edge alignment deferred) |
 | M10 | AuroPanel | Done (in-game check pending; `progressEdge` deferred) |
 | M11 | AuroChat | Done (in-game check pending; dock and short channel names not built) |
-| M12 | AuroBags | Now |
-| M13 | AuroPlates | |
+| M12 | AuroBags | Done (in-game check pending; the bank stays Blizzard's) |
+| M13 | AuroPlates | Now |
 | M14 | AuroMeter | |
 | M15 | AuroAlts | |
 | M16 | AuroGuild | |
@@ -521,7 +521,17 @@ Module order and notes:
     and message size on the page. Edit Mode keeps placing chat (no dock);
     short channel names are not built. Review:
     [M11-AuroChat.md](Reviews/M11-AuroChat.md).
-- **M12 AuroBags, M13 AuroPlates, M14 AuroMeter.**
+- **M12 AuroBags:** never calls Blizzard's bag functions and writes no field
+  on the template's item buttons.
+  - **M12:** done: one window over `ContainerFrameItemButtonTemplate`
+    buttons (bag frames carry the bag ID), following Blizzard's bag state;
+    search with keywords, filter and saved tabs, compact and collapsed
+    layouts, By type order, bag kinds and item cues, the bag bar and
+    footer, junk marking and selling (fail closed), Blizzard's sort, the
+    keyring option. Publishes `bagToggle` (AuroPanel's Bags readout uses
+    it). The bank stays Blizzard's. Review:
+    [M12-AuroBags.md](Reviews/M12-AuroBags.md).
+- **M13 AuroPlates, M14 AuroMeter.**
 - **M15 AuroAlts:** never wipe saved data on a partial load (EverSuit 0.4.0
   lesson).
 - **M16 AuroGuild, M17 AuroFishing:** come last because they need the

@@ -65,7 +65,14 @@ local function toggle(...)
 end
 panel.Toggle = toggle
 
+-- A bag module's own toggle when one is on (AuroBags publishes bagToggle),
+-- else Blizzard's.
 local function toggleBags()
+    local own = engine.Layout:GetShared("bagToggle")
+    if type(own) == "function" then
+        own()
+        return
+    end
     for _, name in ipairs({ "ToggleAllBags", "OpenAllBags" }) do
         if type(_G[name]) == "function" then
             pcall(_G[name])

@@ -809,3 +809,49 @@ on from its page under Interface, or `/auro chat enable`.
   a new whisper tab, Edit Mode), send a message in every chat type; no
   `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
   BugSack.
+
+## M12: AuroBags
+
+AuroBags is a new addon folder: add a junction `AddOns\AuroBags` to this
+repo's `AuroBags` folder, then restart the client. It starts off: turn it
+on from its page under Interface, or `/auro bags enable`.
+
+- [ ] Turn AuroBags on and press B: one flat window at the bottom right
+  with every bag; Blizzard's bag frames never show. Press B again: it
+  closes. The backpack button and bag buttons on the action bar open and
+  close it too.
+- [ ] Close it with its X or Escape, then press B: it opens. Click AuroPanel's
+  Bags readout: it toggles the window.
+- [ ] Visit a merchant, the bank, a mailbox and a trade: the window opens.
+  Leaving the merchant closes it if the merchant opened it.
+- [ ] Right-click a potion in combat: it is used. Right-click gear out of
+  combat: it is equipped. Shift-click links an item in chat, Ctrl-click
+  shows it on the dressing room, Shift-drag splits a stack. The tooltip
+  and comparison show on hover.
+- [ ] At the bank, right-click an item: it goes into the bank tab Blizzard
+  shows (character or account).
+- [ ] Item levels on gear, quality borders, a gold border on quest items, a
+  coin on poor items, a glow on new items (gone after closing the window).
+  Herb, enchanting, soul and ammo bags: tinted slots with a letter.
+- [ ] Search "linen": other items dim. Try "gear", "rare+", "ilvl>20",
+  "boe", "junk", "quest".
+- [ ] Tabs: Junk shows only junk. Type a search and click +: a new tab;
+  right-click it to remove it.
+- [ ] Settings: Collapse empty slots, By type order, slots per row, slot
+  size and the keyring change the window at once.
+- [ ] Hover a bag on the bag bar: its slots light up. Drag a bag onto it out
+  of combat: they swap.
+- [ ] Drag an item onto the junk button: it is junk (the coin shows) and
+  goes back to its slot. At a merchant, click Sell: every junk item sells,
+  one at a time, and the total prints. Sell junk at merchants sells on
+  arrival.
+- [ ] Sort: the bags tidy up (Blizzard's cleanup). Not in combat.
+- [ ] Loot in combat: new items show in their slots; the layout reorders
+  only after combat.
+- [ ] Drag the window somewhere else, `/reload`: it stays there.
+  `/auro bags reset` puts it back. The layout editor moves it too.
+- [ ] `/auro bags disable`: Blizzard's bags work again without a reload.
+- [ ] Taint: after a session with AuroBags on (combat, a dungeon, a vendor,
+  the bank, using items from the bags in combat), no
+  `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
+  BugSack.

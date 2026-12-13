@@ -12,6 +12,7 @@
 --   progressEdge  table     AuroBars hands its XP and reputation bars to AuroPanel
 --   minimapLeft   number    AuroMaps: the map's left edge, UIParent units from the left
 --   minimapAddons "panel"   AuroMaps wants Blizzard's addon menu in AuroPanel
+--   bagToggle     function  AuroBags: toggles its bag window (AuroPanel's Bags readout)
 --
 -- Bottom stack: the top of the bottom-centre action rows, in UIParent units
 -- from the screen bottom. Each owner reports its own; the highest wins. Fires

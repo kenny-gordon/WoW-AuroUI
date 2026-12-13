@@ -5,13 +5,15 @@
 --   * module code reads restricted values through AuroEngine.IsSecret, never
 --     issecretvalue or AuroClient directly, so one helper decides for all.
 -- Needs luac (5.4) on PATH, like the rest of the suite needs lua.
-local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel", "AuroChat" }
+local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel", "AuroChat",
+    "AuroBags" }
 
 -- Client templates that are behaviour, not look, like the Secure* ones:
 -- the aura container (the only aura display Forever allows in combat) and
--- the layer that keeps addon text out of the client's layout scripts.
+-- the layer that keeps addon text out of the client's layout scripts, and
+-- the bag item button (AuroBags fades its art and draws its own).
 local behaviourTemplates = { CustomAuraContainerTemplate = true, DisableUntrustedLayoutScriptsTemplate = true,
-    CooldownFrameTemplate = true }
+    CooldownFrameTemplate = true, ContainerFrameItemButtonTemplate = true }
 
 -- Globals each addon may assign. Everything else stays local or on its
 -- namespace table.
@@ -25,6 +27,7 @@ local allowedGlobals = {
     AuroMaps = { GetMinimapShape = true },
     AuroPanel = {},
     AuroChat = {},
+    AuroBags = {},
 }
 
 local function tocFiles(addon)

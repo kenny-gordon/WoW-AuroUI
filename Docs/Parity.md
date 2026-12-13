@@ -36,7 +36,7 @@ checks in [Acceptance](#acceptance).
 | EverBars | AuroBars | Partial | M7: everything but BAR-09's skinned micro and bag buttons. |
 | EverClick | AuroClick | Done | M8, checked in game 2026-12-13. |
 | EverPlates | AuroPlates | — | |
-| EverBags | AuroBags | — | |
+| EverBags | AuroBags | Partial | M12: one window over Blizzard's item button template that follows Blizzard's bag state; the bank stays Blizzard's (BAG-09 to BAG-11 deferred, review decision 1). Off until turned on. |
 | EverTips | AuroTips | Done | Every EverTips feature (M6), plus Targeted by and restricted health text; the fixed position is a layout mover. Off until turned on. |
 | EverPanel | AuroPanel | Partial | M10: every EverPanel feature but `progressEdge` (AuroBars' bars along the panel, deferred). Off until turned on. |
 | EverMaps | AuroMaps | Partial | M9: every EverMaps feature but square-edge alignment of uncollected addon buttons (MAP-03). Off until turned on. |
@@ -267,18 +267,18 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| BAG-01 | One-window bags on native item buttons; follows Blizzard open/close | — | |
-| BAG-02 | Search with keywords (type, quality, ilvl) | — | |
-| BAG-03 | Filter tabs and saved-search tabs | — | |
-| BAG-04 | Compression, collapse empty slots, by-type order | — | |
-| BAG-05 | Specialty bag tints; item level; quality, quest, junk, new-item cues | — | |
-| BAG-06 | Footer bag bar, counts, money | — | |
-| BAG-07 | Junk selling (manual and automatic), marking, `/protect` | — | |
-| BAG-08 | Sort via Blizzard cleanup | — | |
-| BAG-09 | Classic bank window, bank bag bar, buy slot | — | |
-| BAG-10 | Move shown items between bags and bank | — | |
-| BAG-11 | Restock list from the bank | — | |
-| BAG-12 | Keyring option | — | |
+| BAG-01 | One-window bags on native item buttons; follows Blizzard open/close | Done | M12: `ContainerFrameItemButtonTemplate` buttons under one bag frame per bag (the template reads the bag from its parent's ID), no fields written on them. The window follows Blizzard's parked bag frames' open state and shows the opposite only after its own close, Escape or toggle; Blizzard's open-all, a close-all that closed the bags, and the merchant, bank, mail, trade and auction house line them up again. AuroBags never calls Blizzard's bag functions; AuroPanel's Bags readout uses the published `bagToggle`. |
+| BAG-02 | Search with keywords (type, quality, ilvl) | Done | M12: plain words through Blizzard's search (`C_Container.SetItemSearch`), with a name fallback; keywords (gear, weapon, armor, consumable, trade, reagent, recipe, ammo, container, quest, key, misc, junk, bound, boe, quality words with `+`, `ilvl>N`, `ilvlA-B`, `ilvl=N`) through AuroBags' matcher. The rest dims. |
+| BAG-03 | Filter tabs and saved-search tabs | Done | M12: All, Gear, Consumables, Trade, Quest and Junk hide what does not match; "+" keeps the search as a tab (per profile), right-click removes it. A tab and the search last until the window closes. |
+| BAG-04 | Compression, collapse empty slots, by-type order | Done | M12: items first, empty slots folded to one per bag kind with the free count, By type order (EverBags' ranks, junk last). Display only; the order holds still in combat. |
+| BAG-05 | Specialty bag tints; item level; quality, quest, junk, new-item cues | Done | M12: quiver, ammo, soul, herb, enchanting, reagent and other profession bags tinted with a mark on empty slots; item level on gear; quality and quest borders; junk coin; new-item glow (seen items stop being new when the window closes). |
+| BAG-06 | Footer bag bar, counts, money | Done | M12: bag bar (hover lights a bag; click or drag swaps bags out of combat), general-purpose free count with a per-bag tooltip, item count, money. |
+| BAG-07 | Junk selling (manual and automatic), marking, `/protect` | Done | M12: one item per 0.2 s step at a merchant, counted only once it leaves its slot, stopping when the merchant closes or combat starts; items whose quest state cannot be read are kept. Drop an item on the junk button to mark or unmark it; `/auro bags junk <item>`, `/auro bags protect <item ID>`. |
+| BAG-08 | Sort via Blizzard cleanup | Done | M12: `C_Container.SortBags`, with Sort right to left; not in combat. |
+| BAG-09 | Classic bank window, bank bag bar, buy slot | Deferred | M12 review decision 1: Forever's bank is Blizzard's tabbed `C_Bank` bank with protected tab purchases; it stays Blizzard's. Right-click in AuroBags still deposits into the shown tab type. |
+| BAG-10 | Move shown items between bags and bank | Deferred | M12 review decision 1. |
+| BAG-11 | Restock list from the bank | Deferred | M12 review decision 1. |
+| BAG-12 | Keyring option | Done | M12: Show the keyring adds its slots after the bags when the client has one. |
 
 ## AuroTips (EverTips)
 

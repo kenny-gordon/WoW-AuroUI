@@ -1,0 +1,673 @@
+-- M12: AuroBags. The window on Blizzard's item button template (bag frames
+-- carry the bag ID, buttons the slot), following Blizzard's open state and
+-- AuroBags' own toggle, the panel's bagToggle, compact and collapsed
+-- layouts, By type order, search (Blizzard's and keywords), tabs and saved
+-- tabs, cues, the bag bar and footer, junk marking, protecting and selling
+-- (fail closed), sorting, the combat freeze, moving, repair, and everything
+-- given back when AuroBags turns off.
+--
+-- Blizzard frames are guarded: a field written onto one fails the test.
+-- Usage: lua dev/tests/bags.lua
+local client = dofile("dev/tests/support/client.lua")
+local unpack = table.unpack or unpack
+
+local env = setmetatable({}, { __index = _G })
+env._G = env
+env.SlashCmdList = {}
+env.IsLoggedIn = function() return false end
+env.GetUnitName = function() return "Test Character" end
+local state = {
+    combat = false, errors = {}, output = {}, writes = {}, timers = {}, now = 100,
+    open = false, search = nil, sorted = 0, rightToLeft = nil, used = {}, cursor = nil, cleared = 0,
+    questError = {}, newItems = {}, removedNew = {}, bagCalls = {},
+}
+env.print = function(message) state.output[#state.output + 1] = message end
+env.InCombatLockdown = function() return state.combat end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.GetTime = function() return state.now end
+local function timer(fn)
+    local t = { fn = fn }
+    function t:Cancel() self.cancelled = true end
+    state.timers[#state.timers + 1] = t
+    return t
+end
+env.C_Timer = {
+    After = function(_, fn) timer(fn) end,
+    NewTimer = function(_, fn) return timer(fn) end,
+    NewTicker = function(_, fn) local t = timer(fn); t.ticker = true; return t end,
+}
+local function runTimers()
+    for _ = 1, 50 do
+        local due = state.timers
+        if #due == 0 then return end
+        state.timers = {}
+        for _, t in ipairs(due) do
+            if not t.cancelled and not t.ticker then t.fn() end
+        end
+    end
+end
+env.hooksecurefunc = function(object, method, hook)
+    if type(object) == "string" then object, method, hook = env, object, method end
+    local original = object[method]
+    rawset(object, method, function(...)
+        local result = { original(...) }
+        hook(...)
+        return unpack(result)
+    end)
+end
+
+-- The bags ----------------------------------------------------------------------------------------
+-- Backpack 16 slots, bag 1 a 10-slot bag, bag 2 a 6-slot herb bag, bags 3
+-- and 4 empty slots, the keyring 4 slots.
+
+env.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
+env.KEYRING_CONTAINER = -1
+local ITEMS = {
+    [100] = { name = "Rusty Sword", class = 2, subclass = 7, equipLoc = "INVTYPE_WEAPON", level = 55, price = 120, bind = 2 },
+    [200] = { name = "Healing Potion", class = 0, subclass = 1, equipLoc = "", price = 25 },
+    [300] = { name = "Broken Tooth", class = 15, subclass = 0, equipLoc = "", price = 7 },
+    [400] = { name = "Linen Cloth", class = 7, subclass = 5, equipLoc = "", price = 3 },
+    [500] = { name = "Quest Letter", class = 12, subclass = 0, equipLoc = "", price = 0 },
+    [600] = { name = "Peacebloom", class = 7, subclass = 9, equipLoc = "", price = 1 },
+    [700] = { name = "Fine Cloak", class = 4, subclass = 1, equipLoc = "INVTYPE_CLOAK", level = 40, price = 300 },
+    [800] = { name = "Grey Shard", class = 15, subclass = 0, equipLoc = "", price = 2 },
+}
+local QUALITY = { [100] = 3, [200] = 1, [300] = 0, [400] = 1, [500] = 1, [600] = 1, [700] = 2, [800] = 0 }
+local function item(itemID, count)
+    return { itemID = itemID, iconFileID = "icon" .. itemID, stackCount = count or 1, quality = QUALITY[itemID],
+        hyperlink = "|cff|Hitem:" .. itemID .. "::|h[" .. ITEMS[itemID].name .. "]|h|r", isLocked = false,
+        hasNoValue = ITEMS[itemID].price == 0, isBound = false }
+end
+state.bags = {
+    [0] = { size = 16, family = 0, slots = { [1] = item(300), [2] = item(200, 5), [4] = item(100), [5] = item(500) } },
+    [1] = { size = 10, family = 0, slots = { [3] = item(400, 20), [7] = item(700) } },
+    [2] = { size = 6, family = 0x20, slots = { [1] = item(600, 12) } },
+    [3] = { size = 0, family = 0, slots = {} },
+    [4] = { size = 0, family = 0, slots = {} },
+    [-1] = { size = 4, family = 0, slots = {} },
+}
+local function bag(id) return state.bags[id] or { size = 0, family = 0, slots = {} } end
+local function copy(t)
+    if type(t) ~= "table" then return t end
+    local r = {}
+    for k, v in pairs(t) do r[k] = v end
+    return r
+end
+env.C_Container = {
+    GetContainerNumSlots = function(id) return bag(id).size end,
+    GetContainerNumFreeSlots = function(id)
+        local free = bag(id).size
+        for _ in pairs(bag(id).slots) do free = free - 1 end
+        return free, bag(id).family
+    end,
+    GetContainerItemInfo = function(id, slot) return copy(bag(id).slots[slot]) end,
+    GetContainerItemQuestInfo = function(id, slot)
+        local key = id .. ":" .. slot
+        if state.questError[key] then error("quest state unavailable") end
+        local info = bag(id).slots[slot]
+        if info and info.itemID == 500 then return { isQuestItem = true, questID = 42, isActive = true } end
+        return { isQuestItem = false }
+    end,
+    GetContainerItemCooldown = function() return 0, 0, 1 end,
+    SetItemSearch = function(text)
+        state.search = text
+        for _, b in pairs(state.bags) do
+            for _, info in pairs(b.slots) do
+                info.isFiltered = text ~= "" and not ITEMS[info.itemID].name:lower():find(text:lower(), 1, true)
+            end
+        end
+    end,
+    SortBags = function() state.sorted = state.sorted + 1 end,
+    SetSortBagsRightToLeft = function(value) state.rightToLeft = value end,
+    UseContainerItem = function(id, slot)
+        state.used[#state.used + 1] = id .. ":" .. slot
+        if state.refuseSale then return end
+        bag(id).slots[slot] = nil
+    end,
+    ContainerIDToInventoryID = function(id) return 30 + id end,
+    GetBagName = function(id) return "Bag " .. id end,
+}
+env.C_Item = {
+    GetItemInfoInstant = function(id)
+        local data = ITEMS[id]
+        if not data then return nil end
+        return id, nil, nil, data.equipLoc, "icon" .. id, data.class, data.subclass
+    end,
+    GetItemInfo = function(id)
+        if type(id) == "string" then id = tonumber(id:match("item:(%d+)")) end
+        local data = ITEMS[id]
+        if not data then return nil end
+        return data.name, nil, QUALITY[id], data.level, nil, nil, nil, nil, data.equipLoc, nil, data.price, data.class,
+            data.subclass, data.bind
+    end,
+    GetDetailedItemLevelInfo = function(link)
+        local data = ITEMS[tonumber(link:match("item:(%d+)"))]
+        return data and data.level
+    end,
+}
+env.C_NewItems = {
+    IsNewItem = function(id, slot) return state.newItems[id .. ":" .. slot] == true end,
+    RemoveNewItem = function(id, slot) state.removedNew[#state.removedNew + 1] = id .. ":" .. slot end,
+}
+env.GetCursorInfo = function()
+    if state.cursor then return "item", state.cursor, "|Hitem:" .. state.cursor .. "|h[Cursor Item]|h" end
+end
+env.ClearCursor = function() state.cursor = nil; state.cleared = state.cleared + 1 end
+env.CursorHasItem = function() return state.cursor ~= nil end
+env.PickupBagFromSlot = function(slot) state.bagCalls[#state.bagCalls + 1] = "pickup:" .. slot end
+env.PutItemInBag = function(slot) state.bagCalls[#state.bagCalls + 1] = "put:" .. slot end
+env.GetInventoryItemTexture = function(_, slot) return slot <= 32 and ("bagicon" .. slot) or nil end
+env.GetMoney = function() return 123456 end
+env.C_AddOns = { IsAddOnLoaded = function() return false end }
+
+-- Blizzard's bag functions: one open flag for every bag, as the combined bag
+-- does; each call is counted so the test can see AuroBags never calls them.
+local blizzardCalls = 0
+env.IsBagOpen = function() return state.open end
+env.ToggleAllBags = function() blizzardCalls = blizzardCalls + 1; state.open = not state.open end
+env.ToggleBackpack = function() blizzardCalls = blizzardCalls + 1; state.open = not state.open end
+env.OpenAllBags = function() blizzardCalls = blizzardCalls + 1; state.open = true end
+env.CloseAllBags = function(frame)
+    blizzardCalls = blizzardCalls + 1
+    if frame and frame ~= state.opener then return false end
+    state.open = false
+    return true
+end
+
+local created = client.install(env, {
+    onCreate = function(frame, kind, _, _, template)
+        if template == "ContainerFrameItemButtonTemplate" then
+            -- The template's own art, as Blizzard's XML gives it.
+            local art = { client.widget("Texture", nil, frame), client.widget("Texture", nil, frame) }
+            rawset(frame, "GetRegions", function() return unpack(art) end)
+            rawset(frame, "templateArt", art)
+            state.guardItem(frame)
+        end
+    end,
+})
+client.methods.SetWordWrap = function() end
+client.methods.SetFrameStrata = function(self, strata) self.strata = strata end
+client.methods.SetAlpha = function(self, value) self.alpha = value end
+client.methods.GetAlpha = function(self) return self.alpha or 1 end
+client.methods.SetID = function(self, id) self.id = id end
+client.methods.GetID = function(self) return self.id or 0 end
+client.methods.SetDesaturated = function(self, value) self.desaturated = value end
+client.methods.SetCooldown = function(self, start, duration) self.cooldown = { start, duration } end
+client.methods.Clear = function(self) self.cooldown = nil end
+
+-- Guarded Blizzard frames: AuroBags changes them only through their methods.
+local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+    width = true, height = true, scale = true, alpha = true, level = true, text = true, strata = true,
+    texture = true, allPoints = true, enabled = true, font = true, id = true, cooldown = true, desaturated = true,
+    moving = true, sizing = true, mouseOver = true, vertexColor = true, colorTexture = true, textColor = true,
+    texCoord = true, attributes = true }
+local function guard(frame, label)
+    local base = getmetatable(frame)
+    setmetatable(frame, { __index = base.__index, __newindex = function(t, key, value)
+        if not mockFields[key] then state.writes[#state.writes + 1] = label .. "." .. tostring(key) end
+        rawset(t, key, value)
+    end })
+    return frame
+end
+local function noWrites(where)
+    assert(#state.writes == 0, where .. ": AuroBags wrote to a frame it does not own: "
+        .. table.concat(state.writes, ", "))
+end
+-- Item buttons are Blizzard's template: guarded from the moment they exist.
+state.guardItem = function(frame) guard(frame, "ItemButton") end
+local UIParent = env.UIParent
+local blizzardBags = {}
+for i = 1, 13 do
+    local frame = guard(client.widget("Frame", "ContainerFrame" .. i, UIParent), "ContainerFrame" .. i)
+    env["ContainerFrame" .. i] = frame
+    blizzardBags[#blizzardBags + 1] = frame
+end
+for _, name in ipairs({ "ContainerFrameCombinedBags", "ContainerFrameContainer", "ContainerFrameSettingsDropdown" }) do
+    local frame = guard(client.widget("Frame", name, UIParent), name)
+    env[name] = frame
+    blizzardBags[#blizzardBags + 1] = frame
+end
+
+local libs = dofile("dev/tests/support/libs.lua")(env)
+env.LibStub = libs.LibStub
+
+-- AuroEngine and AuroBags ---------------------------------------------------------------------------
+
+local function load(path, addon, namespace)
+    local chunk
+    if setfenv then
+        chunk = assert(loadfile(path))
+        setfenv(chunk, env)
+    else
+        chunk = assert(loadfile(path, "t", env))
+    end
+    chunk(addon, namespace)
+end
+local engine, bags = {}, {}
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+    load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
+end
+env.AuroEngine = env.AuroEngine or engine
+for _, file in ipairs({ "Model", "Slot", "Filters", "Window", "Actions", "Core" }) do
+    load("AuroBags/" .. file .. ".lua", "AuroBags", bags)
+end
+engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
+engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+runTimers()
+local function fire(event, ...)
+    for _, frame in ipairs(created) do
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+    end
+    runTimers()
+end
+local function set(key, value)
+    local ok, failure = engine:SetOption("AuroBags", key, value)
+    assert(ok, failure)
+    runTimers()
+end
+local function hasOutput(fragment)
+    for _, line in ipairs(state.output) do
+        if line:find(fragment, 1, true) then return true end
+    end
+    return false
+end
+local function command(text) env.SlashCmdList.AUROENGINE("bags " .. text) runTimers() end
+local function blizzard(name, ...) env[name](...) runTimers() end
+local function window() return env.AuroBagsFrame end
+local function shown() return window() ~= nil and window():IsShown() end
+local function part(i) return bags.parts[window().slots[i]] end
+local function itemButtons()
+    local list = {}
+    for _, frame in ipairs(created) do
+        if frame.template == "ContainerFrameItemButtonTemplate" then list[#list + 1] = frame end
+    end
+    return list
+end
+local function shownIDs()
+    local ids = {}
+    for i = 1, window().slotCount do
+        local info = part(i).info
+        ids[#ids + 1] = info and info.itemID or 0
+    end
+    return ids
+end
+
+-- Off -----------------------------------------------------------------------------------------
+
+assert(#state.errors == 0, state.errors[1])
+assert(env.AuroBags == bags and bags.db, "AuroBags is set up")
+assert(not engine:IsModuleEnabled("AuroBags"), "off until turned on")
+assert(env.ContainerFrame1.parent == UIParent, "Blizzard's bags untouched while off")
+assert(engine.Layout:GetShared("bagToggle") == nil)
+assert(#bags.BAGS == 5 and bags.BAGS[1] == 0 and bags.BAGS[5] == 4, "backpack and four bags")
+
+-- On -----------------------------------------------------------------------------------------
+
+assert(engine:SetModuleEnabled("AuroBags", true))
+runTimers()
+assert(bags.active, "on")
+for _, frame in ipairs(blizzardBags) do
+    assert(frame.parent == engine.Cleaner.hiddenParent, frame.name .. " parked")
+end
+assert(type(engine.Layout:GetShared("bagToggle")) == "function", "bagToggle published")
+assert(not shown(), "the window waits for the bags to open")
+assert(#itemButtons() == 32, "the buttons are built at once, so a first open in combat has them")
+noWrites("on")
+
+-- Blizzard's toggle opens the window (BAG-01).
+blizzard("ToggleAllBags")
+assert(shown(), "the window follows Blizzard's open state")
+assert(blizzardCalls == 1, "only the player's own call")
+-- 16 + 10 + 6 slots; bags 3 and 4 are empty slots; the keyring is off.
+assert(window().slotCount == 32, "every slot of every bag: " .. tostring(window().slotCount))
+assert(#itemButtons() == 32)
+-- Compact: items first in bag order, then the empty slots.
+local ids = shownIDs()
+assert(ids[1] == 300 and ids[2] == 200 and ids[3] == 100 and ids[4] == 500 and ids[5] == 400 and ids[6] == 700
+    and ids[7] == 600 and ids[8] == 0, table.concat(ids, ","))
+-- Buttons find their bag through their parent and their slot through their ID.
+local first = window().slots[1]
+assert(first.template == "ContainerFrameItemButtonTemplate" and first.kind == "ItemButton")
+assert(first:GetID() == 1 and first:GetParent():GetID() == 0, "backpack slot 1")
+local herb = window().slots[7]
+assert(herb:GetID() == 1 and herb:GetParent():GetID() == 2, "herb bag slot 1")
+assert(first.templateArt[1].alpha == 0 and first.templateArt[2].alpha == 0, "the template's art is faded")
+
+-- Cues (BAG-05).
+assert(part(1).junk.hidden == false, "poor item shows the junk coin")
+assert(part(3).level.text == "55", "weapon item level: " .. tostring(part(3).level.text))
+assert(part(2).level.text == "", "no level on a potion")
+assert(part(2).count.text == "5", "stack count")
+assert(part(4).quest.hidden == false, "quest item marked")
+assert(part(7).tint.hidden == false, "herb bag slots are tinted")
+local herbEmpty
+for i = 8, 32 do
+    if part(i).bag == 2 then herbEmpty = part(i) break end
+end
+assert(herbEmpty and herbEmpty.mark.text == "H", "empty herb slots carry the kind mark")
+noWrites("cues")
+
+-- Footer (BAG-06): general-purpose space only, item count, money.
+assert(window().free.text == "20/26 free +5", window().free.text)
+assert(window().items.text == "41 items", window().items.text)
+assert(window().money.text:find("12g", 1, true), "money: " .. tostring(window().money.text))
+-- The bag bar: hover lights one bag.
+local barButton = window().bagBar.buttons[2]
+assert(barButton.icon.texture == "bagicon31", "bag 1's icon")
+barButton.button.scripts.OnEnter(barButton.button)
+assert(part(5).dim.hidden == false or part(5).bag == 1, "slots of other bags dim")
+assert(part(1).dim.hidden == false and part(5).dim.hidden == true, "bag 1 lit, the backpack dimmed")
+barButton.button.scripts.OnLeave(barButton.button)
+assert(part(1).dim.hidden == true, "hover ends")
+barButton.button:Click()
+assert(state.bagCalls[1] == "pickup:31", "a click picks up the bag")
+state.combat = true
+barButton.button:Click()
+assert(#state.bagCalls == 1, "not in combat")
+state.combat = false
+
+-- Search (BAG-02) --------------------------------------------------------------------------------
+
+window().search:SetText("potion")
+assert(state.search == "potion", "plain words use Blizzard's search")
+assert(part(2).dim.hidden == true and part(1).dim.hidden == false, "the rest dims")
+assert(part(8).dim.hidden == false, "empty slots dim while searching")
+window().search:SetText("gear")
+assert(state.search == "", "keywords clear Blizzard's search")
+assert(part(3).dim.hidden == true and part(6).dim.hidden == true and part(2).dim.hidden == false, "gear")
+window().search:SetText("rare+")
+assert(part(3).dim.hidden == true and part(6).dim.hidden == false, "rare and better")
+window().search:SetText("ilvl>50")
+assert(part(3).dim.hidden == true and part(6).dim.hidden == false, "item level above 50")
+window().search:SetText("ilvl30-45")
+assert(part(6).dim.hidden == true and part(3).dim.hidden == false, "item level range")
+window().search:SetText("junk")
+assert(part(1).dim.hidden == true and part(2).dim.hidden == false, "junk")
+window().search:SetText("quest")
+assert(part(4).dim.hidden == true, "quest items")
+window().search:SetText("boe")
+assert(part(3).dim.hidden == true and part(6).dim.hidden == false, "bind on equip")
+window().search:SetText("trade cloth")
+assert(part(5).dim.hidden == true and part(7).dim.hidden == false, "keyword and name together")
+window().search:SetText("")
+assert(part(1).dim.hidden == true and part(8).dim.hidden == true, "search cleared")
+assert(bags.ParseQuery("gear sword").keywords and #bags.ParseQuery("gear sword").words == 1)
+
+-- Tabs (BAG-03) ----------------------------------------------------------------------------------
+
+local tabBar = window().tabBar
+bags:SelectTab("junk")
+assert(window().slotCount == 1 and part(1).info.itemID == 300, "the Junk tab shows only junk")
+bags:SelectTab("gear")
+assert(window().slotCount == 2, "gear")
+bags:SelectTab("all")
+assert(window().slotCount == 32)
+-- "+" keeps a search as a tab.
+local plus = tabBar.buttons[#bags:Tabs() + 1]
+window().search:SetText("cloth")
+plus:Click()
+assert(bags.db.customTabs[1] and bags.db.customTabs[1].query == "cloth", "saved search")
+assert(bags.activeTab == "custom1" and window().slotCount == 1, "and selected")
+assert(window().search:GetText() == "", "the search moves into the tab")
+local saved = tabBar.buttons[#bags.BUILTIN_TABS + 1]
+saved:Click("RightButton")
+assert(#bags.db.customTabs == 0 and bags.activeTab == "all", "right-click removes a saved tab")
+plus:Click()
+assert(hasOutput("type a search first"), "no empty tabs")
+-- Removing an earlier saved tab keeps the chosen one.
+bags:AddTab("cloth"); bags:AddTab("potion"); bags:AddTab("sword")
+bags:SelectTab("custom2")
+assert(bags:RemoveTab(1) and bags.activeTab == "custom1" and bags:FindTab("custom1").query == "potion")
+assert(bags:RemoveTab(1) and bags.activeTab == "all", "removing the chosen one goes back to All")
+bags:RemoveTab(1)
+bags:Rebuild()
+assert(window().slotCount == 32)
+-- In combat a tab change shows on the tab bar at once; the slots follow after.
+state.combat = true
+bags:SelectTab("junk")
+assert(window().slotCount == 32 and bags.rebuildPending, "the slots hold still: " .. tostring(window().slotCount) .. " " .. tostring(bags.rebuildPending))
+state.combat = false
+fire("PLAYER_REGEN_ENABLED")
+assert(window().slotCount == 1)
+bags:SelectTab("all")
+set("tabs", false)
+assert(tabBar.hidden, "tabs can be turned off")
+set("tabs", true)
+
+-- Layouts (BAG-04) -------------------------------------------------------------------------------
+
+set("collapseEmpty", true)
+assert(window().slotCount == 9, "items, one general and one herb empty slot: " .. window().slotCount)
+assert(part(8).count.text == "20" and part(9).count.text == "5", "free counts on the folded slots")
+set("collapseEmpty", false)
+set("order", "type")
+ids = shownIDs()
+assert(ids[1] == 100 and ids[2] == 700 and ids[3] == 200 and ids[4] == 400 and ids[5] == 600
+    and ids[6] == 500 and ids[7] == 300, "by type, junk last: " .. table.concat(ids, ","))
+set("order", "bag")
+set("compact", false)
+ids = shownIDs()
+assert(ids[1] == 300 and ids[2] == 200 and ids[3] == 0 and ids[4] == 100, "bag order with gaps")
+set("compact", true)
+set("showKeyring", true)
+assert(window().slotCount == 36, "the keyring (BAG-12)")
+set("showKeyring", false)
+set("perRow", 8)
+local s = engine.Pixel:Px(36) + engine.Pixel:Px(2)
+local _, _, _, x9, y9 = unpack(window().slots[9].point)
+assert(x9 == 0 and y9 == -s, "slot 9 starts row 2 with eight per row")
+set("perRow", 10)
+noWrites("layouts")
+
+-- Open state -------------------------------------------------------------------------------------
+
+-- AuroBags' own close: the window stays closed until the next toggle.
+window().close:Click()
+assert(not shown() and state.open, "closed; Blizzard's bags stay as they were")
+blizzard("ToggleAllBags")
+assert(shown() and not state.open, "the next Blizzard toggle opens it")
+blizzard("ToggleAllBags")
+assert(not shown(), "and closes it")
+-- The panel's readout.
+engine.Layout:GetShared("bagToggle")()
+assert(shown() and state.open and blizzardCalls == 3, "bagToggle opens the window without Blizzard")
+command("toggle")
+assert(not shown())
+command("")
+assert(shown(), "/auro bags toggles")
+-- Escape hides it like any panel; the state follows.
+window():Hide()
+assert(not bags:WantShown(), "Escape closes it for good")
+-- An explicit open-all realigns.
+blizzard("OpenAllBags")
+assert(shown() and state.open)
+-- A close-all that closed nothing keeps the window.
+state.opener = "MerchantFrame"
+blizzard("CloseAllBags", "MailFrame")
+assert(shown(), "another frame's close-all does nothing")
+window().close:Click()
+blizzard("CloseAllBags", "MailFrame")
+assert(not shown() and state.open, "and keeps a closed window closed")
+engine.Layout:GetShared("bagToggle")()
+assert(shown())
+blizzard("CloseAllBags", "MerchantFrame")
+assert(not shown() and not state.open, "the opener's close-all closes it")
+-- A bare close-all (the backpack toggle with separate bags) is followed, so
+-- closing the window, then the toggle, is not a dead key press.
+blizzard("OpenAllBags")
+window().close:Click()
+blizzard("CloseAllBags")
+assert(shown() and not state.open, "followed like any toggle")
+engine.Layout:GetShared("bagToggle")()
+assert(not shown())
+assert(blizzardCalls == 9, "AuroBags never calls Blizzard's bag functions: " .. blizzardCalls)
+-- The window keeps no search, tab or focus once closed.
+engine.Layout:GetShared("bagToggle")()
+window().search:SetText("potion")
+bags:SelectTab("junk")
+engine.Layout:GetShared("bagToggle")()
+assert(window().search:GetText() == "" and bags.activeTab == "all")
+engine.Layout:GetShared("bagToggle")()
+assert(window().slotCount == 32)
+-- New items stop being new when the window closes.
+state.newItems["0:2"] = true
+fire("BAG_NEW_ITEMS_UPDATED")
+assert(part(2).new.hidden == false, "new item glow")
+engine.Layout:GetShared("bagToggle")()
+assert(#state.removedNew > 0, "seen items are no longer new")
+state.newItems = {}
+
+-- Junk (BAG-07) -----------------------------------------------------------------------------------
+
+-- A merchant opens the window and shows the junk button.
+fire("MERCHANT_SHOW")
+assert(shown() and bags.atMerchant)
+assert(window().junk.hidden == false, "junk to sell")
+assert(bags:CountJunk() == 1)
+-- Dropping an item marks it.
+state.cursor = 200
+fire("CURSOR_CHANGED")
+assert(window().junk.label.text == "Junk", "a drop target while dragging")
+window().junk:Click()
+assert(bags.db.markedJunk[200] and state.cleared == 1 and state.cursor == nil, "marked; the item goes back")
+assert(bags:CountJunk() == 2)
+-- Protecting a poor item.
+command("protect 300")
+assert(bags.db.protectedJunk[300] and bags:CountJunk() == 1, "protected")
+command("protect 300")
+assert(not bags.db.protectedJunk[300])
+command("junk 200")
+assert(not bags.db.markedJunk[200], "/auro bags junk toggles")
+command("junk |cff|Hitem:200::|h[Healing Potion]|h|r")
+assert(bags.db.markedJunk[200], "an item link works too")
+command("junk 200")
+command("protect abc")
+assert(hasOutput("valid item ID"))
+-- A quest item with unreadable quest state is kept (fail closed).
+state.bags[0].slots[6] = item(800)
+state.questError["0:6"] = true
+fire("BAG_UPDATE_DELAYED")
+local count, unknown = bags:CountJunk()
+assert(count == 1 and unknown, "the unreadable one is kept")
+-- Selling: one item per step, counted once it leaves its slot.
+window().junk:Click()
+runTimers()
+assert(#state.used == 1 and state.used[1] == "0:1", "only the poor item is sold")
+assert(hasOutput("sold 1 junk item"), "reports the sale")
+assert(hasOutput("quest state could not be read"), "says why some were kept")
+assert(state.bags[0].slots[6] ~= nil, "kept")
+state.questError = {}
+state.bags[0].slots[6] = nil
+-- A sale the merchant refuses is not counted.
+state.bags[0].slots[1] = item(300)
+state.refuseSale, state.output = true, {}
+bags:SellJunk()
+runTimers()
+assert(hasOutput("no junk was sold") and not hasOutput("sold 1"), "only sales that happened count")
+state.refuseSale = nil
+-- Not in combat.
+state.combat = true
+assert(bags:SellJunk() == 0 and hasOutput("after combat"))
+state.combat = false
+-- Automatic selling.
+fire("MERCHANT_CLOSED")
+assert(not bags.atMerchant and window().junk.hidden, "no junk button away from merchants")
+set("autoSellJunk", true)
+fire("MERCHANT_SHOW")
+assert(#state.used == 3 and state.used[3] == "0:1", "auto sell")
+fire("MERCHANT_CLOSED")
+set("autoSellJunk", false)
+assert(bags:SellJunk() == 0 and hasOutput("open a merchant"))
+-- The merchant closed while AuroBags was off: no stale merchant flag.
+fire("MERCHANT_SHOW")
+assert(engine:SetModuleEnabled("AuroBags", false))
+runTimers()
+assert(engine:SetModuleEnabled("AuroBags", true))
+runTimers()
+assert(not bags.atMerchant and bags:SellJunk() == 0, "no selling without a merchant")
+-- Blizzard's merchant window closed without the event: no selling either.
+fire("MERCHANT_SHOW")
+env.MerchantFrame = client.widget("Frame", "MerchantFrame", UIParent)
+env.MerchantFrame:Hide()
+assert(bags:SellJunk() == 0, "the merchant window must be open")
+env.MerchantFrame = nil
+fire("MERCHANT_CLOSED")
+if shown() then engine.Layout:GetShared("bagToggle")() end
+engine.Layout:GetShared("bagToggle")()
+
+-- Sorting (BAG-08) --------------------------------------------------------------------------------
+
+command("sort")
+assert(state.sorted == 1 and state.rightToLeft == false)
+set("reverseSort", true)
+window().sort:Click()
+assert(state.sorted == 2 and state.rightToLeft == true)
+state.combat = true
+command("sort")
+assert(state.sorted == 2 and hasOutput("sorted after combat"))
+state.combat = false
+
+-- Combat ------------------------------------------------------------------------------------------
+
+local buttons = #itemButtons()
+state.combat = true
+state.bags[0].slots[3] = item(400, 3)
+fire("BAG_UPDATE_DELAYED")
+assert(#itemButtons() == buttons, "no buttons are made in combat")
+assert(bags.rebuildPending, "the rebuild waits")
+local inPlace
+for i = 1, window().slotCount do
+    if part(i).bag == 0 and part(i).slot == 3 then inPlace = part(i) end
+end
+assert(inPlace and inPlace.info and inPlace.info.itemID == 400, "the slot is redrawn where it is")
+-- Moving waits too.
+window().scripts.OnDragStart(window())
+assert(not window().moving and hasOutput("moved after combat"))
+state.combat = false
+fire("PLAYER_REGEN_ENABLED")
+assert(not bags.rebuildPending and shownIDs()[1] == 200 and shownIDs()[2] == 400, "rebuilt after combat")
+
+-- Moving ------------------------------------------------------------------------------------------
+
+window().centerX, window().centerY = 900, 200
+window().scripts.OnDragStart(window())
+assert(window().moving)
+window().scripts.OnDragStop(window())
+local position = bags.db.position
+assert(position.point == "BOTTOMRIGHT" and position.x ~= -32, "the spot is saved in its anchor")
+local point, relative, relPoint = unpack(window().points[1])
+assert(point == "BOTTOMRIGHT" and relative == UIParent and relPoint == "BOTTOMRIGHT")
+command("reset")
+assert(bags.db.position.x == -32 and bags.db.position.y == 40, "reset")
+noWrites("actions")
+
+-- Repair ------------------------------------------------------------------------------------------
+
+local damaged = { slotSize = 400, spacing = -1, perRow = 2.5, fontSize = "big", order = "random", compact = "yes",
+    markedJunk = { [5] = true, bad = true, [6] = "yes" }, protectedJunk = 7,
+    customTabs = { { label = "Cloth", query = "cloth" }, { label = "" }, "x" }, position = { x = "left" } }
+for key, value in pairs(bags.defaults) do if damaged[key] == nil then damaged[key] = value end end
+local fixed = bags:Repair(damaged)
+assert(damaged.slotSize == 36 and damaged.spacing == 2 and damaged.perRow == 10 and damaged.fontSize == 11)
+assert(damaged.order == "bag" and damaged.compact == true)
+assert(damaged.markedJunk[5] and damaged.markedJunk.bad == nil and damaged.markedJunk[6] == nil)
+assert(type(damaged.protectedJunk) == "table")
+assert(#damaged.customTabs == 1 and damaged.customTabs[1].query == "cloth")
+assert(damaged.position.point == "BOTTOMRIGHT", "position restored")
+assert(#fixed >= 10, "every fix is reported")
+
+-- Off ---------------------------------------------------------------------------------------------
+
+assert(engine:SetModuleEnabled("AuroBags", false))
+runTimers()
+assert(not bags.active and not shown(), "the window goes away")
+for _, frame in ipairs(blizzardBags) do assert(frame.parent == UIParent, frame.name .. " given back") end
+assert(engine.Layout:GetShared("bagToggle") == nil, "bagToggle withdrawn")
+local calls = blizzardCalls
+blizzard("ToggleAllBags")
+assert(not shown() and blizzardCalls == calls + 1, "Blizzard's bags are Blizzard's again")
+command("sort")
+assert(hasOutput("turn AuroBags on first"))
+noWrites("off")
+assert(#state.errors == 0, state.errors[1])
+print("AuroBags: window, open state, search, tabs, layouts, junk, sorting, combat and repair passed")

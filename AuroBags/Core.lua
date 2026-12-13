@@ -1,0 +1,396 @@
+-- AuroBags: settings, repair, commands and module registration (/auro bags).
+-- Model.lua reads the bags, Slot.lua draws one slot, Filters.lua has the
+-- search and tabs, Window.lua the window and its open state, Actions.lua
+-- sorting and junk. Review: Docs/Reviews/M12-AuroBags.md.
+local addonName, bags = ...
+local engine = AuroEngine
+_G.AuroBags = bags
+bags.name = addonName
+local db, handle
+
+-- min, max (whole numbers).
+local LIMITS = { slotSize = { 24, 48 }, spacing = { 0, 8 }, perRow = { 6, 24 }, fontSize = { 8, 16 } }
+
+local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label = "By type" } }
+
+-- EverBags 0.4.1's defaults, without its bank and Hide Blizzard bags keys
+-- (review decisions 1 and 2).
+local defaults = {
+    compact = true, collapseEmpty = false, order = "bag", tabs = true, customTabs = {},
+    showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true,
+    autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false,
+    slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
+    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -32, y = 40 },
+}
+bags.defaults = defaults
+
+local function say(text) print("AuroBags: " .. text) end
+bags.Say = say
+
+-- Repair ----------------------------------------------------------------------------------------
+
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, inner in pairs(value) do result[key] = copy(inner) end
+    return result
+end
+
+-- Keeps the entries of an item ID set that are true.
+local function repairSet(set)
+    local bad = false
+    for key, value in pairs(set) do
+        if type(key) ~= "number" or key < 1 or key % 1 ~= 0 or value ~= true then
+            set[key] = nil
+            bad = true
+        end
+    end
+    return bad
+end
+
+local function repair(saved)
+    local fixed = {}
+    local function restore(key)
+        saved[key] = copy(defaults[key])
+        fixed[#fixed + 1] = key
+    end
+    for key, range in pairs(LIMITS) do
+        local value = saved[key]
+        if type(value) ~= "number" or value ~= value or value < range[1] or value > range[2] or value % 1 ~= 0 then
+            restore(key)
+        end
+    end
+    local order = false
+    for _, choice in ipairs(ORDERS) do order = order or choice.value == saved.order end
+    if not order then restore("order") end
+    for key, value in pairs(defaults) do
+        if type(value) == "boolean" and type(saved[key]) ~= "boolean" then restore(key) end
+    end
+    for _, key in ipairs({ "protectedJunk", "markedJunk" }) do
+        if type(saved[key]) ~= "table" then
+            restore(key)
+        elseif repairSet(saved[key]) then
+            fixed[#fixed + 1] = key
+        end
+    end
+    if type(saved.customTabs) ~= "table" then
+        restore("customTabs")
+    else
+        local kept, count = {}, 0
+        for _ in pairs(saved.customTabs) do count = count + 1 end
+        for _, tab in ipairs(saved.customTabs) do
+            if type(tab) == "table" and type(tab.label) == "string" and tab.label ~= ""
+                and type(tab.query) == "string" and tab.query ~= "" then
+                kept[#kept + 1] = { label = tab.label, query = tab.query }
+            end
+        end
+        if #kept ~= count then
+            fixed[#fixed + 1] = "customTabs"
+            for key in pairs(saved.customTabs) do saved.customTabs[key] = nil end
+            for i, tab in ipairs(kept) do saved.customTabs[i] = tab end
+        end
+    end
+    if not engine.Layout:IsValidPosition(saved.position) then restore("position") end
+    if #fixed > 0 then
+        engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
+            .. table.concat(fixed, ", ") .. ".")
+    end
+    return fixed
+end
+bags.Repair = function(_, saved) return repair(saved) end
+
+-- Applying --------------------------------------------------------------------------------------
+
+-- Turns the window on or off; with no argument, applies changed settings.
+function bags:Apply(on)
+    if on ~= nil then self.active = on and true or false end
+    if not self.active then
+        self:StopSelling()
+        if self.window then
+            self.syncing = true
+            self.window:Hide()
+            self.syncing = nil
+        end
+        self.inverted = false
+        return
+    end
+    self:HookBlizzard()
+    -- Built while it is safe (AuroBags turns on out of combat), so the
+    -- buttons exist before the bags are first opened.
+    local fresh = self.window == nil
+    self:CreateWindow()
+    if fresh then self:Rebuild() else
+        self:PlaceWindow()
+        self:Restyle()
+    end
+    self:Sync()
+end
+
+-- The panel's Bags readout and /auro bags toggle (review fix 2).
+local function toggle()
+    if not bags.active then return false end
+    return bags:Toggle()
+end
+bags.ToggleWindow = toggle
+
+-- Commands --------------------------------------------------------------------------------------
+
+local function report(ok, failure)
+    if not ok then say(failure) end
+    return ok
+end
+
+local function setEnabled(enabled)
+    local ok, state = engine:SetModuleEnabled(addonName, enabled)
+    if not report(ok, state) then return end
+    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
+    say(enabled and "on." or "off.")
+end
+
+local function active()
+    if bags.active then return true end
+    say("turn AuroBags on first.")
+    return false
+end
+
+-- An item ID, or the ID in an item link.
+local function itemOf(text)
+    local id = tonumber(text) or tonumber(text:match("item:(%d+)") or "")
+    return id, text:match("|h%[.-%]|h") and text or nil
+end
+
+local function resetPosition()
+    db.position = copy(defaults.position)
+    bags:PlaceWindow()
+    say("the bags are back in their default spot.")
+end
+
+local function onCommand(rest)
+    local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
+    command = (command or ""):lower()
+    if command == "enable" or command == "disable" then
+        setEnabled(command == "enable")
+    elseif command == "" or command == "toggle" then
+        if active() then toggle() end
+    elseif command == "sort" then
+        if active() then bags:Sort() end
+    elseif command == "selljunk" or command == "sell" then
+        if active() then bags:SellJunk() end
+    elseif command == "junk" then
+        local id, link = itemOf(argument)
+        if not id then return say("use /auro bags junk <item ID or link>.") end
+        if active() then bags:ToggleJunk(id, link) end
+    elseif command == "protect" then
+        if active() then bags:ToggleJunkProtection(argument) end
+    elseif command == "reset" then
+        resetPosition()
+    else
+        say("use /auro bags [toggle], sort, selljunk, junk <item>, protect <item ID>, reset, enable or disable.")
+    end
+end
+
+-- Settings --------------------------------------------------------------------------------------
+
+local function off() return not engine:IsModuleEnabled(addonName) end
+local OFF = "Turn on AuroBags first."
+local function restyle() if bags.active then bags:Restyle() end end
+local function rebuild()
+    if not bags.active then return end
+    if bags.window and bags.window:IsShown() then bags:Rebuild() elseif bags.window then bags.stale = true end
+end
+
+local function setting(entry)
+    entry.apply = entry.apply or rebuild
+    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
+    return entry
+end
+
+local function needsCompact(entry)
+    entry.disabled = function() return off() or not db.compact end
+    entry.disabledReason = function() return off() and OFF or "Turn on One-bag compression first." end
+    return setting(entry)
+end
+
+local function range(key, label, step, description)
+    return setting({ type = "range", key = key, label = label, min = LIMITS[key][1], max = LIMITS[key][2],
+        step = step or 1, description = description, apply = restyle })
+end
+
+local settings = {
+    { type = "header", label = "General" },
+    { type = "toggle", label = "Use AuroBags",
+      description = "All your bags in one window with search, tabs, junk selling and sorting. "
+          .. "Blizzard's bag frames are hidden while it is on; the bank stays Blizzard's.",
+      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
+    { type = "header", label = "Layout" },
+    range("slotSize", "Slot size"),
+    range("spacing", "Spacing"),
+    range("perRow", "Slots per row"),
+    range("fontSize", "Font size"),
+    setting({ type = "toggle", key = "compact", label = "One-bag compression",
+      description = "Items first, then the empty slots. Nothing moves in your bags." }),
+    needsCompact({ type = "toggle", key = "collapseEmpty", label = "Collapse empty slots",
+      description = "One empty slot per kind of bag, with the free count on it." }),
+    needsCompact({ type = "select", key = "order", label = "Order", choices = ORDERS,
+      description = "By type: weapons, armor, consumables, trade goods and so on; junk last. "
+          .. "The order holds still in combat." }),
+    setting({ type = "toggle", key = "tabs", label = "Filter tabs",
+      description = "Gear, Consumables, Trade, Quest and Junk, and your own saved searches." }),
+    setting({ type = "toggle", key = "bagBar", label = "Bag bar",
+      description = "Hover a bag to light its slots; drag to swap bags out of combat." }),
+    setting({ type = "toggle", key = "showKeyring", label = "Show the keyring",
+      hidden = function() return bags.KEYRING == nil end }),
+    { type = "button", label = "Reset position", action = resetPosition, disabled = off, disabledReason = OFF,
+      description = "Bottom right, above the panel. Drag the window to move it, or use the layout editor." },
+    { type = "header", label = "Item cues" },
+    setting({ type = "toggle", key = "itemLevel", label = "Item level on gear" }),
+    setting({ type = "toggle", key = "qualityBorders", label = "Quality borders" }),
+    { type = "header", label = "Junk and sorting" },
+    setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
+      description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "
+          .. "Drag an item onto the junk button to mark or unmark it.", apply = function() end }),
+    { type = "button", label = "Forget junk marks", confirm = true, disabled = off, disabledReason = OFF,
+      description = "Clears the items you marked as junk and the ones you protected.",
+      action = function()
+          for key in pairs(db.markedJunk) do db.markedJunk[key] = nil end
+          for key in pairs(db.protectedJunk) do db.protectedJunk[key] = nil end
+          if bags.active then bags:JunkChanged() end
+      end },
+    setting({ type = "toggle", key = "reverseSort", label = "Sort right to left", apply = function() end,
+      disabled = function() return off() or not bags:CanReverseSort() end,
+      disabledReason = function() return off() and OFF or "This client cannot change the sort direction." end }),
+    { type = "button", label = "Sort bags", description = "Blizzard's bag cleanup. Also /auro bags sort.",
+      action = function() if active() then bags:Sort() end end, disabled = off, disabledReason = OFF },
+}
+
+-- Module ----------------------------------------------------------------------------------------
+
+engine:On("MediaChanged", function()
+    if bags.active then bags:Restyle() end
+end)
+
+local function whenShown(fn)
+    return function(...)
+        if bags.active and bags.window and bags.window:IsShown() then fn(...) end
+    end
+end
+
+-- Panels Blizzard opens the bags for: show the window too.
+local OPENERS = { "MERCHANT_SHOW", "BANKFRAME_OPENED", "MAIL_SHOW", "TRADE_SHOW", "AUCTION_HOUSE_SHOW" }
+
+local function registerEvents()
+    handle:RegisterEvent("BAG_UPDATE_DELAYED", function()
+        handle:Coalesce("refresh", function()
+            if not bags.active then return end
+            bags:Refresh()
+            if bags.window and bags.window:IsShown() then bags:UpdateFooter() end
+        end, 0.05)
+    end)
+    handle:RegisterEvent("BAG_CONTAINER_UPDATE", function()
+        if bags.active then bags:Refresh() end
+    end)
+    handle:RegisterEvent("BAG_UPDATE_COOLDOWN", whenShown(function() bags:UpdateCooldowns() end))
+    handle:RegisterEvent("ITEM_LOCK_CHANGED", whenShown(function(_, bag, slot)
+        if bag and slot then bags:UpdateBagSlot(bag, slot) end
+    end))
+    for _, event in ipairs({ "INVENTORY_SEARCH_UPDATE", "BAG_NEW_ITEMS_UPDATED", "QUEST_ACCEPTED",
+        "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED" }) do
+        handle:RegisterEvent(event, whenShown(function()
+            handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.05)
+        end))
+    end
+    handle:RegisterEvent("GET_ITEM_INFO_RECEIVED", whenShown(function()
+        if not bags.itemInfoPending then return end
+        bags.itemInfoPending = nil
+        handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.2)
+    end))
+    handle:RegisterEvent("PLAYER_MONEY", whenShown(function() bags:UpdateMoney() end))
+    handle:RegisterEvent("CURSOR_CHANGED", whenShown(function() bags:UpdateHeader() end))
+    for _, event in ipairs(OPENERS) do
+        handle:RegisterEvent(event, function()
+            if event == "MERCHANT_SHOW" then bags.atMerchant = true end
+            if not bags.active then return end
+            handle:Coalesce("open", function() bags:Open() end, 0)
+            if event == "MERCHANT_SHOW" then
+                if bags.window then bags:UpdateHeader() end
+                if db.autoSellJunk then handle:After(0.3, function() bags:SellJunk(true) end) end
+            end
+        end)
+    end
+    handle:RegisterEvent("MERCHANT_CLOSED", function()
+        bags.atMerchant = false
+        if bags.active and bags.window then bags:UpdateHeader() end
+    end)
+    handle:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+        if not bags.active or not bags.window then return end
+        if bags.rebuildPending then
+            if bags.window:IsShown() then
+                bags:Restyle()
+            else
+                bags.stale = true
+            end
+        end
+        bags:PlaceWindow()
+    end)
+end
+
+handle = engine:RegisterModule(addonName, {
+    minApi = 3,
+    version = 1,
+    enabledByDefault = false,
+    appearance = true,
+    secure = true,
+    defaults = defaults,
+    category = "Interface",
+    command = "bags",
+    description = "Bags: one window with search, filter tabs, junk selling and sorting.",
+    settings = settings,
+    conflicts = { "ElvUI", "Bagnon", "AdiBags", "ArkInventory", "BetterBags", "Baganator", "Combuctor", "OneBag3" },
+    controls = {
+        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
+          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
+        { label = function() return "Open bags" end, action = function() if active() then toggle() end end },
+        { label = function() return "Sort" end, action = function() if active() then bags:Sort() end end },
+    },
+    setup = function(saved)
+        repair(saved)
+        db = saved
+        bags.db, bags.handle = saved, handle
+        bags.activeTab = "all"
+        engine.Layout:Register(addonName, "window", {
+            label = "Bags",
+            default = defaults.position,
+            get = function() return db.position end,
+            size = function()
+                local window = bags.window
+                if window then
+                    return math.max(engine.SafeNumber(window:GetWidth(), 0), 20),
+                        math.max(engine.SafeNumber(window:GetHeight(), 0), 20)
+                end
+                return 380, 300
+            end,
+            isActive = function() return bags.active == true end,
+            apply = function() bags:PlaceWindow() end,
+        })
+    end,
+    onEnable = function()
+        -- Merchant events are not heard while off.
+        bags.atMerchant = false
+        registerEvents()
+        handle:HideBlizzard("containerFrames")
+        handle:Publish("bagToggle", toggle)
+        bags:Apply(true)
+    end,
+    onDisable = function()
+        bags.atMerchant = false
+        bags:Apply(false)
+    end,
+    onProfile = function(saved)
+        repair(saved)
+        db = saved
+        bags.db = saved
+        bags.activeTab = "all"
+        if bags.active then bags:Apply() end
+    end,
+    onCommand = onCommand,
+})

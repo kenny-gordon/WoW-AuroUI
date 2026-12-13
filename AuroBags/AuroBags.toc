@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: AuroBags
+## Notes: Bags for AuroUI: one window with search, filter tabs, junk selling and sorting.
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+## IconTexture: Interface\Icons\INV_Misc_Bag_08
+
+Model.lua
+Slot.lua
+Filters.lua
+Window.lua
+Actions.lua
+Core.lua
