@@ -30,6 +30,8 @@ Cleaner.groups = {
     party        = { names = { "PartyFrame", "CompactPartyFrame" }, unit = UNIT },
     raid         = { names = { "CompactRaidFrameContainer" }, unit = UNIT },
     castbar      = { names = { "PlayerCastingBarFrame", "CastingBarFrame" }, unit = UNIT },
+    -- Breath, fatigue and feign death timers; they keep their events.
+    mirrorTimers = { names = { "MirrorTimerContainer", "MirrorTimer1", "MirrorTimer2", "MirrorTimer3" } },
     -- Keeps its events, so it comes back working.
     raidManager  = { names = { "CompactRaidFrameManager" } },
     -- Hidden aura frames that kept running their own updates raised "secret

@@ -50,6 +50,7 @@ Probe.lua
 UnitFrame.lua
 UnitFrameDetails.lua
 UnitFramePrediction.lua
+CastBar.lua
 Communication.lua
 Version.lua
 ModuleOptions.lua

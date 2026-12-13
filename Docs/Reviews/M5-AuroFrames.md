@@ -165,11 +165,13 @@ committed.
    - health prediction (heals, absorbs, heal absorbs);
    - solo highlights (aggro and mouseover; dispel highlights need auras, M5d).
    - Rows FRM-14 to 17, part of 28.
-3. **M5c, cast bars:**
+3. **M5c, cast bars (done; in-game check pending):**
    - the engine cast bar: empowered stages, "Interrupted" feedback;
    - the standalone player cast bar replacing Blizzard's;
-   - mirror timers.
-   - Rows FRM-07, 08.
+   - mirror timers: AuroUI's own bars, with Blizzard's parked by the
+     Cleaner. EverSuit restyled Blizzard's bars in place, and that could
+     not be undone when the module turned off.
+   - Rows FRM-07, 08, 35.
 4. **M5d, auras:**
    - the engine aura rows and the `AuraContainer` path in combat;
    - debuff type borders, filters, private aura anchors;

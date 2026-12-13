@@ -179,8 +179,8 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-04 | Power text | Done | M5a: the same formats on power bars 8 or more high. In-game check pending. |
 | FRM-05 | Offline / dead / ghost / feign death status | Done | M5a: also AFK and DND; dead and offline grey the text, offline dims the frame. M5b: resurrection pending shows as a status icon. In-game check pending. |
 | FRM-06 | Raid target markers | Done | M5a: beside the frame, away from the screen centre (EverSuit's side rule). In-game check pending. |
-| FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | Above the target and focus frames since M5a. No empowered stages or "Interrupted" feedback (M5c). |
-| FRM-08 | Standalone player cast bar replacing Blizzard's | — | |
+| FRM-07 | Cast bars: casts, channels, time, interruptibility | Done | M5c: the engine cast bar (AuroEngine/CastBar.lua, D6) above the target and focus frames, in the frames' text style; empowered casts fill up, include the hold at the last stage and mark each stage; red "Interrupted" or "Failed" for 0.75 s (a queued spell failing leaves the cast alone); restricted interruptibility drawn by the client. Height setting. In-game check pending. |
+| FRM-08 | Standalone player cast bar replacing Blizzard's | Done | M5c: 220 x 18, 24 above the action stack, movable; AuroUI, Blizzard, both or hidden through the Cleaner; Blizzard's stays when the client has no cast API. Follows the vehicle. Width, height, icon and time settings. In-game check pending. |
 | FRM-09 | Movers and position reset | Done | On the engine layout service (ENG-60). |
 | FRM-10 | Per-frame visibility, width and height | Done | M5a: frame type, width, height and power bar height per frame. In-game check pending. |
 | FRM-11 | Display mode Ever / Blizzard / Both / Hidden | Done | M5a: per frame, through the Cleaner; a frame that cannot draw health brings Blizzard's back until the next change. Turning AuroFrames off restores every Blizzard frame. In-game check pending. |
@@ -207,6 +207,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f).
 | FRM-32 | Fit text on compact frames; minimum text size | — | |
 | FRM-33 | Raid tools drawer (markers, ready/role check, pull timer) | — | |
 | FRM-34 | Commands: `enable`, `disable`, `unlock`, `lock`, `reset`, `values` | Done | `values` toggles every frame's health and power text. |
+| FRM-35 | Mirror timers (breath, fatigue, feign death) | Done | M5c: AuroUI's own bars at Blizzard's spot, movable, with time left; Blizzard's parked by the Cleaner (EverSuit restyled Blizzard's bars in place, which could not be undone). AuroUI, Blizzard, both or hidden. In-game check pending. |
 
 ## AuroBars (EverBars)
 

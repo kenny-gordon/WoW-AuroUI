@@ -849,8 +849,8 @@ function UnitFrame:Create(owner, name, unit, options)
     return frame
 end
 
-local function styleText(frame, text, size)
-    local style = option(frame, "textStyle")
+-- Text in one of UnitFrame.textStyles (also used by cast bars).
+local function setTextStyle(text, size, style)
     if style == "appearance" then
         Media:SetFont(text, size, "")
     elseif style == "shadow" then
@@ -860,6 +860,11 @@ local function styleText(frame, text, size)
     else
         Media:SetFixedFont(text, size, "", nil, true)
     end
+end
+function UnitFrame:SetTextStyle(text, size, style) setTextStyle(text, size, style) end
+
+local function styleText(frame, text, size)
+    setTextStyle(text, size, option(frame, "textStyle"))
 end
 
 -- Text in the frame's text style (for parts).

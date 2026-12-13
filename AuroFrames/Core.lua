@@ -13,6 +13,11 @@ local CHOICES = {
     healthBackground = UnitFrame.healthBackgrounds, tooltip = UnitFrame.tooltipModes,
 }
 
+-- Module-wide numbers: path -> { min, max }.
+local CAST_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }, ["castBar.height"] = { 10, 40 } }
+local CAST_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"] = frames.displays }
+local CAST_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime" }
+
 local function copy(position)
     return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y,
         stack = position.stack }
@@ -39,11 +44,26 @@ for _, info in ipairs(frames.units) do
     }
 end
 
+for key, position in pairs(frames.castPositions) do positions[key] = copy(position) end
+
 local defaults = {
-    textStyle = "blizzard", showValues = true, showRaidTarget = true, showCastBars = true,
+    textStyle = "blizzard", showValues = true, showRaidTarget = true,
+    -- M5c: cast bars on the target and focus frames, the standalone player
+    -- bar (EverSuit's 220 x 18) and the breath and fatigue timers.
+    showCastBars = true, castHeight = 16,
+    castBar = { display = "ever", width = 220, height = 18, showIcon = true, showTime = true },
+    mirror = { display = "ever" },
     fader = { enabled = false, alpha = 30, focus = false },
     positions = positions, units = unitDefaults,
 }
+
+-- Reads and writes a dotted path ("castBar.width") in a settings table.
+local function at(settings, path)
+    local parent, key = settings, path
+    local dot = path:find(".", 1, true)
+    if dot then parent, key = settings[path:sub(1, dot - 1)], path:sub(dot + 1) end
+    return parent, key
+end
 
 local function listed(choices, value)
     for _, choice in ipairs(choices) do
@@ -86,6 +106,37 @@ local function repair(settings)
             fixed[#fixed + 1] = unit .. ".position"
         end
     end
+    for path, range in pairs(CAST_LIMITS) do
+        local parent, key = at(settings, path)
+        local value = parent[key]
+        if type(value) ~= "number" or value % 1 ~= 0 or value < range[1] or value > range[2] then
+            local stockParent = at(defaults, path)
+            parent[key] = stockParent[key]
+            fixed[#fixed + 1] = path
+        end
+    end
+    for path, choices in pairs(CAST_CHOICES) do
+        local parent, key = at(settings, path)
+        if not listed(choices, parent[key]) then
+            local stockParent = at(defaults, path)
+            parent[key] = stockParent[key]
+            fixed[#fixed + 1] = path
+        end
+    end
+    for _, path in ipairs(CAST_TOGGLES) do
+        local parent, key = at(settings, path)
+        if type(parent[key]) ~= "boolean" then
+            local stockParent = at(defaults, path)
+            parent[key] = stockParent[key]
+            fixed[#fixed + 1] = path
+        end
+    end
+    for key, position in pairs(frames.castPositions) do
+        if not engine.Layout:IsValidPosition(settings.positions[key]) then
+            settings.positions[key] = copy(position)
+            fixed[#fixed + 1] = key .. ".position"
+        end
+    end
     if not listed(UnitFrame.textStyles, settings.textStyle) then
         settings.textStyle = defaults.textStyle
         fixed[#fixed + 1] = "textStyle"
@@ -107,6 +158,7 @@ frames.Repair = function(_, settings) return repair(settings) end
 local function apply(shown)
     if shown == nil then shown = handle:IsEnabled() end
     frames:Apply(db, shown)
+    frames:ApplyCasts(db, shown)
     frames:ApplyFader()
     engine.Layout:Refresh()
 end
@@ -173,11 +225,35 @@ local settings = {
       apply = refresh, safe = true },
     { type = "toggle", key = "showRaidTarget", label = "Show raid target markers",
       description = "Show raid target markers beside the frames.", apply = refresh, safe = true },
-    { type = "toggle", key = "showCastBars", label = "Show cast bars",
-      description = "Show casts and channels above the target and focus frames.", apply = refresh, safe = true },
     { type = "button", label = "Reset positions", confirm = true,
       description = "Return AuroFrames' frames to their default positions. Move them from the Layout page or /auro unlock.",
       action = resetPositions },
+    { type = "header", label = "Cast bars" },
+    { type = "toggle", key = "showCastBars", label = "Cast bars on the target and focus",
+      description = "Casts and channels above the target and focus frames.", apply = refresh, safe = true },
+    { type = "range", key = "castHeight", label = "Their height", min = CAST_LIMITS.castHeight[1],
+      max = CAST_LIMITS.castHeight[2], step = 1, advanced = true, apply = refresh, safe = true,
+      disabled = function() return not db.showCastBars end, disabledReason = "Turn on the cast bars first." },
+    { type = "select", key = "castBar.display", label = "Player cast bar", choices = frames.displays,
+      description = "AuroUI's bar above the action bars, Blizzard's, both, or none. Move it from the Layout page.",
+      apply = refresh, safe = true },
+    { type = "range", key = "castBar.width", label = "Player cast bar width", min = CAST_LIMITS["castBar.width"][1],
+      max = CAST_LIMITS["castBar.width"][2], step = 1, advanced = true, apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "range", key = "castBar.height", label = "Player cast bar height", min = CAST_LIMITS["castBar.height"][1],
+      max = CAST_LIMITS["castBar.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "toggle", key = "castBar.showIcon", label = "Player cast bar spell icon", advanced = true,
+      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "toggle", key = "castBar.showTime", label = "Player cast bar time left", advanced = true,
+      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "select", key = "mirror.display", label = "Breath and fatigue timers", choices = frames.displays,
+      description = "Breath, fatigue and feign death bars: AuroUI's, Blizzard's, both, or none.",
+      apply = refresh, safe = true },
     { type = "header", label = "Fading" },
     { type = "toggle", key = "fader.enabled", label = "Fade player and pet out of combat",
       description = "They come back in combat, with a target, while casting, when hurt and while hovered.",
@@ -352,6 +428,24 @@ handle = engine:RegisterModule(addonName, {
                 apply = function() frames:ApplyPositions(db) end,
             })
         end
+        engine.Layout:Register(addonName, "castbar", {
+            label = "Player cast bar",
+            default = copy(frames.castPositions.castbar),
+            get = function() return db.positions.castbar end,
+            size = function() return db.castBar.width, db.castBar.height end,
+            isActive = function() return handle:IsEnabled() and frames:StandaloneShown(db) end,
+            apply = function() frames:PlaceCasts(db) end,
+        })
+        engine.Layout:Register(addonName, "mirror", {
+            label = "Breath and fatigue timers",
+            default = copy(frames.castPositions.mirror),
+            get = function() return db.positions.mirror end,
+            size = function()
+                return frames.MIRROR_WIDTH, 3 * frames.MIRROR_HEIGHT + 2 * frames.MIRROR_GAP
+            end,
+            isActive = function() return handle:IsEnabled() and frames:MirrorShown(db) end,
+            apply = function() frames:PlaceCasts(db) end,
+        })
     end,
     onEnable = function() apply(true) end,
     onDisable = function() apply(false) end,

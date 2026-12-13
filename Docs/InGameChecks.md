@@ -290,3 +290,29 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   Turn **Health prediction** off: the overlays go, and its parts grey out.
 - [ ] Turn on **Mouseover highlight**: the health bar lightens under the
   pointer.
+
+## M5c: Cast bars and timers
+
+- [ ] Cast a spell with a cast time: AuroUI's player cast bar shows above
+  the action bars with the icon, name and time left, and Blizzard's cast bar
+  does not show. Move and cancel during a cast: the bar turns red and reads
+  Interrupted for a moment.
+- [ ] Target a mob that casts: its cast bar shows above the target frame.
+  A cast that cannot be interrupted is grey with an X, in combat too, with
+  no error.
+- [ ] Channel a spell (or fish): the bar drains; casts over 10 seconds show
+  whole seconds.
+- [ ] Spam a spell that is not ready while casting another: the cast goes
+  on and does not show Failed.
+- [ ] Set **Player cast bar** to Blizzard: Blizzard's cast bar comes back;
+  Both shows both; Hidden shows neither. Back to AuroUI.
+- [ ] `/auro unlock`: a sample "Player cast bar" and a "Breath" timer show
+  with movers. Move them, lock, `/reload`: they stay where they were put.
+- [ ] Swim under water: AuroUI's breath bar shows under the top of the
+  screen, counts down, and Blizzard's does not show. Surface: it goes.
+- [ ] Enter a vehicle that casts: the player cast bar shows the vehicle's
+  casts.
+- [ ] Turn AuroFrames off: Blizzard's cast bar and breath timer come back
+  and work.
+- [ ] An Evoker (if Forever has empowered spells): an empowered spell fills
+  up with a mark between each stage.

@@ -82,20 +82,15 @@ local function create(info)
         onLeave = function() frames:UpdateFader() end,
         onUnavailable = fallBack,
         onUnitChanged = function(self, unit)
-            if self.castBar then frames:SetCastUnit(self.castBar, unit) end
+            if self.castBar then engine.CastBar:SetUnit(self.castBar, unit) end
+            if self.unitToken == "player" then frames:FollowVehicle() end
         end,
         onUpdate = function(self)
-            if self.castBar then frames:UpdateCastBar(self.castBar) end
+            if self.castBar then engine.CastBar:Update(self.castBar) end
         end,
     })
     frame.castBar = false
-    if info.cast then
-        -- Above the frame: below it hang the pet and the target of target.
-        frame.castBar = frames:CreateCastBar(frame)
-        frame.castBar:ClearAllPoints()
-        frame.castBar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
-        frame.castBar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 2)
-    end
+    if info.cast then frame.castBar = frames:CreateCastBar(frame) end
     created[info.unit] = frame
     return frame
 end
@@ -120,12 +115,9 @@ function frames:Apply(db, shown)
             if UnitFrame:IsActive(frame) then UnitFrame:Update(frame) else UnitFrame:Activate(frame) end
             -- For click-casting (AuroClick binds registered unit buttons).
             if self.handle then self.handle:RegisterClickFrame(frame) end
-            if frame.castBar then
-                self:SetCastUnit(frame.castBar, frame.unit)
-                self:ConfigureCastBar(frame.castBar, db.showCastBars)
-            end
+            self:ConfigureFrameCast(frame, db, db.showCastBars)
         elseif frame then
-            if frame.castBar then self:ConfigureCastBar(frame.castBar, false) end
+            self:ConfigureFrameCast(frame, db, false)
             if UnitFrame:IsActive(frame) then UnitFrame:Deactivate(frame) end
             if self.handle then self.handle:UnregisterClickFrame(frame) end
         end
