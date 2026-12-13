@@ -182,12 +182,14 @@ committed.
    - player buff and debuff boxes;
    - class resources.
    - Rows FRM-20, 21, 22. Private aura anchors (FRM-29) moved to M5e.
-5. **M5e, groups:**
+5. **M5e, groups (done; in-game check pending)** (review:
+   [M5e-Groups.md](M5e-Groups.md)):
    - party, raid, main tank and boss frames, and pets;
    - private aura anchors on the group cells (FRM-29, moved from M5d);
    - compact cells, sorting, power filter, range opacity;
-   - highlights, boss debuff, debuff badge, fitted text.
-   - Rows FRM-23 to 28, 30, 32.
+   - highlights, debuff badge, fitted text (the centre boss debuff was
+     dropped).
+   - Rows FRM-23 to 30, 32.
 6. **M5f, raid tools:** the drawer, and group fading. Row FRM-33.
 
 ## Open questions

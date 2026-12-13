@@ -109,7 +109,7 @@ local function newClient(options)
     for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
         load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
     end
-    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Fader", "Core" }) do
+    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "Fader", "Core" }) do
         load("AuroFrames/" .. file .. ".lua", "AuroFrames", frames)
     end
     engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")

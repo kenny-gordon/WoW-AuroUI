@@ -204,6 +204,89 @@ function methods:GetSwipeColor() if self.swipeColor then return unpack(self.swip
 function methods:CreateTexture() return client.widget("Texture", nil, self) end
 function methods:CreateFontString() return client.widget("FontString", nil, self) end
 
+-- Blizzard's secure group header, simplified: while visible, any attribute
+-- change (and showing it) runs its update, which makes child buttons from
+-- startingIndex as the client does, gives each its unit (firing
+-- OnAttributeChanged), shows the used ones and hides the rest. The party is
+-- env.groupRoster (units other than the player). In a raid (env.groupInRaid)
+-- a showRaid header lists env.raidRoster, raid1 first, five to a group,
+-- filtered by groupFilter. header.updates counts runs.
+function client.groupHeader(header, env)
+    header.updates = 0
+    local setAttribute = methods.SetAttribute
+    local function update(self)
+        if not self:IsVisible() then return end
+        self.updates = self.updates + 1
+        local a = self.attributes or {}
+        local roster, units = env.groupRoster or {}, {}
+        if self.template == "SecureGroupPetHeaderTemplate" then
+            -- Pets: env.groupPets in a party, env.raidPets in a raid.
+            local pets = env.groupInRaid and (a.showRaid and env.raidPets) or (not env.groupInRaid and a.showParty
+                and env.groupPets) or {}
+            for _, unit in ipairs(pets) do units[#units + 1] = unit end
+        elseif env.groupInRaid and a.groupFilter and a.groupFilter:find("MAINTANK", 1, true) then
+            -- The main tank list: env.mainTanks.
+            if a.showRaid then
+                for _, unit in ipairs(env.mainTanks or {}) do units[#units + 1] = unit end
+            end
+        elseif env.groupInRaid then
+            if a.showRaid then
+                local wanted = {}
+                for group in tostring(a.groupFilter or "1,2,3,4,5,6,7,8"):gmatch("%d") do wanted[tonumber(group)] = true end
+                for i, unit in ipairs(env.raidRoster or {}) do
+                    if wanted[math.ceil(i / 5)] then units[#units + 1] = unit end
+                end
+            end
+        elseif #roster == 0 then
+            if a.showSolo then units[1] = "player" end
+        elseif a.showParty or a.showSolo then
+            if a.showPlayer then units[1] = "player" end
+            for _, unit in ipairs(roster) do units[#units + 1] = unit end
+        end
+        if a.sortMethod == "NAME" then table.sort(units) end
+        local start = a.startingIndex or 1
+        local perColumn = a.unitsPerColumn or #units
+        local finish = math.min(start - 1 + perColumn * (a.maxColumns or 1), #units)
+        local n = 0
+        for i = start, finish do
+            n = n + 1
+            local button = a["child" .. n]
+            if not button then
+                button = env.CreateFrame(a.templateType or "Button", (self.name or "Header") .. "UnitButton" .. n,
+                    self, a.template)
+                setAttribute(self, "child" .. n, button)
+            end
+            setAttribute(button, "unit", units[i])
+            if button.scripts.OnAttributeChanged then button.scripts.OnAttributeChanged(button, "unit", units[i]) end
+            button:Show()
+        end
+        local extra = n + 1
+        while a["child" .. extra] do
+            local button = a["child" .. extra]
+            setAttribute(button, "unit", nil)
+            if button.scripts.OnAttributeChanged then button.scripts.OnAttributeChanged(button, "unit", nil) end
+            button:Hide()
+            extra = extra + 1
+        end
+    end
+    header.Update = update
+    -- The client runs the update when the header becomes visible, also by
+    -- its parent showing.
+    if header.parent and header.parent.HookScript then
+        header.parent:HookScript("OnShow", function() update(header) end)
+    end
+    function header:SetAttribute(key, value)
+        setAttribute(self, key, value)
+        update(self)
+    end
+    function header:Show()
+        if not self.hidden then return end
+        self.hidden = false
+        update(self)
+    end
+    return header
+end
+
 -- Installs CreateFrame and the common globals into a test environment.
 -- options.onCreate(frame, kind, name, parent, template) sees every new frame.
 function client.install(env, options)
@@ -212,6 +295,9 @@ function client.install(env, options)
     env.CreateFrame = function(kind, name, parent, template)
         local frame = client.widget(kind, name, parent)
         frame.template = template
+        if template == "SecureGroupHeaderTemplate" or template == "SecureGroupPetHeaderTemplate" then
+            client.groupHeader(frame, env)
+        end
         created[#created + 1] = frame
         if name then env[name] = frame end
         if options.onCreate then options.onCreate(frame, kind, name, parent, template) end
@@ -225,6 +311,30 @@ function client.install(env, options)
     env.GetPhysicalScreenSize = env.GetPhysicalScreenSize or function() return 1920, 1080 end
     env.STANDARD_TEXT_FONT = env.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
     env.ReloadUI = env.ReloadUI or function() env.reloaded = true end
+    -- State drivers: "visibility" shows the frame, or hides it while
+    -- env.groupInRaid is set and the driver hides in a raid.
+    -- Only "[group:raid] a; b" (or no condition) is understood; call
+    -- env.RefreshStateDrivers() after changing env.groupInRaid.
+    local driven = {}
+    local function evaluate(frame)
+        local value = frame.drivers and frame.drivers.visibility
+        if not value then return end
+        local inRaid, otherwise = value:match("^%[group:raid%] (%a+); (%a+)$")
+        local result = inRaid and (env.groupInRaid and inRaid or otherwise) or value
+        if result == "hide" then frame:Hide() else frame:Show() end
+    end
+    env.RegisterStateDriver = env.RegisterStateDriver or function(frame, key, value)
+        frame.drivers = frame.drivers or {}
+        frame.drivers[key] = value
+        driven[frame] = true
+        evaluate(frame)
+    end
+    env.UnregisterStateDriver = env.UnregisterStateDriver or function(frame, key)
+        if frame.drivers then frame.drivers[key] = nil end
+    end
+    env.RefreshStateDrivers = function()
+        for frame in pairs(driven) do evaluate(frame) end
+    end
     return created
 end
 

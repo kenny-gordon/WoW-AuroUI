@@ -70,6 +70,7 @@ end
 local function sharedFor(info, db)
     return setmetatable({ markerSide = info.marker, portraitSide = info.portrait }, { __index = db })
 end
+function frames:SharedFor(info, db) return sharedFor(info, db) end
 
 -- The height of a frame's aura rows while AuroUI's frame shows (else 0).
 function frames:AuraRoom(db, unit, shown)

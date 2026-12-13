@@ -10,5 +10,7 @@ Frame.lua
 Cast.lua
 PlayerAuras.lua
 ClassResources.lua
+Groups.lua
+Bosses.lua
 Fader.lua
 Core.lua

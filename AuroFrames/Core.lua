@@ -6,13 +6,24 @@ local db, handle
 
 local LIMITS = {
     width = { 60, 400 }, height = { 16, 120 }, powerHeight = { 0, 30 }, textSize = { 8, 18 }, nameLength = { 0, 40 },
-    buffCount = { 0, 40 }, debuffCount = { 0, 40 }, auraSize = { 8, 32 },
+    buffCount = { 0, 40 }, debuffCount = { 0, 40 }, auraSize = { 8, 32 }, minTextSize = { 6, 18 },
 }
 local CHOICES = {
     display = frames.displays, healthFormat = UnitFrame.formats, powerFormat = UnitFrame.formats,
     numberStyle = UnitFrame.numberStyles, healthColor = UnitFrame.healthColors,
     healthBackground = UnitFrame.healthBackgrounds, tooltip = UnitFrame.tooltipModes,
 }
+-- The group grids (M5e) check these too.
+local GROUP_LIMITS = { spacing = { 0, 30 }, privateAuras = { 0, 4 }, privateAuraSize = { 10, 32 }, rangeAlpha = { 0, 100 },
+    dockGap = { 0, 40 } }
+local GROUP_CHOICES = { auraPlacement = frames.auraPlacements, powerFilter = UnitFrame.powerFilters }
+for key, range in pairs(LIMITS) do GROUP_LIMITS[key] = range end
+for key, list in pairs(CHOICES) do GROUP_CHOICES[key] = list end
+
+-- The solo frames, then the group grids: the settings both share.
+local everyFrame = {}
+for _, info in ipairs(frames.units) do everyFrame[#everyFrame + 1] = info end
+for _, info in ipairs(frames.groups) do everyFrame[#everyFrame + 1] = info end
 
 -- Module-wide numbers: path -> { min, max }.
 local EXTRA_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }, ["castBar.height"] = { 10, 40 },
@@ -30,7 +41,7 @@ local function copy(position)
 end
 
 local positions, unitDefaults = {}, {}
-for _, info in ipairs(frames.units) do
+for _, info in ipairs(everyFrame) do
     positions[info.unit] = copy(info.position)
     unitDefaults[info.unit] = {
         display = "ever", width = info.width, height = info.height, powerHeight = info.powerHeight,
@@ -57,7 +68,26 @@ for _, info in ipairs(frames.units) do
         onlyMyBuffs = false, onlyMyDebuffs = info.unit == "target",
         auraTime = false, auraStacks = true, auraSweep = true,
         dispelHighlight = true, dispelOnlyMine = false,
+        -- M5e: text fitted to the health bar, never below 10 (EverSuit's).
+        fitText = true, minTextSize = 10,
     }
+    -- M5e group cells, as EverSuit's: no portrait; role, ready check and
+    -- summon icons; aggro, target and mouseover borders; the debuffs you can
+    -- dispel; private auras; members out of range at 45 %; tooltips out of
+    -- combat, so they stay clear while healing. Then each grid's own
+    -- (Groups.lua: auras, sorting, power).
+    if info.group then
+        local cell = unitDefaults[info.unit]
+        cell.showPortrait, cell.showCombatFeedback, cell.showLevel, cell.showLeader = false, false, false, false
+        cell.showPvP, cell.showRoleIcon, cell.showStateIcons = false, true, true
+        cell.highlightAggro, cell.highlightMouseover, cell.highlightTarget = true, true, true
+        cell.dispelOnlyMine = true
+        cell.privateAuras, cell.privateAuraSize = 2, 18
+        cell.tooltip, cell.spacing, cell.rangeAlpha = "notCombat", 2, 45
+        -- The debuff type badge, a raid-frame indicator (off, as EverSuit's).
+        if info.kind ~= "boss" then cell.dispelBadge = false end
+        for key, value in pairs(info.cell) do cell[key] = value end
+    end
 end
 -- The room each following frame was last given for aura rows (Frame.lua).
 local auraShift = {}
@@ -106,11 +136,20 @@ end
 -- its default instead of stopping the module, and is logged.
 local function repair(settings)
     local fixed = {}
-    for _, info in ipairs(frames.units) do
+    for _, info in ipairs(everyFrame) do
         local unit, saved, stock = info.unit, settings.units[info.unit], unitDefaults[info.unit]
-        for key, range in pairs(LIMITS) do
+        local limits, choices = LIMITS, CHOICES
+        if info.group then limits, choices = GROUP_LIMITS, GROUP_CHOICES end
+        for key, range in pairs(limits) do
             local value = saved[key]
-            if type(value) ~= "number" or value % 1 ~= 0 or value < range[1] or value > range[2] then
+            if stock[key] ~= nil and (type(value) ~= "number" or value % 1 ~= 0 or value < range[1] or value > range[2]) then
+                saved[key] = stock[key]
+                fixed[#fixed + 1] = unit .. "." .. key
+            end
+        end
+        -- Each grid's own lists.
+        for key, list in pairs(info.choices or {}) do
+            if not choices[key] and not listed(list, saved[key]) then
                 saved[key] = stock[key]
                 fixed[#fixed + 1] = unit .. "." .. key
             end
@@ -119,8 +158,9 @@ local function repair(settings)
             saved.powerHeight = math.min(stock.powerHeight, saved.height - 8)
             fixed[#fixed + 1] = unit .. ".powerHeight"
         end
-        for key, choices in pairs(CHOICES) do
-            if not listed(choices, saved[key]) then
+        for key, list in pairs(choices) do
+            list = info.choices and info.choices[key] or list
+            if stock[key] ~= nil and not listed(list, saved[key]) then
                 saved[key] = stock[key]
                 fixed[#fixed + 1] = unit .. "." .. key
             end
@@ -198,6 +238,7 @@ local function apply(shown)
     frames:ApplyCasts(db, shown)
     frames:ApplyPlayerAuras(db, shown)
     frames:ApplyClassResources(db, shown)
+    frames:ApplyGroups(db, shown)
     frames:ApplyFader()
     engine.Layout:Refresh()
 end
@@ -247,12 +288,12 @@ end
 -- The page shows one frame's settings at a time; a search shows them all.
 local editing = "player"
 local unitChoices = {}
-for _, info in ipairs(frames.units) do unitChoices[#unitChoices + 1] = { value = info.unit, label = info.label } end
+for _, info in ipairs(everyFrame) do unitChoices[#unitChoices + 1] = { value = info.unit, label = info.label } end
 
 local settings = {
     { type = "header", label = "General" },
     { type = "toggle", label = "Use AuroFrames",
-      description = "Replace Blizzard's player, target, focus and pet frames with AuroUI's. Each frame's type "
+      description = "Replace Blizzard's player, target, focus, pet, party, raid and boss frames with AuroUI's. Each frame's type "
           .. "below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
       get = function() return engine:IsModuleEnabled(addonName) end,
       set = setEnabled },
@@ -269,7 +310,8 @@ local settings = {
       action = resetPositions },
     { type = "header", label = "Cast bars" },
     { type = "toggle", key = "showCastBars", label = "Cast bars on the target and focus",
-      description = "Casts and channels above the target and focus frames.", apply = refresh, safe = true },
+      description = "Casts and channels above the target and focus frames, and beside the bosses.",
+      apply = refresh, safe = true },
     { type = "range", key = "castHeight", label = "Their height", min = EXTRA_LIMITS.castHeight[1],
       max = EXTRA_LIMITS.castHeight[2], step = 1, advanced = true, apply = refresh, safe = true,
       disabled = function() return not db.showCastBars end, disabledReason = "Turn on the cast bars first." },
@@ -367,7 +409,7 @@ local function add(setting)
     return setting
 end
 
-for _, info in ipairs(frames.units) do
+for _, info in ipairs(everyFrame) do
     local unit = info.unit
     local prefix = "units." .. unit .. "."
     local function hidden() return editing ~= unit end
@@ -386,11 +428,66 @@ for _, info in ipairs(frames.units) do
         setting.apply, setting.safe = applyFrame, true
         return add(setting)
     end
-    add({ type = "header", label = info.label .. " frame", hidden = hidden })
+    local group = info.group == true
+    add({ type = "header", label = info.label .. (group and " frames" or " frame"), hidden = hidden })
     frameSetting({ type = "select", key = "display", label = "Frame type", choices = frames.displays,
-        description = "AuroUI's frame, Blizzard's, both, or none." })
+        description = group and "AuroUI's frames, Blizzard's, both, or none. Another group addon that "
+            .. "provides " .. info.label:lower() .. " frames takes them over." or "AuroUI's frame, Blizzard's, both, or none." })
     frameSetting({ type = "range", key = "width", label = "Width", min = LIMITS.width[1], max = LIMITS.width[2], step = 1 })
     frameSetting({ type = "range", key = "height", label = "Height", min = LIMITS.height[1], max = LIMITS.height[2], step = 1 })
+    if group then
+        local stock = unitDefaults[unit]
+        if stock.growth then
+            frameSetting({ type = "select", key = "growth", label = "Grow toward", choices = info.choices.growth,
+                description = "The direction each next member goes." })
+        end
+        if stock.arrangement then
+            frameSetting({ type = "select", key = "arrangement", label = "Arrange", choices = info.choices.arrangement,
+                description = "Each raid group a row of five, rows stacked down; or each a column, side by side." })
+        end
+        frameSetting({ type = "range", key = "spacing", label = "Spacing", min = GROUP_LIMITS.spacing[1],
+            max = GROUP_LIMITS.spacing[2], step = 1,
+            description = "Between members, after any detail and aura rows under each." })
+        if stock.sort then
+            frameSetting({ type = "select", key = "sort", label = "Sort", choices = info.choices.sort,
+                description = "The client sorts the members, in combat too." })
+        end
+        if stock.align then
+            frameSetting({ type = "select", key = "align", label = "Line up", choices = info.choices.align,
+                description = "The line keeps room for five; the bosses that are up sit at its start, centre or end, "
+                    .. "or spread along it." })
+            frameSetting({ type = "toggle", key = "showCast", label = "Cast bars beside the bosses",
+                description = "Each boss's casts on a bar to its left, as Blizzard's.",
+                disabled = function() return not db.showCastBars end,
+                disabledReason = "Turn on Cast bars on the target and focus first." })
+        end
+        if stock.showPlayer ~= nil then
+            frameSetting({ type = "toggle", key = "showPlayer", label = "Include yourself" })
+            frameSetting({ type = "toggle", key = "showSolo", label = "Show while solo",
+                description = "Your own frame in the group grid when you are not in a group." })
+        end
+        if stock.showPets ~= nil then
+            frameSetting({ type = "toggle", key = "showPets", label = "Pets",
+                description = info.groups and "Pets in a band after the raid, with name, health and debuffs."
+                    or "Pets in a column beside the party, each beside its owner while everyone has one." })
+        end
+        if stock.dock ~= nil then
+            frameSetting({ type = "toggle", key = "dock", label = "Dock above the raid",
+                description = "A row above AuroUI's raid frames, moving with them. Off: its own spot, moved from "
+                    .. "the Layout page." })
+            frameSetting({ type = "range", key = "dockGap", label = "Gap above the raid", min = GROUP_LIMITS.dockGap[1],
+                max = GROUP_LIMITS.dockGap[2], step = 1, advanced = true,
+                disabled = function() return not db.units[unit].dock end, disabledReason = "Turn on Dock above the raid first." })
+        end
+        if info.kind ~= "boss" then
+            frameSetting({ type = "select", key = "powerFilter", label = "Power bars", choices = UnitFrame.powerFilters,
+                description = "Healers only gives everyone else's power strip to the health bar. Without assigned "
+                    .. "roles, mana users count as healers." })
+            frameSetting({ type = "range", key = "rangeAlpha", label = "Out of range opacity", min = 0, max = 100,
+                step = 5, format = function(value) return value .. "%" end,
+                description = "Members too far away for your spells fade to this. 100 keeps them as they are." })
+        end
+    end
     frameSetting({ type = "select", key = "healthFormat", label = "Health text", choices = UnitFrame.formats })
     frameSetting({ type = "select", key = "healthColor", label = "Health color", choices = UnitFrame.healthColors })
     frameSetting({ type = "toggle", key = "showPortrait", label = "Portrait",
@@ -405,6 +502,19 @@ for _, info in ipairs(frames.units) do
         description = "Buffs under the frame, below its detail row. 0 shows none. Frames below move to make room." })
     frameSetting({ type = "range", key = "debuffCount", label = "Debuff icons", min = 0, max = LIMITS.debuffCount[2],
         step = 1, description = "Debuffs after the buffs. 0 shows none." })
+    if group then
+        frameSetting({ type = "select", key = "auraPlacement", label = "Aura icons", choices = frames.auraPlacements,
+            advanced = true, disabled = noAuras, disabledReason = "Show some buff or debuff icons first.",
+            description = "Below each frame, or one line inside the health bar (debuffs from the left, buffs "
+                .. "from the right) as Blizzard's raid frames." })
+        frameSetting({ type = "range", key = "privateAuras", label = "Private auras", min = 0,
+            max = GROUP_LIMITS.privateAuras[2], step = 1, advanced = true,
+            description = "Boss debuffs only the client may show, drawn by the client in the frame's centre. 0 shows none." })
+        frameSetting({ type = "range", key = "privateAuraSize", label = "Private aura size",
+            min = GROUP_LIMITS.privateAuraSize[1], max = GROUP_LIMITS.privateAuraSize[2], step = 1, advanced = true,
+            disabled = function() return db.units[unit].privateAuras == 0 end,
+            disabledReason = "Show some private auras first." })
+    end
     frameSetting({ type = "range", key = "auraSize", label = "Aura icon size", min = LIMITS.auraSize[1],
         max = LIMITS.auraSize[2], step = 1, disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
     frameSetting({ type = "toggle", key = "onlyMyDebuffs", label = "Only my debuffs",
@@ -424,9 +534,16 @@ for _, info in ipairs(frames.units) do
     frameSetting({ type = "toggle", key = "dispelHighlight", label = "Debuff type border", advanced = true,
         description = "A border in the debuff's type color (magic, curse, disease, poison) on friendly units, "
             .. "in combat too." })
+    local stock = unitDefaults[unit]
+    if stock.dispelBadge ~= nil then
+        frameSetting({ type = "toggle", key = "dispelBadge", label = "Debuff type badge", advanced = true,
+            description = "A small square in the debuff's type color at the top right of the health bar, "
+                .. "in combat too. It shows the type while the border shows aggro." })
+    end
     frameSetting({ type = "toggle", key = "dispelOnlyMine", label = "Only debuffs you can dispel", advanced = true,
-        disabled = function() return not db.units[unit].dispelHighlight end,
-        disabledReason = "Turn on Debuff type border first." })
+        disabled = function() return not (db.units[unit].dispelHighlight or db.units[unit].dispelBadge) end,
+        disabledReason = stock.dispelBadge ~= nil and "Turn on Debuff type border or badge first."
+            or "Turn on Debuff type border first." })
     frameSetting({ type = "text", key = "healthCustom", label = "Custom health text", maxLetters = 60, advanced = true,
         description = "Used when Health text is Custom. Tags: " .. UnitFrame.CUSTOM_TAGS .. ", e.g. [cur] ([perc]%).",
         disabled = format(false), disabledReason = "Set Health text to Custom first." })
@@ -442,6 +559,13 @@ for _, info in ipairs(frames.units) do
     frameSetting({ type = "range", key = "powerHeight", label = "Power bar height", min = 0, max = 30, step = 1,
         advanced = true, description = "0 hides the power bar. The health bar keeps at least 8." })
     frameSetting({ type = "range", key = "textSize", label = "Text size", min = 8, max = 18, step = 1, advanced = true })
+    frameSetting({ type = "toggle", key = "fitText", label = "Fit text to the frame", advanced = true,
+        description = "Smaller text on a short health bar; on compact cells with auras inside, the name and "
+            .. "health go on the line above them." })
+    frameSetting({ type = "range", key = "minTextSize", label = "Smallest text", min = LIMITS.minTextSize[1],
+        max = LIMITS.minTextSize[2], step = 1, advanced = true,
+        description = "Fitted text never goes below this; a health bar too short for it hides the text.",
+        disabled = function() return not db.units[unit].fitText end, disabledReason = "Turn on Fit text first." })
     frameSetting({ type = "range", key = "nameLength", label = "Name length", min = 0, max = 40, step = 1,
         advanced = true, description = "Letters of the name to show; 0 shows the whole name.",
         format = function(value) return value == 0 and "Whole name" or tostring(value) end })
@@ -460,7 +584,8 @@ for _, info in ipairs(frames.units) do
     detail("showLevel", "Level", "Under the frame, colored by difficulty, with Elite or Rare.")
     detail("showLeader", "Leader and assist", "Leader, Assist or Looter under the frame.")
     detail("showGroup", "Raid group", "Group 1 to 8 under the frame in a raid.", unit == "player")
-    detail("showQuestBoss", "Quest boss", "Quest under the frame for a quest boss.", unit ~= "player" and unit ~= "pet")
+    detail("showQuestBoss", "Quest boss", "Quest under the frame for a quest boss.",
+        unit ~= "player" and unit ~= "pet" and not group)
     detail("showPvP", "PvP", "PvP or FFA under the frame; yours counts down when it is ending.")
     detail("showThreat", "Threat", "Your share of an enemy's threat, or a friend's aggro.")
     detail("showRole", "Role", "Tank, Healer or Damage, and main tank or assist, under the frame.")
@@ -471,6 +596,7 @@ for _, info in ipairs(frames.units) do
         unit == "player")
     detail("showHappiness", "Pet happiness", "A hunter pet's happiness on the top edge.", unit == "pet")
     detail("highlightAggro", "Aggro border", "A red border while the unit has aggro.")
+    detail("highlightTarget", "Target border", "A white border on your target's frame. Aggro shows first.", group)
     detail("highlightMouseover", "Mouseover highlight", "Lighten the health bar while the pointer is over it.")
     detail("predictIncoming", "Incoming heals", nil, nil, prediction)
     detail("predictAbsorbs", "Damage absorbs", "A strip along the top of the health bar.", nil, prediction)
@@ -483,6 +609,8 @@ handle = engine:RegisterModule(addonName, {
     minApi = 3,
     secure = true,
     version = 4,
+    -- Another group addon with a higher weight takes the groups over.
+    provides = { partyFrames = 100, raidFrames = 100 },
     enabledByDefault = false,
     -- The page ends with Appearance: follow the suite or use a custom look.
     appearance = true,
@@ -525,7 +653,8 @@ handle = engine:RegisterModule(addonName, {
     end,
     category = "Frames",
     command = "frames",
-    description = "Unit frames: player, target, focus, pet, and the targets of target and focus.",
+    description = "Unit frames: player, target, focus, pet, the targets of target and focus, party, raid, "
+        .. "main tanks, group pets and bosses.",
     settings = settings,
     controls = {
         { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
@@ -546,6 +675,21 @@ handle = engine:RegisterModule(addonName, {
                 size = function() return db.units[unit].width, db.units[unit].height end,
                 isActive = function() return handle:IsEnabled() and frames:ShowsOwn(db.units[unit].display) end,
                 apply = function() frames:ApplyPositions(db) end,
+            })
+        end
+        for _, info in ipairs(frames.groups) do
+            local unit = info.unit
+            engine.Layout:Register(addonName, unit, {
+                label = info.label,
+                default = copy(info.position),
+                get = function() return db.positions[unit] end,
+                size = function() return frames:GroupSize(info, db) end,
+                -- A docked main tank list moves with the raid.
+                isActive = function()
+                    return handle:IsEnabled() and frames:ShowsOwn(db.units[unit].display) and frames:OwnsGroup(info)
+                        and not frames:IsDocked(info, db)
+                end,
+                apply = function() frames:PlaceGroups(db) end,
             })
         end
         engine.Layout:Register(addonName, "castbar", {

@@ -318,13 +318,23 @@ end
 
 -- Highlights -------------------------------------------------------------------------------------
 
-local AGGRO = { 1, 0.15, 0.1 }
+local AGGRO, TARGET = { 1, 0.15, 0.1 }, { 1, 1, 1 }
+UnitFrame.HIGHLIGHT_COLORS = { aggro = AGGRO, target = TARGET }
 
+-- One border shows the most urgent state: a debuff's type (the client-drawn
+-- border of UnitFrameAuras.lua, drawn above this one), then aggro, then
+-- being your target.
 function UnitFrame:UpdateHighlight(frame)
     local layer = frame.highlight
     if not layer then return end
     local aggro = option(frame, "highlightAggro") and (read(UnitThreatSituation, frame.unit) or 0) >= 2
-    for _, edge in ipairs(layer.edges) do edge:SetShown(aggro and true or false) end
+    local target = not aggro and option(frame, "highlightTarget") and frame.unitToken ~= "target"
+        and read(UnitIsUnit, frame.unit, "target") == true
+    local color = aggro and AGGRO or target and TARGET
+    for _, edge in ipairs(layer.edges) do
+        if color then edge:SetColorTexture(color[1], color[2], color[3], 1) end
+        edge:SetShown(color and true or false)
+    end
     layer.wash:SetShown(option(frame, "highlightMouseover") and frame.auro.mouseOver or false)
 end
 
@@ -437,6 +447,7 @@ UnitFrame:AddPart({
         showCombatFeedback = false, showLevel = false, showRole = false, showLeader = false, showGroup = false,
         showQuestBoss = false, showPvP = false, showThreat = false, showRoleIcon = false, showStateIcons = false,
         showCombatIcons = false, showHappiness = false, highlightAggro = false, highlightMouseover = false,
+        highlightTarget = false,
     },
     configure = configure,
     update = update,
@@ -472,6 +483,7 @@ UnitFrame:AddPart({
         PLAYER_REGEN_DISABLED = icons,
         PLAYER_REGEN_ENABLED = icons,
         PLAYER_UPDATE_RESTING = icons,
+        PLAYER_TARGET_CHANGED = function(frame) UnitFrame:UpdateHighlight(frame) end,
         PET_UI_UPDATE = icons,
     },
 })

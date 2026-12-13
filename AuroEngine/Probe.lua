@@ -45,6 +45,7 @@ Probe.templates = {
     { "Frame", "SecureHandlerStateTemplate" },
     { "Frame", "SecureHandlerBaseTemplate" },
     { "Frame", "SecureGroupHeaderTemplate" },
+    { "Frame", "SecureGroupPetHeaderTemplate" },
     { "Frame", "SecureAuraHeaderTemplate" },
     { "AuraContainer", "CustomAuraContainerTemplate" },
 }
@@ -68,6 +69,29 @@ local function templateWorks(kind, template)
         templateResults[template] = ok and true or false
     end
     return templateResults[template]
+end
+
+-- Whether a secure snippet runs: Forever's beta could not compile them
+-- (no loadstring_untainted), which would stop group headers' setup code,
+-- state handlers and click-casting. Out of combat only.
+local snippetResult
+local function snippetsRun()
+    if snippetResult ~= nil then return snippetResult end
+    snippetResult = false
+    if type(SecureHandlerExecute) ~= "function" then return false end
+    local ok, frame = pcall(CreateFrame, "Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+    if not ok or not frame then return false end
+    frame:Hide()
+    if pcall(SecureHandlerExecute, frame, [[ self:SetAttribute("auro-probe", 1) ]]) then
+        snippetResult = frame:GetAttribute("auro-probe") == 1
+    end
+    return snippetResult
+end
+
+-- For modules choosing a secure snippet path (AuroFrames' boss alignment).
+function engine:SecureSnippetsRun()
+    if InCombatLockdown() then return snippetResult == true end
+    return snippetsRun()
 end
 
 -- "restricted", "missing", "nil" or the plain value, without inspecting a
@@ -114,6 +138,7 @@ function Probe:Build()
         for _, entry in ipairs(self.templates) do
             add((templateWorks(entry[1], entry[2]) and "[yes] " or "[ no] ") .. entry[2])
         end
+        add((snippetsRun() and "[yes] " or "[ no] ") .. "Secure snippets run (SecureHandlerExecute)")
     end
     add("")
 

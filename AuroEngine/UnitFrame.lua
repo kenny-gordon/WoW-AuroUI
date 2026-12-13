@@ -71,6 +71,17 @@ UnitFrame.defaults = {
     showPortrait = false, portraitSide = "LEFT",
     -- Opacity (0-100) of an out-of-range unit; nil: no range fading.
     rangeAlpha = nil,
+    -- "healers": the power bar only on healers, as Blizzard's raid frames;
+    -- the health bar takes its strip on everyone else.
+    powerFilter = "all",
+    -- Text that fits the health bar: smaller when the bar is short, never
+    -- below minTextSize (hidden instead); on the top line when auras sit
+    -- inside the bar.
+    fitText = true, minTextSize = 10,
+}
+UnitFrame.powerFilters = {
+    { value = "all", label = "Everyone" },
+    { value = "healers", label = "Healers only" },
 }
 local MAX_TAGS = 6
 local POLL_INTERVAL = 0.25
@@ -503,14 +514,31 @@ local function setValueText(frame, text, power)
     return result
 end
 
+-- The name from the left, the value from the right: centred on the health
+-- bar, or on its top line (textTop, textY below the top edge).
+local function anchorText(frame)
+    local state = frame.auro
+    local side = state.textTop and "TOP" or ""
+    local y = state.textY or 0
+    local name, value = frame.nameText, frame.valueText
+    value:ClearAllPoints()
+    value:SetPoint("RIGHT", frame.health, side .. "RIGHT", -(state.valueInset or 4), y)
+    name:ClearAllPoints()
+    name:SetPoint("LEFT", frame.health, side .. "LEFT", 4, y)
+    if state.valueShown then
+        name:SetPoint("RIGHT", value, "LEFT", -4, 0)
+    else
+        name:SetPoint("RIGHT", frame.health, side .. "RIGHT", -(state.valueInset or 4), y)
+    end
+end
+
 -- The value text gives way to a known status (Dead, Offline...).
 local function placeValue(frame, shown)
-    if frame.auro.valueShown == shown then return end
-    frame.auro.valueShown = shown
-    frame.valueText:SetShown(shown)
-    frame.nameText:ClearAllPoints()
-    frame.nameText:SetPoint("LEFT", frame.health, "LEFT", 4, 0)
-    frame.nameText:SetPoint("RIGHT", shown and frame.valueText or frame.health, shown and "LEFT" or "RIGHT", -4, 0)
+    local state = frame.auro
+    if state.valueShown == shown then return end
+    state.valueShown = shown
+    frame.valueText:SetShown(shown and not state.textHidden)
+    anchorText(frame)
 end
 
 function UnitFrame:UpdateHealth(frame)
@@ -536,9 +564,47 @@ function UnitFrame:UpdateHealth(frame)
     if option(frame, "healthColor") == "gradient" then self:UpdateColor(frame) end
 end
 
+-- Without assigned roles (common on this client) mana users stand in for
+-- healers; an unreadable role keeps the bar (EverSuit's rule).
+local function showsPower(frame)
+    if option(frame, "powerHeight") <= 0 then return false end
+    if option(frame, "powerFilter") ~= "healers" then return true end
+    local unit = frame.unit
+    if type(UnitGroupRolesAssigned) ~= "function" then return true end
+    local ok, role = pcall(UnitGroupRolesAssigned, unit)
+    if not ok or not known(role, "string") then return true end
+    if role ~= "NONE" and role ~= "" then return role == "HEALER" end
+    local typeOK, kind = pcall(UnitPowerType, unit)
+    if not typeOK or not known(kind, "number") then return true end
+    return kind == 0
+end
+
+-- Health above the power strip, or over the whole frame when the power bar
+-- is off for this unit. Plain bars, so this also runs in combat.
+local function layoutBars(frame)
+    local state = frame.auro
+    local edge, left, right = state.edge, state.barLeft, state.barRight
+    local powerHeight = option(frame, "powerHeight")
+    local shown = state.powerShown
+    local bottom = edge + (shown and powerHeight + edge or 0)
+    state.healthRight, state.healthBottom = right, bottom
+    state.healthHeight = option(frame, "height") - edge - bottom
+    frame.health:ClearAllPoints()
+    frame.health:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -edge)
+    frame.health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)
+    frame.power:SetShown(shown)
+    frame.powerText:SetShown(shown and powerHeight >= 8)
+end
+
 function UnitFrame:UpdatePower(frame)
     local unit, power = frame.unit, frame.power
-    if option(frame, "powerHeight") > 0 then
+    local state = frame.auro
+    local wanted = showsPower(frame)
+    if state.edge and wanted ~= state.powerShown then
+        state.powerShown = wanted
+        layoutBars(frame)
+    end
+    if wanted then
         local ok, current, maximum = pcall(function() return UnitPower(unit), UnitPowerMax(unit) end)
         local shown = ok and try(frame, "power", "Power display failed", function()
             power:SetMinMaxValues(0, maximum)
@@ -677,15 +743,34 @@ end
 local function registerEvents(frame)
     frame:UnregisterAllEvents()
     local unit = frame.unit
+    local core = {}
+    frame.auro.coreEvents = core
     for _, event in ipairs(UNIT_EVENTS) do registerUnit(frame, event, unit) end
     if option(frame, "rangeAlpha") then registerUnit(frame, "UNIT_IN_RANGE_UPDATE", unit) end
+    -- Roles decide the power bar on healers-only frames.
+    if option(frame, "powerFilter") == "healers" and pcall(frame.RegisterEvent, frame, "PLAYER_ROLES_ASSIGNED") then
+        core.PLAYER_ROLES_ASSIGNED = true
+    end
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     frame:RegisterEvent("RAID_TARGET_UPDATE")
+    core.PLAYER_ENTERING_WORLD = true
     local base = unit:match("^(.-)target$")
-    if unit == "target" or base == "target" then frame:RegisterEvent("PLAYER_TARGET_CHANGED") end
-    if unit == "focus" or base == "focus" then frame:RegisterEvent("PLAYER_FOCUS_CHANGED") end
-    if base and base ~= "" then registerUnit(frame, "UNIT_TARGET", base) end
-    if unit == "pet" then registerUnit(frame, "UNIT_PET", "player") end
+    if unit == "target" or base == "target" then
+        frame:RegisterEvent("PLAYER_TARGET_CHANGED")
+        core.PLAYER_TARGET_CHANGED = true
+    end
+    if unit == "focus" or base == "focus" then
+        frame:RegisterEvent("PLAYER_FOCUS_CHANGED")
+        core.PLAYER_FOCUS_CHANGED = true
+    end
+    if base and base ~= "" then
+        registerUnit(frame, "UNIT_TARGET", base)
+        core.UNIT_TARGET = true
+    end
+    if unit == "pet" then
+        registerUnit(frame, "UNIT_PET", "player")
+        core.UNIT_PET = true
+    end
     -- Parts' events; one the client does not have is skipped quietly.
     for _, part in ipairs(UnitFrame.parts) do
         for event in pairs(part.unitEvents or {}) do
@@ -712,6 +797,8 @@ local function onEvent(frame, event, unit, ...)
         or event == "UNIT_IN_RANGE_UPDATE"
     if handlers and not own then
         runParts(frame, handlers, event, unit, ...)
+        -- An event the frame also follows for itself (its target changing).
+        if frame.auro.coreEvents and frame.auro.coreEvents[event] then UnitFrame:Update(frame) end
         return
     end
     if own then
@@ -802,18 +889,33 @@ end
 -- onUpdate(frame) after full updates, onUnavailable(frame, what) when health
 -- cannot be drawn (a module shows Blizzard's frame instead).
 function UnitFrame:Create(owner, name, unit, options)
-    assert(type(owner) == "string" and owner ~= "", "AuroEngine: a unit frame owner is required.")
     assert(type(unit) == "string" and unit ~= "", "AuroEngine: a unit frame needs a unit.")
     assert(not InCombatLockdown(), "AuroEngine: unit frames cannot be created during combat.")
     options = options or {}
     local frame = CreateFrame("Button", name, options.parent or UIParent, "SecureUnitButtonTemplate")
+    return self:Adopt(owner, frame, unit, options)
+end
+
+-- Builds a unit frame on a secure unit button made elsewhere: a group
+-- header's child (M5e), whose unit the header sets and changes, in combat
+-- too, through the unit attribute. unit: the starting unit (nil: the
+-- button's own, or none yet). options as Create, plus watch = false when the
+-- owner (a header) shows and hides the button instead of unit watching.
+-- Out of combat.
+function UnitFrame:Adopt(owner, frame, unit, options)
+    assert(type(owner) == "string" and owner ~= "", "AuroEngine: a unit frame owner is required.")
+    assert(not InCombatLockdown(), "AuroEngine: unit frames cannot be created during combat.")
+    options = options or {}
+    unit = unit or SafeString(frame:GetAttribute("unit"), "none")
     frame.unitToken, frame.unit = unit, unit
     -- Parts build these on first use.
     frame.portrait, frame.detailText, frame.prediction, frame.statusIcons, frame.highlight = false, false, false, false, false
-    frame.auraRow, frame.dispelBorder = false, false
+    frame.auraRow, frame.dispelBorder, frame.privateAuras = false, false, false
     frame.auro = { owner = owner, warned = {}, barColor = { 0.2, 0.55, 0.25 }, powerColor = { 0.25, 0.45, 0.75 },
-        onUnitChanged = options.onUnitChanged, onUnavailable = options.onUnavailable, onUpdate = options.onUpdate }
-    frame:SetAttribute("unit", unit)
+        onUnitChanged = options.onUnitChanged, onUnavailable = options.onUnavailable, onUpdate = options.onUpdate,
+        watch = options.watch ~= false }
+    -- A header's button gets its unit from the header.
+    if unit ~= "none" then frame:SetAttribute("unit", unit) end
     frame:SetAttribute("*type1", "target")
     frame:SetAttribute("*type2", "togglemenu")
     frame:RegisterForClicks("AnyUp")
@@ -830,7 +932,6 @@ function UnitFrame:Create(owner, name, unit, options)
     frame.nameText:SetWordWrap(false)
     frame.valueText = overlay:CreateFontString(nil, "OVERLAY")
     frame.valueText:SetJustifyH("RIGHT")
-    frame.valueText:SetPoint("RIGHT", frame.health, "RIGHT", -4, 0)
     frame.powerText = overlay:CreateFontString(nil, "OVERLAY")
     frame.powerText:SetJustifyH("RIGHT")
     frame.powerText:SetPoint("RIGHT", frame.power, "RIGHT", -4, 0)
@@ -881,6 +982,37 @@ end
 -- Text in the frame's text style (for parts).
 function UnitFrame:StyleText(frame, text, size) styleText(frame, text, size) end
 
+-- Fitted text (FRM-32). Sized for the health bar with its power strip, the
+-- shortest it gets. With auras inside a compact cell, the text takes the
+-- line above them if the minimum fits there (as Blizzard's raid frames);
+-- otherwise it stays centred over them. Too short for the minimum: the
+-- name and value hide rather than shrink further (EverSuit's rule).
+local function fitText(frame)
+    local state = frame.auro
+    local size = option(frame, "textSize")
+    state.textTop, state.textY, state.textHidden = false, 0, false
+    if option(frame, "fitText") then
+        local minimum = math.max(6, math.min(18, option(frame, "minTextSize")))
+        local height = state.healthHeight
+        local auras = UnitFrame.InsideAuraHeight and UnitFrame:InsideAuraHeight(frame) or 0
+        local room = height - auras - 2
+        if auras > 0 and room >= minimum then
+            size = math.min(size, room)
+            state.textTop, state.textY = true, -(1 + room / 2)
+        elseif height - 2 >= minimum then
+            size = math.min(size, height - 2)
+        else
+            size, state.textHidden = minimum, true
+            warn(frame, "textFit", "The health bar is too short for text; raise the frame or lower its power bar")
+        end
+    end
+    state.textSize = size
+    state.valueInset = 4 + (UnitFrame.BadgeInset and UnitFrame:BadgeInset(frame) or 0)
+    frame.nameText:SetShown(not state.textHidden)
+    frame.valueText:SetShown(state.valueShown and not state.textHidden)
+    return size
+end
+
 -- Applies cfg (this frame's options) and shared (the module's) to a frame:
 -- size, bars, text style. Out of combat.
 function UnitFrame:Configure(frame, cfg, shared)
@@ -892,7 +1024,7 @@ function UnitFrame:Configure(frame, cfg, shared)
     frame:SetSize(width, height)
     local edge = engine.Pixel:Px(1, frame)
     local powerHeight = option(frame, "powerHeight")
-    local health, power = frame.health, frame.power
+    local power = frame.power
     -- A square 2D portrait on one side, the frame's full height, as Blizzard's.
     local left, right = edge, edge
     if option(frame, "showPortrait") then
@@ -915,22 +1047,21 @@ function UnitFrame:Configure(frame, cfg, shared)
     elseif frame.portrait then
         frame.portrait:Hide()
     end
-    local bottom = edge + (powerHeight > 0 and powerHeight + edge or 0)
-    state.healthRight, state.healthBottom = right, bottom
-    state.healthWidth, state.healthHeight = width - left - right, height - edge - bottom
-    health:ClearAllPoints()
-    health:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -edge)
-    health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)
+    state.edge, state.barLeft, state.barRight = edge, left, right
+    state.healthWidth = width - left - right
+    -- The full strip until the unit is known (healers only decides then).
+    state.powerShown = powerHeight > 0
+    layoutBars(frame)
     power:ClearAllPoints()
     power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", left, edge)
     power:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, edge)
     power:SetHeight(math.max(powerHeight, 1))
-    power:SetShown(powerHeight > 0)
-    local size = option(frame, "textSize")
+    local requested = option(frame, "textSize")
+    local size = fitText(frame)
     styleText(frame, frame.nameText, size)
     styleText(frame, frame.valueText, size)
-    styleText(frame, frame.powerText, math.max(8, size - 2))
-    frame.powerText:SetShown(powerHeight >= 8)
+    styleText(frame, frame.powerText, math.max(8, requested - 2))
+    anchorText(frame)
     local marker, side = frame.raidTarget, option(frame, "markerSide")
     marker:ClearAllPoints()
     if side == "LEFT" then
@@ -973,7 +1104,7 @@ function UnitFrame:Activate(frame)
     registerEvents(frame)
     self:SetVehicle(frame, option(frame, "vehicle"))
     frame:SetScript("OnUpdate", polled(frame.unitToken) and poll or nil)
-    RegisterUnitWatch(frame)
+    if state.watch then RegisterUnitWatch(frame) end
     self:Update(frame)
 end
 
@@ -981,7 +1112,7 @@ end
 function UnitFrame:Deactivate(frame)
     assert(not InCombatLockdown(), "AuroEngine: unit frames cannot be hidden during combat.")
     frame.auro.active = false
-    UnregisterUnitWatch(frame)
+    if frame.auro.watch then UnregisterUnitWatch(frame) end
     self:SetVehicle(frame, false)
     frame:UnregisterAllEvents()
     frame:SetScript("OnUpdate", nil)

@@ -294,6 +294,7 @@ local function reported(text) return report:find(text, 1, true) ~= nil end
 assert(reported("Client 1.16.1 build 60001, interface 16001"))
 assert(reported("[yes] hooksecurefunc") and reported("[ no] C_DamageMeter"))
 assert(reported("[yes] SecureActionButtonTemplate") and reported("[ no] SecureGroupHeaderTemplate"))
+assert(reported("[ no] Secure snippets run (SecureHandlerExecute)"), "no snippet runner in the test client")
 assert(reported("target: UnitHealth restricted"), "restricted values are named, not shown")
 assert(not reported("SECRET VALUE"))
 assert(reported("player: UnitHealth 5000"))

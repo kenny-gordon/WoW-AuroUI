@@ -64,6 +64,7 @@ env.GameTooltip = widget("GameTooltip")
 env.UISpecialFrames = {}
 env.RegisterUnitWatch = function() end
 env.UnregisterUnitWatch = function() end
+env.RegisterStateDriver, env.UnregisterStateDriver = function() end, function() end
 env.RAID_CLASS_COLORS, env.FACTION_BAR_COLORS, env.PowerBarColor = {}, {}, {}
 -- Unit queries for a solo player with no cast in progress.
 env.UnitExists = function(unit) return unit == "player" end

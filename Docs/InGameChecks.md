@@ -377,3 +377,88 @@ target frame with its auras; set a frame's type to **Both** to keep them.
 - [ ] Set the player frame to Blizzard: Blizzard's own combo points, holy
   power or totems show with it, and AuroUI's go.
 - [ ] `/auro probe` lists the Class resources APIs: send that part.
+
+## M5e: Groups
+
+Step 1 (the engine pieces) shows only through the groups that use it.
+
+### Party
+
+- [ ] Out of combat, `/auro probe`: the Templates part lists
+  `SecureGroupHeaderTemplate` and `SecureGroupPetHeaderTemplate`, and the
+  "Secure snippets run" line. Send that part.
+- [ ] Join a party: AuroUI's party frames show at the top left, you first,
+  in a column growing down; Blizzard's party frames are gone. Leave the
+  party: they go (Show while solo is off).
+- [ ] Someone joins or leaves in combat: the frames update at once, with no
+  error and no "blocked action" message.
+- [ ] Each frame shows everyone's buffs below it (up to 6) and debuffs
+  after them; the next frame sits below them. Target a member: a white
+  border. Hover one: a lighter health bar, and a tooltip only out of combat.
+- [ ] Left-click a member to target, right-click for the menu, in and out
+  of combat. Click-casting (if set up) works on them.
+- [ ] Change **Grow toward**, **Sort** (By role, By name), **Include
+  yourself** and **Spacing**: the frames follow at once. Change one in
+  combat: it applies when combat ends.
+- [ ] `/auro unlock`: five sample members show where the party goes; move
+  it, then lock. The party stays there after `/reload`.
+- [ ] Set the party to Blizzard: Blizzard's party frames come back working;
+  set it back to AuroUI.
+- [ ] Join a raid: the party frames hide and the raid frames show.
+- [ ] With a boss that uses private auras: the client draws them in the
+  frame's centre.
+- [ ] Walk away from a member: their frame fades; come back: it returns.
+
+### Raid
+
+- [ ] Join a raid: AuroUI's raid frames show at the top left, below where
+  the party sits, each group a row of five. Blizzard's raid frames are gone;
+  its raid manager on the left stays.
+- [ ] Your own heals over time and the debuffs show inside each frame's
+  health bar. Members out of range fade.
+- [ ] Healers (or, without roles, mana users) have a thin power bar; the
+  others' health fills the frame. Change a role: the bar follows.
+- [ ] Someone joins, leaves or changes group in combat: the frames follow
+  at once, with no error and no "blocked action" message.
+- [ ] Set **Arrange** to columns and **Sort** to By role, then By name and
+  back to Groups together: the frames follow each time.
+- [ ] `/auro unlock`: forty sample members show; move the raid, then lock.
+- [ ] Left-click to target and right-click for the menu, in combat too.
+
+### Main tanks and pets
+
+- [ ] In a raid, set someone as main tank (raid menu, Set Main Tank): they
+  show in a row just above the raid frames, in combat too. Move the raid in
+  `/auro unlock`: the row moves with it and has no mover of its own.
+- [ ] Turn off **Dock above the raid** on Main tanks: the row goes to its
+  own spot and gets a mover.
+- [ ] Turn on **Pets** for the party: pets show in a column beside the
+  party, each beside its owner. A hunter dismissing or calling a pet in
+  combat updates it.
+- [ ] Turn on **Pets** for the raid: pets show in a band below the raid.
+
+### Bosses
+
+- [ ] A boss encounter (or any fight with boss units): AuroUI's boss frames
+  show at the top right with their portraits; Blizzard's are gone. Each
+  boss's casts show on a bar to its left.
+- [ ] With one or two bosses, they sit centred in the room for five, also
+  when they appear mid-fight. If they sit at the top instead, send
+  `/auro probe` out of combat (the "Secure snippets run" line).
+- [ ] Set **Line up** to Start, End and Spread out of combat: they move.
+- [ ] Click a boss frame to target it, in combat too.
+- [ ] `/auro unlock`: three sample bosses show where the line goes.
+
+### Indicators and text
+
+- [ ] Raid frames: the name and health sit on the line above the auras
+  inside the bar, not over them.
+- [ ] Turn on **Debuff type badge** on the raid: a member with a magic,
+  curse, disease or poison debuff shows a small square in its color at the
+  top right of the health bar, outlined in black, in combat too. The health
+  number moves left of it. `/auro unlock` shows one on the second sample.
+- [ ] With the badge and an aggro border on the same member: the badge
+  still shows the debuff's type.
+- [ ] Lower a frame's **Height** until its text shrinks; lower it further:
+  the text hides rather than going below **Smallest text**. Turn off **Fit
+  text to the frame**: the text is the asked size again.

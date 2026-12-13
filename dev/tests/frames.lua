@@ -155,7 +155,7 @@ local function boot(withBars)
     for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
         load("AuroEngine/" .. file .. ".lua", "AuroEngine", e)
     end
-    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Fader", "Core" }) do
+    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "Fader", "Core" }) do
         load("AuroFrames/" .. file .. ".lua", "AuroFrames", f)
     end
     if withBars then
@@ -437,7 +437,8 @@ target.scripts.OnLeave(target)
 set("units.target.tooltip", "always")
 
 -- Frame types per frame, through the Cleaner.
-assert(engine.ClickFrames:IsRegistered(target) and engine.ClickFrames:Count() == 6)
+assert(engine.ClickFrames:IsRegistered(target) and engine.ClickFrames:Count() == 61,
+    "six frames, five party cells, forty raid cells, five main tanks and five bosses")
 set("units.target.display", "blizzard")
 assert(target.hidden and not target.watched and env.TargetFrame:GetParent() == env.UIParent)
 assert(not engine.ClickFrames:IsRegistered(target), "click-casting only binds shown frames")
