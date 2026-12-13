@@ -297,7 +297,9 @@ local function fill(header, info, count)
     for i = #header.cells + 1, count do
         local button = header:GetAttribute("child" .. i)
         if not button then break end
-        header.cells[i] = UnitFrame:Adopt("AuroFrames", button, nil, { watch = false })
+        -- Hovering a cell brings its faded grid back (M5f).
+        header.cells[i] = UnitFrame:Adopt("AuroFrames", button, nil, { watch = false,
+            onEnter = function() frames:UpdateFader() end, onLeave = function() frames:UpdateFader() end })
     end
     header:SetAttribute("startingIndex", 1)
     if #header.cells < count then

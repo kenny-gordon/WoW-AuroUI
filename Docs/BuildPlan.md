@@ -180,7 +180,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M2b | Engine module platform | Done (in-game check pending) |
 | M3 | Engine look: media and settings window | Done (in-game check pending) |
 | M4 | Engine Blizzard services and coordination | Done (in-game check pending) |
-| M5 | AuroFrames | Now (M5a to M5e done, in-game check pending) |
+| M5 | AuroFrames | Done (in-game check pending) |
 | M6 | AuroTips | |
 | M7 | AuroBars | |
 | M8 | AuroClick | |
@@ -462,6 +462,10 @@ Module order and notes:
     secure alignment handler. Healers-only power, range fading, the target
     border, private auras, the debuff type badge and fitted text. Review:
     [M5e-Groups.md](Reviews/M5e-Groups.md).
+  - **M5f done:** raid tools in place of Blizzard's raid manager (secure
+    markers and world markers, checks, pull, convert, everyone assistant,
+    leave) and group fading. Review:
+    [M5f-RaidTools.md](Reviews/M5f-RaidTools.md).
   - The shared builder moves into the engine (D6).
   - Cast bar; Ever, Blizzard, Both or Hidden display; health colors and
     prediction; status icons; auras.

@@ -155,7 +155,7 @@ local function boot(withBars)
     for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
         load("AuroEngine/" .. file .. ".lua", "AuroEngine", e)
     end
-    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "Fader", "Core" }) do
+    for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "RaidTools", "Fader", "Core" }) do
         load("AuroFrames/" .. file .. ".lua", "AuroFrames", f)
     end
     if withBars then

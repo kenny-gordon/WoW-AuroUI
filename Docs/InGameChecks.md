@@ -462,3 +462,31 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 - [ ] Lower a frame's **Height** until its text shrinks; lower it further:
   the text hides rather than going below **Smallest text**. Turn off **Fit
   text to the frame**: the text is the asked size again.
+
+## M5f: Raid tools and group fading
+
+- [ ] Out of combat, `/auro probe`: send the "Raid tools" area and the
+  `SecureHandlerClickTemplate` line.
+- [ ] Join a group: a Raid tab shows at the top left; Blizzard's raid
+  manager tab at the left edge is gone. Leave the group: the tab goes.
+- [ ] Click the tab: the drawer opens toward the screen centre, with the
+  group and its size at the top. Click again: it closes. Do both in combat.
+- [ ] Unit markers: target a mob and click a marker; click it again to take
+  it off; the clear button removes it. In combat too.
+- [ ] Ground: click Ground, click a marker, then the ground: it is placed.
+  Right-click it: gone. The clear button removes them all.
+- [ ] As leader: Ready starts a ready check, Roles a role check, Pull a
+  countdown everyone sees (right-click cancels). If Pull is missing, send
+  the probe's Raid tools area.
+- [ ] As leader: To raid turns the party into a raid; To party back; All
+  assist makes everyone an assistant and back.
+- [ ] As a plain raid member: markers and checks are dimmed and do
+  nothing; Leave group still works on a second click.
+- [ ] `/auro unlock`: move the tab to the right side of the screen; the
+  drawer then opens to the left.
+- [ ] Turn off **Hide Blizzard's raid manager**: Blizzard's tab comes back
+  working. Turn off **Raid tools**: AuroUI's tab goes.
+- [ ] Turn on **Fade party and raid frames out of combat**: out of combat
+  with no target, the group frames fade; hovering one brings its group
+  back; entering combat brings them all back. Out-of-range members stay
+  dimmer.

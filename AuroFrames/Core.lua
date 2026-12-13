@@ -28,12 +28,14 @@ for _, info in ipairs(frames.groups) do everyFrame[#everyFrame + 1] = info end
 -- Module-wide numbers: path -> { min, max }.
 local EXTRA_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }, ["castBar.height"] = { 10, 40 },
     ["playerAuras.width"] = { 80, 400 }, ["playerAuras.height"] = { 20, 300 }, ["playerAuras.perRow"] = { 3, 20 },
-    ["classResources.height"] = { 4, 20 }, ["classResources.totemSize"] = { 14, 40 } }
+    ["classResources.height"] = { 4, 20 }, ["classResources.totemSize"] = { 14, 40 },
+    ["raidTools.size"] = { 16, 36 }, ["raidTools.pull"] = { 3, 30 } }
 local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"] = frames.displays,
     ["playerAuras.display"] = frames.displays, ["playerAuras.growth"] = frames.auraGrowths,
-    ["playerAuras.sort"] = engine.Auras.sorts }
+    ["playerAuras.sort"] = engine.Auras.sorts, ["raidTools.show"] = frames.raidToolsShows }
 local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
-    "classResources.enabled", "classResources.druidMana", "classResources.totems" }
+    "classResources.enabled", "classResources.druidMana", "classResources.totems",
+    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.hideBlizzard", "fader.groups" }
 
 local function copy(position)
     return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y,
@@ -99,6 +101,7 @@ end
 local extraPositions = {}
 for key, position in pairs(frames.castPositions) do extraPositions[key] = position end
 for key, position in pairs(frames.auraPositions) do extraPositions[key] = position end
+extraPositions.raidTools = frames.raidToolsPosition
 for key, position in pairs(extraPositions) do positions[key] = copy(position) end
 
 local defaults = {
@@ -113,7 +116,10 @@ local defaults = {
         showTime = true },
     -- M5d: class resources above the player frame (EverSuit's 8-high strip).
     classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22 },
-    fader = { enabled = false, alpha = 30, focus = false },
+    fader = { enabled = false, alpha = 30, focus = false, groups = false },
+    -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
+    -- (EverSuit's: shown in a group, markers 22, a 10-second pull).
+    raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, hideBlizzard = true },
     positions = positions, units = unitDefaults, auraShift = auraShift,
 }
 
@@ -239,6 +245,7 @@ local function apply(shown)
     frames:ApplyPlayerAuras(db, shown)
     frames:ApplyClassResources(db, shown)
     frames:ApplyGroups(db, shown)
+    frames:ApplyRaidTools(db, shown)
     frames:ApplyFader()
     engine.Layout:Refresh()
 end
@@ -386,9 +393,38 @@ local settings = {
       advanced = true, apply = refresh, safe = true,
       disabled = function() return not (db.classResources.enabled and db.classResources.totems) end,
       disabledReason = "Turn on Shaman totem timers first." },
+    { type = "header", label = "Raid tools" },
+    { type = "toggle", key = "raidTools.enabled", label = "Raid tools",
+      description = "A Raid tab with markers, world markers, ready and role checks, a pull countdown, convert, "
+          .. "everyone assistant and leave group, in place of Blizzard's raid manager. Move it from the Layout page.",
+      apply = refresh, safe = true },
+    { type = "select", key = "raidTools.show", label = "Show the tab", choices = frames.raidToolsShows,
+      description = "Buttons you cannot use now are dimmed.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "range", key = "raidTools.pull", label = "Pull countdown", min = EXTRA_LIMITS["raidTools.pull"][1],
+      max = EXTRA_LIMITS["raidTools.pull"][2], step = 1, format = function(value) return value .. " s" end,
+      apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "range", key = "raidTools.size", label = "Marker size", min = EXTRA_LIMITS["raidTools.size"][1],
+      max = EXTRA_LIMITS["raidTools.size"][2], step = 1, advanced = true, apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.panel", label = "Panel behind the drawer", advanced = true,
+      apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.fade", label = "Fade the tab out of combat", advanced = true,
+      description = "It comes back while hovered or open.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.hideBlizzard", label = "Hide Blizzard's raid manager", advanced = true,
+      description = "The tab at the left edge of the screen. It comes back when either is turned off.",
+      apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
     { type = "header", label = "Fading" },
     { type = "toggle", key = "fader.enabled", label = "Fade player and pet out of combat",
       description = "They come back in combat, with a target, while casting, when hurt and while hovered.",
+      apply = refresh, safe = true },
+    { type = "toggle", key = "fader.groups", label = "Fade party and raid frames out of combat",
+      description = "The party, raid and main tank frames, by the same rules. Hovering any of them brings "
+          .. "the whole group back; members out of range stay dimmer.",
       apply = refresh, safe = true },
     { type = "range", key = "fader.alpha", label = "Faded opacity", min = 0, max = 100, step = 5,
       format = function(value) return value .. "%" end, apply = refresh, safe = true },
@@ -720,6 +756,14 @@ handle = engine:RegisterModule(addonName, {
             end,
             isActive = function() return handle:IsEnabled() and frames:MirrorShown(db) end,
             apply = function() frames:PlaceCasts(db) end,
+        })
+        engine.Layout:Register(addonName, "raidTools", {
+            label = "Raid tools",
+            default = copy(frames.raidToolsPosition),
+            get = function() return db.positions.raidTools end,
+            size = function() return 56, 20 end,
+            isActive = function() return handle:IsEnabled() and frames:RaidToolsShown(db) end,
+            apply = function() frames:PlaceRaidTools(db) end,
         })
     end,
     onEnable = function() apply(true) end,

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: AuroFrames
-## Notes: Unit frames for AuroUI: player, target, focus, pet and their targets.
+## Notes: Unit frames for AuroUI: player, target, focus, pet, party, raid and boss frames, and raid tools.
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.0.0
@@ -12,5 +12,6 @@ PlayerAuras.lua
 ClassResources.lua
 Groups.lua
 Bosses.lua
+RaidTools.lua
 Fader.lua
 Core.lua

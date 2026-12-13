@@ -3,6 +3,12 @@
 -- while nothing needs them. They come back in combat, with a target, while
 -- casting, when hurt (if health is readable), while hovered and while the
 -- layout editor is open. Event-driven: no timer runs.
+--
+-- Group fading (M5f, its own switch): the party, raid and main tank grids,
+-- their pets included, fade by the same rules. Hovering any cell brings the
+-- whole grid back. Range fading stays under it: the fader sets each cell's
+-- base opacity, and an out-of-range member dims below that. Opacity is not
+-- protected, so cells fade and come back in combat too.
 local _, frames = ...
 local engine = AuroEngine
 local UnitFrame = engine.UnitFrame
@@ -42,7 +48,26 @@ local function hovered(frame)
     return frame:IsShown() and frame.IsMouseOver and frame:IsMouseOver() and true or false
 end
 
--- The opacity each solo frame should have now (nil: not faded).
+local FADE_GRIDS = { "party", "raid", "maintank" }
+
+-- Every cell a grid has made, pets included.
+local function eachCell(grid, fn)
+    for _, header in pairs(grid.headers) do
+        if header then
+            for _, cell in ipairs(header.cells or {}) do fn(cell) end
+        end
+    end
+end
+
+local function gridHovered(grid)
+    local found = false
+    eachCell(grid, function(cell)
+        if not found and UnitFrame:IsActive(cell) and hovered(cell) then found = true end
+    end)
+    return found
+end
+
+-- The opacity each solo frame and grid should have now (nil: not faded).
 function frames:UpdateFader()
     local db = self.db
     local fader = db and self.handle and self.handle:IsEnabled() and db.fader
@@ -56,13 +81,24 @@ function frames:UpdateFader()
         end
         UnitFrame:SetBaseAlpha(frame, alpha)
     end
+    for _, unit in ipairs(FADE_GRIDS) do
+        local grid = self.grids and self.grids[unit]
+        if grid then
+            local alpha
+            if fader and fader.groups and grid.active then
+                if busy == nil then busy = self:IsBusy() end
+                if not busy and not gridHovered(grid) then alpha = fader.alpha / 100 end
+            end
+            eachCell(grid, function(cell) UnitFrame:SetBaseAlpha(cell, alpha) end)
+        end
+    end
 end
 
 -- Listens only while the fader is on.
 function frames:ApplyFader()
     driver:UnregisterAllEvents()
     local fader = self.db and self.db.fader
-    if fader and fader.enabled and self.handle:IsEnabled() then
+    if fader and (fader.enabled or fader.groups) and self.handle:IsEnabled() then
         for _, event in ipairs(EVENTS) do driver:RegisterEvent(event) end
         for _, event in ipairs(PLAYER_EVENTS) do pcall(driver.RegisterUnitEvent, driver, event, "player") end
     end

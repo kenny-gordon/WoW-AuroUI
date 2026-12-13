@@ -190,7 +190,9 @@ committed.
    - highlights, debuff badge, fitted text (the centre boss debuff was
      dropped).
    - Rows FRM-23 to 30, 32.
-6. **M5f, raid tools:** the drawer, and group fading. Row FRM-33.
+6. **M5f, raid tools (done; in-game check pending)** (review:
+   [M5f-RaidTools.md](M5f-RaidTools.md)): the drawer, and group fading.
+   Rows FRM-33, FRM-18.
 
 ## Open questions
 

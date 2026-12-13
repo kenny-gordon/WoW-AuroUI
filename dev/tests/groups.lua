@@ -101,7 +101,7 @@ local engine, frames = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "Fader", "Core" }) do
+for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "RaidTools", "Fader", "Core" }) do
     load("AuroFrames/" .. file .. ".lua", "AuroFrames", frames)
 end
 -- Another group addon that could take the party over.
@@ -663,6 +663,48 @@ list = table.concat(labels, "|")
 assert(list:find("Line up", 1, true) and list:find("Cast bars beside the bosses", 1, true))
 assert(not list:find("Sort", 1, true) and not list:find("Power bars", 1, true) and not list:find("Out of range", 1, true))
 
+-- Group fading (M5f) -----------------------------------------------------------------------------
+
+-- Nothing needs the frames: no target, out of combat.
+local exists = env.UnitExists
+env.UnitExists = function(unit)
+    if unit == "target" then return false end
+    return exists(unit)
+end
+local partyCell, raidCell = header.cells[1], frames.grids.raid.headers[1].cells[1]
+local tankCell = frames.grids.maintank.headers[1].cells[1]
+assert(partyCell.auro.baseAlpha == nil and not frames.db.fader.groups, "off by default")
+set("fader.groups", true)
+assert(partyCell.auro.baseAlpha == 0.3 and raidCell.auro.baseAlpha == 0.3 and tankCell.auro.baseAlpha == 0.3)
+assert(frames.created.player.auro.baseAlpha == nil, "the solo frames have their own switch")
+-- Hovering one cell brings its whole grid back, not the others.
+partyCell:Show()
+partyCell.mouseOver = true
+partyCell.scripts.OnEnter(partyCell)
+assert(partyCell.auro.baseAlpha == nil and header.cells[2].auro.baseAlpha == nil and raidCell.auro.baseAlpha == 0.3)
+partyCell.mouseOver = false
+partyCell.scripts.OnLeave(partyCell)
+assert(header.cells[2].auro.baseAlpha == 0.3)
+-- In combat, or with a target, everything comes back.
+state.combat = true
+frames:UpdateFader()
+assert(partyCell.auro.baseAlpha == nil and raidCell.auro.baseAlpha == nil)
+state.combat = false
+frames:UpdateFader()
+assert(raidCell.auro.baseAlpha == 0.3)
+env.UnitExists = exists
+frames:UpdateFader()
+assert(raidCell.auro.baseAlpha == nil, "a target")
+env.UnitExists = function(unit)
+    if unit == "target" then return false end
+    return exists(unit)
+end
+set("fader.alpha", 50)
+assert(raidCell.auro.baseAlpha == 0.5)
+set("fader.groups", false)
+assert(raidCell.auro.baseAlpha == nil and partyCell.auro.baseAlpha == nil)
+env.UnitExists = exists
+
 -- Off: everything back ----------------------------------------------------------------------------
 
 assert(engine:SetModuleEnabled("AuroFrames", false))
@@ -676,5 +718,5 @@ assert(not party.hidden and #header.cells == 5, "the same buttons again; frames 
 assert(#state.errors == 0, tostring(state.errors[1]))
 print("AuroFrames: party, raid and main tank frames on secure group headers, adopted buttons, members in combat, "
     .. "sorting, groups as rows or columns, growth, spacing for aura rows, healers-only power, range fading, docking, "
-    .. "party and raid pets, boss frames with side cast bars and an aligned line, frame types, capabilities, layout, "
-    .. "preview, repair and combat passed")
+    .. "party and raid pets, boss frames with side cast bars and an aligned line, group fading, frame types, "
+    .. "capabilities, layout, preview, repair and combat passed")
