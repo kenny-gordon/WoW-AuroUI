@@ -183,8 +183,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M5 | AuroFrames | Done (in-game check pending) |
 | M6 | AuroTips | Done (in-game check pending) |
 | M7 | AuroBars | Done (steps 2 and 3: in-game check pending) |
-| M8 | AuroClick | Next |
-| M9 | AuroMaps | |
+| M8 | AuroClick | Done (in-game check pending) |
+| M9 | AuroMaps | Next |
 | M10 | AuroPanel | |
 | M11 | AuroChat | |
 | M12 | AuroBags | |
@@ -487,6 +487,14 @@ Module order and notes:
     it off gives everything back without a reload. Review:
     [M7-AuroBars.md](Reviews/M7-AuroBars.md).
 - **M8 AuroClick:** uses the click-frame registry and specialization service.
+  - **M8 done:** click casting with mouse buttons, the wheel and keys on
+    AuroUI's, Blizzard's and other addons' unit frames (`ClickCastFrames`,
+    `ClickCastHeader`, Grid2, oUF, ElvUI and Cell), All units, Friendly,
+    Hostile, In combat, Out of combat and Anywhere sets, its own editor
+    window, Forever class presets, per talent group sets, tooltips, `check`
+    and warnings, and the Blizzard Click Casting pause with import. Every
+    attribute it writes comes back when it turns off. Review:
+    [M8-AuroClick.md](Reviews/M8-AuroClick.md).
 - **M9 AuroMaps, M10 AuroPanel:** use the shared layout values and edge
   insets.
 - **M11 AuroChat:** uses Blizzard's message filters only, never hooks inside

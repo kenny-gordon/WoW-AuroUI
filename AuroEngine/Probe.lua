@@ -51,6 +51,13 @@ Probe.apis = {
         "ActionButtonDown", "GetActionButtonForID", "QuickKeybindFrame", "MicroMenu", "MicroMenuContainer",
         "BagsBar", "MainStatusTrackingBarContainer", "StatusTrackingBarManager", "C_Reputation.GetWatchedFactionData",
         "GetWatchedFactionInfo", "UnitXP", "GetXPExhaustion", "UnitHonor", "IsXPUserDisabled" } },
+    { "Click casting", { "C_ClickBindings.GetProfileInfo", "C_ClickBindings.ResetCurrentProfile",
+        "C_ClickBindings.GetStringFromModifiers", "C_ClickBindings.GetBindingType",
+        "C_ClickBindings.GetEffectiveInteractionButton", "Enum.ClickBindingType", "Enum.ClickBindingInteraction",
+        "SecureHandlerWrapScript", "SecureHandlerExecute", "SecureHandlerSetFrameRef", "SetOverrideBindingClick",
+        "ClearOverrideBindings", "SecureButton_GetModifiedAttribute", "GetMouseFoci", "GetMouseFocus",
+        "UnitFrame_Initialize", "CompactUnitFrame_SetUnit", "CompactUnitFrame_SetUpFrame",
+        "C_SpellBook.GetNumSpellBookSkillLines", "GetNumSpellTabs", "GetCursorInfo" } },
     { "Bags and items", { "C_Container.GetContainerNumSlots", "C_Container.GetContainerItemInfo",
         "C_Container.SortBags", "C_Item", "C_Bank", "ToggleAllBags" } },
     { "Other", { "C_Spell.GetSpellInfo", "GetSpellInfo", "C_NamePlate", "C_DamageMeter", "C_ClassColor",
@@ -264,6 +271,40 @@ function Probe:Build()
     if type(getCVar) == "function" then
         add("Press and hold casting (ActionButtonUseKeyHeldSpell): " .. sample(function()
             return getCVar("ActionButtonUseKeyHeldSpell") end))
+    end
+    add("")
+
+    -- M8: who owns the shared click casting interfaces, and what Blizzard's holds.
+    add("== Click casting ==")
+    local bindings = _G.C_ClickBindings
+    if type(bindings) == "table" and type(bindings.GetProfileInfo) == "function" then
+        add("Blizzard Click Casting bindings: " .. sample(function()
+            local info = bindings.GetProfileInfo()
+            return type(info) == "table" and #info or info
+        end))
+    else
+        add("Blizzard Click Casting: not on this client")
+    end
+    local click = _G.AuroClick
+    local registry = _G.ClickCastFrames
+    if type(registry) == "table" then
+        local count = 0
+        for _, enabled in pairs(registry) do if enabled then count = count + 1 end end
+        local owner = getmetatable(registry) == nil and "nobody (no metatable)"
+            or ((type(click) == "table" and click.ownsClickCastFrames) and "AuroClick" or "another addon")
+        add("ClickCastFrames: " .. count .. " frame(s), watched by " .. owner)
+    else
+        add("ClickCastFrames: " .. type(registry))
+    end
+    local header = _G.ClickCastHeader
+    add("ClickCastHeader: " .. (header == nil and "none" or ((type(click) == "table" and click.Header
+        and click.Header:Owned()) and "AuroClick's" or "another addon's")))
+    if type(click) == "table" and type(click.CountBySource) == "function" then
+        local parts = {}
+        for source, count in pairs(click:CountBySource()) do parts[#parts + 1] = source .. " " .. count end
+        table.sort(parts)
+        add("AuroClick frames: " .. (#parts > 0 and table.concat(parts, ", ") or "none")
+            .. "; paused for Blizzard: " .. tostring(click.nativeConflict == true))
     end
     add("")
 

@@ -301,6 +301,7 @@ assert(reported("player: UnitHealth 5000"))
 assert(reported("Talent groups: 2, active: 1") and reported("AuroUI uses: talent:1"))
 assert(reported("buffs [silence]: no BuffFrame, no DebuffFrame") and reported("player [park]: no PlayerFrame"))
 assert(reported("capability raidFrames: Builder") and reported("Grid: ready, on"))
+assert(reported("== Click casting ==") and reported("ClickCastHeader: none"), "the click casting area (M8)")
 assert(said("probe done"))
 assert(engine.ace.global.probe.lines[1]:find("AuroUI probe", 1, true) and engine.ace.global.probe.time)
 -- In combat the templates are skipped (creating frames could be blocked).

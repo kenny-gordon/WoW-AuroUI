@@ -1,0 +1,458 @@
+-- AuroClick: settings, commands, talent groups, warnings and module
+-- registration (/auro click). Bindings.lua holds the bindings, Apply.lua,
+-- Hover.lua and Header.lua write them, Sources.lua finds the frames.
+local addonName, click = ...
+local engine = AuroEngine
+_G.AuroClick = click
+local db, handle
+
+local defaults = click:NewProfile()
+defaults.perSpec, defaults.specs = false, {}
+defaults.tooltip, defaults.excluded, defaults.editor = true, {}, {}
+click.defaults = defaults
+
+-- Something changed that the settings page or the editor shows.
+function click:Changed()
+    engine:RefreshOptions()
+    if self.Editor then self.Editor:Refresh() end
+end
+
+-- Repair ----------------------------------------------------------------------------------------
+
+local function repair(saved)
+    local fixed = {}
+    for _, key in ipairs({ "perSpec", "tooltip" }) do
+        if type(saved[key]) ~= "boolean" then
+            saved[key] = defaults[key]
+            fixed[#fixed + 1] = key
+        end
+    end
+    for _, key in ipairs({ "specs", "excluded", "editor" }) do
+        if type(saved[key]) ~= "table" then
+            saved[key] = {}
+            fixed[#fixed + 1] = key
+        end
+    end
+    for name, value in pairs(saved.excluded) do
+        if type(name) ~= "string" or value ~= true then saved.excluded[name] = nil end
+    end
+    local dropped = click:Normalize(saved)
+    for key, profile in pairs(saved.specs) do
+        if type(key) ~= "string" or type(profile) ~= "table" then
+            saved.specs[key], dropped = nil, dropped + 1
+        else
+            dropped = dropped + click:Normalize(profile)
+        end
+    end
+    if dropped > 0 then fixed[#fixed + 1] = dropped .. " damaged binding(s)" end
+    if #fixed > 0 then
+        engine.Log:Warn(addonName, "settings.repair", "Repaired saved settings: " .. table.concat(fixed, ", ") .. ".")
+    end
+    return fixed
+end
+click.Repair = function(_, saved) return repair(saved) end
+
+-- Talent groups ---------------------------------------------------------------------------------
+
+-- Picks the binding profile for the active talent group. Returns true when it changed.
+function click:UpdateSpec()
+    if not self.db then return false end
+    local key, label
+    if self.db.perSpec then
+        key, label = engine.Spec:Active()
+        if not key then
+            if not self.specWarned then
+                self.specWarned = true
+                print("AuroClick: the talent group is not known yet; the current bindings stay until it is.")
+            end
+            return false
+        end
+        self.specWarned = nil
+        if not self.db.specs[key] then self.db.specs[key] = self:NewProfile() end
+        self:Normalize(self.db.specs[key])
+    end
+    local changed = self.specKey ~= key
+    self.specKey, self.specLabel = key, label
+    return changed
+end
+
+local function settingsChanged()
+    click:UpdateSpec()
+    click:ApplyPreset()
+    click:Apply()
+    click:Changed()
+end
+
+-- Warnings --------------------------------------------------------------------------------------
+
+local REAL_SETS = { "general", "friendly", "hostile", "combat", "ooc" }
+
+-- Target and Unit menu with no plain mouse click left (Clique 5.0.3 warns too).
+function click:UnboundInteractions()
+    local found = {}
+    for _, set in ipairs(REAL_SETS) do
+        for _, entry in ipairs(self:Entries(set)) do
+            local _, num = self:ParseCombo(entry.combo)
+            if type(num) == "number" and not self:IgnoredByBlizzard(entry.combo, entry.action, set) then
+                found[entry.action.type] = true
+            end
+        end
+    end
+    local missing = {}
+    if not found.target then missing[#missing + 1] = "Target" end
+    if not found.togglemenu then missing[#missing + 1] = "Unit menu" end
+    return missing
+end
+
+-- One chat line per new set of problems, so reloads and spellbook updates do not repeat it.
+function click:WarnSilent()
+    if not self.db or not self:IsRunning() then return end
+    local index = self:KnownSpellIndex()
+    local problems = {}
+    for _, set in ipairs(REAL_SETS) do
+        for _, entry in ipairs(self:Entries(set)) do
+            local label = self:ComboLabel(entry.combo) .. " (" .. self.SET_LABELS[set] .. ")"
+            if index and entry.action.type == "spell" and not self:SpellKnown(entry.action.spell, index) then
+                problems[#problems + 1] = label .. ": " .. self:ActionLabel(entry.action) .. " is not learned"
+            elseif self:IgnoredByBlizzard(entry.combo, entry.action, set) then
+                problems[#problems + 1] = label .. ": Blizzard ignores " .. self:ActionLabel(entry.action)
+                    .. " on a modified click"
+            end
+        end
+    end
+    local missing = self:UnboundInteractions()
+    if #missing > 0 then
+        problems[#problems + 1] = table.concat(missing, " and ") .. " is on no mouse click; bind it back in the editor"
+    end
+    local text = table.concat(problems, "; ")
+    if text == (self.lastWarning or "") then return end
+    self.lastWarning = text
+    if text ~= "" then
+        print("AuroClick: these bindings do nothing right now: " .. text
+            .. ". Hover a frame and type /auro click check for details.")
+    end
+end
+
+-- /auro click check -----------------------------------------------------------------------------
+-- Resolves the hovered frame's bindings as Blizzard's secure click code does,
+-- with Blizzard's helpers, so a binding that does nothing shows which step
+-- fails. Read-only; never casts.
+
+local BUTTONS = { left = "LeftButton", right = "RightButton", middle = "MiddleButton",
+    button4 = "Button4", button5 = "Button5" }
+
+local function show(value)
+    if engine.IsSecret(value) then return "<restricted>" end
+    return value == nil and "nil" or tostring(value)
+end
+
+local function hovered()
+    local focus
+    if type(GetMouseFoci) == "function" then
+        local foci = GetMouseFoci()
+        focus = type(foci) == "table" and foci[1] or nil
+    elseif type(GetMouseFocus) == "function" then
+        focus = GetMouseFocus()
+    end
+    for _ = 1, 6 do
+        if not focus then return nil end
+        if click.frames[focus] then return focus end
+        local ok, parent = pcall(focus.GetParent, focus)
+        focus = ok and parent or nil
+    end
+end
+
+function click:Diagnose()
+    local lines = {}
+    local function add(text) lines[#lines + 1] = text end
+    add(("On: %s; paused for Blizzard Click Casting: %s; in combat: %s; frames: %d"):format(
+        show(self.active == true), show(self.nativeConflict == true), show(InCombatLockdown() and true or false),
+        (function() local n = 0; for _ in pairs(self.frames) do n = n + 1 end; return n end)()))
+    local frame = hovered()
+    if not frame then
+        add("Hover a unit frame AuroClick binds, then type /auro click check again.")
+        return lines
+    end
+    local unit = frame:GetAttribute("unit")
+    add(("Frame: %s; unit: %s; excluded: %s"):format(show(self:FrameName(frame)), show(unit),
+        show(self:IsExcluded(frame))))
+    if type(unit) == "string" and not engine.IsSecret(unit) then
+        local okAssist, assist = pcall(UnitCanAssist, "player", unit)
+        local okAttack, attack = pcall(UnitCanAttack, "player", unit)
+        add(("Can assist: %s; can attack: %s"):format(okAssist and show(assist) or "error",
+            okAttack and show(attack) or "error"))
+    end
+    local get = _G.SecureButton_GetModifiedAttribute
+    for _, set in ipairs(REAL_SETS) do
+        for _, entry in ipairs(self:Entries(set)) do
+            local prefix, num, name = self:ParseCombo(entry.combo)
+            local mouse = BUTTONS[name]
+            if prefix and mouse then
+                prefix = self.SECURE_PREFIX[prefix] or prefix
+                local help = frame:GetAttribute(prefix .. "helpbutton" .. num)
+                local harm = frame:GetAttribute(prefix .. "harmbutton" .. num)
+                local line = ("%s [%s]: helpbutton=%s harmbutton=%s"):format(self:ComboLabel(entry.combo),
+                    self.SET_LABELS[set], show(help), show(harm))
+                if type(get) == "function" then
+                    local button = mouse
+                    if set == "friendly" and type(help) == "string" then button = help end
+                    if set == "hostile" and type(harm) == "string" then button = harm end
+                    local okType, kind = pcall(get, frame, "type", button, prefix)
+                    local okSpell, spell = pcall(get, frame, "spell", button, prefix)
+                    line = line .. ("; Blizzard reads type=%s spell=%s for %s"):format(
+                        okType and show(kind) or "error", okSpell and show(spell) or "error", button)
+                    -- As SecureUnitButton_OnClick: with Blizzard Click Casting it reads the
+                    -- type before the remap and drops modified Target and menu clicks.
+                    local okBefore, before = pcall(get, frame, "type", mouse, prefix)
+                    if okBefore and C_ClickBindings and prefix ~= "" and not engine.IsSecret(before)
+                        and (before == "target" or before == "menu" or before == "togglemenu") then
+                        line = line .. " -- Blizzard drops this click (" .. before .. " on a modified click)."
+                    end
+                end
+                if entry.action.type == "spell" and not self:SpellKnown(entry.action.spell) then
+                    line = line .. " -- the spell is not learned."
+                end
+                add(line)
+            end
+        end
+    end
+    local hover = self.HoverState and self:HoverState(frame)
+    add("Key and wheel bindings on this frame: " .. (hover and "yes" or "none"))
+    return lines
+end
+
+-- Commands --------------------------------------------------------------------------------------
+
+local SET_WORDS = { all = "general", general = "general", friendly = "friendly", hostile = "hostile",
+    combat = "combat", ooc = "ooc", global = "global", anywhere = "global" }
+
+local function say(text) print("AuroClick: " .. text) end
+
+local function setEnabled(enabled)
+    local ok, state = engine:SetModuleEnabled(addonName, enabled)
+    if not ok then return say(state) end
+    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
+    say(enabled and "on." or "off.")
+end
+
+local function splitSet(word)
+    local set, combo = word:match("^(%a+):(.+)$")
+    if set then return SET_WORDS[set:lower()], combo end
+    return "general", word
+end
+
+local function commandBind(rest)
+    local word, kind, value = rest:match("^(%S+)%s+(%S+)%s*(.*)$")
+    if not word then
+        return say("use /auro click bind [all:|friendly:|hostile:|combat:|ooc:|anywhere:]<combo> "
+            .. "<spell|item|macro|macrotext|target|togglemenu|focus|assist|none> [value], for example "
+            .. "/auro click bind friendly:shift-left spell Flash Heal")
+    end
+    local set, combo = splitSet(word)
+    if not set then return say("unknown set in '" .. word .. "'.") end
+    local action, problem = click:MakeAction(kind, value)
+    if not action then return say(problem) end
+    local _, text = click:Bind(set, combo, action)
+    say(text)
+    click:Changed()
+end
+
+local function commandUnbind(rest)
+    if rest == "" then return say("use /auro click unbind [set:]<combo>") end
+    local set, combo = splitSet(rest)
+    if set and click:Unbind(set, combo) then
+        say("removed " .. click:ComboLabel(combo) .. " from " .. click.SET_LABELS[set] .. ".")
+        click:Changed()
+    else
+        say("no binding on " .. rest .. ".")
+    end
+end
+
+local function commandList()
+    for _, set in ipairs(click.SETS) do
+        local entries = click:Entries(set)
+        if #entries > 0 then
+            say(click.SET_LABELS[set] .. ":")
+            for _, entry in ipairs(entries) do
+                say("  " .. click:ComboLabel(entry.combo) .. " - " .. click:ActionLabel(entry.action)
+                    .. (entry.isDefault and " (default)" or ""))
+            end
+        end
+    end
+end
+
+local function onCommand(rest)
+    local command, args = rest:match("^(%S*)%s*(.-)%s*$")
+    command = (command or ""):lower()
+    if command == "enable" or command == "disable" then
+        setEnabled(command == "enable")
+    elseif command == "" or command == "editor" then
+        click:OpenEditor()
+    elseif command == "frames" then
+        click:OpenEditor("frames")
+    elseif command == "bind" then
+        commandBind(args)
+    elseif command == "unbind" then
+        commandUnbind(args)
+    elseif command == "bindings" then
+        commandList()
+    elseif command == "import" then
+        local words = {}
+        for word in args:lower():gmatch("%S+") do words[word] = true end
+        local _, text = click:ImportNative(words.clear, words.replace)
+        say(text)
+    elseif command == "check" then
+        for _, line in ipairs(click:Diagnose()) do say(line) end
+    elseif command == "presets" then
+        local _, text = click:ApplyPreset(true)
+        say(text)
+    elseif command == "exclude" or command == "include" then
+        if args == "" then return say("use /auro click " .. command .. " <frame name>") end
+        local _, text = click:SetExcluded(args, command == "exclude")
+        say(text)
+    else
+        say("use /auro click editor, frames, bind, unbind, bindings, import [clear] [replace], check, presets, "
+            .. "exclude <frame>, include <frame>, enable or disable.")
+    end
+end
+
+-- Settings --------------------------------------------------------------------------------------
+
+local function off() return not engine:IsModuleEnabled(addonName) end
+local OFF = "Turn on AuroClick first."
+local function noNative() return not click:NativeAvailable() end
+local function paused() return click.nativeConflict == true end
+
+local settings = {
+    { type = "header", label = "General" },
+    { type = "toggle", label = "Use AuroClick",
+      description = "Click casting on unit frames: mouse buttons, the wheel and keys, with Shift, Ctrl and Alt. "
+          .. "Turning this off gives every frame its own clicks back after combat.",
+      get = function() return engine:IsModuleEnabled(addonName) end, set = setEnabled },
+    { type = "button", label = "Open the binding editor",
+      description = "Record a click, the wheel or a key, choose a spell or action, and choose the set: All units, "
+          .. "Friendly, Hostile, In combat, Out of combat or Anywhere. Reaction sets win over combat sets, which win "
+          .. "over All units. Plain left click targets and right click opens the unit menu unless you change them.",
+      action = function() click:OpenEditor() end, disabled = off, disabledReason = OFF },
+    { type = "toggle", key = "perSpec", label = "Separate bindings per talent group",
+      description = "Each talent group gets its own bindings, picked when you switch. A new set starts with the "
+          .. "class bindings. Turning this off goes back to the shared bindings, unchanged.",
+      apply = settingsChanged, safe = true, disabled = off, disabledReason = OFF },
+    { type = "toggle", key = "tooltip", label = "Show bindings in unit tooltips",
+      description = "Hovering a unit frame lists what each click does on that unit now. Unlearned spells are grey.",
+      disabled = off, disabledReason = OFF },
+    { type = "header", label = "Blizzard Click Casting", hidden = noNative },
+    { type = "button", label = "Import Blizzard bindings", hidden = function() return noNative() or not paused() end,
+      description = "AuroClick is paused: Blizzard Click Casting has custom bindings, and they act on every unit "
+          .. "frame, AuroUI's too. Import copies them into All units and keeps your AuroClick actions on the same "
+          .. "clicks. Blizzard's settings are not changed, so AuroClick stays paused.",
+      action = function() local _, text = click:ImportNative(false); say(text) end, disabled = off,
+      disabledReason = OFF },
+    { type = "button", label = "Import and clear Blizzard bindings", confirm = true,
+      hidden = function() return noNative() or not paused() end,
+      description = "Import, then reset Blizzard Click Casting to left Target and right Unit menu so AuroClick "
+          .. "resumes. Blizzard's are reset only when every one of them was imported.",
+      action = function() local _, text = click:ImportNative(true); say(text) end, disabled = off,
+      disabledReason = OFF },
+    { type = "button", label = "Copy Blizzard bindings", hidden = function() return noNative() or paused() end,
+      description = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings "
+          .. "there, AuroClick pauses and offers to import them.",
+      action = function() local _, text = click:ImportNative(false); say(text) end, disabled = off,
+      disabledReason = OFF },
+    { type = "header", label = "Class bindings" },
+    { type = "button", label = "Add missing class spells",
+      description = "A new, empty set starts with your class's spells, learned ones only: Shift-left quick heal, "
+          .. "Ctrl-left big heal, Shift-right heal over time, Ctrl-right cleanse, Ctrl-middle second cleanse, Middle "
+          .. "shield, Alt-left class heal, Alt-right resurrection; out of combat, Shift-middle and Alt-middle group "
+          .. "buffs; Ctrl-right on enemies removes buffs. Spells you learn later fill slots never used; a binding "
+          .. "you removed stays removed. This button fills every free slot now and never replaces your actions.",
+      action = function() local _, text = click:ApplyPreset(true); say(text) end, disabled = off,
+      disabledReason = OFF },
+    { type = "header", label = "Frames" },
+    { type = "button", label = "Manage frames",
+      description = "AuroUI's unit frames, Blizzard's, and addons that use ClickCastFrames or ClickCastHeader (oUF, "
+          .. "ElvUI, Grid2, Shadowed Unit Frames), plus Grid2, oUF, ElvUI and Cell frame lists. Nothing else is "
+          .. "guessed. Exclude a frame by name to keep its own clicks. Clear Cell's own click bindings before "
+          .. "allowing it alongside AuroClick.",
+      action = function() click:OpenEditor("frames") end, disabled = off, disabledReason = OFF },
+}
+
+-- Module ----------------------------------------------------------------------------------------
+
+local function discover()
+    if click.active then handle:Coalesce("discover", function() click:Discover() end, 0.2) end
+end
+
+local function onSpells()
+    click:ForgetSpells()
+    if not click.active then return end
+    click:ApplyPreset()
+    click:WarnSilent()
+    if click.Editor then click.Editor:Refresh() end
+end
+
+engine:On("SpecChanged", function()
+    if click.ready and click.db.perSpec and click:UpdateSpec() then
+        click:ApplyPreset()
+        click:Apply()
+        click:Changed()
+    end
+end)
+
+handle = engine:RegisterModule(addonName, {
+    minApi = 3,
+    version = 1,
+    enabledByDefault = false,
+    secure = true,
+    defaults = defaults,
+    category = "Frames",
+    command = "click",
+    description = "Click casting: mouse buttons, the wheel and keys on AuroUI's, Blizzard's and other addons' unit frames.",
+    settings = settings,
+    conflicts = { "Clique", "Clicked", "VuhDo", "HealBot", "Cell" },
+    controls = {
+        { label = function() return "Bindings" end, action = function() click:OpenEditor() end },
+        { label = function() return engine:IsModuleEnabled(addonName) and "Disable" or "Enable" end,
+          action = function() setEnabled(not engine:IsModuleEnabled(addonName)) end },
+    },
+    setup = function(saved)
+        repair(saved)
+        db = saved
+        click.db, click.handle = saved, handle
+        click:UpdateSpec()
+        click.ready = true
+    end,
+    onEnable = function()
+        click.active = true
+        handle:RegisterEvent("GROUP_ROSTER_UPDATE", discover)
+        handle:RegisterEvent("PLAYER_ENTERING_WORLD", discover)
+        handle:RegisterEvent("ADDON_LOADED", discover)
+        handle:RegisterEvent("SPELLS_CHANGED", onSpells)
+        handle:RegisterEvent("LEARNED_SPELL_IN_TAB", onSpells)
+        handle:Ticker("standard", 1, function() click:SyncStandard() end)
+        click:InstallTooltip()
+        click:CheckNative()
+        click:UpdateSpec()
+        click:ApplyPreset()
+        click:Discover()
+        click:WarnSilent()
+        click:Changed()
+    end,
+    onDisable = function()
+        click.active = false
+        click:Sync()
+        click:Changed()
+    end,
+    onProfile = function(saved)
+        repair(saved)
+        db = saved
+        click.db = saved
+        click.specKey = nil
+        click:UpdateSpec()
+        if click.active then click:ApplyPreset() end
+        click:Apply()
+        if click.Editor then click.Editor:OnProfile() end
+        engine:RefreshOptions()
+    end,
+    onCommand = onCommand,
+})

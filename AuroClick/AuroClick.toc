@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: AuroClick
+## Notes: Click casting for AuroUI: mouse buttons, the wheel and keys on unit frames.
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+
+Bindings.lua
+Apply.lua
+Hover.lua
+Header.lua
+Sources.lua
+Native.lua
+Spells.lua
+Presets.lua
+Tooltip.lua
+Editor.lua
+Core.lua
