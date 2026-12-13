@@ -137,6 +137,40 @@ function frames:ApplyPlayerAuras(db, shown)
     end
 end
 
+-- The boxes at their default spot follow AuroMaps' map: their right edge
+-- keeps a gap from the map's left edge (minimapLeft). The saved x is kept in
+-- step, so the layout editor shows where they are. Moving a box sideways
+-- stops following; resetting it starts again.
+frames.AURA_MAP_GAP = 8
+local followed = {} -- key -> the x the boxes were last given
+
+-- After the layout editor saved a box: a sideways move stops following.
+function frames:AuraBoxMoved(db, key)
+    local position, default = db.positions[key], frames.auraPositions[key]
+    if position.point == default.point and position.relPoint == default.relPoint and position.x == default.x then
+        db.playerAuras.followMinimap = true
+    elseif position.x ~= (followed[key] or default.x) then
+        db.playerAuras.followMinimap = false
+    end
+end
+
+function frames:FollowMinimap(db)
+    if not db.playerAuras.followMinimap then return end
+    local left = engine.Layout:GetShared("minimapLeft")
+    local width = engine.SafeNumber(UIParent:GetWidth())
+    for key, default in pairs(frames.auraPositions) do
+        local position = db.positions[key]
+        if position.point == default.point and position.relPoint == default.relPoint then
+            local x = default.x
+            if type(left) == "number" and width then
+                x = math.floor((left - width - frames.AURA_MAP_GAP) * 10 + 0.5) / 10
+            end
+            position.x, followed[key] = x, x
+        end
+    end
+end
+
 function frames:PlacePlayerAuras(db)
+    self:FollowMinimap(db)
     for key, holder in pairs(holders) do self:Position(holder, db.positions[key]) end
 end

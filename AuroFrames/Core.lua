@@ -34,6 +34,7 @@ local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"
     ["playerAuras.display"] = frames.displays, ["playerAuras.growth"] = frames.auraGrowths,
     ["playerAuras.sort"] = engine.Auras.sorts, ["raidTools.show"] = frames.raidToolsShows }
 local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
+    "playerAuras.followMinimap",
     "classResources.enabled", "classResources.druidMana", "classResources.totems",
     "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.hideBlizzard", "fader.groups" }
 
@@ -113,7 +114,7 @@ local defaults = {
     mirror = { display = "ever" },
     -- M5d: the player buff and debuff boxes (EverSuit's 222 x 62, 6 a row).
     playerAuras = { display = "ever", width = 222, height = 62, perRow = 6, growth = "left", sort = "time",
-        showTime = true },
+        showTime = true, followMinimap = true },
     -- M5d: class resources above the player frame (EverSuit's 8-high strip).
     classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22 },
     fader = { enabled = false, alpha = 30, focus = false, groups = false },
@@ -367,6 +368,11 @@ local settings = {
       max = EXTRA_LIMITS["playerAuras.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
       description = "The box the mover shows. Many auras flow on below it.",
       disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "toggle", key = "playerAuras.followMinimap", label = "Keep beside the minimap",
+      description = "With AuroMaps on, the boxes keep a small gap left of the map wherever it is. Moving a box "
+          .. "sideways turns this off; Reset position turns it on again.",
+      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon", advanced = true,
       apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
@@ -641,6 +647,12 @@ for _, info in ipairs(everyFrame) do
         nil, prediction)
 end
 
+-- The buff boxes follow AuroMaps' map (see PlayerAuras.lua).
+engine:On("LayoutShared", function(name)
+    if name ~= "minimapLeft" or not (db and handle and handle:IsEnabled()) then return end
+    handle:WhenSafe("followMinimap", function() frames:PlacePlayerAuras(db) end)
+end)
+
 handle = engine:RegisterModule(addonName, {
     minApi = 3,
     secure = true,
@@ -744,7 +756,10 @@ handle = engine:RegisterModule(addonName, {
                 get = function() return db.positions[key] end,
                 size = function() return db.playerAuras.width, db.playerAuras.height end,
                 isActive = function() return handle:IsEnabled() and frames:PlayerAurasShown(db) end,
-                apply = function() frames:PlacePlayerAuras(db) end,
+                apply = function()
+                    frames:AuraBoxMoved(db, key)
+                    frames:PlacePlayerAuras(db)
+                end,
             })
         end
         engine.Layout:Register(addonName, "mirror", {

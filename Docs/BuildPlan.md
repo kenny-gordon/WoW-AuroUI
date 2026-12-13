@@ -184,8 +184,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M6 | AuroTips | Done (in-game check pending) |
 | M7 | AuroBars | Done (steps 2 and 3: in-game check pending) |
 | M8 | AuroClick | Done (checked in game 2026-12-13) |
-| M9 | AuroMaps | Now (review answered; M9a next) |
-| M10 | AuroPanel | Next |
+| M9 | AuroMaps | Done (in-game check pending; square-edge alignment deferred) |
+| M10 | AuroPanel | Now |
 | M11 | AuroChat | |
 | M12 | AuroBags | |
 | M13 | AuroPlates | |
@@ -497,8 +497,13 @@ Module order and notes:
     [M8-AuroClick.md](Reviews/M8-AuroClick.md).
 - **M9 AuroMaps, M10 AuroPanel:** use the shared layout values and edge
   insets.
-  - **M9:** review [M9-AuroMaps.md](Reviews/M9-AuroMaps.md), to be built as
-    M9a (the map, its text and icons) and M9b (the button drawer).
+  - **M9:** done: the square map placed by its visible edge on a mover,
+    zone text, coordinates, difficulty badge, pings, flat tracking and
+    calendar icons, click menus, mail, clock, the addon compartment button
+    and the drawer with live restore. Blizzard's parts are faded or parked
+    by the Cleaner; nothing is written on Blizzard's or other addons'
+    frames. Publishes `minimapLeft` (AuroFrames' buff boxes follow it) and
+    `minimapAddons`. Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 - **M11 AuroChat:** uses Blizzard's message filters only, never hooks inside
   Blizzard's chat calls (EverSuit 0.4.1 lesson).
 - **M12 AuroBags, M13 AuroPlates, M14 AuroMeter.**

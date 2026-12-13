@@ -315,14 +315,14 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| MAP-01 | Square minimap, flat border, wheel zoom, auto zoom-out | — | |
-| MAP-02 | Zone text, coordinates, difficulty badge | — | |
-| MAP-03 | LibDBIcon button drawer; optional collection of other buttons | — | D3. |
-| MAP-04 | Flat tracking, calendar, mail icons; right/middle-click menus | — | |
-| MAP-05 | Ping names | — | |
-| MAP-06 | Minimap clock (automatic with panel) | — | |
-| MAP-07 | Addon compartment button: minimap, hidden or in panel | — | |
-| MAP-08 | Rotate map; custom size; position with layout editor | — | |
+| MAP-01 | Square minimap, flat border, wheel zoom, auto zoom-out | Done | M9: the square mask comes back after "Rotate minimap" resets it; quest rings go with the round shape, quest areas have their own setting; `GetMinimapShape` only while square. Wheel zoom is Forever's own; the zoom buttons are parked while hidden. |
+| MAP-02 | Zone text, coordinates, difficulty badge | Done | M9: the zone text opens the world map; Forever's own coordinates make way for AuroMaps'; Forever has no difficulty frame, so the badge is the only one. |
+| MAP-03 | LibDBIcon button drawer; optional collection of other buttons | Partial | M9: LibDBIcon buttons by default, other addons' opt-in; given back live (no reload); yields to HidingBar, MinimapButtonButton, MBB, MinimapButtonBag, MinimapButtonHub, Glass Minimap Bar and Forever Minimap. Square-edge alignment of uncollected buttons is not built (opt-in, deferred). |
+| MAP-04 | Flat tracking, calendar, mail icons; right/middle-click menus | Done | M9: menus are Blizzard's own, rebuilt from their generators; ignored in combat. Blizzard's buttons are faded, not hidden, so the cluster keeps its size. |
+| MAP-05 | Ping names | Done | M9. |
+| MAP-06 | Minimap clock (automatic with panel) | Done | M9: Automatic reads `panelClock`. |
+| MAP-07 | Addon compartment button: minimap, hidden or in panel | Done | M9: a flat button opens Blizzard's addon menu; In AuroPanel waits for `panelAddons` (M10). |
+| MAP-08 | Rotate map; custom size; position with layout editor | Done | M9: the cluster is placed so the visible map lands on the mover, and again when the cluster resizes or a panel inset changes; clamping is off while placed; Edit Mode moves Blizzard's position while open. AuroFrames' buff boxes follow `minimapLeft`. |
 
 ## AuroChat (EverChat)
 

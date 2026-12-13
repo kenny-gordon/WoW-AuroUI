@@ -10,6 +10,8 @@
 --   panelAddons   true      AuroPanel shows the addon menu (AuroMaps may hide its button)
 --   panelEdge     "TOP"|"BOTTOM"  the screen edge AuroPanel sits on
 --   progressEdge  table     AuroBars hands its XP and reputation bars to AuroPanel
+--   minimapLeft   number    AuroMaps: the map's left edge, UIParent units from the left
+--   minimapAddons "panel"   AuroMaps wants Blizzard's addon menu in AuroPanel
 --
 -- Bottom stack: the top of the bottom-centre action rows, in UIParent units
 -- from the screen bottom. Each owner reports its own; the highest wins. Fires

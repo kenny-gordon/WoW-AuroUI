@@ -247,6 +247,22 @@ assert(profile().positions.buffs.x == -180 and buffs.points[1][4] == -180)
 assert(engine.Layout:SetUnlocked(false))
 assert(engine.Layout:Reset("AuroFrames"))
 assert(profile().positions.buffs.x == -170 and buffs.points[1][4] == -170)
+assert(profile().playerAuras.followMinimap == true, "a reset follows the map again")
+
+-- M9: at their default spot the boxes keep their gap left of AuroMaps' map.
+assert(engine.Layout:Publish("AuroMaps", "minimapLeft", 800))
+assert(profile().positions.buffs.x == 800 - 1000 - 8 and buffs.points[1][4] == -208, "follows the map")
+assert(profile().positions.debuffs.x == -208 and debuffs.points[1][4] == -208)
+assert(engine.Layout:SetUnlocked(true))
+engine.Layout:Nudge(entry, -10, 0)
+assert(engine.Layout:SetUnlocked(false))
+assert(profile().playerAuras.followMinimap == false, "a sideways move stops following")
+assert(engine.Layout:Publish("AuroMaps", "minimapLeft", 700))
+assert(profile().positions.buffs.x == -218, "moved boxes stay put")
+assert(engine.Layout:Reset("AuroFrames"))
+assert(profile().playerAuras.followMinimap and profile().positions.buffs.x == 700 - 1000 - 8)
+assert(engine.Layout:Publish("AuroMaps", "minimapLeft", nil))
+assert(profile().positions.buffs.x == -170 and buffs.points[1][4] == -170, "back to the default without AuroMaps")
 
 -- Damaged settings go back to their defaults.
 local saved = profile().playerAuras

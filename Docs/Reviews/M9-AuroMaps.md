@@ -303,3 +303,26 @@ M9 is committed when all parts are done.
    left edge as a shared value (`minimapLeft`), and AuroFrames' buff boxes,
    while at their default spot, keep their gap from it. Alternative: the
    boxes stay put and a larger map is the player's to rearrange.
+
+## As built (2026-12-13)
+
+Built as one step (M9a and M9b together). Changes from the plan above:
+
+- **Clamping:** instead of clamp insets in the engine's native placement,
+  AuroMaps turns the cluster's clamping off while it places the cluster
+  (the map is placed by its visible edge, so the cluster's invisible
+  margins no longer matter) and gives the saved value back in Edit Mode and
+  when it lets go. Native placement stays as it was.
+- **Insets:** the engine moves edge-anchored Blizzard frames by a panel's
+  inset; AuroMaps adds the inset back so the map stays exactly on its
+  mover, as module frames do.
+- **The compartment** is faded like the other cluster children, and a flat
+  button of AuroMaps' own opens Blizzard's menu from its generator, as
+  the tracking icon does. Reparenting Blizzard's button out of the cluster
+  would have resized the cluster.
+- **Flat plates** behind collected buttons are frames of AuroMaps' own on
+  the drawer, one level under the button.
+- **Square-edge alignment** of uncollected buttons is not built (opt-in per
+  answer 3); MAP-03 is Partial.
+- **Shared values:** `minimapLeft` and `minimapAddons` (the "in the panel"
+  request, read by AuroPanel in M10).

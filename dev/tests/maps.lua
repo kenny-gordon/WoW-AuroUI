@@ -1,0 +1,647 @@
+-- M9: AuroMaps on Forever's minimap, as Blizzard builds it (Gethe/wow-ui-source,
+-- branch forever). The square mask kept after "Rotate minimap" resets it,
+-- quest rings, GetMinimapShape, compass art, size, the cluster placed by the
+-- visible map, clamping, Edit Mode, minimapLeft, faded and parked parts, the
+-- tracking and calendar shortcuts and clicks, mail, the clock, the addon
+-- compartment, the drawer (collect, flatten, yield, live restore), repair,
+-- profiles, and everything given back when AuroMaps turns off.
+--
+-- Every Blizzard frame and every other addon's button is guarded: a field
+-- AuroMaps writes onto one fails the test.
+-- Usage: lua dev/tests/maps.lua
+local client = dofile("dev/tests/support/client.lua")
+local unpack = table.unpack or unpack
+
+local env = setmetatable({}, { __index = _G })
+env._G = env
+env.SlashCmdList = {}
+env.IsLoggedIn = function() return false end
+env.GetUnitName = function() return "Test Character" end
+local state = { combat = false, errors = {}, output = {}, writes = {}, timers = {}, menus = {}, calendar = 0,
+    worldMap = 0, loaded = {}, refreshed = {}, radius = 0, cvars = { rotateMinimap = false } }
+env.print = function(message) state.output[#state.output + 1] = message end
+env.InCombatLockdown = function() return state.combat end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.GetTime = function() return 0 end
+-- Timers run when the test says so; cancelled ones never.
+local function timer(fn)
+    local t = { fn = fn }
+    function t:Cancel() self.cancelled = true end
+    state.timers[#state.timers + 1] = t
+    return t
+end
+env.C_Timer = {
+    After = function(_, fn) timer(fn) end,
+    NewTimer = function(_, fn) return timer(fn) end,
+    NewTicker = function(_, fn) return timer(fn) end,
+}
+local function runTimers()
+    for _ = 1, 10 do
+        local due = state.timers
+        if #due == 0 then return end
+        state.timers = {}
+        for _, t in ipairs(due) do
+            if not t.cancelled then t.fn() end
+        end
+    end
+end
+env.hooksecurefunc = function(object, method, hook)
+    if type(object) == "string" then object, method, hook = env, object, method end
+    local original = object[method]
+    rawset(object, method, function(...)
+        local result = { original(...) }
+        hook(...)
+        return unpack(result)
+    end)
+end
+env.UnitClass = function() return "Mage", "MAGE" end
+env.UnitName = function(unit) return unit == "party1" and "Pal" or "Me" end
+env.UnitIsUnit = function(a, b) return a == b end
+env.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+env.C_AddOns = { IsAddOnLoaded = function(name) return state.loaded[name] == true end }
+env.GetCVarBool = function(name) return state.cvars[name] end
+env.SetCVar = function(name, value) state.cvars[name] = value == "1" end
+env.GetMinimapZoneText = function() return "Goldshire" end
+env.GetZoneText = function() return "Elwynn Forest" end
+env.GetSubZoneText = function() return "Goldshire" end
+env.GetZonePVPInfo = function() return state.pvp end
+env.GetInstanceInfo = function()
+    if not state.instance then return "Elwynn Forest", "none", 0, "", 0, 0, false, 0, 0 end
+    return "Deadmines", "party", 2, "Heroic", 5, 0, false, 36, 5
+end
+env.GetDifficultyInfo = function() return "Heroic", "party", true, false, true, false end
+env.C_Map = {
+    GetBestMapForUnit = function() return state.mapID end,
+    GetPlayerMapPosition = function() return { GetXY = function() return 0.4531, 0.6208 end } end,
+}
+env.ToggleCalendar = function() state.calendar = state.calendar + 1 end
+env.ToggleWorldMap = function() state.worldMap = state.worldMap + 1 end
+env.MenuUtil = { CreateContextMenu = function(owner, generator)
+    local root = {}
+    generator(owner, root)
+    state.menus[#state.menus + 1] = { owner = owner, root = root }
+end }
+
+local created = client.install(env)
+client.methods.SetAlpha = function(self, value) self.alpha = value end
+client.methods.GetAlpha = function(self) return self.alpha or 1 end
+client.methods.EnableMouse = function(self, on) self.mouse = on and true or false end
+client.methods.IsMouseEnabled = function(self) return self.mouse ~= false end
+client.methods.SetWordWrap = function() end
+client.methods.SetFrameStrata = function(self, strata) if not self.fixedStrata then self.strata = strata end end
+client.methods.GetFrameStrata = function(self) return self.strata or "MEDIUM" end
+client.methods.SetFixedFrameStrata = function(self, fixed) self.fixedStrata = fixed end
+client.methods.IsFrameStrataFixed = function(self) return self.fixedStrata == true end
+client.methods.SetFixedFrameLevel = function(self, fixed) self.fixedLevel = fixed end
+client.methods.IsFrameLevelFixed = function(self) return self.fixedLevel == true end
+client.methods.RegisterForDrag = function(self, ...) self.drag = select("#", ...) > 0 and { ... } or nil end
+client.methods.GetRect = function(self) if self.rect then return unpack(self.rect) end end
+client.methods.GetLeft = function(self) return self.rect and self.rect[1] or 100 end
+-- Frame levels follow the real rule loosely: fixed levels ignore SetFrameLevel.
+client.methods.SetFrameLevel = function(self, level) if not self.fixedLevel then self.level = level end end
+-- Children, for Minimap:GetChildren().
+local children = {}
+local setParent = client.methods.SetParent
+client.methods.SetParent = function(self, parent)
+    setParent(self, parent)
+    for _, list in pairs(children) do
+        for i = #list, 1, -1 do if list[i] == self then table.remove(list, i) end end
+    end
+    if parent then
+        children[parent] = children[parent] or {}
+        table.insert(children[parent], self)
+    end
+end
+client.methods.GetChildren = function(self) return unpack(children[self] or {}) end
+
+-- Fields the mock widget keeps; anything else written is AuroMaps writing
+-- onto a frame it does not own.
+local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+    width = true, height = true, scale = true, alpha = true, level = true, text = true, mouse = true,
+    mask = true, zoom = true, clamped = true, strata = true, fixedStrata = true, fixedLevel = true, drag = true,
+    texture = true, allPoints = true, blobs = true, rect = true }
+local function guarded(name, parent, kind, path)
+    local frame = client.widget(kind or "Frame", name, parent)
+    local base = getmetatable(frame)
+    setmetatable(frame, { __index = base.__index, __newindex = function(t, key, value)
+        if not mockFields[key] then state.writes[#state.writes + 1] = (name or path or "?") .. "." .. tostring(key) end
+        rawset(t, key, value)
+    end })
+    if parent then
+        children[parent] = children[parent] or {}
+        table.insert(children[parent], frame)
+    end
+    if name then env[name] = frame end
+    return frame
+end
+local function noWrites(where)
+    assert(#state.writes == 0, where .. ": AuroMaps wrote to a frame it does not own: "
+        .. table.concat(state.writes, ", "))
+end
+
+-- Forever's minimap ------------------------------------------------------------------------------
+
+local UIParent = env.UIParent
+local cluster = guarded("MinimapCluster", UIParent)
+cluster:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 0, 0)
+cluster.rect = { 1690, 800, 230, 280 }
+rawset(cluster, "SetPointBase", function(self, ...) client.methods.SetPoint(self, ...) end)
+rawset(cluster, "ClearAllPointsBase", function(self) client.methods.ClearAllPoints(self) end)
+rawset(cluster, "IsClampedToScreen", function(self) return self.clamped ~= false end)
+rawset(cluster, "SetClampedToScreen", function(self, value) self.clamped = value end)
+local container = guarded(nil, cluster, "Frame", "MinimapContainer")
+rawset(cluster, "MinimapContainer", container)
+local Minimap = guarded("Minimap", container)
+Minimap.width, Minimap.height = 198, 198
+Minimap.rect = { 1706, 830, 198, 198 }
+Minimap.mask = "ui-hud-minimap-frame-generic-mask"
+Minimap.zoom = 0
+Minimap.blobs = { QuestBlobRingScalar = 1, QuestBlobRingAlpha = 0.6, TaskBlobRingScalar = 1, ArchBlobRingScalar = 1,
+    QuestBlobInsideAlpha = 0.3, QuestBlobOutsideAlpha = 0.6 }
+rawset(Minimap, "SetMaskTexture", function(self, texture) self.mask = texture end)
+rawset(Minimap, "GetZoom", function(self) return self.zoom end)
+rawset(Minimap, "SetZoom", function(self, zoom) self.zoom = zoom end)
+for _, name in ipairs({ "ArchBlobRingScalar", "ArchBlobRingAlpha", "QuestBlobRingScalar", "QuestBlobRingAlpha",
+    "TaskBlobRingScalar", "TaskBlobRingAlpha", "QuestBlobInsideAlpha", "QuestBlobOutsideAlpha",
+    "TaskBlobInsideAlpha", "TaskBlobOutsideAlpha" }) do
+    rawset(Minimap, "Get" .. name, function(self) return self.blobs[name] end)
+    rawset(Minimap, "Set" .. name, function(self, value) self.blobs[name] = value end)
+end
+for _, key in ipairs({ "ZoomIn", "ZoomOut", "ZoomHitArea" }) do
+    rawset(Minimap, key, guarded(nil, Minimap, "Button", "Minimap." .. key))
+end
+local compass = guarded("MinimapCompassTexture", cluster, "Texture")
+local underlay = guarded("MinimapCompassTextureUnderlay", cluster, "Texture")
+underlay.alpha = 0.5
+local zone = guarded(nil, cluster, "Button", "ZoneTextButton")
+rawset(cluster, "ZoneTextButton", zone)
+local tracking = guarded(nil, cluster, "Frame", "Tracking")
+rawset(cluster, "Tracking", tracking)
+local trackingButton = guarded(nil, tracking, "DropdownButton", "Tracking.Button")
+rawset(tracking, "Button", trackingButton)
+rawset(trackingButton, "menuGenerator", function(dropdown, root) root.tracking, root.dropdown = true, dropdown end)
+local indicator = guarded(nil, cluster, "Frame", "IndicatorFrame")
+rawset(cluster, "IndicatorFrame", indicator)
+local mail = guarded(nil, indicator, "Frame", "MailFrame")
+rawset(indicator, "MailFrame", mail)
+mail:SetPoint("LEFT", indicator, "LEFT", 0, 0)
+rawset(indicator, "Layout", function() mail:SetPoint("LEFT", indicator, "LEFT", 0, 0) end)
+local coords = guarded(nil, container, "Frame", "PlayerCoords")
+rawset(container, "PlayerCoords", coords)
+local diel = guarded(nil, container, "Frame", "DielFrame")
+rawset(cluster, "DielFrame", diel)
+local calendar = guarded("GameTimeFrame", cluster, "Button")
+local clock = guarded("TimeManagerClockButton", cluster, "Button")
+local compartment = guarded("AddonCompartmentFrame", cluster, "DropdownButton")
+rawset(compartment, "registeredAddons", { {}, {} })
+rawset(compartment, "menuGenerator", function(_, root) root.addons = true end)
+rawset(compartment, "UpdateDisplay", function() end)
+-- "Rotate minimap" (a CVar callback) resets the mask and the compass.
+rawset(cluster, "UpdateMinimapConfig", function()
+    Minimap:SetMaskTexture("ui-hud-minimap-frame-generic-mask")
+    compass:SetAlpha(1)
+end)
+rawset(cluster, "SetEditModeScale", function(_, scale) container:SetScale(scale) end)
+
+-- LibDBIcon and other addons' buttons ------------------------------------------------------------
+
+local libCallbacks = {}
+local lib = {
+    objects = {}, radius = 5,
+    RegisterCallback = function(owner, event, fn) libCallbacks[event] = { owner = owner, fn = fn } end,
+    SetButtonRadius = function(_, radius) state.radius = state.radius + 1; return radius end,
+    IsRegistered = function(self, name) return self.objects[name] ~= nil end,
+    Refresh = function(self, name)
+        state.refreshed[#state.refreshed + 1] = name
+        local button = self.objects[name]
+        button:ClearAllPoints()
+        button:SetPoint("CENTER", Minimap, "CENTER", -80, 40)
+    end,
+}
+-- The launcher is AuroEngine's own button (it may set fields on it); others are guarded.
+local function iconButton(name, own)
+    local button = own and client.widget("Button", "LibDBIcon10_" .. name, Minimap)
+        or guarded("LibDBIcon10_" .. name, Minimap, "Button")
+    if own then
+        children[Minimap] = children[Minimap] or {}
+        table.insert(children[Minimap], button)
+        env[button.name] = button
+    end
+    button.width, button.height = 31, 31
+    button:SetPoint("CENTER", Minimap, "CENTER", -80, 40)
+    button.strata, button.level, button.fixedStrata, button.fixedLevel = "MEDIUM", 8, true, true
+    button.drag = { "LeftButton" }
+    rawset(button, "border", guarded(nil, button, "Texture", name .. ".border"))
+    rawset(button, "background", guarded(nil, button, "Texture", name .. ".background"))
+    local icon = guarded(nil, button, "Texture", name .. ".icon")
+    icon:SetPoint("CENTER", button, "CENTER", 0, 0)
+    rawset(button, "icon", icon)
+    local fade = guarded(nil, button, "AnimationGroup", name .. ".fadeOut")
+    rawset(fade, "Play", function() button:SetAlpha(0.2) end)
+    rawset(fade, "Stop", function() end)
+    rawset(button, "fadeOut", fade)
+    lib.objects[name] = button
+    return button
+end
+lib.Register = function(_, name) iconButton(name, true) end
+lib.GetMinimapButton = function(self, name) return self.objects[name] end
+local bagButton = iconButton("Bags")
+local otherButton = guarded("SomeAddonMinimapButton", Minimap, "Button")
+otherButton.width, otherButton.height = 24, 24
+otherButton:SetPoint("TOPLEFT", Minimap, "TOPLEFT", -6, 6)
+local pin = guarded("GatherMatePin1", Minimap, "Button")
+pin.width, pin.height = 16, 16
+
+local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
+env.LibStub = setmetatable({}, { __call = function(_, name, silent)
+    if name == "LibDBIcon-1.0" then return lib end
+    return realLibStub(name, silent)
+end, __index = realLibStub })
+
+-- AuroEngine and AuroMaps ------------------------------------------------------------------------
+
+local function load(path, addon, namespace)
+    local chunk
+    if setfenv then
+        chunk = assert(loadfile(path))
+        setfenv(chunk, env)
+    else
+        chunk = assert(loadfile(path, "t", env))
+    end
+    chunk(addon, namespace)
+end
+local engine, maps = {}, {}
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+    load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
+end
+env.AuroEngine = env.AuroEngine or engine
+for _, file in ipairs({ "Map", "Info", "Extras", "Compartment", "Buttons", "Core" }) do
+    load("AuroMaps/" .. file .. ".lua", "AuroMaps", maps)
+end
+engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
+engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+runTimers()
+local Layout, Cleaner = engine.Layout, engine.Cleaner
+local function fire(event, ...)
+    for _, frame in ipairs(created) do
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+    end
+end
+local function set(key, value)
+    local ok, failure = engine:SetOption("AuroMaps", key, value)
+    assert(ok, failure)
+    runTimers()
+end
+local function near(a, b) return math.abs(a - b) < 0.01 end
+local function faded(frame) return frame.alpha == 0 and frame.mouse == false and not frame.hidden end
+local function parked(frame) return frame.parent == Cleaner.hiddenParent end
+local function findCreated(test) return client.find(created, test) end
+local function mailPoint() return mail.points[1] end
+
+-- Off: Blizzard's minimap untouched --------------------------------------------------------------
+
+assert(#state.errors == 0, state.errors[1])
+assert(env.AuroMaps == maps and maps.db, "AuroMaps is set up")
+assert(not engine:IsModuleEnabled("AuroMaps"), "off until turned on")
+assert(Minimap.mask == "ui-hud-minimap-frame-generic-mask" and env.GetMinimapShape == nil)
+assert(cluster.points[1][1] == "TOPRIGHT" and cluster.points[1][4] == 0)
+noWrites("off")
+
+-- On ----------------------------------------------------------------------------------------------
+
+assert(engine:SetModuleEnabled("AuroMaps", true))
+runTimers()
+assert(#state.errors == 0, state.errors[1])
+assert(maps.active)
+-- Square, and libraries are told.
+assert(Minimap.mask == "Interface\\Buttons\\WHITE8X8", "square mask")
+assert(env.GetMinimapShape() == "SQUARE")
+assert(state.radius == 1, "LibDBIcon re-places its buttons for the new shape")
+-- Round rings go; quest areas stay (their setting is on).
+assert(Minimap.blobs.QuestBlobRingScalar == 0 and Minimap.blobs.ArchBlobRingScalar == 0)
+assert(Minimap.blobs.QuestBlobInsideAlpha == 0.3, "quest areas are shaded by default")
+-- Blizzard sets a ring again: zero it, remember the new value.
+Minimap:SetQuestBlobRingScalar(0.8)
+assert(Minimap.blobs.QuestBlobRingScalar == 0 and maps.native.rings.QuestBlobRingScalar == 0.8)
+-- Compass art and the border.
+assert(compass.alpha == 0 and underlay.alpha == 0, "compass art is alpha 0")
+assert(maps.border and not maps.border.hidden, "the 1px border")
+-- Zoom buttons park (the wheel zooms natively); the zone button, tracking,
+-- calendar and compartment fade so the cluster keeps its size.
+assert(parked(Minimap.ZoomIn) and parked(Minimap.ZoomOut) and parked(Minimap.ZoomHitArea))
+assert(faded(zone) and zone.parent == cluster, "zone button faded in place")
+assert(faded(tracking) and faded(calendar) and faded(compartment))
+assert(not faded(clock) and clock.alpha ~= 0, "Automatic keeps the clock while AuroPanel shows no time")
+assert(parked(diel), "day/night badge parked")
+assert(not parked(coords), "Blizzard's coordinates stay while AuroMaps' are off")
+-- Our zone text, shortcuts, compartment button and drawer toggle.
+assert(maps.zone and not maps.zone.hidden and maps.zone.text.text == "Goldshire")
+assert(not maps.shortcuts.tracking.hidden and not maps.shortcuts.calendar.hidden)
+assert(maps.shortcuts.calendar.points[1][4] == 3 + 16 + 2, "calendar sits right of tracking")
+assert(not maps.compartmentButton.hidden and maps.compartmentButton.count.text == "2")
+noWrites("on")
+
+-- Position: the visible map lands on the mover ---------------------------------------------------
+
+-- Cluster top-right (1920, 1080), map top-right (1904, 1028): the cluster
+-- goes 16 right and 52 up of the map's spot.
+local p = cluster.points[1]
+assert(p[1] == "TOPRIGHT" and p[2] == UIParent and p[3] == "TOPRIGHT", "placed on UIParent's corner")
+assert(near(p[4], -24 + 16) and near(p[5], -24 + 52), "cluster offset by the map's place in it: "
+    .. tostring(p[4]) .. ", " .. tostring(p[5]))
+assert(cluster.clamped == false, "clamping is off while AuroMaps places the cluster")
+assert(Layout:GetShared("minimapLeft") == 1706, "the map's left edge is published")
+-- The cluster grows (Blizzard lays out its children): placed again.
+cluster.rect = { 1680, 800, 240, 280 }
+client.fire(cluster, "OnSizeChanged")
+runTimers()
+assert(near(cluster.points[1][4], -24 + 16), "same map spot after the cluster resizes")
+-- Scaled cluster: its rect and offsets are in its own scale.
+cluster.scale, cluster.rect = 2, { 840, 400, 120, 140 }
+maps:ApplyPosition()
+runTimers()
+assert(near(cluster.points[1][4], (-24 + 16) / 2) and near(cluster.points[1][5], (-24 + 52) / 2))
+cluster.scale, cluster.rect = 1, { 1680, 800, 240, 280 }
+maps:ApplyPosition()
+runTimers()
+-- AuroPanel's top inset would move edge-anchored Blizzard frames; the map stays on the mover.
+Layout:SetInset("Panel", "TOP", 22)
+runTimers()
+assert(near(cluster.points[1][5], -24 + 52), "the map is not moved by the panel inset")
+Layout:SetInset("Panel", "TOP", nil)
+runTimers()
+-- The mover.
+local entry = Layout:GetEntry("AuroMaps:map")
+assert(entry, "the minimap is on the layout editor")
+local w, h = entry.spec.size()
+assert(w == 198 and h == 198 and entry.spec.isActive())
+maps.db.position.x = -100
+entry.spec.apply()
+runTimers()
+assert(near(cluster.points[1][4], -100 + 16), "a drag places the map")
+assert(Layout:Reset("AuroMaps"))
+runTimers()
+assert(maps.db.position.x == -24 and near(cluster.points[1][4], -24 + 16), "reset")
+-- Edit Mode: Blizzard's position and clamping come back while it is open.
+engine.EditMode:Set(true)
+runTimers()
+assert(cluster.points[1][4] == 0 and cluster.clamped == true, "Edit Mode gets Blizzard's cluster")
+engine.EditMode:Set(false)
+runTimers()
+assert(near(cluster.points[1][4], -24 + 16) and cluster.clamped == false, "placed again after Edit Mode")
+-- Positioning handed back to Blizzard.
+set("managePosition", false)
+assert(cluster.points[1][4] == 0 and cluster.clamped == true and not entry.spec.isActive())
+set("managePosition", true)
+assert(near(cluster.points[1][4], -24 + 16))
+noWrites("position")
+
+-- Rotate, size and zoom --------------------------------------------------------------------------
+
+cluster:UpdateMinimapConfig()
+runTimers()
+assert(Minimap.mask == "Interface\\Buttons\\WHITE8X8" and compass.alpha == 0, "square again after rotating")
+set("customSize", true)
+assert(math.abs(Minimap.width - 180) < 1, "custom size, on whole pixels")
+Minimap:SetSize(198, 198)
+client.fire(Minimap, "OnSizeChanged")
+runTimers()
+assert(math.abs(Minimap.width - 180) < 1, "custom size kept when the client resets it")
+set("size", 220)
+assert(math.abs(Minimap.width - 220) < 1)
+set("customSize", false)
+assert(Minimap.width == 198, "Edit Mode's size back")
+Minimap:SetZoom(3)
+local zoomTimer = state.timers[#state.timers]
+assert(zoomTimer and Minimap.zoom == 3, "auto zoom-out waits")
+runTimers()
+assert(Minimap.zoom == 0, "zoomed out")
+set("square", false)
+assert(Minimap.mask == "ui-hud-minimap-frame-generic-mask", "Blizzard's mask back through its own reset")
+assert(env.GetMinimapShape == nil and Minimap.blobs.QuestBlobRingScalar == 0.8, "round: rings back")
+assert(maps.border.hidden, "no square border on a round map")
+set("square", true)
+assert(Minimap.mask == "Interface\\Buttons\\WHITE8X8" and env.GetMinimapShape() == "SQUARE")
+set("questAreas", false)
+assert(Minimap.blobs.QuestBlobInsideAlpha == 0 and Minimap.blobs.QuestBlobOutsideAlpha == 0)
+set("questAreas", true)
+assert(Minimap.blobs.QuestBlobInsideAlpha == 0.3 and Minimap.blobs.QuestBlobOutsideAlpha == 0.6)
+set("hideZoom", false)
+assert(Minimap.ZoomIn.parent == Minimap, "zoom buttons back")
+set("hideZoom", true)
+noWrites("map")
+
+-- Text --------------------------------------------------------------------------------------------
+
+state.pvp = "hostile"
+fire("ZONE_CHANGED")
+assert(maps.zone.text.textColor[1] == 1 and maps.zone.text.textColor[2] == 0.1, "hostile zones are red")
+client.fire(maps.zone, "OnClick", "LeftButton")
+assert(state.worldMap == 1, "the zone text opens the world map")
+set("coords", true)
+assert(parked(coords), "Blizzard's coordinates make way")
+state.mapID = 37
+maps:UpdateCoords()
+assert(maps.coords.text.text == "45.3, 62.1")
+set("coordsPrecision", 0)
+assert(maps.coords.text.text == "45, 62")
+state.mapID = nil
+maps:UpdateCoords()
+assert(maps.coords.text.text == "", "no position, no coordinates")
+set("coords", false)
+assert(not parked(coords) and maps.coords.hidden)
+state.instance = true
+fire("PLAYER_DIFFICULTY_CHANGED")
+assert(not maps.difficulty.hidden and maps.difficulty.text.text == "5H", "difficulty badge")
+assert(maps.shortcuts.tracking.points[1][4] > 3, "shortcuts step right of the badge")
+state.instance = nil
+fire("ZONE_CHANGED_NEW_AREA")
+maps:UpdateDifficulty()
+assert(maps.difficulty.hidden and maps.shortcuts.tracking.points[1][4] == 3)
+fire("MINIMAP_PING", "party1", 0, 0)
+assert(maps.ping and not maps.ping.hidden and maps.ping.text.text == "Pal", "ping name")
+runTimers()
+assert(maps.ping.hidden, "ping name goes")
+fire("MINIMAP_PING", "player", 0, 0)
+assert(maps.ping.hidden, "own pings are not named")
+set("zoneText", false)
+assert(not faded(zone) and zone.alpha == 1 and zone.mouse == true and maps.zone.hidden)
+set("zoneText", true)
+noWrites("text")
+
+-- Clicks, shortcuts, mail, clock ------------------------------------------------------------------
+
+client.fire(Minimap, "OnMouseUp", "RightButton")
+assert(#state.menus == 1 and state.menus[1].root.tracking, "right click: Blizzard's tracking menu")
+assert(state.menus[1].root.dropdown == trackingButton, "built by the tracking button's own generator")
+client.fire(Minimap, "OnMouseUp", "MiddleButton")
+assert(state.calendar == 1, "middle click: the calendar")
+state.combat = true
+client.fire(Minimap, "OnMouseUp", "RightButton")
+state.combat = false
+assert(#state.menus == 1, "no menus in combat")
+client.fire(maps.shortcuts.tracking, "OnClick", "LeftButton")
+assert(#state.menus == 2 and state.menus[2].owner == maps.shortcuts.tracking, "the tracking icon")
+client.fire(maps.shortcuts.calendar, "OnClick", "LeftButton")
+assert(state.calendar == 2, "the calendar icon")
+set("flatTracking", false)
+assert(not faded(tracking) and maps.shortcuts.tracking.hidden, "Blizzard's tracking button back")
+set("flatTracking", true)
+-- Mail in the corner, kept there when its row lays out again.
+assert(mailPoint()[1] == "BOTTOMRIGHT" and mailPoint()[2] == Minimap, "mail in the corner")
+indicator:Layout()
+assert(mailPoint()[1] == "BOTTOMRIGHT" and mailPoint()[2] == Minimap, "kept after Blizzard's layout")
+set("flatMail", false)
+assert(mailPoint()[1] == "LEFT" and mailPoint()[2] == indicator, "mail back in its row")
+set("flatMail", true)
+-- The clock follows AuroPanel's time.
+Layout:Publish("Panel", "panelClock", true)
+runTimers()
+assert(faded(clock), "Automatic: AuroPanel shows the time")
+Layout:Publish("Panel", "panelClock", nil)
+runTimers()
+assert(not faded(clock))
+set("clockMode", "hide")
+assert(faded(clock))
+set("clockMode", "auto")
+set("hideDiel", false)
+assert(diel.parent == container, "day/night badge back")
+set("hideDiel", true)
+noWrites("extras")
+
+-- Compartment -------------------------------------------------------------------------------------
+
+client.fire(maps.compartmentButton, "OnClick", "LeftButton")
+assert(state.menus[#state.menus].root.addons, "the flat button opens Blizzard's addon menu")
+set("addonButton", "hide")
+assert(faded(compartment) and maps.compartmentButton.hidden)
+set("addonButton", "panel")
+assert(not maps.compartmentButton.hidden, "stays on the map until AuroPanel shows the addon menu")
+assert(Layout:GetShared("minimapAddons") == "panel")
+Layout:Publish("Panel", "panelAddons", true)
+runTimers()
+assert(maps.compartmentButton.hidden and faded(compartment), "AuroPanel's addon menu takes over")
+Layout:Publish("Panel", "panelAddons", nil)
+runTimers()
+assert(not maps.compartmentButton.hidden)
+set("addonButton", "show")
+assert(Layout:GetShared("minimapAddons") == nil)
+noWrites("compartment")
+
+-- The drawer --------------------------------------------------------------------------------------
+
+local drawer = maps.drawer
+assert(drawer and bagButton.parent == drawer, "LibDBIcon buttons are collected")
+assert(otherButton.parent == Minimap and pin.parent == Minimap, "other addons' buttons stay (opt-in)")
+assert(bagButton.border.alpha == 0 and bagButton.background.alpha == 0, "flat: LibDBIcon's ring goes")
+assert(bagButton.width == 26 and bagButton.strata == "DIALOG" and bagButton.drag == nil)
+assert(not maps.toggle.hidden and maps.shownButtons == 2)
+-- AuroUI's own launcher keeps its ring on the map but takes the drawer's flat look.
+local launcher = lib.objects.AuroUI
+assert(launcher and launcher.keepShape and launcher.parent == drawer and launcher.width == 26)
+-- Toggle sits beside the compartment button.
+assert(maps.toggle.points[1][4] == -(3 + 16 + 2))
+-- LibDBIcon's mouseover fade does not reach collected buttons.
+bagButton.fadeOut:Play()
+assert(bagButton.alpha == 1, "collected buttons stay visible")
+-- New buttons join through the library's callback.
+local newButton = iconButton("Meter")
+libCallbacks.LibDBIcon_IconCreated.fn("LibDBIcon_IconCreated", newButton, "Meter")
+runTimers()
+assert(newButton.parent == drawer and maps.shownButtons == 3)
+-- Libraries re-anchoring a collected button put it back in the grid.
+bagButton:SetPoint("CENTER", Minimap, "CENTER", 10, 10)
+assert(bagButton.points[1][2] == drawer, "kept in the drawer")
+client.fire(maps.toggle, "OnClick", "LeftButton")
+assert(not drawer.hidden)
+client.fire(maps.toggle, "OnClick", "LeftButton")
+assert(drawer.hidden)
+-- Other addons' buttons, opt-in; map pins never.
+set("collectOther", true)
+assert(otherButton.parent == drawer and pin.parent == Minimap, "other buttons collected, pins not")
+set("collectOther", false)
+assert(otherButton.parent == Minimap and otherButton.width == 24, "given back live")
+assert(otherButton.points[1][1] == "TOPLEFT" and otherButton.points[1][4] == -6)
+-- Flat off: the ring and size come back.
+set("flatButtons", false)
+assert(bagButton.border.alpha == 1 and bagButton.width == 31)
+set("flatButtons", true)
+-- A collector is loaded: AuroMaps lets go.
+state.loaded.HidingBar = true
+fire("ADDON_LOADED", "HidingBar")
+runTimers()
+assert(bagButton.parent == Minimap and maps.toggle.hidden, "yields to HidingBar")
+assert(bagButton.fixedStrata == true and bagButton.strata == "MEDIUM" and bagButton.level == 8)
+assert(bagButton.drag and bagButton.drag[1] == "LeftButton", "LibDBIcon dragging back")
+local refreshed = {}
+for _, name in ipairs(state.refreshed) do refreshed[name] = true end
+assert(refreshed.Bags and refreshed.Meter and refreshed.AuroUI, "LibDBIcon re-places its buttons")
+assert(bagButton.points[1][1] == "CENTER" and bagButton.points[1][2] == Minimap and bagButton.width == 31)
+state.loaded.HidingBar = nil
+fire("ADDON_LOADED", "Other")
+runTimers()
+assert(bagButton.parent == drawer, "collected again")
+-- Collecting waits for combat.
+local late = iconButton("Late")
+state.combat = true
+assert(maps:CollectButtons() == 0 and late.parent == Minimap)
+state.combat = false
+engine:RunSafeWork()
+assert(late.parent == drawer, "collected after combat")
+noWrites("drawer")
+
+-- Commands, repair and profiles -------------------------------------------------------------------
+
+maps.db.size, maps.db.clockMode, maps.db.position = 9999, "sometimes", { x = "left" }
+local fixed = maps:Repair(maps.db)
+assert(#fixed == 3 and maps.db.size == 180 and maps.db.clockMode == "auto" and maps.db.position.x == -24)
+assert(engine:CreateProfile("Maps"))
+runTimers()
+assert(not maps.active and Minimap.mask == "ui-hud-minimap-frame-generic-mask", "off in a new profile")
+assert(engine:SetProfile("Default"))
+runTimers()
+assert(maps.active and Minimap.mask == "Interface\\Buttons\\WHITE8X8", "on again")
+assert(engine:DeleteProfile("Maps"))
+noWrites("profiles")
+
+-- Off: everything given back ----------------------------------------------------------------------
+
+-- Another addon defines GetMinimapShape after AuroMaps: it is left alone.
+local function theirs() return "ROUND" end
+assert(engine:SetModuleEnabled("AuroMaps", false))
+runTimers()
+assert(not maps.active)
+assert(Minimap.mask == "ui-hud-minimap-frame-generic-mask", "Blizzard's mask")
+assert(env.GetMinimapShape == nil, "GetMinimapShape removed")
+assert(compass.alpha == 1 and underlay.alpha == 0.5, "compass art alphas back")
+assert(Minimap.blobs.QuestBlobRingScalar == 0.8 and Minimap.blobs.ArchBlobRingScalar == 1, "rings back")
+assert(Minimap.ZoomIn.parent == Minimap and diel.parent == container)
+for _, frame in ipairs({ zone, tracking, calendar, clock, compartment }) do
+    assert(frame.alpha == 1 and frame.mouse == true and not frame.hidden, "faded frames back")
+end
+assert(cluster.points[1][4] == 0 and cluster.points[1][5] == 0, "the cluster at Blizzard's position")
+assert(cluster.clamped == true, "clamping back")
+assert(Layout:GetShared("minimapLeft") == nil)
+assert(mailPoint()[2] == indicator, "mail back")
+assert(bagButton.parent == Minimap and late.parent == Minimap and newButton.parent == Minimap, "buttons back")
+assert(maps.zone.hidden and maps.border.hidden and maps.compartmentButton.hidden and maps.toggle.hidden)
+noWrites("off")
+assert(engine:SetModuleEnabled("AuroMaps", true))
+runTimers()
+env.GetMinimapShape = theirs
+assert(engine:SetModuleEnabled("AuroMaps", false))
+runTimers()
+assert(env.GetMinimapShape == theirs, "another addon's GetMinimapShape is kept")
+env.GetMinimapShape = nil
+-- In combat the secure module waits.
+state.combat = true
+local ok, waiting = engine:SetModuleEnabled("AuroMaps", true)
+assert(ok and waiting == "combat" and not maps.active)
+state.combat = false
+engine:RunSafeWork()
+fire("PLAYER_REGEN_ENABLED")
+runTimers()
+assert(maps.active and Minimap.mask == "Interface\\Buttons\\WHITE8X8")
+assert(#state.errors == 0, state.errors[1])
+noWrites("end")
+print("AuroUI: AuroMaps square map, position, text, clicks, compartment, drawer and restore passed")

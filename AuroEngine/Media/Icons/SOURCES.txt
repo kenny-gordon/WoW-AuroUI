@@ -9,6 +9,8 @@ Downloaded from symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg:
   chevron_right  select arrows
   bedtime        unit frame resting icon
   swords         unit frame combat icon
+  apps           minimap addon button drawer
+  calendar_month minimap calendar icon
 
 Pictogrammers Material Design Icons, Apache License 2.0; see LICENSE.txt.
 Source repository: https://github.com/Templarian/MaterialDesign

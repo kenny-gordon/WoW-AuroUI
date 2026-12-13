@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: AuroMaps
+## Notes: The minimap for AuroUI: square and flat, tidy addon buttons, zone text and coordinates.
+## Category: AuroUI
+## Author: Ken Gordon
+## Version: 0.0.0
+## Dependencies: AuroEngine
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+
+Map.lua
+Info.lua
+Extras.lua
+Compartment.lua
+Buttons.lua
+Core.lua
