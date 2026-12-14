@@ -194,7 +194,8 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M16 | AuroGuild | Postponed (2026-12-14) |
 | M17 | AuroFishing | Postponed (2026-12-14) |
 | R1 | Suite review: AuroBars paging taint, micro menu error, engine-owned module switch, options window | Done (in-game check pending). Review: [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md) |
-| M18 | Release 1.0 | Now |
+| T | Fine-tuning: module cleanup, menus review, the in-game pass and its fixes, polish | Now |
+| M18 | Release 1.0 | After fine-tuning |
 
 ### M2a: Engine data: AceDB, profiles and dual spec
 
@@ -562,6 +563,20 @@ Module order and notes:
 - **M16 AuroGuild, M17 AuroFishing:** postponed after 1.0 (asked
   2026-12-14). They need the messaging and secure-click contracts; D8 is
   decided with AuroGuild.
+
+### T: Fine-tuning
+
+Release waits until all of this is done (decided 2026-12-14):
+
+- Module cleanup: message and settings helpers on the module handle, the
+  copies in each module removed.
+- The menus and options review against EverCore
+  ([Menus-Review-2026-12.md](Reviews/Menus-Review-2026-12.md)) and its build.
+- The in-game pass, R1 first, then M1 to M15, with every problem fixed and
+  tested offline.
+- Polish of positions, defaults and behavior found during the pass.
+- Classic and Modern layouts, only if D5 is reversed (see
+  [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md)).
 
 ### M18: Release 1.0
 
