@@ -120,8 +120,10 @@ frames actually are on screen, recorded once with `dev/AuroCapture`. It's a deve
 positions; it never moves anything and is never shipped.
 
 1. Add a junction `AddOns\AuroCapture` to this repo's `dev\AuroCapture` folder, then restart the client.
-2. **Aurochs:** with EverSuit on and the AuroUI addons off, on a character that uses the "Default" profile, type
-   `/aurocapture ever`. Repeat in a party (`ever-party`) and in a raid (`ever-raid`) if you can.
+2. **Aurochs:** with EverSuit on and the AuroUI addons off, on a character that uses the "Default" profile, open
+   EverSuit's layout preview with `/ef unlock party` and type `/aurocapture ever-party`. Then `/ef unlock raid` and
+   `/aurocapture ever-raid`. The preview shows every frame, with sample party or raid frames, so you don't need a
+   group. AuroCapture records each mover by its label.
 3. **Classic and Modern:** with EverSuit and AuroUI off, so Blizzard's UI is showing, pick Classic in Edit Mode.
    Open Edit Mode so party, raid and boss previews show, and type `/aurocapture classic`. Do the same with
    Modern (`/aurocapture modern`).

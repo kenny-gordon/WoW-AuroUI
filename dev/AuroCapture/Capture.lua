@@ -4,6 +4,11 @@
 -- runtime (party, raid, bosses). It reads only; it never moves, shows or hides
 -- anything, and is never shipped.
 --
+-- Best taken with a layout editor open, so every frame shows, group previews included:
+--   EverSuit: /ever unlock (or /ef unlock party, /ef unlock raid), then /aurocapture ever
+--   Blizzard: open Edit Mode on Classic or Modern, then /aurocapture classic (or modern)
+--   AuroUI:   /auro unlock, then /aurocapture auro, to compare with the others
+--
 --   /aurocapture <label>   record every frame of interest under <label>
 --   /aurocapture list      list saved captures
 --   /aurocapture clear     forget them all
@@ -60,6 +65,7 @@ local function capture(label)
         resolution = GetCVar and GetCVar("gxWindowedResolution") or nil,
         frames = {},
         units = {},
+        movers = {},
     }
     -- The Edit Mode layout in use, by name (Modern, Classic or one of your own).
     local manager = rawget(_G, "EditModeManagerFrame")
@@ -84,6 +90,19 @@ local function capture(label)
             local rect = rectOf(frame)
             if rect and rect.shown then
                 result.frames[name] = rect
+                count = count + 1
+            end
+        end
+        -- Layout editor movers, which cover every movable frame and show group previews
+        -- out of a group: EverSuit's (/ever unlock; /ef unlock party|raid) carry a label and a
+        -- size readout, AuroUI's (/auro unlock) their entry.
+        local labelText = type(frame.label) == "table" and frame.label.GetText and frame.label:GetText()
+        if labelText and (frame.size or frame.entry) and frame:IsVisible() then
+            local rect = rectOf(frame)
+            if rect then
+                local id = type(frame.entry) == "table" and frame.entry.id or labelText
+                rect.label = labelText
+                result.movers[id] = rect
                 count = count + 1
             end
         end
