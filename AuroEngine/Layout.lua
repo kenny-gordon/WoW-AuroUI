@@ -186,8 +186,9 @@ end
 -- from the defaults, so a position saved under older defaults would mix its
 -- saved fields with the new ones. Raise this whenever a release changes a
 -- default position: each module's frames then move to the new defaults once
--- per profile, the first time the module registers them. 2: Aurochs (L2).
-Layout.DEFAULTS_VERSION = 2
+-- per profile, the first time the module registers them. 2: Aurochs (L2);
+-- 3: the focus and its target no longer lift for aura rows.
+Layout.DEFAULTS_VERSION = 3
 local migrating = {} -- owner -> true while its entries move to new defaults this session
 local announced = false
 

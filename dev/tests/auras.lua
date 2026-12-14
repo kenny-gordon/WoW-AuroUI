@@ -317,10 +317,8 @@ assert(focus.auraRow.height == 57 and focus.auro.auraContainer.groups.debuffs.fi
 assert(pet.auraRow.height == 13 and pet.auro.auraContainer.layouts.buffs.elementWidth == 12)
 assert(pet.auraRow.points[1][5] == -1, "no detail row on the pet")
 
--- The focus and its target lift by the focus's rows. The pet and the target
--- of target sit above their frames, clear of the rows below them: they stay.
-assert(positions().focus.y == 219.5 + 57 and positions().focustarget.y == 228 + 57)
-assert(profile().auraShift.focus == 57 and profile().auraShift.pet == nil)
+-- Aura rows hang into the room the layout leaves: no frame moves for them.
+assert(positions().focus.y == 219.5 and positions().focustarget.y == 228)
 assert(positions().pet.y == 183 and positions().targettarget.y == 182.5)
 
 -- Buttons: painted once; debuffs show their type; the sweep is made and shown;
@@ -363,23 +361,11 @@ assert(target.auraRow.hidden and not target.auro.auraContainer and positions().t
 set("units.target.buffCount", 8)
 assert(not target.auraRow.hidden and target.auraRow.height == 19 and positions().targettarget.y == 182.5)
 
--- A frame moved by hand stays where it was put; Reset gives it the room again.
-assert(engine.Layout:SetUnlocked(true))
-engine.Layout:Nudge(engine.Layout:GetEntry("AuroFrames:focustarget"), 0, 5)
-assert(positions().focustarget.y == 228 + 57 + 5)
-assert(engine.Layout:SetUnlocked(false))
-set("units.focus.auraSize", 12)
-assert(positions().focustarget.y == 228 + 57 + 5, "moved by hand: it stays")
+-- Bigger focus rows leave the frames around it where they are.
+set("units.focus.auraSize", 30)
+assert(positions().focus.y == 219.5 and positions().focustarget.y == 228)
 set("units.focus.auraSize", 18)
-assert(engine.Layout:Reset("AuroFrames"))
-assert(positions().focustarget.y == 228 + 57)
 set("units.player.auraSize", 18)
-
--- Blizzard's focus frame: no rows to make room for.
-set("units.focus.display", "blizzard")
-assert(positions().focustarget.y == 228)
-set("units.focus.display", "ever")
-assert(positions().focustarget.y == 228 + 57)
 
 -- The debuff type border: one client button whose four edges line the frame,
 -- in the debuff's type color, on friendly units only.
@@ -410,19 +396,17 @@ UnitFrame:Update(player)
 
 -- Damaged counts go back to their defaults.
 units().focus.debuffCount, units().focus.auraSize, units().pet.auraSweep = 99, 2, "yes"
-profile().auraShift.focus = "far"
 local repaired = frames:Repair(profile())
 table.sort(repaired)
-assert(table.concat(repaired, ",") == "auraShift.focus,focus.auraSize,focus.debuffCount,pet.auraSweep",
-    table.concat(repaired, ","))
-assert(units().focus.debuffCount == 12 and units().focus.auraSize == 18 and profile().auraShift.focus == 0)
+assert(table.concat(repaired, ",") == "focus.auraSize,focus.debuffCount,pet.auraSweep", table.concat(repaired, ","))
+assert(units().focus.debuffCount == 12 and units().focus.auraSize == 18)
 
 -- In combat a change waits.
 state.combat = true
 set("units.focus.auraSize", 24)
-assert(focus.auraRow.height == 57 and positions().focustarget.y == 228 + 57)
+assert(focus.auraRow.height == 57)
 afterCombat()
-assert(focus.auraRow.height == 100 and positions().focustarget.y == 228 + 100)
+assert(focus.auraRow.height == 100 and positions().focustarget.y == 228)
 set("units.focus.auraSize", 18)
 assert(#state.errors == 0, tostring(state.errors[1]))
 
@@ -447,5 +431,5 @@ assert(engine:SetOption("AuroFrames", "playerAuras.sort", "name"))
 assert(env.BuffFrame:GetParent() == env.UIParent and boxes(state) == 1, "no retry until a reload")
 
 print("AuroEngine and AuroFrames: client aura buttons, player buff and debuff boxes, cancel, debuff borders, "
-    .. "weapon enchants, sorting, growth, frame aura rows, filters, dispel borders, room for the frames below, "
+    .. "weapon enchants, sorting, growth, frame aura rows, filters, dispel borders, "
     .. "frame types, fallbacks, layout, repair and combat passed")

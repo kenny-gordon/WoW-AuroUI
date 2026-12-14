@@ -92,11 +92,6 @@ for _, info in ipairs(everyFrame) do
         for key, value in pairs(info.cell) do cell[key] = value end
     end
 end
--- The room each following frame was last given for aura rows (Frame.lua).
-local auraShift = {}
-for _, info in ipairs(frames.units) do
-    if info.follow then auraShift[info.unit] = 0 end
-end
 
 -- Positions of the cast bars, timers and aura boxes, by layout key.
 local extraPositions = {}
@@ -121,7 +116,7 @@ local defaults = {
     -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
     -- (EverSuit's: shown in a group, markers 22, a 10-second pull).
     raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, hideBlizzard = true },
-    positions = positions, units = unitDefaults, auraShift = auraShift,
+    positions = positions, units = unitDefaults,
 }
 
 -- Reads and writes a dotted path ("castBar.width") in a settings table.
@@ -212,13 +207,6 @@ local function repair(settings)
         if not engine.Layout:IsValidPosition(settings.positions[key]) then
             settings.positions[key] = copy(position)
             fixed[#fixed + 1] = key .. ".position"
-        end
-    end
-    for unit in pairs(auraShift) do
-        local value = settings.auraShift[unit]
-        if type(value) ~= "number" or value < 0 or value > 2000 then
-            settings.auraShift[unit] = 0
-            fixed[#fixed + 1] = "auraShift." .. unit
         end
     end
     if not listed(UnitFrame.textStyles, settings.textStyle) then

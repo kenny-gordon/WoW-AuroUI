@@ -11,11 +11,8 @@ local UnitFrame = engine.UnitFrame
 -- above the target, on their outer edges; the focus above the target and its
 -- own target beside it. Positions are measured from the screen bottom, so they
 -- move clear of a bottom panel. Portraits and markers sit on the outer side, as
--- Blizzard's player and target portraits do.
---
--- follow: the frame whose aura rows this one makes room for (M5d). The focus
--- lifts by its own rows, which would otherwise reach the target's cast bar,
--- and its target beside it lifts with it (dir 1).
+-- Blizzard's player and target portraits do. Aura rows hang below each frame
+-- into the room the layout leaves; no frame moves for them.
 frames.units = {
     { unit = "player", name = "Player", width = 260, height = 60, powerHeight = 10, marker = "LEFT", portrait = "LEFT",
       position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -280, y = 68 } },
@@ -23,7 +20,7 @@ frames.units = {
       cast = true,
       position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 70 } },
     { unit = "focus", name = "Focus", width = 141, height = 44, powerHeight = 7, marker = "RIGHT", portrait = "RIGHT",
-      cast = true, follow = { unit = "focus", dir = 1 },
+      cast = true,
       position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 219.5 } },
     { unit = "pet", name = "Pet", width = 115, height = 37, powerHeight = 6, textSize = 10, marker = "LEFT",
       portrait = "LEFT",
@@ -32,7 +29,7 @@ frames.units = {
       powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
       position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = 540, y = 182.5 } },
     { unit = "focustarget", name = "FocusTarget", label = "Focus target", width = 115, height = 37,
-      powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT", follow = { unit = "focus", dir = 1 },
+      powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
       position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 425, y = 228 } },
 }
 local byUnit = {}
@@ -71,37 +68,7 @@ local function sharedFor(info, db)
 end
 function frames:SharedFor(info, db) return sharedFor(info, db) end
 
--- The height of a frame's aura rows while AuroUI's frame shows (else 0).
-function frames:AuraRoom(db, unit, shown)
-    if not shown or not self:ShowsOwn(db.units[unit].display) then return 0 end
-    return UnitFrame:AuraRoom(db.units[unit], sharedFor(byUnit[unit], db))
-end
-
-local function same(a, b) return math.abs(a - b) < 0.01 end
-
--- Frames still in their default slot make room for the aura rows they
--- follow; db.auraShift remembers the room given, so a later change moves
--- them again. A frame moved by hand stays where it was put.
-function frames:ShiftForAuras(db, shown)
-    for _, info in ipairs(self.units) do
-        local follow = info.follow
-        if follow then
-            local unit = info.unit
-            local position, default = db.positions[unit], info.position
-            local last = db.auraShift[unit]
-            if position.point == default.point and position.relPoint == default.relPoint and same(position.x, default.x)
-                and position.stack == default.stack
-                and (same(position.y, default.y) or same(position.y, default.y + follow.dir * last)) then
-                local room = self:AuraRoom(db, follow.unit, shown)
-                position.y = default.y + follow.dir * room
-                db.auraShift[unit] = room
-            end
-        end
-    end
-end
-
 function frames:ApplyPositions(db)
-    self:ShiftForAuras(db, self.handle == nil or self.handle:IsEnabled())
     for _, info in ipairs(self.units) do
         local frame = created[info.unit]
         if frame then self:Position(frame, db.positions[info.unit]) end
@@ -140,7 +107,6 @@ end
 
 -- Brings every frame in line with db. shown: the module is on. Out of combat.
 function frames:Apply(db, shown)
-    self:ShiftForAuras(db, shown)
     for _, info in ipairs(self.units) do
         local unit = info.unit
         local cfg = db.units[unit]

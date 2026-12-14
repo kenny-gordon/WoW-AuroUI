@@ -28,7 +28,7 @@ Each layout is **data in AuroUI**, written once. Switching a layout reads nothin
 - The Layout page in Setup gets a **Layout** choice. Picking one asks for confirmation, then applies that layout to every module in the active profile, at once.
 - The choice is saved per profile, so a character or spec can use a different layout.
 - After a switch you can still move frames with `/auro unlock`. Your moves stay until you pick a layout again. "Reset positions" returns frames to the active layout's places, not always to Aurochs.
-- Saved settings keep only what differs from the defaults, so a position saved under older defaults would mix its saved fields with new ones. When a release changes a default position, raise `Layout.DEFAULTS_VERSION` (AuroEngine/Layout.lua): each module's frames then move to the current defaults once per profile, the first time the module registers them, and a returning player is told once in chat. Version 2 is the Aurochs defaults from L2.
+- Saved settings keep only what differs from the defaults, so a position saved under older defaults would mix its saved fields with new ones. When a release changes a default position, raise `Layout.DEFAULTS_VERSION` (AuroEngine/Layout.lua): each module's frames then move to the current defaults once per profile, the first time the module registers them, and a returning player is told once in chat. Version 2 is the Aurochs defaults from L2; version 3 stops the focus lifting for its aura rows.
 
 ### How this avoids EverSuit's three failures
 
@@ -125,7 +125,7 @@ AuroUI was captured the same way (`/aurocapture auro-default`, a new profile, `/
 
 - AuroPanel: the bottom edge, 24 high, gap 4, experience strip on at 16. AuroBars' status bars are off by default, so progress shows once.
 - AuroBars: bars 1–3, pet and stance land 44 up through the panel's inset. Bars 4 and 5 are 22 up from the middle. The vehicle exit is 36. The bag bar is at 0.6 in the bottom-right corner with the micro menu 12 above it.
-- AuroFrames: player and target 260 x 60 beside the bars; pet and target of target above them (they no longer move for aura rows, which hang below); focus and focus target above the target; the cast bar 12 above the stack; buffs and debuffs 12 left of the map at the top; party 140 wide and raid at the left; main tanks on their own spot above the raid; bosses in a centred row at the top, 20 apart, cast bars above them; raid tools at the top left.
+- AuroFrames: player and target 260 x 60 beside the bars; pet and target of target above them; focus and focus target above the target (no frame moves for aura rows, which hang below); the cast bar 12 above the stack; buffs and debuffs 12 left of the map at the top; party 140 wide and raid at the left; main tanks on their own spot above the raid; bosses in a centred row at the top, 20 apart, cast bars above them; raid tools at the top left.
 - AuroMaps at the top-right corner, 4 in. AuroMeter at the top-left corner, 380 wide, 5 rows. The AuroBags window 98 in from the right.
 
 Still different, for an in-game recapture (`/aurocapture auro-aurochs`) to measure, or for L5:
