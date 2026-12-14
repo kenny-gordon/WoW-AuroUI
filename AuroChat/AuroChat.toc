@@ -12,4 +12,6 @@ Text.lua
 Skin.lua
 Buttons.lua
 History.lua
+Dock.lua
+Menu.lua
 Core.lua

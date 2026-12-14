@@ -119,7 +119,7 @@ client.methods.GetChildren = function(self) return unpack(children[self] or {}) 
 local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
     width = true, height = true, scale = true, alpha = true, level = true, text = true, mouse = true,
     mask = true, zoom = true, clamped = true, strata = true, fixedStrata = true, fixedLevel = true, drag = true,
-    texture = true, allPoints = true, blobs = true, rect = true }
+    texture = true, allPoints = true, blobs = true, rect = true, font = true, textColor = true }
 local function guarded(name, parent, kind, path)
     local frame = client.widget(kind or "Frame", name, parent)
     local base = getmetatable(frame)
@@ -196,6 +196,24 @@ local compartment = guarded("AddonCompartmentFrame", cluster, "DropdownButton")
 rawset(compartment, "registeredAddons", { {}, {} })
 rawset(compartment, "menuGenerator", function(_, root) root.addons = true end)
 rawset(compartment, "UpdateDisplay", function() end)
+compartment.width, compartment.height, compartment.level = 20, 20, 3
+compartment:SetPoint("TOPRIGHT", cluster, "TOPRIGHT", -10, -40)
+-- Its round art and count text; textures AuroMaps draws join its regions.
+local compartmentRegions = {}
+local compartmentArt = guarded(nil, compartment, "Texture", "AddonCompartmentFrame.art")
+compartmentRegions[1] = compartmentArt
+rawset(compartment, "GetRegions", function() return unpack(compartmentRegions) end)
+rawset(compartment, "CreateTexture", function(self)
+    local texture = client.widget("Texture", nil, self)
+    compartmentRegions[#compartmentRegions + 1] = texture
+    return texture
+end)
+local compartmentText = guarded(nil, compartment, "FontString", "AddonCompartmentFrame.Text")
+compartmentText:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+compartmentText:SetTextColor(1, 0.82, 0)
+compartmentText:SetPoint("CENTER", compartment, "CENTER", 0, 1)
+rawset(compartmentText, "GetTextColor", function(self) return unpack(self.textColor) end)
+rawset(compartment, "Text", compartmentText)
 -- "Rotate minimap" (a CVar callback) resets the mask and the compass.
 rawset(cluster, "UpdateMinimapConfig", function()
     Minimap:SetMaskTexture("ui-hud-minimap-frame-generic-mask")
@@ -326,19 +344,34 @@ assert(Minimap.blobs.QuestBlobRingScalar == 0 and maps.native.rings.QuestBlobRin
 -- Compass art and the border.
 assert(compass.alpha == 0 and underlay.alpha == 0, "compass art is alpha 0")
 assert(maps.border and not maps.border.hidden, "the 1px border")
--- Zoom buttons park (the wheel zooms natively); the zone button, tracking,
--- calendar and compartment fade so the cluster keeps its size.
+-- Zoom buttons park (the wheel zooms natively); the zone button, tracking
+-- and calendar fade so the cluster keeps its size.
 assert(parked(Minimap.ZoomIn) and parked(Minimap.ZoomOut) and parked(Minimap.ZoomHitArea))
 assert(faded(zone) and zone.parent == cluster, "zone button faded in place")
-assert(faded(tracking) and faded(calendar) and faded(compartment))
+assert(faded(tracking) and faded(calendar))
+-- Blizzard's own addon compartment moves into the map's top-right corner,
+-- flat: its click is Blizzard's, so it opens the real addon menu.
+assert(not faded(compartment) and compartment.parent == Minimap and compartment.width == 16)
+assert(compartment.points[1][1] == "TOPRIGHT" and compartment.points[1][2] == Minimap
+    and compartment.points[1][4] == -3 and compartment.points[1][5] == -3)
+assert(compartmentArt.alpha == 0 and #compartmentRegions > 1, "round art gives way to the flat fill")
+assert(compartment.level > maps.zone.level, "above the zone text, so its clicks arrive")
+assert(compartmentText.textColor[2] == 1 and compartmentText.points[1][1] == "CENTER"
+    and compartmentText.points[1][5] == 0)
 assert(not faded(clock) and clock.alpha ~= 0, "Automatic keeps the clock while AuroPanel shows no time")
 assert(parked(diel), "day/night badge parked")
 assert(not parked(coords), "Blizzard's coordinates stay while AuroMaps' are off")
--- Our zone text, shortcuts, compartment button and drawer toggle.
+-- Our zone text, shortcuts and drawer toggle sit above the zone text.
 assert(maps.zone and not maps.zone.hidden and maps.zone.text.text == "Goldshire")
 assert(not maps.shortcuts.tracking.hidden and not maps.shortcuts.calendar.hidden)
 assert(maps.shortcuts.calendar.points[1][4] == 3 + 16 + 2, "calendar sits right of tracking")
-assert(not maps.compartmentButton.hidden and maps.compartmentButton.count.text == "2")
+assert(maps.shortcuts.tracking.level > maps.zone.level and maps.toggle.level > maps.zone.level)
+-- Other addons' buttons left on the map move out to the square's edge.
+local edge = otherButton.points[1]
+assert(#otherButton.points == 1 and edge[1] == "CENTER" and edge[2] == Minimap, "squared onto the edge")
+assert(near(math.max(math.abs(edge[4]), math.abs(edge[5])), Minimap.width / 2 + 5), "on the edge, not in the corner")
+assert(edge[4] < 0 and edge[5] > 0, "still in its corner")
+assert(pin.points[1] == nil, "map pins are left alone")
 noWrites("on")
 
 -- Position: the visible map lands on the mover ---------------------------------------------------
@@ -384,6 +417,15 @@ assert(near(cluster.points[1][4], -100 + 16), "a drag places the map")
 assert(Layout:Reset("AuroMaps"))
 runTimers()
 assert(maps.db.position.x == -4 and near(cluster.points[1][4], -4 + 16), "reset")
+-- Blizzard Classic and Modern: where Blizzard's minimap sits; Aurochs brings back the corner.
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(Layout:ApplyLayout(name))
+    runTimers()
+    assert(maps.db.position.x == -27.5 and maps.db.position.y == -57.5 and near(cluster.points[1][4], -27.5 + 16))
+end
+assert(Layout:ApplyLayout("aurochs"))
+runTimers()
+assert(maps.db.position.x == -4 and maps.db.position.y == -4 and near(cluster.points[1][4], -4 + 16))
 -- Edit Mode: Blizzard's position and clamping come back while it is open.
 engine.EditMode:Set(true)
 runTimers()
@@ -513,19 +555,31 @@ noWrites("extras")
 
 -- Compartment -------------------------------------------------------------------------------------
 
-client.fire(maps.compartmentButton, "OnClick", "LeftButton")
-assert(state.menus[#state.menus].root.addons, "the flat button opens Blizzard's addon menu")
+-- The cluster lays its children out again (Edit Mode, resizes): back to the corner.
+compartment:SetPoint("TOPRIGHT", cluster, "TOPRIGHT", -10, -40)
+assert(#compartment.points == 1 and compartment.points[1][2] == Minimap and compartment.points[1][4] == -3)
+-- Late entries: Blizzard redraws the button; its art stays hidden.
+compartmentArt:SetAlpha(1)
+compartment:UpdateDisplay()
+assert(compartmentArt.alpha == 0)
+-- Hover: the flat look lights up and the tooltip counts the entries.
+client.fire(compartment, "OnEnter")
+assert(env.GameTooltip:IsShown())
+client.fire(compartment, "OnLeave")
 set("addonButton", "hide")
-assert(faded(compartment) and maps.compartmentButton.hidden)
+assert(faded(compartment) and compartment.parent == cluster, "hidden: faded where Blizzard keeps it")
+assert(compartment.points[1][2] == cluster and compartment.width == 20 and compartmentArt.alpha == 1)
+assert(maps.toggle.points[1][4] == -3, "the toggle takes the corner")
 set("addonButton", "panel")
-assert(not maps.compartmentButton.hidden, "stays on the map until AuroPanel shows the addon menu")
+assert(compartment.parent == Minimap and not faded(compartment),
+    "stays on the map until AuroPanel shows the addon menu")
 assert(Layout:GetShared("minimapAddons") == "panel")
 Layout:Publish("Panel", "panelAddons", true)
 runTimers()
-assert(maps.compartmentButton.hidden and faded(compartment), "AuroPanel's addon menu takes over")
+assert(faded(compartment) and compartment.parent == cluster, "AuroPanel's addon menu takes over")
 Layout:Publish("Panel", "panelAddons", nil)
 runTimers()
-assert(not maps.compartmentButton.hidden)
+assert(compartment.parent == Minimap and not faded(compartment))
 set("addonButton", "show")
 assert(Layout:GetShared("minimapAddons") == nil)
 noWrites("compartment")
@@ -546,6 +600,8 @@ assert(maps.toggle.points[1][4] == -(3 + 16 + 2))
 -- LibDBIcon's mouseover fade does not reach collected buttons.
 bagButton.fadeOut:Play()
 assert(bagButton.alpha == 1, "collected buttons stay visible")
+bagButton:SetAlpha(0)
+assert(bagButton.alpha == 1, "show-on-mouseover's alpha 0 does not empty a drawer cell")
 -- New buttons join through the library's callback.
 local newButton = iconButton("Meter")
 libCallbacks.LibDBIcon_IconCreated.fn("LibDBIcon_IconCreated", newButton, "Meter")
@@ -563,7 +619,29 @@ set("collectOther", true)
 assert(otherButton.parent == drawer and pin.parent == Minimap, "other buttons collected, pins not")
 set("collectOther", false)
 assert(otherButton.parent == Minimap and otherButton.width == 24, "given back live")
-assert(otherButton.points[1][1] == "TOPLEFT" and otherButton.points[1][4] == -6)
+assert(otherButton.points[1][1] == "CENTER" and #otherButton.points == 1, "and squared onto the edge again")
+-- Alignment off: the addon's own point comes back.
+set("alignOther", false)
+assert(#otherButton.points == 1 and otherButton.points[1][1] == "TOPLEFT" and otherButton.points[1][4] == -6)
+set("alignOther", true)
+assert(otherButton.points[1][1] == "CENTER")
+-- The addon moves its button: the new point is kept and projected.
+otherButton:ClearAllPoints()
+otherButton:SetPoint("BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", 6, -6)
+edge = otherButton.points[1]
+assert(edge[1] == "CENTER" and edge[4] > 0 and edge[5] < 0, "re-projected in its new corner")
+assert(maps.aligned[otherButton].original[1] == "BOTTOMRIGHT")
+-- A second anchor from the addon: the projection lets go, its anchors stay.
+otherButton:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 0, 0)
+assert(#otherButton.points == 2 and otherButton.points[1][1] ~= "CENTER" and otherButton.points[2][1] ~= "CENTER")
+otherButton:ClearAllPoints()
+otherButton:SetPoint("TOPLEFT", Minimap, "TOPLEFT", -6, 6)
+assert(otherButton.points[1][1] == "CENTER")
+-- Square off: buttons go back to the round map's points.
+set("square", false)
+assert(otherButton.points[1][1] == "TOPLEFT" and otherButton.points[1][5] == 6)
+set("square", true)
+assert(otherButton.points[1][1] == "CENTER")
 -- Flat off: the ring and size come back.
 set("flatButtons", false)
 assert(bagButton.border.alpha == 1 and bagButton.width == 31)
@@ -621,12 +699,21 @@ assert(Minimap.ZoomIn.parent == Minimap and diel.parent == container)
 for _, frame in ipairs({ zone, tracking, calendar, clock, compartment }) do
     assert(frame.alpha == 1 and frame.mouse == true and not frame.hidden, "faded frames back")
 end
+-- The compartment back in the cluster, as Blizzard built it.
+assert(compartment.parent == cluster and compartment.width == 20 and compartment.level == 3)
+assert(#compartment.points == 1 and compartment.points[1][2] == cluster and compartment.points[1][5] == -40)
+assert(compartmentArt.alpha == 1 and compartmentText.textColor[2] == 0.82 and compartmentText.points[1][5] == 1)
+assert(compartmentText.font[1] == "Fonts\\FRIZQT__.TTF" and compartmentText.font[2] == 12)
+compartment:SetPoint("TOPRIGHT", cluster, "TOPRIGHT", -10, -40)
+assert(compartment.points[1][2] == cluster, "Blizzard's layout is left alone")
+-- Other addons' buttons back at their own points.
+assert(#otherButton.points == 1 and otherButton.points[1][1] == "TOPLEFT" and otherButton.points[1][4] == -6)
 assert(cluster.points[1][4] == 0 and cluster.points[1][5] == 0, "the cluster at Blizzard's position")
 assert(cluster.clamped == true, "clamping back")
 assert(Layout:GetShared("minimapLeft") == nil)
 assert(mailPoint()[2] == indicator, "mail back")
 assert(bagButton.parent == Minimap and late.parent == Minimap and newButton.parent == Minimap, "buttons back")
-assert(maps.zone.hidden and maps.border.hidden and maps.compartmentButton.hidden and maps.toggle.hidden)
+assert(maps.zone.hidden and maps.border.hidden and maps.toggle.hidden)
 noWrites("off")
 assert(engine:SetModuleEnabled("AuroMaps", true))
 runTimers()

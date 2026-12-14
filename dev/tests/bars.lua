@@ -315,6 +315,23 @@ assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(476 / 
 -- Stance: three forms take room.
 assert(header("stance").width == 3 * 30 + 2 * 4)
 
+-- Blizzard Classic and Modern: Blizzard's fixed spots, still unmoved; Aurochs brings the stack back.
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(engine.Layout:ApplyLayout(name))
+    assert(at("1").point == "BOTTOMRIGHT" and at("1").relPoint == "BOTTOM" and at("1").x == -39 and at("1").y == 2)
+    assert(point(bar1)[1] == "BOTTOMRIGHT" and point(bar1)[3] == "BOTTOM" and point(bar1)[5] == 2)
+    assert(at("2").point == "BOTTOMLEFT" and at("2").x == -579 and at("2").y == 88 and at("3").x == 5)
+    assert(at("4").point == "RIGHT" and at("4").x == -5 and at("5").x == -55)
+    assert(at("micro").relPoint == "BOTTOM" and at("micro").x == -34.5 and at("bags").x == 274.5)
+    assert(not bars.db.bars["1"].moved and not bars.db.bars["2"].moved and not bars.db.micro.moved)
+    assert(near(engine.Layout:GetBottomStack(), 137 + 30), "the stance bar on top of bar 2")
+end
+assert(engine.Layout:ApplyLayout("aurochs"))
+assert(at("1").point == "BOTTOM" and at("1").relPoint == nil and at("1").y == 24 and point(bar1)[5] == 24)
+assert(at("2").y == 24 + 42 and at("4").x == -4 and at("micro").point == "BOTTOMRIGHT")
+assert(not bars.db.bars["1"].moved and not bars.db.micro.moved)
+assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30))
+
 -- Visibility drivers.
 assert(bar1.drivers.visibility == "[petbattle]hide;show")
 assert(header("pet").drivers.visibility == "[petbattle]hide;[novehicleui,@pet,exists,nopossessbar]show;hide")

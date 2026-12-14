@@ -24,6 +24,15 @@ local defaults = {
 }
 bags.defaults = defaults
 
+-- The window's spot by layout. Blizzard's bags open in a column at the right
+-- edge, above the bag bar: AuroUI's single window sits there, left of bars 4
+-- and 5; in Modern it rises above the focus and target of target.
+local positions = {
+    aurochs = defaults.position,
+    classic = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 132 },
+    modern = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 317 },
+}
+
 local function say(text) print("AuroBags: " .. text) end
 bags.Say = say
 
@@ -148,7 +157,7 @@ local function itemOf(text)
 end
 
 local function resetPosition()
-    db.position = copy(defaults.position)
+    db.position = copy(engine.Layout:ResolveDefault(positions))
     bags:PlaceWindow()
     say("the bags are back in their default spot.")
 end
@@ -343,7 +352,7 @@ handle = engine:RegisterModule(addonName, {
         bags.activeTab = "all"
         engine.Layout:Register(addonName, "window", {
             label = "Bags",
-            default = defaults.position,
+            default = positions,
             get = function() return db.position end,
             size = function()
                 local window = bags.window

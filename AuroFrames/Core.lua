@@ -43,6 +43,15 @@ local function copy(position)
         stack = position.stack }
 end
 
+-- A layout entry's defaults: the Aurochs spot and Blizzard's Classic and Modern ones.
+local function layoutDefaults(key, position)
+    return {
+        aurochs = copy(position),
+        classic = copy(frames.layouts.classic[key]),
+        modern = copy(frames.layouts.modern[key]),
+    }
+end
+
 local positions, unitDefaults = {}, {}
 for _, info in ipairs(everyFrame) do
     positions[info.unit] = copy(info.position)
@@ -577,7 +586,8 @@ for _, entry in ipairs({
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.followMinimap", label = "Keep beside the minimap",
       description = "With AuroMaps on, the boxes keep a small gap left of the map wherever it is. Moving a box "
-          .. "sideways turns this off; Reset positions turns it on again.",
+          .. "sideways turns this off; Reset positions turns it on again. Only the Aurochs layout follows "
+          .. "the map: Blizzard Classic and Modern keep Blizzard's spot.",
       apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon",
@@ -717,7 +727,7 @@ handle = engine:RegisterModule(addonName, {
             local unit = info.unit
             engine.Layout:Register(addonName, unit, {
                 label = info.label,
-                default = copy(info.position),
+                default = layoutDefaults(unit, info.position),
                 get = function() return db.positions[unit] end,
                 size = function() return db.units[unit].width, db.units[unit].height end,
                 isActive = function() return handle:IsEnabled() and frames:ShowsOwn(db.units[unit].display) end,
@@ -728,7 +738,7 @@ handle = engine:RegisterModule(addonName, {
             local unit = info.unit
             engine.Layout:Register(addonName, unit, {
                 label = info.label,
-                default = copy(info.position),
+                default = layoutDefaults(unit, info.position),
                 get = function() return db.positions[unit] end,
                 size = function() return frames:GroupSize(info, db) end,
                 -- A docked main tank list moves with the raid.
@@ -741,7 +751,7 @@ handle = engine:RegisterModule(addonName, {
         end
         engine.Layout:Register(addonName, "castbar", {
             label = "Player cast bar",
-            default = copy(frames.castPositions.castbar),
+            default = layoutDefaults("castbar", frames.castPositions.castbar),
             get = function() return db.positions.castbar end,
             size = function() return db.castBar.width, db.castBar.height end,
             isActive = function() return handle:IsEnabled() and frames:StandaloneShown(db) end,
@@ -751,7 +761,7 @@ handle = engine:RegisterModule(addonName, {
             local key = box[1]
             engine.Layout:Register(addonName, key, {
                 label = box[2],
-                default = copy(frames.auraPositions[key]),
+                default = layoutDefaults(key, frames.auraPositions[key]),
                 get = function() return db.positions[key] end,
                 size = function() return db.playerAuras.width, db.playerAuras.height end,
                 isActive = function() return handle:IsEnabled() and frames:PlayerAurasShown(db) end,
@@ -763,7 +773,7 @@ handle = engine:RegisterModule(addonName, {
         end
         engine.Layout:Register(addonName, "mirror", {
             label = "Breath and fatigue timers",
-            default = copy(frames.castPositions.mirror),
+            default = layoutDefaults("mirror", frames.castPositions.mirror),
             get = function() return db.positions.mirror end,
             size = function()
                 return frames.MIRROR_WIDTH, 3 * frames.MIRROR_HEIGHT + 2 * frames.MIRROR_GAP
@@ -773,7 +783,7 @@ handle = engine:RegisterModule(addonName, {
         })
         engine.Layout:Register(addonName, "raidTools", {
             label = "Raid tools",
-            default = copy(frames.raidToolsPosition),
+            default = layoutDefaults("raidTools", frames.raidToolsPosition),
             get = function() return db.positions.raidTools end,
             size = function() return 56, 20 end,
             isActive = function() return handle:IsEnabled() and frames:RaidToolsShown(db) end,

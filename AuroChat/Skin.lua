@@ -4,8 +4,8 @@
 -- one; a flat edit box with an accent border while typing; a thin scroll
 -- bar; the AuroUI font at Blizzard's saved size; fading; Shift+wheel.
 --
--- Position and size stay with Edit Mode (review decision 1): everything here
--- follows the window wherever Blizzard puts it.
+-- Everything here follows the window: Dock.lua places the main one (or
+-- leaves it to Edit Mode), and Blizzard places the others.
 local addonName, chat = ...
 local engine = AuroEngine
 local Skin, Media, Pixel = engine.Skin, engine.Media, engine.Pixel
@@ -349,6 +349,7 @@ function chat:Repaint()
     for frame in pairs(fills) do paintScroll(frame) end
     for edit in pairs(edits) do paintEdit(edit) end
     self:RefreshTabs()
+    self:RefreshMenus()
     -- Everything else is recorded once, so applying again only repaints.
     if self.active then self:SkinFrames() end
 end

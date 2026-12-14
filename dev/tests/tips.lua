@@ -591,6 +591,12 @@ assert(engine.Layout:SetOffset(engine.Layout:GetEntry("AuroTips:anchor"), "x", 4
 assert(engine.Layout:SetUnlocked(false))
 assert(tips.db.anchorPosition.x == 40 and point(anchor)[4] == 40)
 assert(engine.Layout:Reset("AuroTips") and tips.db.anchorPosition.x == -100 and point(anchor)[4] == -100)
+-- Blizzard Classic and Modern: the corner of Blizzard's tooltip spot; Aurochs brings back its own.
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(engine.Layout:ApplyLayout(name))
+    assert(tips.db.anchorPosition.x == -9 and tips.db.anchorPosition.y == 85 and point(anchor)[4] == -9)
+end
+assert(engine.Layout:ApplyLayout("aurochs") and tips.db.anchorPosition.x == -100 and point(anchor)[4] == -100)
 -- Another addon's anchor stays theirs.
 game:SetOwner(unitFrame, "ANCHOR_TOP")
 assert(not tips:IsPlaced())

@@ -417,6 +417,7 @@ function maps:InstallMapHooks()
             if maps.active then
                 maps:ApplySize(maps.db)
                 maps:ApplyBorder(maps.db)
+                maps:AlignOtherButtons()
             end
         end, 0)
         maps:QueuePosition()

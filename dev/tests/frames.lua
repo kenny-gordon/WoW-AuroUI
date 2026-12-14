@@ -224,6 +224,41 @@ engine.Layout:SetBottomStack("Test", 200)
 assert(point(player)[5] == 68 and point(target)[5] == 70, "beside the stack, not on it")
 engine.Layout:SetBottomStack("Test", nil)
 
+-- Blizzard Classic and Modern: the unit frames take Blizzard's spots, none on
+-- another at 1920x1080; Aurochs brings back its own.
+local function rect(position, width, height)
+    local function across(spot) return spot:find("LEFT") and 0 or spot:find("RIGHT") and 1 or 0.5 end
+    local function up(spot) return spot:find("BOTTOM") and 0 or spot:find("TOP") and 1 or 0.5 end
+    local relative = position.relPoint or position.point
+    local left = across(relative) * 1920 + position.x - across(position.point) * width
+    local bottom = up(relative) * 1080 + position.y - up(position.point) * height
+    return { left, bottom, left + width, bottom + height }
+end
+local function apart(a, b) return a[3] <= b[1] or b[3] <= a[1] or a[4] <= b[2] or b[4] <= a[2] end
+local unitFrames = { player = player, target = target, focus = focus, pet = pet, targettarget = tot,
+    focustarget = focusTarget }
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(engine.Layout:ApplyLayout(name))
+    local positions = frames.db.positions
+    local boxes = {}
+    for unit, frame in pairs(unitFrames) do
+        local position = positions[unit]
+        assert(point(frame)[1] == position.point and point(frame)[4] == position.x and point(frame)[5] == position.y, unit)
+        boxes[unit] = rect(position, frame.width, frame.height)
+    end
+    for one, a in pairs(boxes) do
+        for other, b in pairs(boxes) do assert(one == other or apart(a, b), name .. ": " .. one .. " on " .. other) end
+    end
+end
+assert(engine.Layout:ApplyLayout("classic"))
+assert(point(player)[1] == "TOPLEFT" and point(player)[3] == "TOPLEFT" and point(player)[4] == 4 and point(player)[5] == -4)
+assert(point(target)[4] == 276 and point(focus)[4] == 500 and point(focus)[5] == -240)
+assert(engine.Layout:ApplyLayout("modern"))
+assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[3] == "BOTTOM" and point(player)[5] == 250)
+assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 300 and point(focus)[4] == 572)
+assert(engine.Layout:ApplyLayout("aurochs"))
+assert(point(player)[4] == -280 and point(player)[5] == 68 and point(target)[4] == 280 and point(pet)[4] == -540)
+
 -- Text: Blizzard's font with its soft shadow, no outline (the user's M5 choice).
 assert(player.nameText.font[1] == env.STANDARD_TEXT_FONT and player.nameText.font[2] == 11
     and player.nameText.font[3] == "")

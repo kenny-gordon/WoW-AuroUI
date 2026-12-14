@@ -10,6 +10,7 @@ local _, maps = ...
 local engine = AuroEngine
 local Skin = engine.Skin
 local Try = maps.Try
+local unpack = unpack or table.unpack
 
 local LAUNCHER = "LibDBIcon10_AuroUI"
 
@@ -75,6 +76,157 @@ function maps:IsCollectable(child)
     return self.db.collectOther and maps.IsOtherAddonButton(child, name) or false
 end
 
+-- Anchors read and set through the frame's own API.
+local function readPoints(region)
+    local points = {}
+    for i = 1, maps.Number(region, "GetNumPoints", 0) do
+        local ok, point, relative, relativePoint, x, y = pcall(region.GetPoint, region, i)
+        if ok and engine.SafeString(point) and not engine.IsSecret(relative) then
+            points[#points + 1] = { point, relative, engine.SafeString(relativePoint, point), engine.SafeNumber(x, 0),
+                engine.SafeNumber(y, 0) }
+        end
+    end
+    return points
+end
+
+local function setPoints(region, points)
+    Try(region, "ClearAllPoints")
+    for _, p in ipairs(points) do Try(region, "SetPoint", p[1], p[2], p[3], p[4], p[5]) end
+end
+
+-- Square-edge alignment ---------------------------------------------------------------------
+-- Other addons' buttons left on the map are placed for a round map, so on the
+-- square one they float inside the corners. As EverMaps did, a button with a
+-- single anchor on the map has its centre projected onto the square's edge;
+-- its own point is recorded and given back when alignment stops. LibDBIcon
+-- buttons follow the square shape themselves.
+
+local aligned = setmetatable({}, { __mode = "k" }) -- button -> { original, placing, adjusted, x, y }
+maps.aligned = aligned
+
+local function alignWanted()
+    return maps.active and maps.squared == true and maps.db.alignOther and not maps.yieldTo or false
+end
+
+local function axis(point, size, low, high)
+    if point:find(low, 1, true) then return -size / 2 end
+    if point:find(high, 1, true) then return size / 2 end
+    return 0
+end
+
+local function onMap(button)
+    local map = maps.Map()
+    return map and button:GetParent() == map and not collected[button] and not isProtected(button)
+end
+
+local function placeAtSquare(button, state)
+    local map = maps.Map()
+    if not (state.original and onMap(button)) or maps.Number(button, "GetNumPoints", 0) ~= 1 then return end
+    local point, relative, relativePoint, x, y = unpack(state.original)
+    if relative ~= map and relative ~= "Minimap" then return end
+    local width, height = maps.Number(map, "GetWidth", 0), maps.Number(map, "GetHeight", 0)
+    if width <= 0 or height <= 0 then return end
+    local bx, by = maps.Number(button, "GetWidth", 0), maps.Number(button, "GetHeight", 0)
+    local cx = axis(relativePoint, width, "LEFT", "RIGHT") + x - axis(point, bx, "LEFT", "RIGHT")
+    local cy = axis(relativePoint, height, "BOTTOM", "TOP") + y - axis(point, by, "BOTTOM", "TOP")
+    local distance = math.max(math.abs(cx) / (width / 2 + 5), math.abs(cy) / (height / 2 + 5))
+    -- Buttons well inside the map, or far off it, were placed on purpose.
+    if distance < 0.5 or distance > 1.75 then return end
+    state.placing = true
+    button:ClearAllPoints()
+    button:SetPoint("CENTER", map, "CENTER", cx / distance, cy / distance)
+    state.x, state.y = cx / distance, cy / distance
+    state.placing, state.adjusted = nil, true
+    return true
+end
+
+-- A library that added a second anchor beside the projected one: the
+-- projection goes, the button's own anchors stay.
+local function releaseMultipleAnchors(button, state)
+    if not state.adjusted or collected[button] then return end
+    if not onMap(button) then
+        state.adjusted = nil
+        return
+    end
+    local map = maps.Map()
+    local anchors, projected, originalPresent = {}, false, false
+    for _, anchor in ipairs(readPoints(button)) do
+        if anchor[1] == "CENTER" and anchor[2] == map and anchor[3] == "CENTER"
+            and math.abs(anchor[4] - state.x) < 0.001 and math.abs(anchor[5] - state.y) < 0.001 then
+            projected = true
+        else
+            anchors[#anchors + 1] = anchor
+            if anchor[1] == state.original[1] then originalPresent = true end
+        end
+    end
+    if projected then
+        if not originalPresent then anchors[#anchors + 1] = state.original end
+        state.placing = true
+        setPoints(button, anchors)
+        state.placing = nil
+    end
+    state.adjusted = nil
+end
+
+local function restoreAnchor(button, state)
+    if not state or not state.adjusted or collected[button] then return end
+    if not onMap(button) or maps.Number(button, "GetNumPoints", 0) ~= 1 then
+        state.adjusted = nil
+        return
+    end
+    state.placing = true
+    setPoints(button, { state.original })
+    state.placing, state.adjusted = nil, nil
+end
+
+local function realign(button, state)
+    if maps.Number(button, "GetNumPoints", 0) ~= 1 then releaseMultipleAnchors(button, state) end
+    if not (alignWanted() and placeAtSquare(button, state)) then restoreAnchor(button, state) end
+end
+
+local function trackAlignment(button)
+    local points = readPoints(button)
+    if #points ~= 1 then return end
+    local state = { original = points[1] }
+    aligned[button] = state
+    -- The addon moved its button: that is the new point to keep and project.
+    hooksecurefunc(button, "SetPoint", function(self, point)
+        if state.placing or collected[self] then return end
+        if InCombatLockdown() then
+            maps.handle:WhenSafe("align", function() maps:AlignOtherButtons() end)
+            return
+        end
+        if maps.Number(self, "GetNumPoints", 0) ~= 1 then
+            releaseMultipleAnchors(self, state)
+            return
+        end
+        for _, anchor in ipairs(readPoints(self)) do
+            if anchor[1] == point then state.original = anchor; break end
+        end
+        realign(self, state)
+    end)
+end
+
+function maps:AlignOtherButtons()
+    if InCombatLockdown() then
+        self.handle:WhenSafe("align", function() maps:AlignOtherButtons() end)
+        return
+    end
+    local map = maps.Map()
+    if not map then return end
+    if alignWanted() then
+        local ok, children = pcall(function() return { map:GetChildren() } end)
+        for _, child in ipairs(ok and children or {}) do
+            local name = nameOf(child)
+            if not aligned[child] and name and not isLibDBIcon(name) and onMap(child)
+                and maps.IsOtherAddonButton(child, name) then
+                trackAlignment(child)
+            end
+        end
+    end
+    for button, state in pairs(aligned) do realign(button, state) end
+end
+
 -- Layout ------------------------------------------------------------------------------------
 
 -- A button (or its data object) can ask to keep its round art. AuroUI's own
@@ -121,6 +273,11 @@ function maps:LayoutDrawer()
             if state.flat then Try(button, "SetSize", size, size) end
             button:SetPoint("TOPLEFT", drawer, "TOPLEFT", gap + column * (size + gap), -(gap + row * (size + gap)))
             Try(button, "SetAlpha", 1)
+            -- A reparented button keeps its old level, which can sit under the
+            -- drawer's background. Adopt fixes the level of buttons that lock it
+            -- (LibDBIcon); the rest are raised here.
+            local okFixed, fixed = Try(button, "IsFrameLevelFixed")
+            if not (okFixed and fixed == true) then Try(button, "SetFrameLevel", drawer:GetFrameLevel() + 2) end
             shown = shown + 1
         end
         if state.plate then state.plate:SetShown(button:IsShown()) end
@@ -138,23 +295,6 @@ end
 -- Flat buttons ------------------------------------------------------------------------------
 -- LibDBIcon's round border and backdrop go to alpha 0; the icon fills the
 -- cell over a flat plate of AuroMaps' own, behind the button.
-
-local function readPoints(region)
-    local points = {}
-    for i = 1, maps.Number(region, "GetNumPoints", 0) do
-        local ok, point, relative, relativePoint, x, y = pcall(region.GetPoint, region, i)
-        if ok and engine.SafeString(point) and not engine.IsSecret(relative) then
-            points[#points + 1] = { point, relative, engine.SafeString(relativePoint, point), engine.SafeNumber(x, 0),
-                engine.SafeNumber(y, 0) }
-        end
-    end
-    return points
-end
-
-local function setPoints(region, points)
-    Try(region, "ClearAllPoints")
-    for _, p in ipairs(points) do Try(region, "SetPoint", p[1], p[2], p[3], p[4], p[5]) end
-end
 
 local function flatten(button, state)
     if state.flat or keepsShape(button) then return end
@@ -243,9 +383,21 @@ local function hookButton(button)
             end
         end)
     end
+    -- LibDBIcon's "show on mouseover" also sets alpha 0 outright, which left
+    -- empty cells in the drawer.
+    hooksecurefunc(button, "SetAlpha", function(self, alpha)
+        local state = collected[self]
+        if state and not state.alpha1 and type(alpha) == "number" and alpha < 1 then
+            state.alpha1 = true
+            Try(self, "SetAlpha", 1)
+            state.alpha1 = nil
+        end
+    end)
 end
 
 local function adopt(button)
+    -- A button squared onto the map's edge is recorded at its own point.
+    restoreAnchor(button, aligned[button])
     local state = {
         parent = button:GetParent(), points = readPoints(button),
         width = maps.Number(button, "GetWidth", 0), height = maps.Number(button, "GetHeight", 0),
@@ -382,36 +534,50 @@ local function setupDrawer()
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "AuroMapsDrawer") end
     maps.toggle, maps.drawer = toggle, drawer
     anchorDrawer()
-    -- New LibDBIcon buttons join the drawer and follow the map's shape.
-    local lib = LibStub and LibStub("LibDBIcon-1.0", true)
-    if type(lib) == "table" and type(lib.RegisterCallback) == "function" then
-        lib.RegisterCallback(maps, "LibDBIcon_IconCreated", function()
-            if not maps.active then return end
-            maps:CollectButtons()
-            if maps.squared then maps:RefreshButtonShape() end
-        end)
-    end
+end
+
+-- New LibDBIcon buttons join the drawer and follow the map's shape, whether or
+-- not the drawer is on.
+local function hookLibDBIcon()
+    if maps.libDBIconHooked or not LibStub then return end
+    local ok, lib = pcall(LibStub, "LibDBIcon-1.0", true)
+    if not ok or type(lib) ~= "table" or type(lib.RegisterCallback) ~= "function" then return end
+    maps.libDBIconHooked = true
+    lib.RegisterCallback(maps, "LibDBIcon_IconCreated", function()
+        if not maps.active then return end
+        maps:CollectButtons()
+        if maps.squared then maps:RefreshButtonShape() end
+    end)
 end
 
 function maps:ApplyButtons(db)
     self.yieldTo = maps.ButtonCollector()
+    if self.active then hookLibDBIcon() end
     local on = self.active and db.collectButtons and not self.yieldTo
     if on and not self.drawer and maps.Map() then setupDrawer() end
-    if not self.drawer then return end
-    if on then
-        -- Opting out of other buttons gives those back.
-        if not db.collectOther then self:ReleaseButtons(true) end
-        self:FlattenButtons(db.flatButtons)
-        self:CollectButtons()
-        -- Some addons make their buttons a little after login.
-        self.handle:After(2, function() if maps.active then maps:CollectButtons() end end)
-    else
-        local failed = self:ReleaseButtons(false)
-        if failed > 0 then
-            print("AuroMaps: " .. failed .. " addon button(s) could not be given back; /reload restores them.")
+    if self.drawer then
+        if on then
+            -- Opting out of other buttons gives those back.
+            if not db.collectOther then self:ReleaseButtons(true) end
+            self:FlattenButtons(db.flatButtons)
+            self:CollectButtons()
+        else
+            local failed = self:ReleaseButtons(false)
+            if failed > 0 then
+                print("AuroMaps: " .. failed .. " addon button(s) could not be given back; /reload restores them.")
+            end
+            self.drawer:Hide()
         end
-        self.drawer:Hide()
+        self:LayoutDrawer()
+        self:PlaceToggle()
     end
-    self:LayoutDrawer()
-    self:PlaceToggle()
+    self:AlignOtherButtons()
+    -- Some addons make their buttons a little after login.
+    if self.active then
+        self.handle:After(2, function()
+            if not maps.active then return end
+            maps:CollectButtons()
+            maps:AlignOtherButtons()
+        end)
+    end
 end

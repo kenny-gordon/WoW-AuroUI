@@ -639,6 +639,14 @@ local point, relative, relPoint = unpack(window().points[1])
 assert(point == "BOTTOMRIGHT" and relative == UIParent and relPoint == "BOTTOMRIGHT")
 command("reset")
 assert(bags.db.position.x == -98 and bags.db.position.y == 24, "reset")
+-- Blizzard Classic and Modern: above Blizzard's bag bar, left of bars 4 and 5; reset keeps the layout.
+assert(engine.Layout:ApplyLayout("classic"))
+assert(bags.db.position.x == -105 and bags.db.position.y == 132 and window().points[1][5] == 132)
+assert(engine.Layout:ApplyLayout("modern"))
+bags.db.position.x = 0
+command("reset")
+assert(bags.db.position.x == -105 and bags.db.position.y == 317, "reset to the active layout's spot")
+assert(engine.Layout:ApplyLayout("aurochs") and bags.db.position.x == -98 and bags.db.position.y == 24)
 noWrites("actions")
 
 -- Repair ------------------------------------------------------------------------------------------

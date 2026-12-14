@@ -18,6 +18,13 @@ frames.castPositions = {
     castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 228 },
     mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -96 },
 }
+-- Blizzard Classic and Modern: the cast bar was hidden in the capture (Blizzard's
+-- bottom container places it at runtime), so it sits centred above the stance and
+-- pet bars; the timers stay at Blizzard's spot.
+for _, name in ipairs({ "classic", "modern" }) do
+    frames.layouts[name].castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 200 }
+    frames.layouts[name].mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -96 }
+end
 frames.MIRROR_WIDTH, frames.MIRROR_HEIGHT, frames.MIRROR_GAP = 220, 18, 4
 local MIRROR_COUNT = 3
 local MIRROR_TICK = 0.1

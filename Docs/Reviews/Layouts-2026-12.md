@@ -133,10 +133,44 @@ Still different, for an in-game recapture (`/aurocapture auro-aurochs`) to measu
 - Party cells step 76 apart; EverSuit's step 104 (its detail row and two aura rows).
 - EverSuit's bag bar is its own 208 x 28 row with the backpack first; AuroBars scales Blizzard's.
 - EverSuit has a second meter window; AuroMeter has one.
-- EverSuit moves chat (380 x 80 at 8, 104) and the objective tracker (right edge 1915). No AuroUI module places either yet.
+- EverSuit moves chat (380 x 80 at 8, 104) and the objective tracker (right edge 1915). AuroChat now places chat there (8, 60 above the panel's 44 inset, 380 x 80); no AuroUI module places the objective tracker yet.
 - EverSuit's totem bar has no AuroBars counterpart.
 
 L2 compares each value with AuroUI's current defaults and records each difference. Where EverSuit's coordinates differ only because of an AuroUI anchor change (for example, measuring from the stack), the visible place on screen must match, not the numbers.
+
+### L3: what changed, and what is left
+
+Every registered frame now has Classic and Modern positions, taken from the 1080p captures (`classic` and `modern` in `dev/AuroCapture/captures/2026-12-14-1080p.lua`). Each frame keeps the corner Blizzard anchors, so it stays in place at other resolutions. `/auro layout classic` and `/auro layout modern` move every frame there. `/auro layout aurochs` brings back the L2 defaults, which are unchanged.
+
+- AuroEngine: `Layout:ResolveDefault(default, name)` gives a default's position in a layout. Modules that keep their own defaults (AuroBars, the meter's and bags' reset commands) use it, so they agree with the editor.
+- AuroBars: Blizzard's fixed spots, the same in both layouts:
+  - Bar 1's right edge is on the micro menu, with the bag bar after it.
+  - Bars 2 and 3 are on the row above, with the status bars between.
+  - Stance and pet bars sit on bar 2. Bars 4 and 5 are columns at the right edge. Bars 6 to 8 are Blizzard's centre rows.
+  - The vehicle exit is left of bar 1.
+  - These spots don't follow the stack's sizes. A bar keeps Blizzard's anchored edge, and the stack top for AuroFrames is the highest bottom bar.
+  - Switching layouts leaves bars unmoved, so Aurochs restacks them.
+- AuroFrames:
+  - Classic: player and target at the top left, target of target under the target, focus and focus target below them.
+  - Modern: player and target either side of the centre above the bars, with the small frames on their outer edges.
+  - Party and raid sit at the top left under the raid tools. Main tanks are under the raid, clear of the party column.
+  - Buffs and debuffs are at Blizzard's top-right spots. They follow AuroMaps' map only in Aurochs, and the setting's description says so.
+- Other modules:
+  - AuroMaps: the map is at Blizzard's minimap spot.
+  - AuroChat: the window's corner is at Blizzard's first chat window's corner (35, 145).
+  - AuroTips: the anchor is at Blizzard's tooltip corner (9 in, 85 up).
+  - AuroBags: the window is above the bag bar, left of bars 4 and 5. In Modern it rises above the focus.
+  - AuroMeter: Blizzard has no meter, so it goes at the left edge under the party.
+- Tests: each module suite switches to Classic, Modern and back, and checks key frames. AuroFrames also checks that no unit frame covers another at 1920x1080.
+
+Still to do:
+
+- Some frames were hidden in the captures (Blizzard places them at runtime), so their places are estimates: the pet frame, the cast bar (centred, 200 up), the pet bar, the vehicle exit, bosses and raid frames. Recapture with Edit Mode open and those frames shown.
+- AuroUI's player and target are 260 wide, against Blizzard's 232. Classic's target sits 26 right and Modern's focus 52 right so they don't cover a neighbour. L5 sizes should bring back Blizzard's exact spacing.
+- Bosses keep Aurochs' top row. Blizzard's column at the right edge needs L5's arrangement.
+- No module places the objective tracker. In Classic and Modern it shares the right side with the bags window when both are open.
+- AuroPanel has no layout entry. It stays on the bottom edge in every layout, and the bottom frames are lifted by its inset.
+- Bar art is L4.
 
 ## Build order
 
@@ -146,7 +180,7 @@ This work belongs to fine-tuning (T). It starts after W8, because W8 is editing 
 |---|---|---|
 | L1 | **Done.** Engine: layouts as data. Positions keyed by layout, plus a profile `layout` value. `Layout:ApplyLayout(name)` and Reset return frames to the active layout. A Layout choice on the Layout page. Tests for both. | AuroEngine Layout.lua, Shared.lua, the Layout page, tests |
 | L2 | Aurochs: capture the EverSuit Default profile. Make every module's Aurochs defaults match it on screen. A test checks every registered frame has an Aurochs position. | every module's defaults |
-| L3 | Classic and Modern positions from Blizzard's preset data, for every registered frame. Managed-container frames get their recorded places. | every module's layout data |
+| L3 | **Done** (see "L3: what changed, and what is left"). Classic and Modern positions from Blizzard's preset data, for every registered frame. Managed-container frames hidden in the capture have estimated places until a recapture. | every module's layout data |
 | L4 | AuroBars Blizzard style: Blizzard's button textures, bar art, end caps and page arrows from client atlases. Decide here between drawing the art and handing the bars back to Blizzard. | AuroBars |
 | L5 | Sizes and arrangement per layout: bars shown, rows, button size, unit frame sizes. | AuroBars, AuroFrames |
 | L6 | In-game checks, below. | Docs/InGameChecks.md |

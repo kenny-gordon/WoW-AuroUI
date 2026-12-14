@@ -101,12 +101,29 @@ client.methods.SetAlpha = function(self, value) self.alpha = value end
 client.methods.GetAlpha = function(self) return self.alpha or 1 end
 client.methods.SetMultiLine = function(self, value) self.multiLine = value end
 client.methods.HighlightText = function(self) self.highlighted = true end
+client.methods.SetClampedToScreen = function(self, value) self.clamped = value end
+client.methods.IsClampedToScreen = function(self) return self.clamped end
+client.methods.SetClampRectInsets = function(self, ...) self.clampInsets = { ... } end
+client.methods.GetClampRectInsets = function(self) return unpack(self.clampInsets or { 0, 0, 0, 0 }) end
+client.methods.GetTextColor = function(self) return unpack(self.textColor or { 1, 1, 1, 1 }) end
+-- Blizzard saves a chat window's place and size after its resize handle lets go.
+env.FCF_SavePositionAndDimensions = function() end
+-- Blizzard's menu system: Menu.ModifyMenu by menu tag.
+state.menus = {}
+env.Menu = { ModifyMenu = function(tag, fn) state.menus[tag] = fn end }
+env.NORMAL_FONT_COLOR = { r = 1, g = 0.82, b = 0 }
+env.CreateFont = function(name)
+    local font = client.widget("Font", name)
+    env[name] = font
+    return font
+end
 
 -- Guarded Blizzard frames: AuroChat changes them only through their methods.
 local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
     width = true, height = true, scale = true, alpha = true, level = true, text = true, strata = true,
     texture = true, allPoints = true, enabled = true, font = true, focused = true, fading = true,
-    timeVisible = true, scrolled = true, messages = true, mouseOver = true }
+    timeVisible = true, scrolled = true, messages = true, mouseOver = true, clamped = true, clampInsets = true,
+    textColor = true, fontObject = true, colorTexture = true, vertexColor = true }
 local function guard(frame, label)
     local base = getmetatable(frame)
     setmetatable(frame, { __index = base.__index, __newindex = function(t, key, value)
@@ -217,6 +234,8 @@ end
 
 -- Blizzard marks docked windows with isDocked = 1, undocked with nil.
 local frame1, frame2, frame3 = chatWindow(1, 1), chatWindow(2, 1), chatWindow(3, nil)
+-- Blizzard's size and clamp for the main window (its insets keep the button column on screen).
+frame1.width, frame1.height, frame1.clamped, frame1.clampInsets = 430, 120, true, { -35, 35, 38, -50 }
 -- The combat log's filter bar.
 local quick = guarded("Frame", "CombatLogQuickButtonFrame_Custom", frame2)
 quick.height = 24
@@ -261,7 +280,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Blizzard", "Text", "Skin", "Buttons", "History", "Core" }) do
+for _, file in ipairs({ "Blizzard", "Text", "Skin", "Buttons", "History", "Dock", "Menu", "Core" }) do
     load("AuroChat/" .. file .. ".lua", "AuroChat", chat)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -581,6 +600,142 @@ table.insert(env.CHAT_FRAMES, "ChatFrame4")
 runTimers()
 assert(env.ChatFrame4Background.texture == nil and chat.panels[frame4], "a new window is dressed")
 
+-- CHT-01: the main window's place (review decision 1, reversed) -----------------------------------
+
+local Layout = engine.Layout
+local column1 = frame1.buttonFrame
+local function at(x, y) return frame1.points[1][1] == "BOTTOMLEFT" and frame1.points[1][2] == UIParent
+    and frame1.points[1][3] == "BOTTOMLEFT" and frame1.points[1][4] == x and frame1.points[1][5] == y end
+assert(at(8, 60) and frame1.width == 380 and frame1.height == 80, "Aurochs: 8, 60 at 380 x 80")
+assert(frame1.clamped == false and frame1.clampInsets[1] == 0 and frame1.clampInsets[4] == 0, "unclamped")
+assert(column1.points[1][1] == "TOPLEFT" and column1.points[1][2] == chat.panels[frame1]
+    and column1.points[1][3] == "TOPRIGHT" and column1.points[2][3] == "BOTTOMRIGHT", "the column off the panel")
+-- AuroPanel's strip lifts it to 104, where EverSuit's chat is.
+Layout:SetInset("Panel", "BOTTOM", 44)
+runTimers()
+assert(at(8, 104), "the panel's inset")
+Layout:SetInset("Panel", "BOTTOM", nil)
+runTimers()
+-- The mover.
+local chatEntry = Layout:GetEntry("AuroChat:window")
+assert(chatEntry and chatEntry.spec.isActive(), "the chat window is on the layout editor")
+local chatWidth, chatHeight = chatEntry.spec.size()
+assert(chatWidth == 380 and chatHeight == 80)
+chat.db.position.x = 100
+chatEntry.spec.apply()
+runTimers()
+assert(at(100, 60), "a drag places the window")
+assert(Layout:Reset("AuroChat"))
+runTimers()
+assert(chat.db.position.x == 8 and at(8, 60), "reset")
+-- Blizzard Classic and Modern: Blizzard's first chat window's corner; Aurochs brings back its own.
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(Layout:ApplyLayout(name))
+    runTimers()
+    assert(chat.db.position.x == 35 and chat.db.position.y == 145 and at(35, 145), name)
+end
+assert(Layout:ApplyLayout("aurochs"))
+runTimers()
+assert(chat.db.position.x == 8 and at(8, 60))
+-- Blizzard re-anchors, resizes and clamps it (Edit Mode's layout, its chat code): put back next frame.
+frame1:ClearAllPoints()
+frame1:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 145)
+frame1:SetSize(440, 130)
+frame1:SetClampedToScreen(true)
+column1:ClearAllPoints()
+column1:SetPoint("TOPRIGHT", frame1, "TOPLEFT", -2, 0)
+runTimers()
+assert(at(8, 60) and frame1.width == 380 and frame1.clamped == false, "put back")
+assert(column1.points[1][2] == chat.panels[frame1], "the column put back")
+-- Blizzard's resize handle sets the size.
+frame1.width, frame1.height = 500, 150
+env.FCF_SavePositionAndDimensions(frame1)
+assert(chat.db.width == 500 and chat.db.height == 150, "the resize is saved")
+-- A save straight after Blizzard's own resize is not the player's.
+frame1:SetSize(600, 300)
+env.FCF_SavePositionAndDimensions(frame1)
+runTimers()
+assert(chat.db.width == 500 and frame1.width == 500, "Blizzard's resize is undone, not saved")
+set("width", 380)
+set("height", 80)
+assert(frame1.width == 380 and frame1.height == 80, "the size settings")
+-- Edit Mode gets Blizzard's newest position, size, clamp and column.
+engine.EditMode:Set(true)
+runTimers()
+assert(at(35, 145) and frame1.width == 600 and frame1.height == 300, "Edit Mode gets Blizzard's window")
+assert(frame1.clamped == true and frame1.clampInsets[1] == -35, "and its clamp")
+assert(column1.points[1][1] == "TOPRIGHT" and column1.points[1][2] == frame1, "and its column")
+env.FCF_SavePositionAndDimensions(frame1)
+assert(chat.db.width == 380, "Edit Mode's saves are its own")
+engine.EditMode:Set(false)
+runTimers()
+assert(at(8, 60) and frame1.width == 380 and frame1.clamped == false and column1.points[1][2] == chat.panels[frame1],
+    "placed again after Edit Mode")
+-- Placement handed back to Blizzard and Edit Mode.
+set("managePosition", false)
+assert(at(35, 145) and frame1.width == 600 and frame1.clamped == true and column1.points[1][2] == frame1)
+assert(not chatEntry.spec.isActive() and setting("Chat window width").disabled(), "no mover, no size")
+frame1:SetSize(450, 140)
+runTimers()
+assert(frame1.width == 450, "Blizzard's to size")
+set("managePosition", true)
+assert(at(8, 60) and frame1.width == 380, "placed again")
+command("reset")
+assert(hasOutput("chat window position and size reset"))
+noWrites("position")
+
+-- The chat shortcut menu in the AuroUI look -------------------------------------------------------
+
+local modifyMenu = state.menus.MENU_CHAT_SHORTCUTS
+assert(modifyMenu, "the chat menu is modified")
+local acquired, released, initializers = nil, nil, {}
+local child = { AddInitializer = function(_, fn) initializers[#initializers + 1] = fn end,
+    EnumerateElementDescriptions = function() return ipairs({}) end }
+local root = { AddMenuAcquiredCallback = function(_, fn) acquired = fn end,
+    AddMenuReleasedCallback = function(_, fn) released = fn end,
+    EnumerateElementDescriptions = function() return ipairs({ child }) end }
+modifyMenu(channelButton, root)
+assert(acquired == nil, "other menus keep Blizzard's look")
+modifyMenu(menuButton, root)
+assert(acquired and released)
+local menuBackground = guarded("Texture", nil, nil, "menu.background")
+rawset(menuBackground, "GetAtlas", function() return "common-dropdown-bg" end)
+local menu = guarded("Frame", nil, UIParent, "menu")
+local attached, reinitialized = {}, 0
+rawset(menu, "GetRegions", function() return menuBackground end)
+rawset(menu, "AttachTexture", function()
+    attached[#attached + 1] = client.widget("Texture")
+    return attached[#attached]
+end)
+rawset(menu, "ReinitializeAll", function() reinitialized = reinitialized + 1 end)
+acquired(menu)
+local chatColors = engine.Skin:GetColors("AuroChat")
+assert(#initializers == 1, "rows are styled as they show")
+assert(menuBackground.alpha == 0 and #attached == 5 and not attached[1].hidden, "a flat surface over Blizzard's")
+assert(attached[1].colorTexture[1] == chatColors.window[1] and attached[2].colorTexture[1] == chatColors.border[1])
+-- A row: its label, a second (muted) text, the highlight and the submenu arrow.
+local label = guarded("FontString", nil, nil, "row.fontString")
+label:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+label.textColor, label.text = { 1, 0.82, 0, 1 }, "Settings"
+local hint = guarded("FontString", nil, nil, "row.hint")
+hint:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+hint.textColor = { 1, 1, 1, 1 }
+local row = guarded("Button", nil, menu, "row")
+rawset(row, "fontString", label)
+rawset(row, "highlight", guarded("Texture", nil, row, "row.highlight"))
+rawset(row, "arrow", guarded("Texture", nil, row, "row.arrow"))
+rawset(row, "GetRegions", function() return label, hint end)
+initializers[1](row, child, menu)
+assert(label.textColor[1] == chatColors.text[1] and hint.textColor[1] == chatColors.muted[1], "palette text")
+assert(label.fontObject and label.fontObject.font[1] == engine.Media:GetFont(nil, "AuroChat")
+    and label.fontObject.font[2] == 12, "the AuroUI font at the row's size")
+assert(row.highlight.colorTexture[1] == chatColors.hover[1] and row.arrow.texture:find("expand_more", 1, true))
+chat:Repaint()
+assert(reinitialized > 0, "new colors repaint the open menu")
+released(menu)
+assert(menuBackground.alpha == 1 and attached[1].hidden, "Blizzard's background back on release")
+noWrites("menu")
+
 -- Blizzard's chat settings on the page.
 assert(setting("Timestamps").get() == "none")
 setting("Timestamps").set("%H:%M ")
@@ -603,6 +758,10 @@ saved.padding, saved.buttons, saved.backgroundAlpha, saved.keywords, saved.fade 
 local fixed = chat:Repair(saved)
 assert(#fixed == 5 and saved.padding == 4 and saved.buttons == "mouseover" and saved.backgroundAlpha == 0.6)
 assert(saved.keywords == "" and saved.fade == true)
+saved.position, saved.width = { x = "left" }, 5000
+fixed = chat:Repair(saved)
+assert(#fixed == 2 and saved.position.point == "BOTTOMLEFT" and saved.position.x == 8 and saved.width == 380,
+    "a damaged position and size")
 local char = { history = { { text = "ok" }, "bad", { text = 5 } } }
 chat.RepairHistory(char)
 assert(#char.history == 1 and char.history[1].text == "ok")
@@ -632,6 +791,13 @@ assert(edit1.points[1][1] == "TOPLEFT" and edit1.points[1][4] == -5 and edit1.po
 assert(edit1.font[1] == "Fonts\\ARIALN.TTF" and edit1.header.font[1] == "Fonts\\ARIALN.TTF")
 assert(menuArt[1].texture == "chat:up" and menuArt[4].texture == "hilight" and glyph.hidden, "the menu button")
 assert(frame1.buttonFrame.alpha == 1 and menuButton.parent == frame1.buttonFrame)
+assert(at(35, 145) and frame1.width == 450 and frame1.height == 140 and frame1.clamped == true
+    and frame1.clampInsets[1] == -35, "the main window back with Blizzard")
+assert(column1.points[1][1] == "TOPRIGHT" and column1.points[1][2] == frame1, "the column back")
+assert(not chatEntry.spec.isActive(), "no mover while off")
+frame1:SetSize(460, 140)
+runTimers()
+assert(frame1.width == 460, "the size hooks are inert")
 assert(not engine.ModuleHandle.IsTicking(chat.handle, "buttons"), "the button watch stops")
 -- Inert: no filters, hooks do nothing, nothing saved.
 frame1:SetFont("Fonts\\FRIZQT__.TTF", 12, "")

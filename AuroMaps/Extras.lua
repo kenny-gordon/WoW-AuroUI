@@ -2,10 +2,11 @@
 -- calendar icons in place of Blizzard's buttons, the mail icon in the map's
 -- corner, the day/night badge and the clock.
 --
--- Blizzard's tracking and calendar buttons, zone button, clock and
--- compartment are faded by the Cleaner (alpha 0, mouse off), never hidden or
--- reparented: they are shown children of MinimapCluster, which sizes itself
--- from them, and the other buttons anchor to them.
+-- Blizzard's tracking and calendar buttons, zone button and clock are faded
+-- by the Cleaner (alpha 0, mouse off), never hidden or reparented: they are
+-- shown children of MinimapCluster, which sizes itself from them, and the
+-- other buttons anchor to them. The compartment is the exception
+-- (Compartment.lua).
 local _, maps = ...
 local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin

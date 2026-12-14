@@ -38,6 +38,33 @@ for _, info in ipairs(frames.units) do
     info.main = info.unit == "player" or info.unit == "target" or info.unit == "focus"
     byUnit[info.unit] = info
 end
+
+-- Blizzard's Classic and Modern presets (Docs/Reviews/Layouts-2026-12.md), by
+-- layout key, captured at 1920x1080: each frame keeps the corner Blizzard
+-- anchors. Other files add their frames. Where AuroUI's wider frames would
+-- cover their neighbour at Blizzard's spacing, the neighbour moves out just
+-- enough (Classic's target 26 right, Modern's focus 52 right) and the small
+-- frames keep Blizzard's offsets from it, below its top. The pet was hidden
+-- in the capture: it sits under the player as the target of target does
+-- under the target.
+frames.layouts = {
+    classic = {
+        player = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -4 },
+        target = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 276, y = -4 },
+        targettarget = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 400, y = -94 },
+        pet = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 64, y = -94 },
+        focus = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 500, y = -240 },
+        focustarget = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 574, y = -307 },
+    },
+    modern = {
+        player = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -300, y = 250 },
+        target = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 300, y = 250 },
+        targettarget = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 424, y = 183 },
+        pet = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -500, y = 183 },
+        focus = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 572, y = 265 },
+        focustarget = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 646, y = 205 },
+    },
+}
 frames.created = {}
 local created = frames.created
 local unavailable = {}   -- unit -> true when the frame could not draw health

@@ -38,7 +38,9 @@ local function label(point, y, kind)
     local frame = CreateFrame(kind or "Frame", nil, map)
     maps.handle:SetAppearanceOwner(frame)
     frame:SetHeight(18)
-    frame:SetFrameLevel(maps.Number(map, "GetFrameLevel", 1) + 5)
+    -- Under the corner icons and badge (map + 5): the zone text spans the
+    -- top edge and would take their clicks.
+    frame:SetFrameLevel(maps.Number(map, "GetFrameLevel", 1) + 4)
     frame:SetPoint(point .. "LEFT", map, point .. "LEFT", 0, y)
     frame:SetPoint(point .. "RIGHT", map, point .. "RIGHT", 0, y)
     frame.text = UI.Text(frame, "", 12)

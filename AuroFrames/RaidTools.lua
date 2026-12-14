@@ -35,6 +35,11 @@ frames.raidToolsShows = {
     { value = "always", label = "Always" },
 }
 frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -208 }
+-- Blizzard Classic and Modern: where Blizzard's raid manager tab hangs, just above
+-- the party and raid it heads.
+for _, name in ipairs({ "classic", "modern" }) do
+    frames.layouts[name].raidTools = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -123 }
+end
 
 local tools   -- the tab, once built
 

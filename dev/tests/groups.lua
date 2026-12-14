@@ -263,6 +263,19 @@ assert(engine.Layout:SetOffset(entry, "y", 269))
 assert(engine.Layout:SetUnlocked(false))
 assert(preview.hidden, "the preview goes with the layout editor")
 
+-- Blizzard Classic and Modern: party and raid hang at the top left, the main tanks under them.
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(engine.Layout:ApplyLayout(name))
+    local spot = frames.db.positions.party
+    assert(spot.point == "TOPLEFT" and spot.relPoint == "TOPLEFT" and spot.x == 22 and spot.y == -147)
+    assert(party.points[1][1] == "TOPLEFT" and party.points[1][3] == "TOPLEFT" and party.points[1][5] == -147)
+    assert(frames.db.positions.raid.y == -147 and frames.db.positions.maintank.x == 170)
+end
+assert(engine.Layout:ApplyLayout("aurochs"))
+local spot = frames.db.positions.party
+assert(spot.point == "TOPLEFT" and spot.relPoint == "LEFT" and spot.x == 4 and spot.y == 269)
+assert(party.points[1][3] == "LEFT" and party.points[1][5] == 269)
+
 -- Frame types -------------------------------------------------------------------------------------
 
 set("units.party.display", "blizzard")

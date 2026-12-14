@@ -175,11 +175,16 @@ function Layout:GetLayoutLabel(name)
     return layoutNames[name or self:GetActiveLayout()]
 end
 
--- An entry's default position in a layout (the active one by default).
-function Layout:GetDefault(entry, name)
-    local default = entry.spec.default
+-- A default's position in a layout (the active one by default). Modules that
+-- keep their own defaults use this too, so they agree with the editor.
+function Layout:ResolveDefault(default, name)
     if validPosition(default) then return default end
     return default[name or self:GetActiveLayout()] or default.aurochs
+end
+
+-- An entry's default position in a layout (the active one by default).
+function Layout:GetDefault(entry, name)
+    return self:ResolveDefault(entry.spec.default, name)
 end
 
 -- The version of the default positions. Saved settings keep only what differs

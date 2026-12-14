@@ -137,7 +137,9 @@ Nine files, about 2,400 lines:
    system on Forever; EverChat's dock needed hooks on SetPoint, SetSize, the
    clamp and three FCF functions to hold its spot against Blizzard. The panel,
    reserved edit box area and buttons follow wherever Edit Mode puts the
-   window. (CHT-01 partial.)
+   window. (CHT-01 partial.) **Reversed (2026-12, approved by the user):**
+   AuroChat now places the window itself, as EverChat does; see "Reversed
+   decisions" below.
 2. **Short channel names are not built.** Forever offers no safe way: they
    need AddMessage replaced, the exact cause of EverSuit's chat errors.
    (CHT-03 partial.)
@@ -145,9 +147,10 @@ Nine files, about 2,400 lines:
 
 ### Drop or defer
 
-- **The dock** (decision 1), **short channel names** (decision 2).
+- **The dock** (decision 1, since reversed), **short channel names**
+  (decision 2).
 - **Styling Blizzard's chat shortcut menu:** deferred; it keeps Blizzard's
-  look.
+  look. **Reversed (2026-12, approved by the user):** ported; see below.
 - **The Whispers tab button:** Blizzard's chat menu (New Window) does the
   same without addon code creating chat windows.
 - **Tab text font and size:** tabs keep Blizzard's font, since a different
@@ -194,5 +197,49 @@ history and copy, settings, tests and docs. Rows CHT-01 to CHT-09.
   `isDocked = 1`, not `true` (the tests now mock it so); history is added
   back only at login or a reload, never after turning AuroChat on
   mid-session; art whose file cannot be read is left alone.
-- **Not built:** the dock and short channel names (decisions 1 and 2), and
-  the deferred items above.
+- **Not built:** short channel names (decision 2), and the deferred items
+  above. The dock and the menu came later (below).
+
+## Reversed decisions (2026-12)
+
+The user approved both of these after the first build; they replace
+decision 1 and the deferred menu styling.
+
+- **The chat window's place (CHT-01):** `Dock.lua` places ChatFrame1 (the
+  dock) itself, as EverChat 0.4.1 does. Aurochs default: bottom left, 8 in,
+  380 x 80, as EverSuit measured in game at 1080p (8, 104 on screen). The
+  saved y is 60: the engine adds AuroPanel's 44-high bottom inset, as for
+  the action bars, so the spot on screen matches. The window is on the
+  layout editor ("Chat window": movers, reset, Layout defaults); the width
+  and height are under Size and layout, and Blizzard's resize handle saves
+  a new size (`FCF_SavePositionAndDimensions`, post-hooked). **Place the
+  chat window** (General, on by default) off hands position and size back to
+  Blizzard and Edit Mode. `/auro chat reset` restores both.
+  - **How it copes with Edit Mode:** the engine anchors the window
+    (`PlaceNative`), so Blizzard's re-anchors are put back on the next frame
+    and Edit Mode gets Blizzard's own position while it is open. AuroChat
+    does the same for what EverChat also held: the size (SetSize, SetWidth,
+    SetHeight), the clamp (unclamped with zero insets; SetClampedToScreen,
+    SetClampRectInsets) and the button column (hung off the panel's right
+    side, since Blizzard's spot left of the window is off screen at the
+    edge). What Blizzard sets while AuroChat holds the window becomes the
+    value given back when Edit Mode opens, the setting turns off or AuroChat
+    turns off. Only methods are called; nothing is written on the frames, and
+    no FCF function is called.
+  - **Not ported:** EverChat's move of the chat buttons into the tab row.
+  - **Layout defaults:** a new entry changes no existing default, so
+    `Layout.DEFAULTS_VERSION` stays 3.
+- **The chat shortcut menu:** `Menu.lua` ports EverChat's `Menu.lua` on
+  AuroEngine's Skin (role colors), Pixel (1-pixel edges), Media (the AuroUI
+  font at each row's own size, the `expand_more` icon for submenu arrows)
+  and Appearance. Only menus opened from the chat menu button are styled
+  (`Menu.ModifyMenu("MENU_CHAT_SHORTCUTS")`); the pooled menu frame gets a
+  flat surface from its own attached textures, Blizzard's background goes to
+  alpha 0 and comes back on release, and open menus repaint with new colors
+  or fonts. Rows are styled only while AuroChat is on.
+- **Tests:** `dev/tests/chat.lua` covers the default spot and size, the
+  panel's inset, the mover and reset, Blizzard's re-anchor, resize, clamp
+  and column moves put back, the resize handle saved (and Blizzard's own
+  resize not), Edit Mode, the setting off and on, release when AuroChat
+  turns off, repair of the position and size, and the menu (other menus
+  left alone, the surface, rows, repaint and release).

@@ -40,6 +40,8 @@ local defaults = {
     clockMode = "auto", addonButton = "show",
     -- The drawer: LibDBIcon buttons; other addons' only when asked (question 2).
     collectButtons = true, collectOther = false, flatButtons = true, drawerColumns = 6,
+    -- Other addons' buttons left on the square map sit on its edge (EverMaps).
+    alignOther = true,
 }
 maps.defaults = defaults
 
@@ -184,7 +186,7 @@ local settings = {
     setting({ type = "select", key = "clockMode", label = "Minimap clock", choices = CLOCK_MODES,
       description = "Automatic hides the clock while AuroPanel shows the time." }),
     setting({ type = "select", key = "addonButton", label = "Addon menu button", choices = ADDON_BUTTON,
-      description = "Blizzard's addon menu (AuroUI's entry included), on a flat button in the map's top-right "
+      description = "Blizzard's addon menu button (AuroUI's entry included), made flat in the map's top-right "
           .. "corner. Hidden, AuroUI is still on its minimap button or in the drawer. In AuroPanel waits for "
           .. "AuroPanel's addon menu; until then the button stays on the map." }),
     { type = "header", label = "Addon buttons" },
@@ -202,6 +204,10 @@ local settings = {
       description = "Collected buttons lose their round border and line up as flat squares.",
       disabled = function() return not db.collectButtons end,
       disabledReason = "Turn on Collect addon buttons first." }),
+    setting({ type = "toggle", key = "alignOther", label = "Line up other buttons on the square edge",
+      description = "Addon buttons left on the map, placed for a round map, move out to the square map's edge. "
+          .. "Turning this off puts them back where their addon placed them.",
+      disabled = function() return not db.square end, disabledReason = "Turn on Square map first." }),
     setting({ type = "range", key = "drawerColumns", label = "Drawer columns", min = LIMITS.drawerColumns[1],
       max = LIMITS.drawerColumns[2], step = 1, advanced = true,
       disabled = function() return not db.collectButtons end,
@@ -274,7 +280,12 @@ handle = engine:RegisterModule(addonName, {
         maps.db, maps.handle = saved, handle
         engine.Layout:Register(addonName, "map", {
             label = "Minimap",
-            default = maps.DEFAULT_POSITION,
+            -- Blizzard Classic and Modern: the map's top right corner where Blizzard's minimap sits.
+            default = {
+                aurochs = maps.DEFAULT_POSITION,
+                classic = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -27.5, y = -57.5 },
+                modern = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -27.5, y = -57.5 },
+            },
             get = function() return db.position end,
             size = function() return maps:MapSize() end,
             isActive = function() return maps:IsPlacing() end,
@@ -300,6 +311,9 @@ handle = engine:RegisterModule(addonName, {
             handle:WhenSafe("size", function() maps:ApplySize(db) end)
         end))
         handle:RegisterEvent("MINIMAP_PING", whenActive(function(_, unit) maps:OnPing(unit) end))
+        for _, event in ipairs({ "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
+            handle:RegisterEvent(event, whenActive(function() maps:AlignOtherButtons() end))
+        end
         handle:RegisterEvent("ADDON_LOADED", whenActive(function(_, name)
             if name == "Blizzard_HybridMinimap" then maps:ApplyHybrid() end
             -- The clock loads on demand; a collector may arrive late.

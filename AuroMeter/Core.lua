@@ -31,6 +31,14 @@ local defaults = {
 }
 meter.defaults = defaults
 
+-- The meter's spot by layout. Blizzard has no meter: in Classic and Modern it
+-- sits at the left edge under the party, clear of the unit frames and the chat window.
+local positions = {
+    aurochs = defaults.position,
+    classic = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -673 },
+    modern = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -673 },
+}
+
 local function say(text) print("AuroMeter: " .. text) end
 meter.Say = say
 
@@ -211,7 +219,7 @@ local function setUnlocked(on)
 end
 
 local function resetPosition()
-    db.position = copy(defaults.position)
+    db.position = copy(engine.Layout:ResolveDefault(positions))
     meter:PlaceWindow()
     say("the meter is back in its default spot.")
 end
@@ -381,7 +389,7 @@ handle = engine:RegisterModule(addonName, {
         meter.db, meter.handle = saved, handle
         engine.Layout:Register(addonName, "window", {
             label = "Meter",
-            default = defaults.position,
+            default = positions,
             get = function() return db.position end,
             size = function() return db.width, meter.WindowHeight(db) end,
             isActive = function() return meter.active == true end,

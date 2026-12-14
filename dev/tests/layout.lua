@@ -250,6 +250,12 @@ local okCombat, combat = Layout:ApplyLayout("aurochs")
 assert(not okCombat and combat:find("combat", 1, true) and Layout:GetActiveLayout() == "modern")
 state.combat = false
 assert(Layout:ApplyLayout("aurochs") and Layout:GetActiveLayout() == "aurochs" and second.x == -40)
+-- A module's own default: one position for every layout, or by layout falling back to Aurochs.
+local single = { point = "TOP", x = 1, y = 2 }
+assert(Layout:ResolveDefault(single, "classic") == single)
+local byLayout = { aurochs = single, modern = { point = "LEFT", x = 3, y = 4 } }
+assert(Layout:ResolveDefault(byLayout, "modern").x == 3 and Layout:ResolveDefault(byLayout, "classic") == single)
+assert(Layout:ResolveDefault(byLayout) == single, "the active layout")
 -- /auro layout with no name still opens the editor.
 env.SlashCmdList.AUROENGINE("layout")
 assert(Layout:IsUnlocked())

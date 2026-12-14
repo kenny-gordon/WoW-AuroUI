@@ -329,10 +329,43 @@ end
 -- to 8, stance and pet above them; bars 4 and 5 as columns at the right
 -- edge; the vehicle exit beside bar 1. A bar not moved in the layout editor
 -- follows the bars below it, as the sizes change.
+--
+-- Blizzard Classic and Modern (Docs/Reviews/Layouts-2026-12.md) share their
+-- bars: fixed spots from Blizzard's presets, captured at 1920x1080. Bar 1's
+-- right edge meets the micro menu, bars 2 and 3 share the row above with
+-- the status bars between, stance and pet sit on top of bar 2, bars 4 and 5
+-- are columns at the right edge and bars 6 to 8 are rows at the centre.
+-- These spots do not follow the sizes; a frame of another size keeps the
+-- edge Blizzard anchors.
 
 local STACK = { "1", "2", "3", "6", "7", "8", "stance", "pet", "status" }
-bars.defaults = {}    -- key -> the current default position (the layout entry's, kept in place)
+bars.defaults = {}    -- key -> the layout entry's defaults by layout; Aurochs' is computed in place
 bars.COLUMN_LIFT = 22
+
+local BLIZZARD = {
+    ["1"] = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 2 },
+    ["2"] = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -579, y = 88 },
+    ["3"] = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 5, y = 88 },
+    ["4"] = { point = "RIGHT", relPoint = "RIGHT", x = -5, y = -77 },
+    ["5"] = { point = "RIGHT", relPoint = "RIGHT", x = -55, y = -77 },
+    ["6"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = -22.5 },
+    ["7"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = -72.5 },
+    ["8"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = -122.5 },
+    stance = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -571, y = 137 },
+    pet = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -17, y = 137 },
+    vehicle = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -605, y = 2 },
+    status = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 51 },
+    micro = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -34.5, y = 6 },
+    bags = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 274.5, y = 2 },
+}
+bars.BLIZZARD_POSITIONS = BLIZZARD
+
+-- A part's default in the active layout.
+local function activeDefault(key)
+    local default = bars.defaults[key]
+    return default and engine.Layout:ResolveDefault(default)
+end
+bars.ActiveDefault = function(_, key) return activeDefault(key) end
 
 -- Parts that are not button bars (the status bars, the micro menu, the bag
 -- bar) join the layout through an extra: { frame, config(), size(), shown(),
@@ -384,10 +417,17 @@ end
 local function setDefault(key, point, x, y)
     local default = bars.defaults[key]
     if not default then
-        default = {}
+        local blizzard = BLIZZARD[key]
+        default = { aurochs = {} }
+        if blizzard then
+            for _, name in ipairs({ "classic", "modern" }) do
+                default[name] = { point = blizzard.point, relPoint = blizzard.relPoint, x = blizzard.x, y = blizzard.y }
+            end
+        end
         bars.defaults[key] = default
     end
-    default.point, default.relPoint, default.x, default.y, default.stack = point, nil, x, y, nil
+    local aurochs = default.aurochs
+    aurochs.point, aurochs.relPoint, aurochs.x, aurochs.y, aurochs.stack = point, nil, x, y, nil
 end
 
 local function same(a, b)
@@ -423,16 +463,28 @@ function bars:ComputeDefaults()
     for key, extra in pairs(self.extras) do
         if extra.default then setDefault(key, extra.default()) end
     end
+    -- Blizzard's spots are fixed: the stack's top is the highest bar on the bottom edge.
+    if engine.Layout:GetActiveLayout() ~= "aurochs" then
+        top = 0
+        for _, key in ipairs(STACK) do
+            local _, height, shown = stackSize(key)
+            local cfg, default = configOf(key), activeDefault(key)
+            local relative = default.relPoint or default.point
+            if shown and height > 0 and cfg and not cfg.moved and relative:find("BOTTOM") then
+                top = math.max(top, default.y + height)
+            end
+        end
+    end
     return top
 end
 
--- A bar the editor has not moved sits at its default.
+-- A bar the editor has not moved sits at its default in the active layout.
 local function place(key)
-    local cfg, default = configOf(key), bars.defaults[key]
+    local cfg, default = configOf(key), activeDefault(key)
     if not cfg.moved then
         local position = cfg.position
         position.point, position.relPoint, position.x, position.y, position.stack =
-            default.point, nil, default.x, default.y, nil
+            default.point, default.relPoint, default.x, default.y, nil
     end
     engine.Layout:Place(frameOf(key), cfg.position)
 end
@@ -441,7 +493,7 @@ end
 -- its default spot.
 function bars:OnLayoutChanged(key)
     local cfg = configOf(key)
-    if cfg then cfg.moved = not same(cfg.position, self.defaults[key]) end
+    if cfg then cfg.moved = not same(cfg.position, activeDefault(key)) end
 end
 
 -- Applying -------------------------------------------------------------------------------------

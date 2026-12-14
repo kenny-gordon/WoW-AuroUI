@@ -316,13 +316,29 @@ Built as one step (M9a and M9b together). Changes from the plan above:
 - **Insets:** the engine moves edge-anchored Blizzard frames by a panel's
   inset; AuroMaps adds the inset back so the map stays exactly on its
   mover, as module frames do.
-- **The compartment** is faded like the other cluster children, and a flat
-  button of AuroMaps' own opens Blizzard's menu from its generator, as
-  the tracking icon does. Reparenting Blizzard's button out of the cluster
-  would have resized the cluster.
+- **The compartment** was first faded, with a flat look-alike of AuroMaps'
+  own rebuilding Blizzard's menu; in game it did not open. Now, as EverMaps
+  did, Blizzard's own button is reparented to the map's top-right corner
+  and made flat (its art at alpha 0, AuroMaps' fill and border, its count
+  text restyled), so a click is Blizzard's own. A hook on its SetPoint puts
+  it back when the cluster lays it out again. Its parent, points, size,
+  level, art alphas and text font, color and points are recorded in
+  AuroMaps' own state and given back when AuroMaps lets go; hidden or in
+  AuroPanel it is faded in the cluster. The cluster's resize is covered:
+  AuroMaps places the cluster by the visible map.
 - **Flat plates** behind collected buttons are frames of AuroMaps' own on
   the drawer, one level under the button.
-- **Square-edge alignment** of uncollected buttons is not built (opt-in per
-  answer 3); MAP-03 is Partial.
+- **Square-edge alignment** of uncollected buttons is built (EverMaps'
+  PlaceAtSquare and ReleaseMultipleAnchors) and on by default, setting
+  **Line up other buttons on the square edge**: the round map's placement
+  showed as a display bug in game. This replaces decision 3 above, which
+  was not asked. Each button's own point is recorded in a weak table and
+  given back when alignment, the square map or AuroMaps turns off.
+- **Zone text** sits one level under the corner icons (map + 4); at the
+  same level its full-width strip could take the drawer toggle's and the
+  shortcuts' clicks. Collected buttons are kept at alpha 1 against
+  LibDBIcon's show-on-mouseover, non-fixed ones are raised above the
+  drawer on every layout, and the LibDBIcon callback is registered once,
+  whether or not the drawer is on.
 - **Shared values:** `minimapLeft` and `minimapAddons` (the "in the panel"
   request, read by AuroPanel in M10).

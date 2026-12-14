@@ -295,7 +295,12 @@ handle = engine:RegisterModule(addonName, {
         tips.db, tips.handle = saved, handle
         engine.Layout:Register(addonName, "anchor", {
             label = "Tooltips",
-            default = tips.anchorPosition,
+            -- Blizzard Classic and Modern: the bottom right corner of Blizzard's tooltip spot.
+            default = {
+                aurochs = tips.anchorPosition,
+                classic = { point = "BOTTOMRIGHT", x = -9, y = 85 },
+                modern = { point = "BOTTOMRIGHT", x = -9, y = 85 },
+            },
             get = function() return db.anchorPosition end,
             size = function() return tips.ANCHOR_SIZE[1], tips.ANCHOR_SIZE[2] end,
             isActive = function() return handle:IsEnabled() and db.anchor == "screen" end,

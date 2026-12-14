@@ -1,7 +1,8 @@
 -- AuroChat: settings, repair, commands and module registration (/auro chat).
 -- Blizzard.lua has the access to Blizzard's chat frames, Text.lua the
 -- message filters, links and keywords, Skin.lua the look, Buttons.lua the
--- chat buttons and History.lua the history and copy box.
+-- chat buttons, History.lua the history and copy box, Dock.lua the main
+-- window's place and size, and Menu.lua the chat shortcut menu's look.
 -- Review: Docs/Reviews/M11-AuroChat.md.
 local addonName, chat = ...
 local engine = AuroEngine
@@ -13,7 +14,12 @@ local db, handle
 local LIMITS = {
     backgroundAlpha = { 0, 1 }, padding = { 0, 12, true }, repeatSeconds = { 5, 300, true },
     fadeTime = { 5, 600, true }, historyLines = { 10, 500, true }, copyLines = { 50, 1000, true },
+    width = chat.SIZE_LIMITS.width, height = chat.SIZE_LIMITS.height,
 }
+
+local function copyPosition(position)
+    return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y }
+end
 
 local FONT_FLAGS = {
     { value = "", label = "None" }, { value = "OUTLINE", label = "Outline" },
@@ -22,6 +28,8 @@ local FONT_FLAGS = {
 local CHOICES = { buttons = chat.BUTTON_MODES, fontFlags = FONT_FLAGS }
 
 local defaults = {
+    -- The main window's place and size (Aurochs).
+    managePosition = true, position = copyPosition(chat.DEFAULT_POSITION), width = 380, height = 80,
     -- The look (EverChat 0.4.1's defaults).
     backgroundAlpha = 0.6, padding = 4, flatTabs = true, flatEditBox = true, editBoxTop = false,
     editBoxArea = true, sharedFont = true, fontFlags = "", buttons = "mouseover",
@@ -70,6 +78,10 @@ local function repair(saved)
             fixed[#fixed + 1] = key
         end
     end
+    if not engine.Layout:IsValidPosition(saved.position) then
+        saved.position = copyPosition(chat.DEFAULT_POSITION)
+        fixed[#fixed + 1] = "position"
+    end
     if #fixed > 0 then
         engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
             .. table.concat(fixed, ", ") .. ".")
@@ -95,6 +107,10 @@ function chat:Apply(on)
     self:SkinFrames()
     for _, frame in ipairs(chat.ChatFrames()) do dressed[frame] = self.active or nil end
     self:ApplyButtons()
+    -- After the look: the button column hangs off the main window's panel.
+    self:ApplyPosition()
+    if self.active then self:SetupMenus() end
+    self:RefreshMenus()
     if self.active then
         handle:Ticker("frames", 0.5, function() return chat:Watch() end)
     end
@@ -176,6 +192,14 @@ local function copy(query)
     if not chat:CopyChat(nil, query) then say("no chat window to copy.") end
 end
 
+-- The main window back to its default place and size.
+local function resetPosition()
+    if not handle:Report(engine.Layout:Reset(addonName)) then return end
+    engine:SetOption(addonName, "width", defaults.width)
+    engine:SetOption(addonName, "height", defaults.height)
+    say("chat window position and size reset.")
+end
+
 local function onCommand(rest)
     local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
     command = (command or ""):lower()
@@ -193,8 +217,10 @@ local function onCommand(rest)
     elseif command == "clear" then
         chat:ClearHistory()
         say("chat history cleared.")
+    elseif command == "reset" then
+        resetPosition()
     else
-        say("use /auro chat enable, disable, copy [text], keywords [list] or clear.")
+        say("use /auro chat enable, disable, copy [text], keywords [list], clear or reset.")
     end
 end
 
@@ -215,10 +241,14 @@ local function needsEntry(entry, key, reason, want)
     return setting(entry)
 end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the chat's own parts, then Text and
--- Blizzard settings.
+-- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the chat's own parts, then Text, Size and
+-- layout, and Blizzard settings.
 local settings = {
     { type = "header", label = "General" },
+    setting({ type = "toggle", key = "managePosition", label = "Place the chat window",
+      description = "AuroChat puts the main chat window on its own spot at the size under Size and layout; "
+          .. "move it with /auro unlock. Edit Mode moves Blizzard's own position while it is open. "
+          .. "Off hands the position and size back to Blizzard and Edit Mode." }),
     { type = "subheader", label = "Window" },
     setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05,
       description = "How solid the panel behind the chat windows is. 0 hides it." }),
@@ -285,6 +315,16 @@ local settings = {
     needsEntry({ type = "select", key = "fontFlags", label = "Font outline", choices = FONT_FLAGS,
       description = "An outline around the message letters: none, thin or thick." },
       "sharedFont", "Turn on AuroUI font first."),
+    { type = "header", label = "Size and layout" },
+    needsEntry({ type = "range", key = "width", label = "Chat window width", min = LIMITS.width[1],
+      max = LIMITS.width[2], step = 10, description = "The main chat window's width. Blizzard's resize handle "
+          .. "sets it too." }, "managePosition", "Turn on Place the chat window first."),
+    needsEntry({ type = "range", key = "height", label = "Chat window height", min = LIMITS.height[1],
+      max = LIMITS.height[2], step = 10, description = "The main chat window's height, without the tabs and "
+          .. "the edit box." }, "managePosition", "Turn on Place the chat window first."),
+    { type = "button", label = "Reset position and size", confirm = true,
+      description = "The main chat window goes back to its default place and size. Also /auro chat reset.",
+      action = function() resetPosition() end },
     { type = "header", label = "Blizzard settings" },
     { type = "range", label = "Main chat message size", min = 8, max = 24, step = 1, whenOff = true,
       description = "The letter size in the main window. Blizzard's own setting, saved by the game.",
@@ -308,6 +348,10 @@ end)
 engine.Skin:OnChange(function()
     if chat.active then chat:Repaint() end
 end)
+-- Edit Mode open: Blizzard's size, clamp and button column come back with its position.
+engine:On("EditModeChanged", function()
+    if chat.active then handle:WhenSafe("editMode", function() chat:ApplyPosition() end) end
+end)
 
 local function whenActive(fn)
     return function(...) if chat.active then fn(...) end end
@@ -326,7 +370,8 @@ handle = engine:RegisterModule(addonName, {
     settings = settings,
     conflicts = { "ElvUI", "Prat-3.0", "Chatter", "Glass", "GlassChat", "Chattynator" },
     about = "A flat look for Blizzard's chat windows, web links, keyword highlights, a repeat filter, "
-        .. "chat history and a copy box. Position and size stay with Edit Mode.",
+        .. "chat history and a copy box. Places the main chat window at the bottom left, or leaves it to "
+        .. "Edit Mode, and styles the chat shortcut menu.",
     controls = {
         { label = function() return "Copy chat" end, action = function() copy("") end },
     },
@@ -335,6 +380,21 @@ handle = engine:RegisterModule(addonName, {
         chat.RepairHistory(store.char)
         db = saved
         chat.db, chat.store, chat.handle = saved, store, handle
+        engine.Layout:Register(addonName, "window", {
+            label = "Chat window",
+            -- Blizzard Classic and Modern: the bottom left corner of Blizzard's first chat window.
+            default = {
+                aurochs = chat.DEFAULT_POSITION,
+                classic = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 35, y = 145 },
+                modern = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 35, y = 145 },
+            },
+            get = function() return db.position end,
+            size = function() return db.width, db.height end,
+            isActive = function() return chat:IsPlacing() end,
+            apply = function()
+                handle:WhenSafe("position", function() if chat.active then chat:ApplyPosition() end end)
+            end,
+        })
     end,
     onEnable = function()
         handle:RegisterEvent("PLAYER_ENTERING_WORLD", whenActive(function(_, isLogin, isReload)
