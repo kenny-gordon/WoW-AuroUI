@@ -88,7 +88,7 @@ Captured on 14 December 2026 with `dev/AuroCapture`, EverSuit unlocked from its 
 | Player cast bar | 850 | 272 | 220 x 18 |
 | Party (5 frames of 140 x 40, 104 apart, top first) | 4 | 303 | 140 x 518 |
 | Raid (5-wide grid of 104 x 40, 106 across, 42 down) | 4 | 411 | 528 x 334 |
-| Main tanks (104 x 40, 106 apart) | 0 | 829.5 | row |
+| Main tanks (104 x 40, 106 apart) | 0 | 829.5 | 528 x 40 |
 | Raid tools | 4 | 852 | 56 x 20 |
 | Bosses (3 previewed, 160 x 26) | 520 | 924 | 880 x 68 |
 | Buffs | 1484 | 1014 | 222 x 62 |
