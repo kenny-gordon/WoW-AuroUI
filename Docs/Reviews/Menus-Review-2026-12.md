@@ -137,60 +137,107 @@ AuroAlts and AuroClick describe everything. EverSuit is uneven too, but its tool
   "EverBags - /ever bags or /evb". The breadcrumb reads "EverFrames > Fading".
 - **AuroEngine:** shows only the module name. The breadcrumb doesn't name the section.
 
-## Organisation rules (proposed)
+## Organisation rules
 
-These would go into the module API docs and be checked by the engine tests.
+These rules apply to every module. dev/tests/menus.lua checks rules 2 and 3 against each module's
+source.
 
 1. **Page order.**
    - Setup: Overview, Profiles, Layout, Appearance.
-   - Frames, Combat, Interface, Tools: modules sorted by `order`, then name.
+   - Then Frames, Combat and Interface, each listing its modules by name, whatever order they
+     loaded in.
 2. **Module page order.**
-   - Title, then the command line, the On switch and the about text.
+   - The page header: the title and the module's slash command, the On switch, and the about text.
    - **General**: always first, with the main options.
-   - The module's own content sections.
-   - The shared tail, in this order and only where it applies: **Text**, **Colors**,
-     **Size and layout**, **Fading**, **Behaviour**.
-   - Engine-added sections: **Appearance**, then **Reset**.
-3. **Section names.** Use the shared names above. A module's own sections name the thing ("Cast
-   bars", "Threat", "Junk and sorting"), never "Frames", "Look" or "Misc".
-4. **Headers and subheaders.** A page with two or more headers shows one section at a time (G1). A
-   subheader groups related controls within a section; nothing nests deeper.
+   - The module's own sections.
+   - The shared sections, in this order and only where they apply: **Text**, **Colors**,
+     **Size and layout**, **Visibility**, **Blizzard settings**, **Advanced**.
+   - The engine's sections, which a module never declares: **Appearance**, then **Reset**.
+3. **Section names.**
+   - Shared names exactly as above. "Visibility" covers fading and hiding in combat. "Blizzard
+     settings" covers the client options a module offers a shortcut to.
+   - A module's own section names what it holds ("Cast bars", "Threat", "Junk and sorting").
+   - Retired names: Look, Layout, Size, Placement, Fading, Combat, Frames, Misc, Other, Options,
+     Settings, Display. No name is used twice on a page.
+4. **Sections and subheaders.** A page with two or more sections shows one at a time, and the
+   sidebar lists them under the page. A subheader groups related controls inside a section;
+   nothing nests deeper.
 5. **Advanced.** Mark a setting advanced only if most players never touch it: thresholds, debug
    aids, per-unit overrides of a shared value. Aim for under 15% of a module's controls. Every
    section with hidden settings says how many.
 6. **Descriptions.** Every control has one. It says what changes on screen, not what the setting
    is called. A toggle says what happens when it is on.
-7. **Notes.** Sections whose purpose isn't obvious open with a one-line note. Live state goes in a
-   note, not in a description.
-8. **Buttons.** Related actions share one row. A destructive action uses ConfirmButton.
-9. **Reload and combat.** `reload = true` settings show "Needs /reload" in their row. Settings
-   deferred until combat ends say so in the footer, as they do now.
+7. **Notes.** A section whose purpose isn't obvious opens with a one-line note. Live state goes in
+   a note, not in a description.
+8. **Buttons.** Related actions sit side by side, one per column. A destructive action is
+   confirmed (`confirm = true`).
 
-## Work list (once the open questions are answered)
+## Decisions
 
-| # | Change | Files |
+The user left the open questions to this review and asked for polish and consistency. EverSuit's
+controls are kept; its grouping is improved by the fixed section order and the test above.
+
+1. **One section at a time.** As EverSuit does, but the sections are listed in the sidebar under
+   the page instead of in a third column, which leaves the page its full width. The open section is
+   remembered per module for the session. A search shows every match, advanced settings included.
+2. **Two columns** when each column would be at least 260 wide.
+3. **AuroFrames advanced settings** come down toward 15% as part of W8.
+4. **Reset needs no reload.** `engine:ResetModule` reapplies the module's profile at once, so the
+   Reset section applies live, which is better than EverSuit's.
+5. **Sidebar order is by name** within a group, not by an `order` field, so there is no API
+   change and the order is stable.
+
+## Work list
+
+| # | Change | Status |
 |---|---|---|
-| W1 | Section view: one header at a time (G1) | ModuleOptions.lua, Options.lua |
-| W2 | `subheader` and `note` types; `buttons` rows (G2–G4) | Settings.lua, ModuleOptions.lua, Widgets.lua |
-| W3 | Two columns when wide enough (G5) | ModuleOptions.lua |
-| W4 | Reset section per module: positions and all settings (G6) | Modules.lua, Profiles.lua, ModuleOptions.lua |
-| W5 | Hidden-advanced count; Show advanced toggle at the top of the page (G7) | ModuleOptions.lua |
-| W6 | Sidebar: `order`, icons for the four modules and the Setup pages, a state word (G11) | Options.lua, 4 TOCs, module registrations |
-| W7 | Command line under the title; section in the breadcrumb (G12) | ModuleOptions.lua, Options.lua |
-| W8 | Rename and reorder sections in every module to the rules; revisit advanced flags; fill in descriptions (G8–G10) | each module's Core.lua settings list |
-| W9 | Engine tests for the rules: General first, known shared names in order, every control described, advanced share | dev/tests/engine.lua, window.lua |
+| W1 | One section at a time; the sidebar lists and switches them (G1) | Done |
+| W2 | `subheader` and `note` types; buttons pair up in columns (G2–G4) | Done |
+| W3 | Two columns when wide enough (G5) | Done |
+| W4 | Reset section on every module page with saved settings: positions (when the module has movable frames) and all settings (G6) | Done |
+| W5 | Hidden-advanced count in each section (G7). The toggle stays in the footer; the note points to it. | Done |
+| W6 | Sidebar: sorted by name; icons for Bars, Click, Frames and Tips and for the Setup pages; a state word: off, paused, failed, starting, n/a (G11) | Done |
+| W7 | Slash command beside the title; the open section in the breadcrumb (G12) | Done |
+| W8 | Rename and reorder each module's sections to the rules; revisit advanced flags; fill in descriptions (G8–G10) | AuroPlates done; the rest in progress |
+| W9 | dev/tests/menus.lua checks section names and order; modules move off its PENDING list as W8 lands | Done |
 
-W8 touches every module's Core.lua. It starts only after the module cleanup in milestone T is
-committed, so the two changes don't collide.
+## As built (engine)
 
-## Open questions
+- **ModuleOptions.lua**
+  - `splitSections` drops hidden settings (not while searching), and advanced ones unless shown
+    or searching. It counts the advanced settings each section hides, and drops subheaders and
+    sections with nothing left in them.
+  - `pageSettings` lays out the intro and one section, or all of them while searching.
+  - `LayoutModuleOptions` pairs half-width rows into two columns.
+- **Options.lua:** the section entries in the sidebar switch the view, and the breadcrumb reads
+  "Module > Section".
+- **Modules.lua:** `BuildModuleResetSettings` adds the Reset section after Appearance. "Reset
+  positions" is hidden when the module has no movable frames.
+- **Profiles.lua:** `ApplyModuleProfile` now skips modules without `onProfile`. The API makes it
+  optional, but a profile switch or reset used to fail with an error for such a module.
+- **AuroFrames:** each frame's header is now a subheader, so the frame picker and the chosen
+  frame's settings stay in one section.
+- **Tests:**
+  - window.lua covers sections, remembering the open one, the hidden count, search, two columns,
+    subheader pruning and the sidebar state word.
+  - layout.lua covers both resets.
+  - appearance.lua and frames.lua open the section they test, using two new helpers in
+    support/client.lua: `client.openSection` and `client.row`.
+- **AuroPlates (W8):**
+  - The sections are now General (Refresh, then the name-only options), Target, Indicators, Cast
+    bars, Text, Colors, Size and layout, and Blizzard settings.
+  - Every control has a description, and the threat color swatches sit under a "Color choices"
+    subheader.
+  - The Blizzard settings open with a note and are `whenOff`, so they can be changed while
+    AuroPlates is off.
 
-1. **Section view (G1).** Show one section at a time, as EverSuit does, or keep the long scroll and
-   only add the missing pieces? Recommended: one at a time. Search still shows matches across
-   sections.
-2. **Two columns (G5).** Adopt, or keep a single column for easier reading? Recommended: adopt,
-   with the same 230 minimum width as EverSuit.
-3. **AuroFrames advanced flags (G8).** Bring AuroFrames down to about 15%, which shows about 27 more
-   settings by default? Recommended: yes, together with W1, so the page doesn't grow long.
-4. **Per-module reset (G6).** "Reset all X settings" needs a reload, as it does in EverSuit. Is
-   that acceptable?
+## Review fixes
+
+Copilot reviewed the engine change read-only and made five findings. Four are fixed:
+- The open section is remembered by label, since sections come and go as advanced or hidden
+  settings change.
+- The command text is bounded by the On switch.
+- A failed module's state line points to `/auro reset <name>`.
+- The page lays out again one frame later, because wrapped text can report its height late.
+
+The fifth, an intro made of a note alone, is intended and stays.

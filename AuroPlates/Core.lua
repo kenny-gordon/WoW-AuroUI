@@ -242,7 +242,7 @@ local COMBAT = "Blizzard locks nameplate settings during combat."
 
 local function cvarToggle(name, label, description, on, offValue)
     return { type = "toggle", label = label, description = description, hidden = cvarMissing(name),
-        disabled = inCombat, disabledReason = COMBAT,
+        disabled = inCombat, disabledReason = COMBAT, whenOff = true,
         get = function()
             local value = cvarNumber(name)
             if on then return value ~= nil and value ~= offValue end
@@ -255,7 +255,7 @@ end
 
 local function cvarRange(name, label, min, max, step, fallback, description)
     return { type = "range", label = label, min = min, max = max, step = step, description = description,
-        hidden = cvarMissing(name), disabled = inCombat, disabledReason = COMBAT,
+        hidden = cvarMissing(name), disabled = inCombat, disabledReason = COMBAT, whenOff = true,
         get = function()
             local value = cvarNumber(name) or fallback
             return math.min(max, math.max(min, math.floor(value / step + 0.5) * step))
@@ -263,10 +263,71 @@ local function cvarRange(name, label, min, max, step, fallback, description)
         set = function(value) setCVar(name, value) end }
 end
 
+-- What each threat color paints, for its swatch.
+local COLOR_DESCRIPTIONS = {
+    secure = "Enemy bars while you, as the tank, hold aggro firmly.",
+    losing = "Enemy bars while aggro is moving between players.",
+    warning = "Enemy bars when your threat is close to pulling aggro.",
+    aggro = "Enemy bars attacking you as damage or healer, or lost by you as the tank.",
+    offTank = "Enemy bars held by another tank or your pet.",
+    tapped = "Bars of enemies tagged by someone outside your group.",
+    targetingMe = "The outline around enemies whose target is you.",
+    execute = "Enemy bars at or below the execute line.",
+}
+
+-- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the plate's own parts, then Text,
+-- Colors, Size and layout and Blizzard settings.
 local settings = {
     { type = "header", label = "General" },
     { type = "button", label = "Refresh plates", action = refresh,
       description = "Draws every visible nameplate again. Also /auro plates refresh." },
+    toggle("friendlyNameOnly", "Name-only friendly plates",
+        "Friendly plates show only the name; Blizzard's auras stay."),
+    toggle("idleEnemyNameOnly", "Name-only idle enemies",
+        "Enemy NPCs out of combat and not your target show only their name, in their reaction color. "
+        .. "The bar returns when they fight or you target them."),
+    needs({ type = "toggle", key = "showNpcTitle", label = "NPC titles on name-only plates",
+      description = "Titles such as <Innkeeper> under name-only names, from the unit's tooltip." },
+      function() return db.friendlyNameOnly or db.idleEnemyNameOnly end, "Turn on a name-only option first."),
+
+    { type = "header", label = "Target" },
+    toggle("showTarget", "Highlight your target", "A bright border marks your target."),
+    toggle("focusHighlight", "Highlight your focus", "Your focus gets the accent border when it is not your target."),
+    range("targetScale", "Target size", "Enlarges your target's plate. Borders stay one pixel wide."),
+    range("nonTargetAlpha", "Other plates' opacity", "Fades the plates that are not your target while you have one."),
+    toggle("mouseoverHighlight", "Mouseover highlight", "Brightens the plate under your cursor."),
+    toggle("targetingMe", "Outline enemies targeting you",
+        "An outline around enemies whose target is you. Off for the tank role, where threat colors show it."),
+
+    { type = "header", label = "Indicators" },
+    toggle("showLevelBadge", "Level and classification",
+        "The level beside the name in its difficulty color: + elite, R rare, ?? boss."),
+    toggle("showQuestMarker", "Quest marker", "Marks units the client says are quest objectives."),
+    toggle("showRaidTarget", "Raid markers", "The skull, cross and other raid markers above the plate."),
+    toggle("showPrediction", "Health prediction",
+        "Incoming heals, absorbs, heal absorbs and lost maximum health on the bar."),
+    range("executePercent", "Execute line (%)", "A line on enemy bars at this health. 0 turns it off."),
+    needs({ type = "toggle", key = "executeColor", label = "Color bars in execute range",
+      description = "Enemy bars take the Execute range color at or below the line. Hidden health is compared "
+          .. "by the client, never read." },
+      function() return db.executePercent > 0 end, "Set an execute line first."),
+
+    { type = "header", label = "Cast bars" },
+    toggle("showCast", "Cast bars", "Casts and channels under each plate. Off hides Blizzard's too."),
+    needs({ type = "select", key = "castStyle", label = "Cast bar style", choices = CAST_STYLES,
+      description = "AuroUI's matches the suite. Blizzard's shows the cast's target and empowered stages." },
+      function() return db.showCast end, "Turn on Cast bars first."),
+    needs({ type = "range", key = "castHeight", label = "Cast bar height", min = LIMITS.castHeight[1],
+      max = LIMITS.castHeight[2], step = 1, description = "The AuroUI cast bar's height under the plate." },
+      function() return db.showCast and db.castStyle == "auro" end, "Choose the AuroUI cast bar first."),
+
+    { type = "header", label = "Text" },
+    range("nameFontSize", "Name size", "The size of the name above the bar."),
+    choose("textStyle", "Text style", "How the name and health text are drawn on the plate."),
+    choose("healthFormat", "Health text", "Shown on the bar. Hidden health still shows; the client writes it."),
+    needs({ type = "select", key = "numberStyle", label = "Numbers", choices = CHOICES.numberStyle,
+      description = "How large health numbers are shortened." },
+        function() return db.healthFormat ~= "none" end, "Choose a health text first."),
 
     { type = "header", label = "Colors" },
     toggle("threatColor", "Threat colors", "Enemy bars show your threat. Players always use class colors."),
@@ -281,70 +342,30 @@ local settings = {
     toggle("healthGradient", "Health gradient",
         "NPC bars shade from green to red as health drops, in place of reaction colors. Class, tapped and threat "
         .. "colors come first. Hidden health is shaded by the client."),
-    choose("nameColor", "Name color"),
+    choose("nameColor", "Name color", "White, or the unit's class or reaction color."),
+    { type = "subheader", label = "Color choices" },
 }
 
 for _, entry in ipairs(plates.COLOR_LABELS) do
-    settings[#settings + 1] = setting({ type = "color", key = "threatColors." .. entry.key, label = entry.label })
+    settings[#settings + 1] = setting({ type = "color", key = "threatColors." .. entry.key, label = entry.label,
+        description = COLOR_DESCRIPTIONS[entry.key] })
 end
 
 for _, entry in ipairs({
-    { type = "header", label = "Target" },
-    toggle("showTarget", "Highlight your target", "A bright border marks your target."),
-    toggle("focusHighlight", "Highlight your focus", "Your focus gets the accent border when it is not your target."),
-    range("targetScale", "Target size", "Enlarges your target's plate. Borders stay one pixel wide."),
-    range("nonTargetAlpha", "Other plates' opacity", "Fades the plates that are not your target while you have one."),
-    toggle("mouseoverHighlight", "Mouseover highlight", "Brightens the plate under your cursor."),
-    toggle("targetingMe", "Outline enemies targeting you",
-        "An outline around enemies whose target is you. Off for the tank role, where threat colors show it."),
-
     { type = "header", label = "Size and layout" },
-    range("width", "Width"),
-    range("height", "Height"),
+    range("width", "Width", "The bar's width at normal size."),
+    range("height", "Height", "The bar's height at normal size."),
     range("friendlyScale", "Friendly size", "For units the client says are friendly."),
     range("enemyScale", "Enemy size", "For units you can attack."),
-    range("eliteScale", "Elite size"),
-    range("bossScale", "Boss size"),
+    range("eliteScale", "Elite size", "For elite and rare enemies, on top of Enemy size."),
+    range("bossScale", "Boss size", "For bosses, on top of Enemy size."),
     range("petScale", "Pet size", "For pets, guardians and totems players control."),
-    toggle("friendlyNameOnly", "Name-only friendly plates",
-        "Friendly plates show only the name; Blizzard's auras stay."),
-    toggle("idleEnemyNameOnly", "Name-only idle enemies",
-        "Enemy NPCs out of combat and not your target show only their name, in their reaction color. "
-        .. "The bar returns when they fight or you target them."),
-    needs({ type = "toggle", key = "showNpcTitle", label = "NPC titles on name-only plates",
-      description = "Titles such as <Innkeeper> under name-only names, from the unit's tooltip." },
-      function() return db.friendlyNameOnly or db.idleEnemyNameOnly end, "Turn on a name-only option first."),
 
-    { type = "header", label = "Text and indicators" },
-    range("nameFontSize", "Name size"),
-    choose("textStyle", "Text style"),
-    choose("healthFormat", "Health text", "Shown on the bar. Hidden health still shows; the client writes it."),
-    needs({ type = "select", key = "numberStyle", label = "Numbers", choices = CHOICES.numberStyle },
-        function() return db.healthFormat ~= "none" end, "Choose a health text first."),
-    toggle("showLevelBadge", "Level and classification",
-        "The level beside the name in its difficulty color: + elite, R rare, ?? boss."),
-    toggle("showQuestMarker", "Quest marker", "Marks units the client says are quest objectives."),
-    toggle("showRaidTarget", "Raid markers"),
-    range("executePercent", "Execute line (%)", "A line on enemy bars at this health. 0 turns it off."),
-    needs({ type = "toggle", key = "executeColor", label = "Color bars in execute range",
-      description = "Enemy bars take the Execute range color at or below the line. Hidden health is compared "
-          .. "by the client, never read." },
-      function() return db.executePercent > 0 end, "Set an execute line first."),
-    toggle("showPrediction", "Health prediction",
-        "Incoming heals, absorbs, heal absorbs and lost maximum health on the bar."),
-
-    { type = "header", label = "Cast bars" },
-    toggle("showCast", "Cast bars", "Casts and channels under each plate. Off hides Blizzard's too."),
-    needs({ type = "select", key = "castStyle", label = "Cast bar style", choices = CAST_STYLES,
-      description = "AuroUI's matches the suite. Blizzard's shows the cast's target and empowered stages." },
-      function() return db.showCast end, "Turn on Cast bars first."),
-    needs({ type = "range", key = "castHeight", label = "Cast bar height", min = LIMITS.castHeight[1],
-      max = LIMITS.castHeight[2], step = 1 },
-      function() return db.showCast and db.castStyle == "auro" end, "Choose the AuroUI cast bar first."),
-
-    { type = "header", label = "Blizzard's nameplate settings" },
-    cvarToggle("nameplateShowEnemies", "Show enemy plates"),
-    cvarToggle("nameplateShowFriends", "Show friendly plates"),
+    { type = "header", label = "Blizzard settings" },
+    { type = "note", label = "Blizzard settings note", text = "Blizzard's own nameplate options, saved by the "
+        .. "game rather than your AuroUI profile. They can be changed while AuroPlates is off." },
+    cvarToggle("nameplateShowEnemies", "Show enemy plates", "Plates for enemies you can attack."),
+    cvarToggle("nameplateShowFriends", "Show friendly plates", "Plates for friendly players and NPCs."),
     cvarToggle("nameplateShowEnemyMinions", "Show enemy minions", "Plates for enemy pets, guardians and totems."),
     cvarToggle("nameplateShowEnemyMinus", "Show minor enemies", "Plates for weak enemies Blizzard marks as minor."),
     cvarToggle("nameplateShowFriendlyMinions", "Show friendly minions",
@@ -362,6 +383,7 @@ for _, entry in ipairs({
       description = "The animated flare Blizzard draws above an enemy's plate when your threat changes. "
           .. "It is Blizzard's threat display setting.",
       hidden = function() return flareShown() == nil end, disabled = inCombat, disabledReason = COMBAT,
+      whenOff = true,
       get = function() return flareShown() == true end, set = setFlare },
 }) do settings[#settings + 1] = entry end
 

@@ -7,6 +7,10 @@
 -- combat ends; reload = true saves the value and asks for /reload instead.
 -- Types: header, toggle, range, select, color ({ r, g, b }, each 0-1), text
 -- (a string; optional maxLetters and validate(text) -> ok, reason) and button.
+-- For the page's organisation: subheader (groups controls inside a section)
+-- and note (a paragraph: text is a string or a function returning one; its
+-- label only names it). Docs/Reviews/Menus-Review-2026-12.md has the rules
+-- for naming and ordering sections.
 -- advanced, disabled, disabledReason and hidden (a boolean or function; hidden
 -- settings are left off the page except while searching) are accepted for the
 -- settings window.
@@ -72,8 +76,11 @@ function engine:ValidateSettings(settings)
         elseif kind == "button" then
             assert(type(setting.action) == "function", "AuroEngine: setting buttons require an action.")
             assert(optional(setting.confirm, "boolean"), "AuroEngine: button confirm must be a boolean.")
+        elseif kind == "note" then
+            assert(type(setting.text) == "string" or type(setting.text) == "function",
+                "AuroEngine: notes require text.")
         else
-            assert(kind == "header", "AuroEngine: unknown setting type.")
+            assert(kind == "header" or kind == "subheader", "AuroEngine: unknown setting type.")
         end
     end
 end

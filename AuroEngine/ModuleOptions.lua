@@ -8,12 +8,20 @@
 -- the switch beside the page title, and one line under it saying why the
 -- page is locked (off, paused by another addon, failed, starting). While a
 -- module is off its settings are locked, except those marked whenOff (a
--- Blizzard option the module only offers a shortcut to). Headers split a
--- page into sections; the sidebar lists them and jumps to each one.
+-- Blizzard option the module only offers a shortcut to).
+--
+-- Headers split a page into sections. A page with two or more shows one
+-- section at a time; the sidebar lists them under the page and remembers the
+-- open one per module. A search shows every match, advanced ones included.
+-- Subheaders group controls inside a section and notes explain one. Toggles,
+-- sliders, choices, colors and buttons flow in two columns when the page is
+-- wide enough; headers, subheaders, notes and text boxes take the full width.
 local _, engine = ...
 local UI, Skin = engine.UI, engine.Skin
 
 local ROW_GAP, DESCRIPTION_GAP = 14, 4
+local COLUMN_MIN, COLUMN_GAP = 260, 28
+local FULL_WIDTH = { header = true, subheader = true, note = true, text = true }
 
 function engine:GetSettingChoices(setting)
     local choices = setting.choices
@@ -41,7 +49,7 @@ function engine:FindModuleSettings(module, query)
     for _, setting in ipairs(settings) do
         if setting.type == "header" then
             header, headerAdded = setting, false
-        else
+        elseif setting.type ~= "subheader" and setting.type ~= "note" then
             local path = base .. " " .. (header and header.label or "") .. " "
                 .. setting.label .. " " .. (setting.description or "")
             if matches(path, tokens) then
@@ -94,7 +102,7 @@ local function pageState(module)
         return "Paused because " .. tostring(module.conflict) .. " is loaded, which does the same job.", "allow"
     elseif status == "failed" then
         return "Could not start" .. (module.problem and (": " .. module.problem) or ".")
-            .. " Type /auro logs for details.", nil
+            .. " Type /auro logs for details; /auro reset " .. module.name .. " restores its defaults.", nil
     elseif status == "incompatible" then
         return "Not available on this client.", nil
     end
@@ -114,6 +122,20 @@ local function createRow(parent, kind)
         row.control:SetPoint("TOPRIGHT")
         row.label = row.control.label
         row.controlHeight = 36
+        return row
+    elseif kind == "subheader" then
+        row.label = UI.Text(row, "", "label", "text")
+        row.label:SetPoint("BOTTOMLEFT", 0, 2)
+        row.label:SetPoint("RIGHT")
+        row.label:SetWordWrap(false)
+        row.controlHeight = 22
+        return row
+    elseif kind == "note" then
+        row.label = UI.Text(row, "", "body", "muted")
+        row.label:SetPoint("TOPLEFT")
+        row.label:SetPoint("RIGHT")
+        row.label:SetWordWrap(true)
+        row.controlHeight = 0
         return row
     end
     if kind == "toggle" then
@@ -217,8 +239,11 @@ local function bindRow(row, module, setting)
     local rebound = row.boundKey ~= key
     row.boundKey = key
     row.module, row.setting = module, setting
-    if row.kind == "header" then
+    if row.kind == "header" or row.kind == "subheader" then
         row.label:SetText(setting.label)
+        return
+    elseif row.kind == "note" then
+        row.label:SetText(tostring(value(setting.text) or ""))
         return
     end
     -- A module that is off locks its page; the line under the title says why.
@@ -275,7 +300,8 @@ local function bindRow(row, module, setting)
 end
 
 local function rowHeight(row)
-    if row.kind == "header" then return row.controlHeight end
+    if row.kind == "header" or row.kind == "subheader" then return row.controlHeight end
+    if row.kind == "note" then return math.max(1, math.ceil(row.label:GetStringHeight() or 0)) end
     local text = row.description:GetText() or ""
     if text == "" then return row.controlHeight end
     return row.controlHeight + DESCRIPTION_GAP + math.ceil(row.description:GetStringHeight() or 0)
@@ -302,6 +328,9 @@ function engine:CreateModuleOptions(parent)
     page.title:SetPoint("TOPLEFT", 0, 0)
     page.title:SetPoint("RIGHT", page.switch, "LEFT", -8, 0)
     page.title:SetWordWrap(false)
+    -- The module's slash command, beside its name.
+    page.command = UI.Text(page, "", "label", "muted")
+    page.command:SetWordWrap(false)
     page.info = UI.Text(page, "", "body", "muted")
     page.info:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -6)
     page.info:SetPoint("RIGHT")
@@ -328,39 +357,111 @@ function engine:CreateModuleOptions(parent)
     page.scroll = UI.ScrollArea(page)
     page.scroll:SetPoint("BOTTOMRIGHT")
     page.list = page.scroll.content
-    page.rows, page.pool, page.sections = {}, {}, {}
+    page.rows, page.pool, page.sections, page.sectionOf = {}, {}, {}, {}
     page.scroll:HookScript("OnSizeChanged", function() engine:LayoutModuleOptions(page) end)
     page:Hide()
     return page
 end
 
--- Places the visible rows top to bottom. Called after binding and on resize.
--- Each section (a header row) keeps its offset for the sidebar's jumps.
+-- Places the visible rows: full-width rows on their own line, the others in
+-- pairs when two columns of at least COLUMN_MIN fit. Called after binding
+-- and on resize.
 function engine:LayoutModuleOptions(page)
     local width = page.scroll:Width() - 4
-    local offset, first = 0, true
-    for _, row in ipairs(page.rows) do
-        if not first then offset = offset + (row.kind == "header" and ROW_GAP + 4 or ROW_GAP) end
-        first = false
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -offset)
-        row:SetWidth(width)
-        if row.section then row.section.offset = offset end
+    local columns = width >= COLUMN_MIN * 2 + COLUMN_GAP
+    local half = columns and math.floor((width - COLUMN_GAP) / 2) or width
+    page.columns = columns
+    local offset, open, openHeight = 0, false, 0
+    for index, row in ipairs(page.rows) do
+        local full = FULL_WIDTH[row.kind] or not columns
+        row:SetWidth(full and width or half)
         local height = rowHeight(row)
         row:SetHeight(height)
-        offset = offset + height
+        row:ClearAllPoints()
+        if not full and open then
+            -- The right-hand cell of a pair.
+            row:SetPoint("TOPLEFT", half + COLUMN_GAP, -offset)
+            row.column = 2
+            offset = offset + math.max(openHeight, height)
+            open = false
+        else
+            if open then offset, open = offset + openHeight, false end
+            if index > 1 then offset = offset + (row.kind == "header" and ROW_GAP + 4 or ROW_GAP) end
+            row:SetPoint("TOPLEFT", 0, -offset)
+            row.column = 1
+            if full then offset = offset + height else open, openHeight = true, height end
+        end
     end
+    if open then offset = offset + openHeight end
     page.list:SetHeight(math.max(1, offset + 8))
     page.scroll:Update()
 end
 
--- Scrolls the page so a section's header is at the top.
+-- Shows one of the page's sections (the sidebar's entries under the page).
 function engine:ShowModuleSection(page, index)
-    local section = page.sections[index]
-    if not section then return false end
-    page.scroll:Scroll(math.min(section.offset or 0, page.scroll:GetRange()))
+    if not (page.module and page.sections[index]) then return false end
     page.section = index
+    -- By label: sections come and go as advanced or hidden settings change.
+    page.sectionOf[page.module.name] = page.sections[index].label
     return true
+end
+
+-- Splits settings into the intro (before the first header) and sections.
+-- Hidden settings are left out unless searching; advanced ones too unless
+-- shown or searching, and each section counts the advanced ones it hides.
+-- Subheaders and sections left with nothing under them are dropped.
+local function splitSections(all, showAdvanced, searching)
+    local intro = { items = {}, hidden = 0 }
+    local sections, current = {}, intro
+    for _, setting in ipairs(all) do
+        if searching or value(setting.hidden) ~= true then
+            if setting.type == "header" then
+                current = { label = setting.label, header = setting, items = {}, hidden = 0 }
+                sections[#sections + 1] = current
+            elseif setting.advanced and not showAdvanced and not searching then
+                current.hidden = current.hidden + 1
+            else
+                current.items[#current.items + 1] = setting
+            end
+        end
+    end
+    local function prune(group)
+        local items = group.items
+        for i = #items, 1, -1 do
+            local nextItem = items[i + 1]
+            if items[i].type == "subheader" and (nextItem == nil or nextItem.type == "subheader") then
+                table.remove(items, i)
+            end
+        end
+        for _, item in ipairs(items) do
+            if item.type ~= "subheader" and item.type ~= "note" then return true end
+        end
+        return group.hidden > 0
+    end
+    prune(intro) -- the intro may be a note alone
+    for i = #sections, 1, -1 do
+        if not prune(sections[i]) then table.remove(sections, i) end
+    end
+    return intro, sections
+end
+
+local function hiddenNote(count)
+    return { type = "note", label = "advanced:" .. count,
+        text = count .. (count == 1 and " advanced setting is" or " advanced settings are")
+            .. " hidden here. Turn on Show advanced settings below, or search for it by name." }
+end
+
+-- The settings a page draws, in order: the intro, then one section or all of them.
+local function pageSettings(intro, sections, only)
+    local list = {}
+    local function add(group)
+        if group.header then list[#list + 1] = group.header end
+        for _, item in ipairs(group.items) do list[#list + 1] = item end
+        if group.hidden > 0 then list[#list + 1] = hiddenNote(group.hidden) end
+    end
+    add(intro)
+    if only then add(only) else for _, section in ipairs(sections) do add(section) end end
+    return list
 end
 
 local function placeHeader(page)
@@ -381,36 +482,37 @@ local function placeHeader(page)
 end
 
 function engine:RefreshModuleOptions(page, module, filteredSettings)
-    if page.module ~= module then page.section = nil end
     page.module = module
     page.title:SetText(module.name)
+    local options = module.options
+    page.command:SetText(options.command and ("/auro " .. options.command) or "")
+    page.command:ClearAllPoints()
+    page.command:SetPoint("BOTTOMLEFT", page.title, "BOTTOMLEFT",
+        math.ceil(page.title:GetStringWidth() or 0) + 10, 1)
+    page.command:SetPoint("RIGHT", page.switch, "LEFT", -8, 0)
     local switchable = not module.builtin and module.status == "ready"
     page.switch:SetShown(switchable)
     if switchable then page.switch:Refresh() end
-    local options = module.options
     page.info:SetText(options.about or options.description or (module.builtin and "" or "Module settings."))
     placeHeader(page)
-    local all = module.status == "ready" and (filteredSettings or module.options.settings) or {}
-    local advanced = self:ShowsAdvancedSettings()
-    -- A search shows every match; otherwise hidden settings stay off the page.
-    local searching = filteredSettings ~= nil and filteredSettings ~= module.options.settings
-    -- Advanced settings, and headers left with nothing under them, stay hidden.
-    local settings = {}
-    for _, setting in ipairs(all or {}) do
-        if (advanced or not setting.advanced) and (searching or value(setting.hidden) ~= true) then
-            settings[#settings + 1] = setting
+    local all = module.status == "ready" and (filteredSettings or options.settings) or {}
+    -- A search shows every match, hidden and advanced ones included.
+    local searching = filteredSettings ~= nil and filteredSettings ~= options.settings
+    local intro, sections = splitSections(all or {}, self:ShowsAdvancedSettings(), searching)
+    -- Two or more sections: one at a time, the last one opened on this page.
+    local paged = not searching and #sections > 1
+    page.section = nil
+    if paged then
+        page.section = 1
+        for index, section in ipairs(sections) do
+            if section.label == page.sectionOf[module.name] then page.section = index; break end
         end
     end
-    for i = #settings, 1, -1 do
-        if settings[i].type == "header" and (i == #settings or settings[i + 1].type == "header") then
-            table.remove(settings, i)
-        end
-    end
+    page.sections = paged and sections or {}
+    local settings = pageSettings(intro, sections, paged and sections[page.section] or nil)
     if #settings == 0 and module.status == "ready" then
-        page.info:SetText(#(all or {}) > 0 and "Only advanced settings here; turn on Show advanced settings below."
-            or "No settings are available yet.")
+        page.info:SetText("No settings are available yet.")
     end
-    page.sections = {}
     -- page.rows lists this refresh's rows in order; page.pool keeps every row
     -- ever made, by type, for reuse.
     local used, rows = {}, {}
@@ -425,11 +527,6 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
             pool[used[kind]] = row
         end
         bindRow(row, module, setting)
-        row.section = nil
-        if kind == "header" then
-            row.section = { label = setting.label }
-            page.sections[#page.sections + 1] = row.section
-        end
         row:Show()
         rows[i] = row
     end
@@ -438,4 +535,10 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
     end
     page.rows = rows
     self:LayoutModuleOptions(page)
+    -- Wrapped text can report its height a frame late in the client.
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            if page:IsShown() and page.rows == rows then engine:LayoutModuleOptions(page) end
+        end)
+    end
 end

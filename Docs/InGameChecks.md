@@ -997,8 +997,35 @@ every module is turned on and off.
 - [ ] Load an addon that does the same job as an Auro module: the module
   shows Paused with the other addon named. Use anyway runs it.
 - [ ] AuroBars and AuroFrames list their sections under their sidebar entry;
-  clicking one scrolls to it.
+  clicking one shows that section (changed by T: menus).
 - [ ] The Overview lists every module with its switch, state, quick actions
   and Settings; Manage profiles opens the Profiles page.
 - [ ] On the Profiles page: create a profile, copy the current one under a
   new name, then choose one and delete it.
+
+## T: Menus
+
+From Docs/Reviews/Menus-Review-2026-12.md.
+
+- [ ] A module page with two or more sections shows one at a time. The
+  sidebar lists the sections under the page, the open one is lit, and the
+  title bar reads "Module > Section". Change page and come back: the same
+  section is open.
+- [ ] Search for a setting: matches from every section show together,
+  advanced ones included, with no section list. Escape returns to the page.
+- [ ] Turn off Show advanced settings. A section with hidden advanced
+  settings ends with "N advanced settings are hidden here".
+- [ ] At the default window size, toggles, sliders, choices and buttons sit
+  in two columns; headings and notes span the page. Narrow the window: one
+  column. No text overlaps or is cut off.
+- [ ] The module's slash command shows beside its title (e.g. /auro bags).
+- [ ] Every module page ends with Appearance, then Reset. Reset positions shows
+  only for modules with movable frames. Each reset asks for a second click
+  and applies without a reload; the footer says what happened.
+- [ ] The sidebar has an icon for every row, including Overview, Profiles,
+  Layout and Appearance. None shows a question mark (INV_Misc_Spyglass_02,
+  INV_Misc_Gem_Variety_01, INV_Sword_04, INV_Misc_Head_Human_01,
+  INV_Misc_Note_01 and Spell_Holy_FlashHeal must exist on Forever).
+- [ ] A module that is off reads "off" at the right of its sidebar row, with
+  a greyed icon; a paused one reads "paused".
+- [ ] Modules are listed by name within Frames, Combat and Interface.

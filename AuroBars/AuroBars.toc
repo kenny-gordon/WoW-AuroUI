@@ -5,6 +5,7 @@
 ## Author: Ken Gordon
 ## Version: 0.0.0
 ## Dependencies: AuroEngine
+## IconTexture: Interface\Icons\INV_Sword_04
 ## OptionalDeps: Masque
 
 Bars.lua

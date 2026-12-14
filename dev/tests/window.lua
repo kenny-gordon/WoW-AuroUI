@@ -136,7 +136,8 @@ end
 assert(table.concat(headings, ",") == "SETUP,MODULES")
 assert(frame.navigation[1].selected and frame.navigation[1].marker:IsShown())
 assert(frame.navigation[2].icon:IsShown() and frame.navigation[2].icon.texture == "Interface\\Icons\\Example")
-assert(frame.navigation[3].unavailable)
+assert(frame.navigation[3].unavailable and frame.navigation[3].state.text == "starting")
+assert(frame.navigation[1].icon.texture == "Interface\\Icons\\INV_Misc_Gear_01" and frame.navigation[1].state.text == "")
 frame.navigation[2]:Click()
 assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "AuroExample")
 assert(frame.navigation[2].selected and not frame.navigation[1].selected)
@@ -159,7 +160,8 @@ example.options.settings[3] = { type = "toggle", label = "Guarded", disabled = f
     disabledReason = "Turn on AuroExample first.", get = function() return false end, set = function() end }
 moduleOn.AuroExample = false
 frame.navigation[2]:Click()
-assert(frame.navigation[2].unavailable, "an off module is muted in the sidebar")
+assert(frame.navigation[2].unavailable and frame.navigation[2].state.text == "off",
+    "an off module is muted in the sidebar and says why")
 assert(frame.page.info.text == "The longer story, under the title.")
 assert(frame.page.state:IsShown() and frame.page.state.text:find("AuroExample is off", 1, true))
 assert(frame.page.action:IsShown() and frame.page.action:GetText() == "Turn on")
@@ -168,6 +170,7 @@ assert(not frame.page.rows[3].control:IsEnabled() and frame.page.rows[3].descrip
 frame.page.action:Click()
 assert(moduleOn.AuroExample and not frame.page.state:IsShown() and frame.page.rows[1].control:IsEnabled())
 assert(not frame.navigation[2].unavailable and frame.status.text == "AuroExample is on.")
+assert(frame.navigation[2].state.text == "")
 -- The page's own switch.
 frame.page.switch:Click()
 assert(not moduleOn.AuroExample and frame.page.action:IsShown())
@@ -270,7 +273,7 @@ example.options.settings = {
 }
 engine:RefreshOptions()
 local rows = frame.page.rows
-assert(#rows == 6, "advanced settings and their empty header are hidden")
+assert(#rows == 6, "one section at a time: General")
 assert(rows[2].kind == "range" and rows[2].value.text == "200")
 rows[2].control:SetValue(253)
 assert(values.width == 250 and rows[2].value.text == "250")
@@ -289,14 +292,10 @@ rows[6].control:Click()
 locked = false
 engine:RefreshOptions()
 assert(rows[6].control:IsEnabled() and rows[6].description.text == "Only in groups.")
-frame.advanced:Click()
-assert(engine.ace.global.window.advanced == true and #frame.page.rows == 8)
-assert(frame.page.rows[8].label.text == "Debug")
-frame.advanced:Click()
-assert(#frame.page.rows == 6)
-
--- Sections: with two or more headers, the sidebar lists them under the page
--- and a click scrolls the page to that header. Not while searching.
+-- Sections: with two or more headers the sidebar lists them under the page
+-- and the page shows one at a time, remembered per module. A section whose
+-- settings are all advanced still shows, saying how many are hidden. A
+-- search shows every match, advanced ones too, with no sections.
 local function sectionsShown()
     local labels = {}
     for _, sub in ipairs(frame.navSections) do
@@ -304,18 +303,55 @@ local function sectionsShown()
     end
     return table.concat(labels, ",")
 end
-assert(sectionsShown() == "", "one visible section: no sub-entries")
-frame.advanced:Click()
-assert(sectionsShown() == "General,Expert")
-assert(frame.page.sections[1].offset == 0 and frame.page.sections[2].offset > 0)
-local expert = frame.page.sections[2].offset
+assert(sectionsShown() == "General,Expert" and frame.page.section == 1)
+assert(frame.crumb.text == "AuroExample > General" and frame.navSections[1].selected)
 frame.navSections[2]:Click()
-assert(frame.page.scroll:GetVerticalScroll() == expert and frame.navSections[2].selected)
-assert(not frame.navSections[1].selected)
-frame.search:SetText("debug")
-assert(sectionsShown() == "")
-frame.search:SetText("")
+rows = frame.page.rows
+assert(frame.page.section == 2 and frame.crumb.text == "AuroExample > Expert" and frame.navSections[2].selected)
+assert(#rows == 2 and rows[1].label.text == "Expert" and rows[2].kind == "note")
+assert(rows[2].label.text == "1 advanced setting is hidden here. Turn on Show advanced settings below, or "
+    .. "search for it by name.")
 frame.advanced:Click()
+rows = frame.page.rows
+assert(engine.ace.global.window.advanced == true and #rows == 2 and rows[2].label.text == "Debug")
+frame.advanced:Click()
+frame.navigation[1]:Click()
+frame.navigation[2]:Click()
+assert(frame.page.section == 2, "the open section is remembered")
+frame.search:SetText("debug")
+rows = frame.page.rows
+assert(sectionsShown() == "" and frame.page.section == nil and frame.crumb.text == "AuroExample")
+assert(#rows == 2 and rows[1].label.text == "Expert" and rows[2].label.text == "Debug")
+frame.search:SetText("")
+frame.navSections[1]:Click()
+assert(#frame.page.rows == 6)
+
+-- Layout: two columns when wide enough; headers, subheaders and notes span both.
+example.options.settings = {
+    { type = "note", label = "Intro", text = function() return "About this page." end },
+    { type = "subheader", label = "Pair" },
+    { type = "toggle", label = "Left", get = function() return false end, set = function() end },
+    { type = "toggle", label = "Right", get = function() return false end, set = function() end },
+    { type = "subheader", label = "Empty" },
+    { type = "toggle", label = "Hidden", hidden = true, get = function() return false end, set = function() end },
+    { type = "subheader", label = "Last" },
+    { type = "toggle", label = "Alone", get = function() return false end, set = function() end },
+}
+local scrollWidth = frame.page.scroll.Width
+frame.page.scroll.Width = function() return 700 end
+engine:RefreshOptions()
+rows = frame.page.rows
+assert(#rows == 6 and rows[1].label.text == "About this page." and rows[2].label.text == "Pair")
+assert(rows[5].label.text == "Last", "a subheader with nothing shown under it is dropped")
+assert(frame.page.columns and rows[3].column == 1 and rows[4].column == 2 and rows[6].column == 1)
+assert(rows[3].width < rows[2].width and rows[1].width == rows[2].width, "notes and subheaders span the page")
+assert(rows[4].points[1][2] > 0 and rows[4].points[1][3] == rows[3].points[1][3], "a pair shares one line")
+frame.page.scroll.Width = function() return 400 end
+engine:RefreshOptions()
+assert(not frame.page.columns and frame.page.rows[4].column == 1)
+frame.page.scroll.Width = scrollWidth
+example.options.settings = settings
+engine:RefreshOptions()
 
 -- Footer: saved changes, reload needed, work waiting for combat.
 engine:SetOptionsStatus(nil)

@@ -5,6 +5,7 @@
 ## Author: Ken Gordon
 ## Version: 0.0.0
 ## Dependencies: AuroEngine
+## IconTexture: Interface\Icons\Spell_Holy_FlashHeal
 
 Bindings.lua
 Apply.lua

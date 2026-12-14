@@ -456,7 +456,7 @@ for _, info in ipairs(everyFrame) do
         return add(setting)
     end
     local group = info.group == true
-    add({ type = "header", label = info.label .. (group and " frames" or " frame"), hidden = hidden })
+    add({ type = "subheader", label = info.label .. (group and " frames" or " frame"), hidden = hidden })
     frameSetting({ type = "select", key = "display", label = "Frame type", choices = frames.displays,
         description = group and "AuroUI's frames, Blizzard's, both, or none. Another group addon that "
             .. "provides " .. info.label:lower() .. " frames takes them over." or "AuroUI's frame, Blizzard's, both, or none." })

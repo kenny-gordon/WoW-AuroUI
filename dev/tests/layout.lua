@@ -242,12 +242,10 @@ assert(engine.Skin:GetRoles(options) == "opaque")
 engine:SelectOptionsPage("Appearance")
 local page = options.page
 assert(page.title.text == "Appearance")
-local function rowNamed(label)
-    return assert(client.find(page.rows, function(row) return row.setting and row.setting.label == label end), label)
-end
-local paletteRow, accentRow, fontRow = rowNamed("Palette"), rowNamed("Accent"), rowNamed("Font")
-local retryRow, opacityRow, resetRow = rowNamed("Retry fonts"), rowNamed("Surface opacity"), rowNamed("Reset appearance")
+local function rowNamed(label) return client.row(engine, page, label) end
+local retryRow = rowNamed("Retry fonts")
 assert(retryRow.setting.label == "Retry fonts" and not retryRow.control:IsEnabled())
+local paletteRow, accentRow = rowNamed("Palette"), rowNamed("Accent")
 assert(paletteRow.kind == "select" and paletteRow.control.label.text == "Plum")
 -- Clicking the value opens the list; picking a row chooses it.
 paletteRow.control:Click()
@@ -265,14 +263,17 @@ accentRow.control:Choose("gold")
 assert(Skin:Get("accent") == "gold" and accentRow.control.label.text == "Gold (default)")
 -- The font follows live, and the choice is saved in the profile.
 local probe = engine.UI.Text(env.UIParent, "probe")
+local fontRow = rowNamed("Font")
 assert(probe.font[1]:find("Inter%-Regular"))
 fontRow.control:Choose("Lato")
 assert(saved.appearance.font == "Lato" and probe.font[1]:find("Lato%-Regular"))
 assert(fontRow.control.label.text == "Lato")
+local opacityRow = rowNamed("Surface opacity")
 opacityRow.control:SetValue(0.6000001)
 assert(Skin:Get("opacity") == 0.6 and opacityRow.value.text == "60%")
 
 -- Confirmed buttons need a second click within three seconds.
+local resetRow = rowNamed("Reset appearance")
 resetRow.control:Click()
 assert(resetRow.control.label.text == "Click again to confirm" and Skin:Get("palette") == "plum")
 state.now = state.now + 4
@@ -287,14 +288,33 @@ assert(saved.appearance.font == nil and probe.font[1]:find("Inter%-Regular"))
 -- The Layout page lists a reset per owner and toggles the editor.
 engine:SelectOptionsPage("Layout")
 assert(page.title.text == "Layout")
+client.openSection(engine, page, "Reset positions")
 local labels = {}
 for _, row in ipairs(page.rows) do
     if not row.hidden then labels[#labels + 1] = row.label and row.label.text or row.control:GetText() end
 end
 assert(labels[#labels] == "Reset Example" and labels[#labels - 1] == "Reset all positions")
+client.openSection(engine, page, "Move mode")
 page.rows[2].control:Click()
 assert(engine.Layout:IsUnlocked())
 assert(engine.Layout:SetUnlocked(false))
+
+-- Every module page ends with Reset: its frame positions and all its
+-- settings in the profile, each confirmed, both applied at once.
+db.positions.one.x, db.shown = 99, false
+engine:SelectOptionsPage("Example")
+assert(page.rows[1].label.text == "Reset" and page.rows[2].kind == "note")
+assert(page.rows[2].label.text:find("only Example in the profile 'Default'", 1, true))
+local positionsRow = client.row(engine, page, "Reset positions")
+positionsRow.control:Click()
+state.now = state.now + 1
+positionsRow.control:Click()
+assert(db.positions.one.x == 10 and db.shown == false and options.status.text:find("default positions", 1, true))
+local allRow = client.row(engine, page, "Reset all settings")
+allRow.control:Click()
+state.now = state.now + 1
+allRow.control:Click()
+assert(module.store.profile.shown == true and options.status.text == "Example settings restored to defaults.")
 
 -- Search finds engine pages.
 engine:SetOptionSearch("snap")

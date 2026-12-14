@@ -85,14 +85,23 @@ end
 
 -- Sidebar --------------------------------------------------------------------------------
 
+-- The Setup pages' icons; a module's comes from its TOC's IconTexture.
+local SETUP_ICONS = {
+    Overview = "Interface\\Icons\\INV_Misc_Gear_01",
+    Profiles = "Interface\\Icons\\INV_Misc_Book_09",
+    Layout = "Interface\\Icons\\INV_Misc_Spyglass_02",
+    Appearance = "Interface\\Icons\\INV_Misc_Gem_Variety_01",
+}
+
 local function moduleIcon(name)
+    if SETUP_ICONS[name] then return SETUP_ICONS[name] end
     local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
     if type(getMetadata) ~= "function" then return end
     local ok, icon = pcall(getMetadata, name, "IconTexture")
     if ok and type(icon) == "string" and icon ~= "" then return icon end
 end
 
--- A page's sections, under it in the sidebar: a click scrolls to the section.
+-- A page's sections, under it in the sidebar: a click shows that section.
 local function sectionButton(parent)
     local button = CreateFrame("Button", nil, parent)
     button:SetHeight(SECTION_HEIGHT)
@@ -124,9 +133,12 @@ local function navigationButton(parent)
     button.icon:SetSize(16, 16)
     button.icon:SetPoint("LEFT", 10, 0)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    -- Why a module is muted, in a word: off, paused, failed, starting.
+    button.state = UI.Text(button, "", "small", "muted")
+    button.state:SetPoint("RIGHT", -8, 0)
     button.label = UI.Text(button, "", "label")
     button.label:SetPoint("LEFT", 10, 0)
-    button.label:SetPoint("RIGHT", -6, 0)
+    button.label:SetPoint("RIGHT", button.state, "LEFT", -4, 0)
     button.label:SetWordWrap(false)
     function button:SetText(text) self.label:SetText(text) end
     function button:GetText() return self.label:GetText() end
@@ -147,6 +159,17 @@ local function moduleGroup(module)
     return module.options and module.options.category or "Modules"
 end
 
+-- The sidebar's word for a module that is not running.
+local function navState(module)
+    if module.builtin then return "" end
+    local status = module.status
+    if status == "ready" then return engine:IsModuleEnabled(module.name) and "" or "off" end
+    if status == "paused" then return "paused" end
+    if status == "failed" then return "failed" end
+    if status == "incompatible" then return "n/a" end
+    return "starting"
+end
+
 local function renderNavigation(matches)
     local list = window.navList
     local groups, order = {}, { "Setup" }
@@ -157,6 +180,11 @@ local function renderNavigation(matches)
         local group = moduleGroup(module)
         groups[group] = groups[group] or {}
         groups[group][#groups[group] + 1] = module
+    end
+    -- Modules sort by name within their group, whatever order they loaded in;
+    -- the Setup pages keep their own order.
+    for group, entries in pairs(groups) do
+        if group ~= "Setup" then table.sort(entries, function(a, b) return a.name < b.name end) end
     end
     local offset, navIndex, headingIndex, sectionIndex = 6, 0, 0, 0
     local nav, headings, sectionButtons = window.navigation, window.navHeadings, window.navSections
@@ -192,16 +220,21 @@ local function renderNavigation(matches)
                     button:SetText("Overview")
                     button.selected = selectedPage == nil
                     button.unavailable = nil
+                    button.state:SetText("")
                 else
                     button.pageName = entry.name
                     button:SetText(entry.name)
                     button.selected = entry.name == selectedPage
                     -- Muted: not running (off, paused, failed or still starting).
                     button.unavailable = entry.status ~= "ready" or engine:IsModuleOff(entry)
+                    button.state:SetText(navState(entry))
                 end
-                local icon = not entry.overview and not entry.builtin and moduleIcon(entry.name)
+                local icon = moduleIcon(entry.overview and "Overview" or entry.name)
                 button.icon:SetShown(icon and true or false)
-                if icon then button.icon:SetTexture(icon) end
+                if icon then
+                    button.icon:SetTexture(icon)
+                    button.icon:SetDesaturated(button.unavailable and true or false)
+                end
                 button.label:SetPoint("LEFT", icon and 32 or 10, 0)
                 button:Paint()
                 button:Show()
@@ -253,16 +286,12 @@ function engine:SelectOptionsPage(name)
     end
 end
 
--- Scrolls the open page to one of its sections (the sidebar's sub-entries).
+-- Shows one of the open page's sections (the sidebar's sub-entries).
 function engine:ShowOptionsSection(index)
     if not window or not window.page:IsShown() then return false end
     if not self:ShowModuleSection(window.page, index) then return false end
-    for _, sub in ipairs(window.navSections) do
-        if sub:IsShown() then
-            sub.selected = sub.sectionIndex == index
-            sub:Paint()
-        end
-    end
+    window.page.scroll:Scroll(0)
+    self:RefreshOptions()
     return true
 end
 
@@ -470,12 +499,14 @@ function engine:RefreshOptions()
         selectedPage = selected.name
     end
     if not selected then selectedPage = nil end
-    window.crumb:SetText(selected and selected.name or (searchText ~= "" and "Search" or "Overview"))
+    local crumb = selected and selected.name or (searchText ~= "" and "Search" or "Overview")
     if selected then
         window.noResults:Hide()
         window.overview:Hide()
         self:RefreshModuleOptions(window.page, selected, filtered[selected.name])
         window.page:Show()
+        local section = window.page.section and window.page.sections[window.page.section]
+        if section then crumb = crumb .. " > " .. section.label end
     elseif searchText ~= "" then
         window.page:Hide()
         window.overview:Hide()
@@ -486,6 +517,7 @@ function engine:RefreshOptions()
         window.noResults:Hide()
         window.overview:Show()
     end
+    window.crumb:SetText(crumb)
     -- After the page: the sidebar lists the sections the page just laid out.
     renderNavigation(matches)
     refreshOverview()

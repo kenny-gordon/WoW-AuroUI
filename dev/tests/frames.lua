@@ -547,6 +547,7 @@ assert(engine.Layout:SetOption("align", true))
 
 -- The page shows one frame at a time; a search shows every frame.
 engine:SelectOptionsPage("AuroFrames")
+client.row(engine, options.page, "Edit frame")
 local function rows()
     local list = {}
     for _, row in ipairs(options.page.rows) do list[#list + 1] = row.setting end

@@ -352,4 +352,30 @@ function client.find(list, test)
     end
 end
 
+-- Opens a section of the settings page shown in the window by its header
+-- label; a page with one section (or a search) shows everything already.
+function client.openSection(engine, page, label)
+    if #page.sections == 0 then return end
+    for index, section in ipairs(page.sections) do
+        if section.label == label then
+            assert(engine:ShowOptionsSection(index), label)
+            return
+        end
+    end
+    error("no section " .. tostring(label), 2)
+end
+
+-- The row showing a setting, opening the section that holds it first.
+function client.row(engine, page, label)
+    for index, section in ipairs(page.sections) do
+        for _, item in ipairs(section.items) do
+            if item.label == label then
+                if page.section ~= index then assert(engine:ShowOptionsSection(index)) end
+            end
+        end
+    end
+    local row = client.find(page.rows, function(row) return row.setting and row.setting.label == label end)
+    return assert(row, label)
+end
+
 return client

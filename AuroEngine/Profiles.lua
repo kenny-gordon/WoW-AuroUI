@@ -50,6 +50,8 @@ function engine:ApplyModuleProfile(module)
         print("AuroUI: " .. problem)
         return
     end
+    -- onProfile is optional: a module without one reads its data when it next needs it.
+    if not module.options.onProfile then return end
     local ok, failure = xpcall(function() module.options.onProfile(data, module.store) end,
         function(err) return err end)
     if not ok then

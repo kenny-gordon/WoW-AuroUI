@@ -71,6 +71,13 @@ function engine:RegisterModule(name, options)
         for _, setting in ipairs(self:BuildModuleAppearanceSettings(name)) do merged[#merged + 1] = setting end
         options.settings = merged
     end
+    -- Every module with saved settings ends its page with a Reset section.
+    if options.defaults then
+        local merged = {}
+        for _, setting in ipairs(options.settings or {}) do merged[#merged + 1] = setting end
+        for _, setting in ipairs(self:BuildModuleResetSettings(name)) do merged[#merged + 1] = setting end
+        options.settings = merged
+    end
     self:ValidateSettings(options.settings or {})
     for _, conflict in ipairs(options.conflicts or {}) do
         assert(type(conflict) == "string" and conflict ~= "", "AuroEngine: invalid conflict name.")
@@ -119,6 +126,44 @@ function engine:OnLogin()
     self.loggedIn = true
     self:RunPendingModules()
     self:CheckVersions()
+end
+
+-- The Reset section at the end of a module's page: its frame positions (when
+-- it has movable frames) and all its settings in the active profile. Both
+-- apply at once; account-wide data (such as AuroAlts' characters) is kept.
+function engine:BuildModuleResetSettings(name)
+    local function report(ok, failure, success)
+        if engine.SetOptionsStatus then engine:SetOptionsStatus(ok and success or failure) end
+        if not ok then print("AuroUI: " .. tostring(failure)) end
+    end
+    local function hasFrames()
+        for _, owner in ipairs(engine.Layout and engine.Layout:GetOwners() or {}) do
+            if owner == name then return true end
+        end
+        return false
+    end
+    return {
+        { type = "header", label = "Reset" },
+        { type = "note", label = "Reset guidance", text = function()
+            return "Use the smallest reset that fixes the problem. These change only " .. name
+                .. " in the profile '" .. tostring(engine.profileName) .. "'; other modules and profiles "
+                .. "are unchanged. Appearance > Reset custom appearance resets only its look."
+        end },
+        { type = "button", label = "Reset positions", confirm = true, whenOff = true,
+          description = "Return " .. name .. "'s frames to their default positions. Sizes and other settings "
+              .. "are unchanged.",
+          hidden = function() return not hasFrames() end,
+          action = function()
+              local ok, failure = engine.Layout:Reset(name)
+              report(ok, failure, name .. " frames returned to their default positions.")
+          end },
+        { type = "button", label = "Reset all settings", confirm = true, whenOff = true,
+          description = "Restore every " .. name .. " setting in this profile to its default. Applies at once.",
+          action = function()
+              local ok, failure = engine:ResetModule(name)
+              report(ok, failure, name .. " settings restored to defaults.")
+          end },
+    }
 end
 
 local function conflictingAddon(module, settings)

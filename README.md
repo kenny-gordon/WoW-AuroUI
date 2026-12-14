@@ -218,7 +218,8 @@ functions. The options window shows those controls only when the module is
 ready; callbacks are owned by the module and must handle combat restrictions.
 
 **Settings.** Modules may provide a `settings` list for their sidebar page.
-Supported entries are `header`, `toggle`, `range`, `select` and `button`.
+Supported entries are `header`, `subheader`, `note`, `toggle`, `range`,
+`select`, `color`, `text` and `button`.
 A toggle, range or select names a `key`, a dotted path into the module's
 profile settings, and the engine reads, checks, saves and applies it:
 
@@ -246,13 +247,35 @@ returning a list) of `{ value, label }`; left-click picks the next choice and
 right-click the previous one; the arrows step, and clicking the value
 opens the full list. Buttons use an `action` callback; with
 `confirm = true` they need a second click within three seconds. Descriptions
-are optional. Settings are shown only for ready modules.
+are optional, but every control should have one. Settings are shown only for
+ready modules.
+
+**Organisation.** Each `header` starts a section.
+- A page with two or more sections shows one at a time. The sidebar lists
+  them under the page and remembers the open one; the title bar reads
+  "Module > Section".
+- A `subheader` groups controls inside a section. A `note` is a paragraph:
+  its `text` is a string or a function returning one.
+- Toggles, ranges, selects, colors and buttons pair up in two columns when
+  the page is wide enough.
+- A section that hides advanced settings says how many. A search shows every
+  match, advanced ones included.
+- Section names and order follow Docs/Reviews/Menus-Review-2026-12.md, and
+  dev/tests/menus.lua checks them:
+  - **General** comes first, then the module's own sections, then the shared
+    ones that apply: Text, Colors, Size and layout, Visibility, Blizzard
+    settings, Advanced.
+  - The engine adds **Appearance** (with `appearance = true`) and **Reset**
+    (with `defaults`). Reset offers Reset positions (when the module has
+    movable frames) and Reset all settings, both confirmed and applied at once.
 
 The sidebar starts with the engine's **Profiles**, **Layout** and **Appearance**
 pages (under Setup), then the modules grouped by their `category`: one of
 `Frames`, `Combat`, `Interface` or `Tools` (anything else is refused; none
-means **Modules**). Within a group, modules sort by `order`, and the sidebar
-shows each addon's TOC `IconTexture`. The footer shows the last saved change,
+means **Modules**). Within a group, modules sort by name. The sidebar shows each
+addon's TOC `IconTexture` (the Setup pages have their own), the module's slash
+command beside its page title, and a word for a module that is not running:
+off, paused, failed, starting or n/a. The footer shows the last saved change,
 how many changes wait for combat, **Show advanced settings** and **Reload UI**.
 The window remembers its size and position, shrinks to fit small screens, and
 minimises to a restore bar.

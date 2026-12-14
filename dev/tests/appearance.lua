@@ -126,6 +126,7 @@ engine:ToggleOptions(true)
 local options = env.AuroEngineOptions
 engine:SelectOptionsPage("Example")
 local page = options.page
+client.openSection(engine, page, "Appearance")
 local function rowNamed(label)
     return assert(client.find(page.rows, function(row) return row.setting and row.setting.label == label end), label)
 end
@@ -146,7 +147,7 @@ assert(not engine:SetOption("Example", "tint", { 0, 2, 0 }) and not engine:SetOp
 assert(engine:SetOption("Example", "title", "  A|bc  ") and engine:GetOption("Example", "title") == "Abc")
 assert(not engine:SetOption("Example", "title", "Far too long"))
 assert(not engine:SetOption("Example", "title", "bad"))
-engine:RefreshOptions()
+client.openSection(engine, page, "General")
 local tintRow, titleRow = rowNamed("Tint"), rowNamed("Title")
 assert(tintRow.kind == "color" and tintRow.control.color.colorTexture[2] == 1)
 assert(titleRow.kind == "text" and titleRow.control:GetText() == "Abc")
@@ -333,14 +334,24 @@ assert(options:IsShown())
 category.panel.open:Click()
 assert(options:IsShown()) -- opening from Blizzard's page never closes it
 
--- The Appearance page holds every section and the minimap toggle.
+-- The Appearance page holds every section and the minimap toggle, one
+-- section at a time.
 engine:SelectOptionsPage("Appearance")
+local function rowInPage(label)
+    for index = 1, math.max(1, #page.sections) do
+        if #page.sections > 0 then engine:ShowOptionsSection(index) end
+        local row = client.find(page.rows, function(row) return row.setting and row.setting.label == label end)
+        if row then return row end
+    end
+    error("no row " .. label)
+end
+assert(#page.sections > 1 and page.sections[1].label == "Colors")
 for _, label in ipairs({ "Palette", "Custom accent color", "Border color", "Number font", "Text outline",
     "Text shadow", "Bar text contrast", "Bar texture", "Bar background", "Icon zoom", "Cooldown sweep darkness",
     "Surface opacity", "Show AuroUI minimap button", "Reset appearance" }) do
-    rowNamed(label)
+    rowInPage(label)
 end
-assert(not rowNamed("Custom accent color").control:IsEnabled())
+assert(not rowInPage("Custom accent color").control:IsEnabled())
 
 -- Nothing the engine made uses a Blizzard template, and nothing errored.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end
