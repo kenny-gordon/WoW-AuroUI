@@ -145,14 +145,14 @@ for i, cell in ipairs(header.cells) do
     assert(cell == header.attributes["child" .. i] and cell.auro and cell.auro.owner == "AuroFrames")
     assert(cell.template == "SecureUnitButtonTemplate" and cell:GetParent() == header)
     assert(not cell.watched, "the header shows and hides its buttons")
-    assert(cell.width == 136 and cell.height == 40, "EverSuit's party cell")
+    assert(cell.width == 140 and cell.height == 40, "EverSuit's party cell")
     assert(engine.ClickFrames:IsRegistered(cell), "click-casting binds the cells")
 end
 assert(header.attributes.startingIndex == 1, "the starting index trick is undone")
 assert(party.drivers.visibility == "[group:raid] hide; show" and not party.hidden and not header.hidden)
 assert(env.PartyFrame:GetParent() == hidden and env.CompactPartyFrame:GetParent() == hidden)
--- The saved spot: top left, 22 in and 16 down; the header at its top left.
-assert(party.points[1][1] == "TOPLEFT" and party.points[1][4] == 22 and party.points[1][5] == -16)
+-- The saved spot (Aurochs): 4 in from the left edge, its top 269 above the middle; the header at its top left.
+assert(party.points[1][1] == "TOPLEFT" and party.points[1][3] == "LEFT" and party.points[1][4] == 4 and party.points[1][5] == 269)
 assert(header.points[1][1] == "TOPLEFT" and header.points[1][2] == party and header.points[1][4] == 0)
 
 -- Solo: no cell, as "show while solo" is off.
@@ -227,7 +227,7 @@ set("units.party.auraPlacement", "below")
 set("units.party.debuffCount", 3)
 set("units.party.width", 150)
 assert(header.cells[1].width == 150)
-set("units.party.width", 136)
+set("units.party.width", 140)
 
 -- Settings wait for combat to end.
 state.combat = true
@@ -242,11 +242,11 @@ set("units.party.spacing", 2)
 local entry = engine.Layout:GetEntry("AuroFrames:party")
 assert(entry and entry.spec.label == "Party")
 local width, height = entry.spec.size()
-assert(width == 136 and height == 5 * 40 + 4 * 36, tostring(height))
+assert(width == 140 and height == 5 * 40 + 4 * 36, tostring(height))
 assert(engine.Layout:SetUnlocked(true))
 local preview = frames.grids.party.preview
 assert(preview and not preview.hidden and #preview.cells == 5)
-assert(preview.width == 136 and preview.height == 344)
+assert(preview.width == 140 and preview.height == 344)
 assert(preview.cells[2].points[1][1] == "TOPLEFT" and preview.cells[2].points[1][5] == -(40 + 36))
 assert(preview.cells[1].text.text == "Party 1")
 -- The badge on: the second sample shows a magic one, and the cells get it.
@@ -257,9 +257,9 @@ local badged = header.cells[1].dispelBorder.containers["HARMFUL|RAID+badge"]
 assert(badged and not badged.hidden, "the cells' border container now draws the badge too")
 set("units.party.dispelBadge", false)
 assert(preview.cells[2].badge.hidden and preview.cells[2].badgeOutline.hidden and badged.hidden)
-assert(engine.Layout:SetOffset(entry, "y", -40))
-assert(frames.db.positions.party.y == -40 and party.points[1][5] == -40 and preview.points[1][5] == -40)
-assert(engine.Layout:SetOffset(entry, "y", -16))
+assert(engine.Layout:SetOffset(entry, "y", 240))
+assert(frames.db.positions.party.y == 240 and party.points[1][5] == 240 and preview.points[1][5] == 240)
+assert(engine.Layout:SetOffset(entry, "y", 269))
 assert(engine.Layout:SetUnlocked(false))
 assert(preview.hidden, "the preview goes with the layout editor")
 
@@ -299,7 +299,7 @@ local raid = env.AuroFramesRaid
 assert(raid and raid:GetParent() == env.UIParent and raid.drivers.visibility == "[group:raid] show; hide")
 assert(raid.hidden, "not in a raid")
 assert(env.CompactRaidFrameContainer:GetParent() == hidden, "Blizzard's raid frames parked")
-assert(raid.points[1][1] == "TOPLEFT" and raid.points[1][4] == 22 and raid.points[1][5] == -145)
+assert(raid.points[1][1] == "TOPLEFT" and raid.points[1][3] == "LEFT" and raid.points[1][4] == 4 and raid.points[1][5] == 205)
 local raidHeaders = {}
 for i = 1, 8 do
     local each = env["AuroFramesRaidHeader" .. i]
@@ -417,7 +417,7 @@ assert(raid.hidden and env.CompactRaidFrameContainer:GetParent() == env.UIParent
 set("units.raid.display", "ever")
 assert(not raid.hidden and env.CompactRaidFrameContainer:GetParent() == hidden)
 
--- The main tank list: a row of raid cells docked 8 above the raid ----------------------------------
+-- The main tank list: a row of raid cells above the raid, on its own spot or docked to it -----------
 
 local tanks, tankHeader = env.AuroFramesMainTank, env.AuroFramesMainTankHeader
 assert(tanks and tankHeader and tankHeader:GetParent() == tanks and #tankHeader.cells == 5)
@@ -425,13 +425,19 @@ local ta = tankHeader.attributes
 assert(ta.groupFilter == "MAINTANK,MAINASSIST" and ta.showRaid == true and ta.showParty == false)
 assert(ta.point == "LEFT" and ta.xOffset == 2 and ta.unitsPerColumn == 5 and ta.maxColumns == 1)
 assert(tanks.drivers.visibility == "[group:raid] show; hide" and not tanks.hidden)
-assert(tanks.points[1][1] == "BOTTOMLEFT" and tanks.points[1][2] == raid and tanks.points[1][3] == "TOPLEFT"
-    and tanks.points[1][4] == 0 and tanks.points[1][5] == 8)
+-- Aurochs: its own spot above the raid, with its own mover.
+assert(tanks.points[1][1] == "TOPLEFT" and tanks.points[1][2] == env.UIParent and tanks.points[1][3] == "LEFT"
+    and tanks.points[1][4] == 0 and tanks.points[1][5] == 329.5)
 local tdb = frames.db.units.maintank
-assert(tdb.width == 104 and tdb.height == 40 and tdb.auraPlacement == "inside" and tdb.dock and tdb.growth == "right")
+assert(tdb.width == 104 and tdb.height == 40 and tdb.auraPlacement == "inside" and not tdb.dock and tdb.growth == "right")
 assert(tankHeader.cells[1].width == 104)
 local tankEntry = engine.Layout:GetEntry("AuroFrames:maintank")
-assert(tankEntry and not tankEntry.spec.isActive(), "docked: it moves with the raid, no mover of its own")
+assert(tankEntry and tankEntry.spec.isActive())
+-- Docked: 8 above the raid, moving with it, no mover of its own.
+set("units.maintank.dock", true)
+assert(tanks.points[1][1] == "BOTTOMLEFT" and tanks.points[1][2] == raid and tanks.points[1][3] == "TOPLEFT"
+    and tanks.points[1][4] == 0 and tanks.points[1][5] == 8)
+assert(not tankEntry.spec.isActive(), "docked: it moves with the raid, no mover of its own")
 -- The client lists the main tanks and assists, in combat too.
 env.mainTanks = { "raid3", "raid7" }
 state.combat = true
@@ -442,12 +448,12 @@ set("units.maintank.dockGap", 12)
 assert(tanks.points[1][5] == 12)
 -- Undocked: its own spot, and its own mover.
 set("units.maintank.dock", false)
-assert(tanks.points[1][1] == "TOPLEFT" and tanks.points[1][2] == env.UIParent and tanks.points[1][5] == -360)
+assert(tanks.points[1][1] == "TOPLEFT" and tanks.points[1][2] == env.UIParent and tanks.points[1][5] == 329.5)
 assert(tankEntry.spec.isActive())
 set("units.maintank.dock", true)
 -- Docked, but the raid is Blizzard's: its own spot until the raid is AuroUI's again.
 set("units.raid.display", "blizzard")
-assert(tanks.points[1][5] == -360 and tankEntry.spec.isActive() and not tanks.hidden)
+assert(tanks.points[1][5] == 329.5 and tankEntry.spec.isActive() and not tanks.hidden)
 set("units.raid.display", "ever")
 assert(tanks.points[1][2] == raid and tanks.points[1][5] == 12)
 set("units.maintank.dockGap", 8)
@@ -496,7 +502,7 @@ assert(raid.hidden and not party.hidden and tanks.hidden)
 set("units.party.showPets", true)
 local partyPets = env.AuroFramesPartyPetHeader
 assert(partyPets and partyPets:GetParent() == party and #partyPets.cells == 5)
-assert(partyPets.cells[1].width == 82 and partyPets.cells[1].height == 24, "60 % of a party cell")
+assert(partyPets.cells[1].width == 84 and partyPets.cells[1].height == 24, "60 % of a party cell")
 local qa = partyPets.attributes
 assert(qa.point == "TOP" and qa.yOffset == -(40 + 36 - 24) and qa.showParty == true and qa.showPlayer == true)
 assert(partyPets.points[1][1] == "TOPLEFT" and partyPets.points[1][3] == "TOPRIGHT" and partyPets.points[1][4] == 2)
@@ -505,21 +511,27 @@ partyPets:Update()
 assert(shownCells(partyPets) == "pet,partypet1")
 -- In a row: pets below it, as wide as a cell.
 set("units.party.growth", "right")
-assert(partyPets.cells[1].width == 136 and partyPets.cells[1].height == 20)
+assert(partyPets.cells[1].width == 140 and partyPets.cells[1].height == 20)
 assert(partyPets.points[1][3] == "BOTTOMLEFT" and partyPets.points[1][5] == -36 and qa.xOffset == 2)
 set("units.party.growth", "down")
 set("units.party.showPets", false)
 assert(partyPets.hidden)
 
--- Bosses: five watched frames in a centred line, cast bars to the left -----------------------------
+-- Bosses: five watched frames in a centred line ----------------------------------------------------
 
 local bossBox = env.AuroFramesBoss
-assert(bossBox and not bossBox.hidden and bossBox.points[1][1] == "TOPRIGHT" and bossBox.points[1][4] == -100
-    and bossBox.points[1][5] == -275)
+assert(bossBox and not bossBox.hidden and bossBox.points[1][1] == "TOP" and bossBox.points[1][3] == "TOP"
+    and bossBox.points[1][4] == 0 and bossBox.points[1][5] == -101)
 assert(env.Boss1TargetFrame:GetParent() == hidden and env.BossTargetFrameContainer:GetParent() == hidden)
 local bdb = frames.db.units.boss
 assert(bdb.width == 160 and bdb.height == 26 and bdb.powerHeight == 3 and bdb.showPortrait and bdb.align == "center")
-assert(bdb.tooltip == "always" and bdb.spacing == 4 and not bdb.highlightAggro and bdb.privateAuras == 0)
+assert(bdb.tooltip == "always" and bdb.growth == "right" and bdb.spacing == 20 and not bdb.highlightAggro
+    and bdb.privateAuras == 0)
+-- Aurochs: a row at the top centre, 20 apart, each cast bar above its boss.
+assert(env.AuroFramesBoss1.castBar.points[1][1] == "BOTTOM" and env.AuroFramesBoss1.castBar.points[1][3] == "TOP")
+-- Blizzard's column, 4 apart, for the checks below: cast bars to the left.
+set("units.boss.growth", "down")
+set("units.boss.spacing", 4)
 local boss = {}
 for i = 1, 5 do
     boss[i] = env["AuroFramesBoss" .. i]

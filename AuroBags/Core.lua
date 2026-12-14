@@ -20,7 +20,7 @@ local defaults = {
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
-    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -32, y = 40 },
+    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -98, y = 24 },
 }
 bags.defaults = defaults
 

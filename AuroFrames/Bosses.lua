@@ -111,10 +111,15 @@ function frames:StartBosses(grid, info, db)
         UnitFrame:Configure(frame, cfg, shared)
         if UnitFrame:IsActive(frame) then UnitFrame:Update(frame) else UnitFrame:Activate(frame) end
         if self.handle then self.handle:RegisterClickFrame(frame) end
-        -- Blizzard's boss frames cast to their left on a bar as wide as the frame.
+        -- Blizzard's boss frames cast to their left on a bar as wide as the frame. In a row
+        -- (Aurochs) the bar sits above each boss instead, clear of its neighbour.
         local bar = frame.castBar
         bar:ClearAllPoints()
-        bar:SetPoint("RIGHT", frame, "LEFT", -CAST_GAP, 0)
+        if cfg.growth == "left" or cfg.growth == "right" then
+            bar:SetPoint("BOTTOM", frame, "TOP", 0, CAST_GAP)
+        else
+            bar:SetPoint("RIGHT", frame, "LEFT", -CAST_GAP, 0)
+        end
         bar:SetWidth(cfg.width)
         self:ConfigureFrameCast(frame, db, db.showCastBars and cfg.showCast)
     end

@@ -13,7 +13,7 @@ local CastBar, UnitFrame, Media = engine.CastBar, engine.UnitFrame, engine.Media
 local isSecret = engine.IsSecret
 
 frames.castPositions = {
-    castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 24, stack = true },
+    castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 12, stack = true },
     mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -96 },
 }
 frames.MIRROR_WIDTH, frames.MIRROR_HEIGHT, frames.MIRROR_GAP = 220, 18, 4

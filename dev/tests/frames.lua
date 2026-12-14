@@ -206,22 +206,23 @@ assert(player and target and focus and pet and tot and focusTarget)
 assert(player.template == "SecureUnitButtonTemplate" and player.watched and not player.hidden)
 assert(player.attributes.unit == "player" and player.attributes["*type1"] == "target"
     and player.attributes["*type2"] == "togglemenu")
-assert(player.width == 187 and player.height == 60 and target.width == 189 and target.height == 58)
+assert(player.width == 260 and player.height == 60 and target.width == 260 and target.height == 60)
 assert(focus.width == 141 and focus.height == 44 and pet.width == 115 and tot.height == 37)
 for name in pairs(blizzard) do assert(env[name]:GetParent() == hidden, name .. " parked") end
 assert(env.TargetFrameToT:GetParent() == hidden and env.FocusFrameToT:GetParent() == hidden)
 
--- Positions keep their screen edge and sit on the action stack (160 when no
--- bar module reports one): player and target 12 above it, either side.
+-- Positions keep their screen edge (Aurochs): player and target beside the
+-- action bars, measured from the screen bottom, so the stack's height leaves
+-- them be; the pet and target of target above them on their outer edges.
 local function point(frame) return frame.points[1] end
 assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[2] == env.UIParent and point(player)[3] == "BOTTOM")
-assert(point(player)[4] == -250 and point(player)[5] == 172)
-assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 250 and point(target)[5] == 172)
-assert(point(pet)[1] == "TOPRIGHT" and point(pet)[5] == 148 and point(focusTarget)[4] == 403)
+assert(point(player)[4] == -280 and point(player)[5] == 68)
+assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 280 and point(target)[5] == 70)
+assert(point(pet)[1] == "BOTTOMLEFT" and point(pet)[4] == -540 and point(pet)[5] == 183)
+assert(point(tot)[1] == "BOTTOMRIGHT" and point(tot)[4] == 540 and point(focusTarget)[4] == 425)
 engine.Layout:SetBottomStack("Test", 200)
-assert(point(player)[5] == 212 and point(target)[5] == 212, "frames follow the stack")
+assert(point(player)[5] == 68 and point(target)[5] == 70, "beside the stack, not on it")
 engine.Layout:SetBottomStack("Test", nil)
-assert(point(player)[5] == 172)
 
 -- Text: Blizzard's font with its soft shadow, no outline (the user's M5 choice).
 assert(player.nameText.font[1] == env.STANDARD_TEXT_FONT and player.nameText.font[2] == 11
@@ -467,7 +468,7 @@ assert(env.TargetFrame:GetParent() == hidden and target.width == 190)
 -- Secure changes wait for combat to end.
 state.combat = true
 set("units.player.width", 220)
-assert(profile().units.player.width == 220 and player.width == 187)
+assert(profile().units.player.width == 220 and player.width == 260)
 set("units.focus.display", "blizzard")
 assert(not focus.hidden and env.FocusFrame:GetParent() == hidden)
 afterCombat()
@@ -521,23 +522,20 @@ for _, frame in ipairs(created) do
 end
 local mover = movers.player
 assert(mover and not mover.hidden and mover.width == 220 and mover.height == 60)
-assert(point(mover)[1] == "BOTTOMRIGHT" and point(mover)[5] == 172)
+assert(point(mover)[1] == "BOTTOMRIGHT" and point(mover)[5] == 68)
 mover.scripts.OnDragStart(mover)
 mover.centerX, mover.centerY = 300, 250
 mover.scripts.OnDragStop(mover)
 local positions = profile().positions
-assert(positions.player.point == "BOTTOMRIGHT" and positions.player.stack)
-assert(positions.player.x == -90 and positions.player.y == 60, positions.player.x .. " " .. positions.player.y)
+assert(positions.player.point == "BOTTOMRIGHT" and not positions.player.stack)
+assert(positions.player.x == -90 and positions.player.y == 220, positions.player.x .. " " .. positions.player.y)
 assert(point(player)[4] == -90 and point(player)[5] == 220)
-engine.Layout:SetBottomStack("Test", 100)
-assert(point(player)[5] == 160 and point(mover)[5] == 160, "a moved frame still follows the stack")
-engine.Layout:SetBottomStack("Test", nil)
 assert(engine.Layout:SetOffset(engine.Layout:GetEntry("AuroFrames:player"), "y", 30))
-assert(positions.player.y == 30 and point(player)[5] == 190)
-local ok, failure = engine.Layout:SetOffset(engine.Layout:GetEntry("AuroFrames:player"), "y", 500)
-assert(not ok and failure:find("Enter a number from %-190 to 410"), failure)
+assert(positions.player.y == 30 and point(player)[5] == 30)
+local ok, failure = engine.Layout:SetOffset(engine.Layout:GetEntry("AuroFrames:player"), "y", 700)
+assert(not ok and failure:find("Enter a number from %-30 to 570"), failure)
 env.SlashCmdList.AUROENGINE("frames reset")
-assert(positions.player.x == -250 and positions.player.y == 12 and point(player)[5] == 172)
+assert(positions.player.x == -280 and positions.player.y == 68 and point(player)[5] == 68)
 set("units.focus.display", "blizzard")
 assert(movers.focus.hidden, "no mover for a Blizzard frame")
 set("units.focus.display", "ever")
@@ -891,7 +889,7 @@ assert(player.prediction.absorbs.value == 15 and player.prediction.healAbsorbs.v
 assert(engine:CreateProfile("Second"))
 assert(not engine:IsModuleEnabled("AuroFrames") and env.PlayerFrame:GetParent() == env.UIParent)
 env.SlashCmdList.AUROENGINE("frames enable")
-assert(player.width == 187 and point(player)[4] == -250 and target.valueText.text == "-60")
+assert(player.width == 260 and point(player)[4] == -280 and target.valueText.text == "-60")
 assert(engine:SetProfile("Default"))
 assert(player.width == 220 and point(player)[4] == -300)
 state.combat = true
@@ -904,7 +902,7 @@ data.units.player.width, data.units.pet.display, data.positions.focus = 9999, "n
 data.units.target.powerHeight, data.textStyle = 70, "comic"
 data.units.player.showLevel = "yes"
 local fixed = frames:Repair(data)
-assert(#fixed == 6 and data.units.player.showLevel == true and data.units.player.width == 187 and data.units.pet.display == "ever")
+assert(#fixed == 6 and data.units.player.showLevel == true and data.units.player.width == 260 and data.units.pet.display == "ever")
 assert(data.positions.focus.point == "BOTTOMLEFT" and data.units.target.powerHeight == 10 and data.textStyle == "blizzard")
 
 -- Version 2 (the preview) moves to the Ever layout and sizes; a hidden
@@ -918,7 +916,7 @@ engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
 assert(engine.modules.AuroFrames.status == "ready" and data._version == 4)
 assert(data.showHealthText == nil and data.units.player.healthFormat == "none" and data.units.focus.display == "blizzard")
-assert(data.units.focus.enabled == nil and data.units.player.width == 187 and data.positions.player.point == "BOTTOMRIGHT")
+assert(data.units.focus.enabled == nil and data.units.player.width == 260 and data.positions.player.point == "BOTTOMRIGHT")
 assert(env.FocusFrame:GetParent() == env.UIParent and env.PlayerFrame:GetParent() == hidden)
 
 -- Version 3 had no detail row: the pet and target of target at their old
@@ -927,7 +925,7 @@ data._version = 3
 data.positions.pet.y, data.positions.targettarget.y, data.positions.targettarget.x = 0, 0, 300
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
-assert(data._version == 4 and data.positions.pet.y == -12 and data.positions.targettarget.y == 0)
+assert(data._version == 4 and data.positions.pet.y == 183 and data.positions.targettarget.y == 0)
 print("AuroFrames: solo frames, formats, colors, status, frame types, vehicle, tooltips, fader, anchored "
     .. "positions, settings, combat deferral, reload, profiles, repair, migration, portraits, details, icons, "
     .. "highlights and prediction passed")

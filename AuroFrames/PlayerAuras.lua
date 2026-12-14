@@ -15,8 +15,8 @@ local Auras = engine.Auras
 
 -- EverSuit's spot: two boxes left of the minimap, buffs above debuffs.
 frames.auraPositions = {
-    buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -170, y = -30 },
-    debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -170, y = -108 },
+    buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -214, y = -4 },
+    debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -214, y = -103 },
 }
 frames.AURA_GAP = 2
 frames.auraGrowths = { { value = "left", label = "Left" }, { value = "right", label = "Right" } }
@@ -141,7 +141,7 @@ end
 -- keeps a gap from the map's left edge (minimapLeft). The saved x is kept in
 -- step, so the layout editor shows where they are. Moving a box sideways
 -- stops following; resetting it starts again.
-frames.AURA_MAP_GAP = 8
+frames.AURA_MAP_GAP = 12
 local followed = {} -- key -> the x the boxes were last given
 
 -- After the layout editor saved a box: a sideways move stops following.

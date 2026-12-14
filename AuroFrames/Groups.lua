@@ -56,10 +56,10 @@ frames.auraPlacements = {
 frames.groups = {
     { unit = "party", name = "Party", label = "Party", kind = "party", capability = "partyFrames", cleaner = "party",
       count = 5, pets = true,
-      width = 136, height = 40, powerHeight = 4, textSize = 12, marker = "RIGHT", portrait = "LEFT",
+      width = 140, height = 40, powerHeight = 4, textSize = 12, marker = "RIGHT", portrait = "LEFT",
       -- The raid grid takes over in a raid.
       visibility = "[group:raid] hide; show",
-      position = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 22, y = -16 },
+      position = { point = "TOPLEFT", relPoint = "LEFT", x = 4, y = 269 },
       -- Everyone's buffs (6 at 16) and debuffs below, as Blizzard's party.
       cell = { growth = "down", sort = "index", showPlayer = true, showSolo = false, powerFilter = "all",
           buffCount = 6, debuffCount = 3, auraSize = 16, auraPlacement = "below", onlyMyBuffs = false,
@@ -69,7 +69,7 @@ frames.groups = {
       count = 40, groups = 8, groupSize = 5, pets = true,
       width = 104, height = 40, powerHeight = 3, textSize = 12, marker = "TOP", portrait = "LEFT",
       visibility = "[group:raid] show; hide",
-      position = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 22, y = -145 },
+      position = { point = "TOPLEFT", relPoint = "LEFT", x = 4, y = 205 },
       -- Compact cells, as Blizzard's raid frames: your own buffs (heals over
       -- time stand out) and the debuffs inside the health bar; power for
       -- healers only.
@@ -78,24 +78,23 @@ frames.groups = {
           showPets = false },
       choices = { arrangement = frames.raidArrangements, sort = frames.raidSorts } },
     -- Main tanks and main assists, as Blizzard's raid frames list them, in a
-    -- raid only: raid cells in a row, docked 8 above the raid grid.
+    -- raid only: raid cells in a row above the raid grid, on their own (Aurochs).
     { unit = "maintank", name = "MainTank", label = "Main tanks", kind = "raid", capability = "raidFrames",
       count = 5, filter = "MAINTANK,MAINASSIST", dock = "raid",
       width = 104, height = 40, powerHeight = 3, textSize = 12, marker = "TOP", portrait = "LEFT",
       visibility = "[group:raid] show; hide",
-      position = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 22, y = -360 },
-      cell = { growth = "right", sort = "index", powerFilter = "healers", dock = true, dockGap = 8,
+      position = { point = "TOPLEFT", relPoint = "LEFT", x = 0, y = 329.5 },
+      cell = { growth = "right", sort = "index", powerFilter = "healers", dock = false, dockGap = 8,
           buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true },
       choices = { growth = frames.groupGrowths, sort = frames.groupSorts } },
-    -- Bosses take Blizzard's spot: a column at the top right, below the
-    -- minimap, centred in room for five, with cast bars to their left. No
-    -- header (their units are fixed); no capability (no group addon claims
-    -- them).
+    -- Bosses in a row at the top centre, centred in room for five, 20 apart
+    -- (Aurochs). No header (their units are fixed); no capability (no group
+    -- addon claims them).
     { unit = "boss", name = "Boss", label = "Bosses", sample = "Boss", kind = "boss", cleaner = "boss", count = 5,
       previewCount = 3,
       width = 160, height = 26, powerHeight = 3, textSize = 11, marker = "TOP", portrait = "RIGHT",
-      position = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -100, y = -275 },
-      cell = { growth = "down", align = "center", showCast = true, spacing = 4, showPortrait = true,
+      position = { point = "TOP", relPoint = "TOP", x = 0, y = -101 },
+      cell = { growth = "right", align = "center", showCast = true, spacing = 20, showPortrait = true,
           tooltip = "always", powerFilter = "all", rangeAlpha = 100, buffCount = 3, debuffCount = 3, auraSize = 12,
           auraPlacement = "below", onlyMyBuffs = false, highlightAggro = false, highlightMouseover = false,
           dispelHighlight = false, privateAuras = 0, showRoleIcon = false, showStateIcons = false },

@@ -289,13 +289,24 @@ local bar = panel.frame
 bar.width = UIParent:GetWidth()
 panel:Layout()
 assert(panel.active and bar and not bar.hidden, "the bar shows")
+-- Aurochs: the bottom edge, 24 high, the XP strip (16) above it and a gap of 4.
+assert(bar.points[1][1] == "BOTTOMLEFT" and bar.points[2][1] == "BOTTOMRIGHT", "full width on the bottom edge")
+assert(bar.height == 24 and bar.strata == "LOW")
+assert(Layout:GetInset("BOTTOM") == 24 + 16 + 4 and Layout:GetInset("TOP") == 0, "the bar, the strip and the gap")
+assert(topOffset(cluster) == 0)
+noWrites("on")
+-- The rest checks the top edge: 22 high, a gap of 2, no strip.
+set("edge", "TOP")
+set("height", 22)
+set("edgePadding", 2)
+set("stripXP", false)
+set("stripHeight", 5)
 assert(bar.points[1][1] == "TOPLEFT" and bar.points[2][1] == "TOPRIGHT", "full width on the top edge")
-assert(bar.height == 22 and bar.strata == "LOW")
+assert(bar.height == 22 and Layout:GetInset("BOTTOM") == 0)
 -- PNL-07: the reserved strip is the bar and the gap; Blizzard frames follow it.
 assert(Layout:GetInset("TOP") == 24, "the panel reserves its height and gap")
 assert(topOffset(cluster) == -24, "the minimap clears the panel")
 assert(topOffset(buffs) == -34 and topOffset(tracker) == -324, "buffs and the tracker clear it too")
-noWrites("on")
 
 -- PNL-02: the default readouts, in order.
 for _, id in ipairs({ "location", "friends", "guild", "gold", "bags", "durability", "performance", "clock" }) do
@@ -618,7 +629,7 @@ noWrites("edges")
 local saved = panel.db
 saved.height, saved.edge, saved.show.gold, saved.feeds.Bad = 500, "LEFT", "yes", "no"
 local fixed = panel:Repair(saved)
-assert(#fixed == 3 and saved.height == 22 and saved.edge == "TOP" and saved.show.gold == true)
+assert(#fixed == 3 and saved.height == 24 and saved.edge == "BOTTOM" and saved.show.gold == true)
 assert(saved.feeds.Bad == nil and saved.feeds.Coins == true)
 
 -- Off: everything released --------------------------------------------------------------------

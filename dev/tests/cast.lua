@@ -373,11 +373,11 @@ assert(next(cast.events) == nil)
 assert(engine:SetOption("AuroFrames", "castHeight", 22) == nil, "the height waits for the cast bars")
 set("showCastBars", true)
 
--- The standalone player cast bar replaces Blizzard's, 24 above the action stack.
+-- The standalone player cast bar replaces Blizzard's, 12 above the action stack.
 local holder = env.AuroFramesCastBar
 local standalone = holder.bar
 assert(holder and not holder.hidden and holder.width == 220 and holder.height == 18)
-assert(holder.points[1][1] == "BOTTOM" and holder.points[1][3] == "BOTTOM" and holder.points[1][5] == 184)
+assert(holder.points[1][1] == "BOTTOM" and holder.points[1][3] == "BOTTOM" and holder.points[1][5] == 172)
 assert(standalone.allPoints == holder and standalone.events.UNIT_SPELLCAST_START == "player")
 assert(env.PlayerCastingBarFrame:GetParent() == hidden)
 state.casts.player = { name = "Frostbolt", start = state.now * 1000, finish = state.now * 1000 + 2000, id = "p1" }
@@ -478,11 +478,11 @@ assert(not timers.bars[1].hidden and timers.bars[1].label.text == "Breath")
 local entry = engine.Layout:GetEntry("AuroFrames:castbar")
 assert(entry and engine.Layout:GetEntry("AuroFrames:mirror"))
 engine.Layout:Nudge(entry, 0, 10)
-assert(profile().positions.castbar.y == 34 and holder.points[1][5] == 194)
+assert(profile().positions.castbar.y == 22 and holder.points[1][5] == 182)
 assert(engine.Layout:SetUnlocked(false))
 assert(standalone.hidden and timers.bars[1].hidden)
 assert(engine.Layout:Reset("AuroFrames"))
-assert(profile().positions.castbar.y == 24 and holder.points[1][5] == 184)
+assert(profile().positions.castbar.y == 12 and holder.points[1][5] == 172)
 
 -- Damaged settings go back to their defaults.
 profile().castBar.width, profile().mirror.display, profile().castBar.showIcon = "wide", "huge", 3

@@ -28,17 +28,18 @@ local CHOICES = { edge = EDGES, sizing = SIZING, valueColor = VALUE_COLORS, cloc
     stripText = STRIP_TEXT, stripFormat = STRIP_FORMATS }
 
 local defaults = {
-    -- The bar (decision 1: the top edge, as in EverPanel).
-    edge = "TOP", height = 22, fontSize = 12, labels = true, valueColor = "accent", sizing = "equal",
-    clockSource = "local", clock24 = true, reserveSpace = true, edgePadding = 2,
+    -- The bar: the bottom edge, 24 high, as the Aurochs layout's EverSuit profile has it.
+    edge = "BOTTOM", height = 24, fontSize = 12, labels = true, valueColor = "accent", sizing = "equal",
+    clockSource = "local", clock24 = true, reserveSpace = true, edgePadding = 4,
     -- Readouts (decision 3: EverPanel's defaults).
     show = {
         location = true, xp = false, friends = true, guild = true, gold = true, bags = true, durability = true,
         ammo = true, shards = true, performance = true, clock = true, addons = false, menu = false,
     },
     feeds = {},
-    -- Strips (decision 2: off, AuroBars shows these by default).
-    stripXP = false, stripReputation = false, stripHonor = false, stripHeight = 5, stripText = "hover",
+    -- Strips: the experience strip on, 16 high, above the bar (Aurochs). AuroBars' own
+    -- status bars are off by default, so the two never double up.
+    stripXP = true, stripReputation = false, stripHonor = false, stripHeight = 16, stripText = "hover",
     stripFormat = "both", stripRested = true, stripTooltip = true, stripAutoWatch = false, honorMaxLevelOnly = true,
 }
 panel.defaults = defaults

@@ -130,7 +130,7 @@ local tab = env.AuroFramesRaidTools
 assert(tab and tab.template == "SecureHandlerClickTemplate" and tab.secure, "a secure tab: snippets run here")
 assert(tab.attributes._onclick and tab:GetFrameRef("drawer") == tab.drawer)
 assert(tab.drivers.visibility == "[group] show; hide", "shown in a group, in combat too")
-assert(tab.points[1][1] == "TOPLEFT" and tab.points[1][4] == 24 and tab.points[1][5] == -210, "EverSuit's spot")
+assert(tab.points[1][1] == "TOPLEFT" and tab.points[1][4] == 4 and tab.points[1][5] == -208, "the Aurochs spot")
 assert(tab.width == 56 and tab.height == 20)
 assert(env.CompactRaidFrameManager:GetParent() == hidden, "Blizzard's raid manager parked")
 assert(engine.Layout:GetEntry("AuroFrames:raidTools").spec.label == "Raid tools")
@@ -331,7 +331,7 @@ saved.raidTools.size, saved.raidTools.show, saved.raidTools.pull, saved.raidTool
 saved.positions.raidTools = "here"
 local fixed = frames:Repair(saved)
 assert(saved.raidTools.size == 22 and saved.raidTools.show == "group" and saved.raidTools.pull == 10)
-assert(saved.raidTools.fade == false and saved.positions.raidTools.x == 24 and #fixed == 5)
+assert(saved.raidTools.fade == false and saved.positions.raidTools.x == 4 and #fixed == 5)
 
 -- Module off: the tab goes and Blizzard's manager comes back.
 assert(engine:SetModuleEnabled("AuroFrames", false))

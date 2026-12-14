@@ -117,6 +117,24 @@ Two things this shows:
 
 - The player and target sit beside the bar stack, 42 and 42 from its sides and level with bar 2, not 12 above it as AuroFrames' comments assume. EverSuit's profile placed them there, so Aurochs does the same.
 - The player and target are 260 wide. AuroFrames' defaults (187 and 189) come from EverSuit's first defaults, not this profile. Aurochs takes 260 x 60 for both.
+- EverSuit's info panel is on the bottom edge: 24 high, with a 16-high experience strip and a gap of 4. Everything on the bottom edge sits 44 up, which is why EverSuit's bars start at 68 and AuroUI's (panel on top) at 24.
+
+### L2: what changed, and what is left
+
+AuroUI was captured the same way (`/aurocapture auro-default`, a new profile, `/auro unlock`) and compared frame by frame. The defaults now match the table:
+
+- AuroPanel: the bottom edge, 24 high, gap 4, experience strip on at 16. AuroBars' status bars are off by default, so progress shows once.
+- AuroBars: bars 1–3, pet and stance land 44 up through the panel's inset. Bars 4 and 5 are 22 up from the middle. The vehicle exit is 36. The bag bar is at 0.6 in the bottom-right corner with the micro menu 12 above it.
+- AuroFrames: player and target 260 x 60 beside the bars; pet and target of target above them (they no longer move for aura rows, which hang below); focus and focus target above the target; the cast bar 12 above the stack; buffs and debuffs 12 left of the map at the top; party 140 wide and raid at the left; main tanks on their own spot above the raid; bosses in a centred row at the top, 20 apart, cast bars above them; raid tools at the top left.
+- AuroMaps at the top-right corner, 4 in. AuroMeter at the top-left corner, 380 wide, 5 rows. The AuroBags window 98 in from the right.
+
+Still different, for an in-game recapture (`/aurocapture auro-aurochs`) to measure, or for L5:
+
+- Party cells step 76 apart; EverSuit's step 104 (its detail row and two aura rows).
+- EverSuit's bag bar is its own 208 x 28 row with the backpack first; AuroBars scales Blizzard's.
+- EverSuit has a second meter window; AuroMeter has one.
+- EverSuit moves chat (380 x 80 at 8, 104) and the objective tracker (right edge 1915). No AuroUI module places either yet.
+- EverSuit's totem bar has no AuroBars counterpart.
 
 L2 compares each value with AuroUI's current defaults and records each difference. Where EverSuit's coordinates differ only because of an AuroUI anchor change (for example, measuring from the stack), the visible place on screen must match, not the numbers.
 

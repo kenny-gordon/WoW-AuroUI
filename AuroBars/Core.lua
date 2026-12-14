@@ -60,27 +60,28 @@ local defaults = {
     emptyAlpha = 50,
     -- Fading (Fade.lua): shared times in seconds.
     fadeIn = 0.2, fadeOut = 0.4, fadeDelay = 0.5,
-    -- The status bars (Status.lua), above the action bars.
+    -- The status bars (Status.lua), above the action bars. Off in Aurochs: AuroPanel's
+    -- experience strip shows progress there.
     status = {
-        enabled = true, xp = true, reputation = true, honor = true, rested = true, questXP = true,
+        enabled = false, xp = true, reputation = true, honor = true, rested = true, questXP = true,
         autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both",
         fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
         position = { point = "BOTTOM", x = 0, y = 24 },
     },
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
     micro = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
-        moved = false, position = { point = "BOTTOMRIGHT", x = -4, y = 4 } },
-    bags = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
-        moved = false, position = { point = "BOTTOMRIGHT", x = -4, y = 44 } },
+        moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 65 } },
+    bags = { enabled = true, scale = 0.6, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+        moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 22 } },
     -- The Ever layout (EverBars' defaults).
     buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
     bars = {
         -- Bar 1's empty buttons fainter than the rest, as in EverBars.
         ["1"] = bar({ emptyAlpha = 35 }), ["2"] = bar(), ["3"] = bar(),
-        ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 0 } }),
-        ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -44, y = 0 } }),
+        ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 22 } }),
+        ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -44, y = 22 } }),
         ["6"] = bar({ enabled = false }), ["7"] = bar({ enabled = false }), ["8"] = bar({ enabled = false }),
-        pet = bar({ size = 30 }), stance = bar({ size = 30 }), vehicle = bar({ size = 30 }),
+        pet = bar({ size = 30 }), stance = bar({ size = 30 }), vehicle = bar({ size = 36 }),
     },
 }
 bars.defaultSettings = defaults

@@ -686,7 +686,7 @@ meter.header.scripts.OnDragStart(meter.header)
 assert(meter.frame.moving, "the header drags while unlocked")
 meter.header.scripts.OnDragStop(meter.header)
 local position = meter.db.position
-assert(position.point == "BOTTOMLEFT" and position.x ~= 28, "the new spot is saved: " .. tostring(position.x))
+assert(position.point == "TOPLEFT" and position.x ~= 4, "the new spot is saved: " .. tostring(position.x))
 meter.frame.width, meter.frame.height = 251, 20 + 5 * 13 + 1
 meter:FinishSizing()
 assert(meter.db.width == 251 and meter.db.rows == 5, "resized: width and bars " .. meter.db.rows)
@@ -695,7 +695,7 @@ assert(not meter.grip:IsShown())
 meter.header.scripts.OnDragStart(meter.header)
 assert(not meter.frame.moving or meter.frame.moving == false, "locked: no drag")
 command("position")
-assert(meter.db.position.x == 28 and meter.db.position.y == 290, "position reset")
+assert(meter.db.position.x == 4 and meter.db.position.y == -4, "position reset")
 set("rows", 10)
 set("width", 300)
 set("backgroundAlpha", 0.3)
@@ -725,9 +725,9 @@ for _, key in ipairs({ "rows", "width", "barHeight", "mode", "segment", "visibil
     "backgroundAlpha", "showRank", "position", "fontSize", "hideBlizzard" }) do
     assert(fixedSet[key], "repair restores " .. key)
 end
-assert(saved.rows == 10 and saved.width == 300 and saved.barHeight == 12 and saved.mode == "damage"
+assert(saved.rows == 5 and saved.width == 380 and saved.barHeight == 12 and saved.mode == "damage"
     and saved.segment == "current" and saved.visibility == "always" and saved.reportChannel == "auto"
-    and saved.backgroundAlpha == 0.6 and saved.showRank == true and saved.position.y == 290,
+    and saved.backgroundAlpha == 0.6 and saved.showRank == true and saved.position.y == -4,
     "repair restores damaged settings")
 local good = { mode = "threat", segment = "overall", visibility = "combat", reportChannel = "guild", backgroundAlpha = 0 }
 meter:Repair(good)

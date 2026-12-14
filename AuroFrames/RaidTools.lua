@@ -34,7 +34,7 @@ frames.raidToolsShows = {
     { value = "lead", label = "When you lead or assist" },
     { value = "always", label = "Always" },
 }
-frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 24, y = -210 }
+frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -208 }
 
 local tools   -- the tab, once built
 

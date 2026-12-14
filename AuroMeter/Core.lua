@@ -24,10 +24,10 @@ local SEGMENT_CHOICES = { { value = "current", label = "Current fight" }, { valu
 -- EverMeter 0.4.1's defaults; its position fields are one position table.
 local defaults = {
     hideBlizzard = true, mode = "damage", segment = "current", visibility = "always",
-    rows = 10, width = 300, barHeight = 12, spacing = 1, fontSize = 12, backgroundAlpha = 0.6,
+    rows = 5, width = 380, barHeight = 12, spacing = 1, fontSize = 12, backgroundAlpha = 0.6,
     showRank = true, perSecond = true, showPercent = false, showIcons = true, pinPlayer = true,
     threatWarning = 90, reportLines = 5, reportChannel = "auto",
-    position = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 28, y = 290 },
+    position = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -4 },
 }
 meter.defaults = defaults
 

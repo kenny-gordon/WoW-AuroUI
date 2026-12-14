@@ -634,11 +634,11 @@ window().scripts.OnDragStart(window())
 assert(window().moving)
 window().scripts.OnDragStop(window())
 local position = bags.db.position
-assert(position.point == "BOTTOMRIGHT" and position.x ~= -32, "the spot is saved in its anchor")
+assert(position.point == "BOTTOMRIGHT" and position.x ~= -98, "the spot is saved in its anchor")
 local point, relative, relPoint = unpack(window().points[1])
 assert(point == "BOTTOMRIGHT" and relative == UIParent and relPoint == "BOTTOMRIGHT")
 command("reset")
-assert(bags.db.position.x == -32 and bags.db.position.y == 40, "reset")
+assert(bags.db.position.x == -98 and bags.db.position.y == 24, "reset")
 noWrites("actions")
 
 -- Repair ------------------------------------------------------------------------------------------

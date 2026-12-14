@@ -720,16 +720,18 @@ AuroPanel is a new addon folder: add a junction `AddOns\AuroPanel` to this
 repo's `AuroPanel` folder, then restart the client. It starts off: turn it
 on from its page under Interface, or `/auro panel enable`.
 
-- [ ] Turn AuroPanel on: a flat bar across the top of the screen with Zone,
-  Friends, Guild, Gold, Bags, Durability, Performance and Time; a hunter
-  also sees Ammo, a warlock Soul shards.
-- [ ] Reserved space: the minimap, buffs and debuffs, the objective tracker
-  and the top-centre widgets sit just below the bar, not under it. With
-  AuroMaps on, its map moves down by the bar too, and its mover matches.
-  Turn Reserve space off: they go back to the top edge.
-- [ ] Screen edge Bottom: the bar moves to the bottom; the top frames go
-  back; AuroBars' bars (if on) and any AuroUI frame anchored to the bottom
-  edge move up clear of it. Chat stays where it is.
+- [ ] Turn AuroPanel on: a flat bar across the bottom of the screen (the
+  Aurochs layout) with Zone, Friends, Guild, Gold, Bags, Durability,
+  Performance and Time, and the experience strip above it; a hunter also
+  sees Ammo, a warlock Soul shards.
+- [ ] Reserved space: AuroBars' bars (if on) and every AuroUI frame anchored
+  to the bottom edge sit above the bar and strip, not under them, 44 up as
+  EverSuit's are. Chat stays where it is. Turn Reserve space off: they go
+  back down.
+- [ ] Screen edge Top: the bar and strip move to the top; the bottom frames
+  go back down; the minimap, buffs and debuffs, the objective tracker and the
+  top-centre widgets sit just below the bar. With AuroMaps on, its map moves
+  down by the bar too, and its mover matches.
 - [ ] Hover each readout: the tooltip opens away from the bar (below a top
   bar, above a bottom one) and updates while it shows. Clicks: Zone opens
   the world map, Friends the friends list, Guild the guild window, Bags all

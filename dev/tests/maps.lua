@@ -347,7 +347,7 @@ noWrites("on")
 -- goes 16 right and 52 up of the map's spot.
 local p = cluster.points[1]
 assert(p[1] == "TOPRIGHT" and p[2] == UIParent and p[3] == "TOPRIGHT", "placed on UIParent's corner")
-assert(near(p[4], -24 + 16) and near(p[5], -24 + 52), "cluster offset by the map's place in it: "
+assert(near(p[4], -4 + 16) and near(p[5], -4 + 52), "cluster offset by the map's place in it: "
     .. tostring(p[4]) .. ", " .. tostring(p[5]))
 assert(cluster.clamped == false, "clamping is off while AuroMaps places the cluster")
 assert(Layout:GetShared("minimapLeft") == 1706, "the map's left edge is published")
@@ -355,21 +355,21 @@ assert(Layout:GetShared("minimapLeft") == 1706, "the map's left edge is publishe
 cluster.rect = { 1680, 800, 240, 280 }
 client.fire(cluster, "OnSizeChanged")
 runTimers()
-assert(near(cluster.points[1][4], -24 + 16), "same map spot after the cluster resizes")
+assert(near(cluster.points[1][4], -4 + 16), "same map spot after the cluster resizes")
 -- Scaled cluster: its rect and offsets are in its own scale.
 cluster.scale, cluster.rect = 2, { 840, 400, 120, 140 }
 maps:ApplyPosition()
 runTimers()
-assert(near(cluster.points[1][4], (-24 + 16) / 2) and near(cluster.points[1][5], (-24 + 52) / 2))
+assert(near(cluster.points[1][4], (-4 + 16) / 2) and near(cluster.points[1][5], (-4 + 52) / 2))
 cluster.scale, cluster.rect = 1, { 1680, 800, 240, 280 }
 maps:ApplyPosition()
 runTimers()
 -- A top panel's inset moves the map down with every frame on that edge; the mover follows.
 Layout:SetInset("Panel", "TOP", 22)
 runTimers()
-assert(near(cluster.points[1][5], -24 + 52 - 22), "the map clears the panel")
+assert(near(cluster.points[1][5], -4 + 52 - 22), "the map clears the panel")
 local cx, cy = Layout:CentreOf(maps.db.position, 198, 198)
-assert(near(cy, UIParent:GetHeight() / 2 - 24 - 22 - 99), "the mover moves with it")
+assert(near(cy, UIParent:GetHeight() / 2 - 4 - 22 - 99), "the mover moves with it")
 Layout:SetInset("Panel", "TOP", nil)
 runTimers()
 -- The mover.
@@ -383,19 +383,19 @@ runTimers()
 assert(near(cluster.points[1][4], -100 + 16), "a drag places the map")
 assert(Layout:Reset("AuroMaps"))
 runTimers()
-assert(maps.db.position.x == -24 and near(cluster.points[1][4], -24 + 16), "reset")
+assert(maps.db.position.x == -4 and near(cluster.points[1][4], -4 + 16), "reset")
 -- Edit Mode: Blizzard's position and clamping come back while it is open.
 engine.EditMode:Set(true)
 runTimers()
 assert(cluster.points[1][4] == 0 and cluster.clamped == true, "Edit Mode gets Blizzard's cluster")
 engine.EditMode:Set(false)
 runTimers()
-assert(near(cluster.points[1][4], -24 + 16) and cluster.clamped == false, "placed again after Edit Mode")
+assert(near(cluster.points[1][4], -4 + 16) and cluster.clamped == false, "placed again after Edit Mode")
 -- Positioning handed back to Blizzard.
 set("managePosition", false)
 assert(cluster.points[1][4] == 0 and cluster.clamped == true and not entry.spec.isActive())
 set("managePosition", true)
-assert(near(cluster.points[1][4], -24 + 16))
+assert(near(cluster.points[1][4], -4 + 16))
 noWrites("position")
 
 -- Rotate, size and zoom --------------------------------------------------------------------------
@@ -596,7 +596,7 @@ noWrites("drawer")
 
 maps.db.size, maps.db.clockMode, maps.db.position = 9999, "sometimes", { x = "left" }
 local fixed = maps:Repair(maps.db)
-assert(#fixed == 3 and maps.db.size == 180 and maps.db.clockMode == "auto" and maps.db.position.x == -24)
+assert(#fixed == 3 and maps.db.size == 180 and maps.db.clockMode == "auto" and maps.db.position.x == -4)
 assert(engine:CreateProfile("Maps"))
 runTimers()
 assert(not maps.active and Minimap.mask == "ui-hud-minimap-frame-generic-mask", "off in a new profile")

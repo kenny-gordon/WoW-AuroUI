@@ -168,8 +168,8 @@ assert(engine:SetModuleEnabled("AuroFrames", true))
 local buffs, debuffs = env.AuroFramesBuffs, env.AuroFramesDebuffs
 assert(buffs and debuffs and not buffs.hidden and not debuffs.hidden)
 assert(buffs.width == 222 and buffs.height == 62)
-assert(buffs.points[1][1] == "TOPRIGHT" and buffs.points[1][3] == "TOPRIGHT" and buffs.points[1][4] == -170
-    and buffs.points[1][5] == -30 and debuffs.points[1][5] == -108)
+assert(buffs.points[1][1] == "TOPRIGHT" and buffs.points[1][3] == "TOPRIGHT" and buffs.points[1][4] == -214
+    and buffs.points[1][5] == -4 and debuffs.points[1][5] == -103)
 local buffBox, debuffBox = buffs.container, debuffs.container
 assert(buffBox.auraUnit == "player" and buffBox.groups.buffs.filter == "HELPFUL"
     and buffBox.groups.buffs.opts.maxFrameCount == 40)
@@ -243,26 +243,26 @@ local entry = engine.Layout:GetEntry("AuroFrames:buffs")
 assert(entry and engine.Layout:GetEntry("AuroFrames:debuffs"))
 assert(engine.Layout:SetUnlocked(true))
 engine.Layout:Nudge(entry, -10, 0)
-assert(profile().positions.buffs.x == -180 and buffs.points[1][4] == -180)
+assert(profile().positions.buffs.x == -224 and buffs.points[1][4] == -224)
 assert(engine.Layout:SetUnlocked(false))
 assert(engine.Layout:Reset("AuroFrames"))
-assert(profile().positions.buffs.x == -170 and buffs.points[1][4] == -170)
+assert(profile().positions.buffs.x == -214 and buffs.points[1][4] == -214)
 assert(profile().playerAuras.followMinimap == true, "a reset follows the map again")
 
 -- M9: at their default spot the boxes keep their gap left of AuroMaps' map.
 assert(engine.Layout:Publish("AuroMaps", "minimapLeft", 800))
-assert(profile().positions.buffs.x == 800 - 1000 - 8 and buffs.points[1][4] == -208, "follows the map")
-assert(profile().positions.debuffs.x == -208 and debuffs.points[1][4] == -208)
+assert(profile().positions.buffs.x == 800 - 1000 - 12 and buffs.points[1][4] == -212, "follows the map")
+assert(profile().positions.debuffs.x == -212 and debuffs.points[1][4] == -212)
 assert(engine.Layout:SetUnlocked(true))
 engine.Layout:Nudge(entry, -10, 0)
 assert(engine.Layout:SetUnlocked(false))
 assert(profile().playerAuras.followMinimap == false, "a sideways move stops following")
 assert(engine.Layout:Publish("AuroMaps", "minimapLeft", 700))
-assert(profile().positions.buffs.x == -218, "moved boxes stay put")
+assert(profile().positions.buffs.x == -222, "moved boxes stay put")
 assert(engine.Layout:Reset("AuroFrames"))
-assert(profile().playerAuras.followMinimap and profile().positions.buffs.x == 700 - 1000 - 8)
+assert(profile().playerAuras.followMinimap and profile().positions.buffs.x == 700 - 1000 - 12)
 assert(engine.Layout:Publish("AuroMaps", "minimapLeft", nil))
-assert(profile().positions.buffs.x == -170 and buffs.points[1][4] == -170, "back to the default without AuroMaps")
+assert(profile().positions.buffs.x == -214 and buffs.points[1][4] == -214, "back to the default without AuroMaps")
 
 -- Damaged settings go back to their defaults.
 local saved = profile().playerAuras
@@ -301,12 +301,12 @@ local function positions() return profile().positions end
 local row = player.auraRow
 assert(row and not row.hidden and row.points[1][1] == "TOPLEFT" and row.points[1][2] == player
     and row.points[1][3] == "BOTTOMLEFT" and row.points[1][5] == -14)
--- 187 wide, 18 icons and a gap of 1: 9 a row, so 3 + 3 fit one row.
-assert(row.width == 170 and row.height == 19 and UnitFrame:AuraRoom(units().player, profile()) == 19)
+-- 260 wide, 18 icons and a gap of 1: 13 a row, so 3 + 3 fit one row.
+assert(row.width == 246 and row.height == 19 and UnitFrame:AuraRoom(units().player, profile()) == 19)
 local box = player.auro.auraContainer
 assert(box.auroUnit == "player" and box.groups.buffs.filter == "HELPFUL" and box.groups.buffs.opts.maxFrameCount == 3
     and box.groups.debuffs.filter == "HARMFUL" and box.groups.debuffs.opts.maxFrameCount == 3)
-assert(box.flowAnchor == "TOPLEFT" and box.growth[1] == "right" and box.lineSize == 170
+assert(box.flowAnchor == "TOPLEFT" and box.growth[1] == "right" and box.lineSize == 246
     and box.layouts.buffs.elementWidth == 18 and box.layouts.debuffs.elementSpacing == 1)
 -- EverSuit's counts: the target 8 buffs and only your 12 debuffs (10 a row:
 -- two rows), the focus 8 and 12 (7 a row: three), the small frames 3 and 3 at 12.
@@ -317,11 +317,11 @@ assert(focus.auraRow.height == 57 and focus.auro.auraContainer.groups.debuffs.fi
 assert(pet.auraRow.height == 13 and pet.auro.auraContainer.layouts.buffs.elementWidth == 12)
 assert(pet.auraRow.points[1][5] == -1, "no detail row on the pet")
 
--- The frames below make room: the pet and the target of target move down by
--- the rows above them, the focus and its target lift by the focus's rows.
-assert(positions().pet.y == -31 and positions().targettarget.y == -50)
-assert(positions().focus.y == 163 and positions().focustarget.y == 207)
-assert(profile().auraShift.pet == 19 and profile().auraShift.focus == 57)
+-- The focus and its target lift by the focus's rows. The pet and the target
+-- of target sit above their frames, clear of the rows below them: they stay.
+assert(positions().focus.y == 219.5 + 57 and positions().focustarget.y == 228 + 57)
+assert(profile().auraShift.focus == 57 and profile().auraShift.pet == nil)
+assert(positions().pet.y == 183 and positions().targettarget.y == 182.5)
 
 -- Buttons: painted once; debuffs show their type; the sweep is made and shown;
 -- the time text is off and stacks on by default.
@@ -338,10 +338,10 @@ assert(spawn(box, "buffs").auro.sweep.hidden, "new buttons follow")
 set("units.player.auraSweep", true)
 assert(not buff.auro.sweep.hidden)
 
--- A bigger icon: 6 a row, still one row, and the pet moves with it.
+-- A bigger icon: 7 a row, still one row; the pet above stays.
 set("units.player.auraSize", 30)
 assert(buff.width == 30 and box.layouts.buffs.elementWidth == 30 and player.auraRow.height == 31)
-assert(positions().pet.y == -43 and pet.points[1][5] == -43 + engine.Layout:StackTop())
+assert(positions().pet.y == 183)
 
 -- A new filter set builds its own container; the old one is kept for later.
 local made = #state.containers
@@ -356,28 +356,30 @@ assert(target.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
 set("units.target.onlyMyBuffs", true)
 assert(target.auro.auraContainer.groups.buffs.filter == "HELPFUL|PLAYER")
 
--- No icons: no row, and the target of target goes back up.
+-- No icons: no row; the target of target above stays.
 set("units.target.buffCount", 0)
 set("units.target.debuffCount", 0)
-assert(target.auraRow.hidden and not target.auro.auraContainer and positions().targettarget.y == -12)
+assert(target.auraRow.hidden and not target.auro.auraContainer and positions().targettarget.y == 182.5)
 set("units.target.buffCount", 8)
-assert(not target.auraRow.hidden and target.auraRow.height == 19 and positions().targettarget.y == -31)
+assert(not target.auraRow.hidden and target.auraRow.height == 19 and positions().targettarget.y == 182.5)
 
 -- A frame moved by hand stays where it was put; Reset gives it the room again.
 assert(engine.Layout:SetUnlocked(true))
-engine.Layout:Nudge(engine.Layout:GetEntry("AuroFrames:pet"), 0, -5)
-assert(positions().pet.y == -48)
+engine.Layout:Nudge(engine.Layout:GetEntry("AuroFrames:focustarget"), 0, 5)
+assert(positions().focustarget.y == 228 + 57 + 5)
 assert(engine.Layout:SetUnlocked(false))
-set("units.player.auraSize", 18)
-assert(positions().pet.y == -48, "moved by hand: it stays")
+set("units.focus.auraSize", 12)
+assert(positions().focustarget.y == 228 + 57 + 5, "moved by hand: it stays")
+set("units.focus.auraSize", 18)
 assert(engine.Layout:Reset("AuroFrames"))
-assert(positions().pet.y == -31 and pet.points[1][5] == -31 + engine.Layout:StackTop())
+assert(positions().focustarget.y == 228 + 57)
+set("units.player.auraSize", 18)
 
--- Blizzard's player frame: no rows to make room for.
-set("units.player.display", "blizzard")
-assert(positions().pet.y == -12)
-set("units.player.display", "ever")
-assert(positions().pet.y == -31)
+-- Blizzard's focus frame: no rows to make room for.
+set("units.focus.display", "blizzard")
+assert(positions().focustarget.y == 228)
+set("units.focus.display", "ever")
+assert(positions().focustarget.y == 228 + 57)
 
 -- The debuff type border: one client button whose four edges line the frame,
 -- in the debuff's type color, on friendly units only.
@@ -417,11 +419,11 @@ assert(units().focus.debuffCount == 12 and units().focus.auraSize == 18 and prof
 
 -- In combat a change waits.
 state.combat = true
-set("units.player.auraSize", 24)
-assert(player.auraRow.height == 19 and positions().pet.y == -31)
+set("units.focus.auraSize", 24)
+assert(focus.auraRow.height == 57 and positions().focustarget.y == 228 + 57)
 afterCombat()
-assert(player.auraRow.height == 25 and positions().pet.y == -37)
-set("units.player.auraSize", 18)
+assert(focus.auraRow.height == 100 and positions().focustarget.y == 228 + 100)
+set("units.focus.auraSize", 18)
 assert(#state.errors == 0, tostring(state.errors[1]))
 
 -- A client without the container's enums keeps Blizzard's buff frame.
@@ -429,7 +431,7 @@ env, state, engine = newClient({ containers = false })
 assert(engine:SetModuleEnabled("AuroFrames", true))
 assert(not env.AuroFramesBuffs and env.BuffFrame:GetParent() == env.UIParent)
 assert(not engine.Layout:GetEntry("AuroFrames:buffs").spec.isActive(), "no mover for a box that cannot show")
-assert(not env.AuroFramesPlayer.auraRow and env.AuroEngineDB.namespaces.AuroFrames.profiles.Default.positions.pet.y == -12,
+assert(not env.AuroFramesPlayer.auraRow and env.AuroEngineDB.namespaces.AuroFrames.profiles.Default.positions.focus.y == 219.5,
     "no rows, no room")
 
 -- A client that refuses the aura groups keeps it too, and says so once.

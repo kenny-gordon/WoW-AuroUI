@@ -123,9 +123,9 @@ local strip = holder.strip
 assert(holder:GetParent() == player and not holder.hidden and not strip.hidden)
 -- Clear of the combat and resting icons on the player's top edge.
 assert(strip.points[1][1] == "BOTTOMLEFT" and strip.points[1][2] == player and strip.points[1][3] == "TOPLEFT"
-    and strip.points[1][5] == 11 and strip.width == 187 and strip.height == 8)
+    and strip.points[1][5] == 11 and strip.width == 260 and strip.height == 8)
 local squares = holder.squares
-assert(#squares == 5 and near(squares[1].width, (187 - 4) / 5) and near(squares[2].points[1][4], (187 - 4) / 5 + 1))
+assert(#squares == 5 and near(squares[1].width, (260 - 4) / 5) and near(squares[2].points[1][4], (260 - 4) / 5 + 1))
 for i = 1, 5 do
     assert(squares[i].fill.minimum == i - 1 and squares[i].fill.maximum == i)
 end
@@ -149,7 +149,7 @@ state.power[4] = 2
 -- A sixth point (a talent): a sixth square; back to five, it hides.
 state.max[4] = 6
 fire("UNIT_MAXPOWER", "player", "COMBO_POINTS")
-assert(#squares == 6 and not squares[6].hidden and near(squares[1].width, (187 - 5) / 6))
+assert(#squares == 6 and not squares[6].hidden and near(squares[1].width, (260 - 5) / 6))
 state.max[4] = 5
 fire("UNIT_MAXPOWER", "player", "COMBO_POINTS")
 assert(squares[6].hidden)
@@ -209,7 +209,7 @@ assert(strip.hidden and mana.hidden, "caster form: nothing")
 -- Cat form: the mana bar next to the frame, the combo points above it.
 state.powerType = 3
 fire("UPDATE_SHAPESHIFT_FORM")
-assert(not mana.hidden and mana.points[1][5] == 11 and mana.height == 6 and mana.width == 187)
+assert(not mana.hidden and mana.points[1][5] == 11 and mana.height == 6 and mana.width == 260)
 assert(mana.minimum == 0 and mana.maximum == 1000 and mana.value == 400)
 assert(not strip.hidden and strip.points[1][5] == 19 and #holder.squares == 5)
 -- Bear form: mana, no combo points.

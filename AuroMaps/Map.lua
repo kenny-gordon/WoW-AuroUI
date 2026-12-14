@@ -283,7 +283,7 @@ end
 -- sizes itself from its shown children, so the offset between the cluster
 -- and the map is measured again whenever either changes size.
 
-maps.DEFAULT_POSITION = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -24, y = -24 }
+maps.DEFAULT_POSITION = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -4, y = -4 }
 
 local function horizontal(point) return point:find("LEFT") and -1 or point:find("RIGHT") and 1 or 0 end
 local function vertical(point) return point:find("BOTTOM") and -1 or point:find("TOP") and 1 or 0 end

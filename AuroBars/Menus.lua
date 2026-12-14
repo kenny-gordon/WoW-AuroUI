@@ -143,12 +143,12 @@ for _, key in ipairs({ "micro", "bags" }) do
         config = function() return configFor(key) end,
         size = function() return footprint(key) end,
         shown = function() return configFor(key).enabled and source(key) ~= nil end,
-        -- Blizzard's corner: the micro menu at the bottom right, the bag bar above it.
+        -- The Aurochs corner: the bag bar at the bottom right, the micro menu 12 above it.
         default = function()
-            if key == "micro" then return "BOTTOMRIGHT", -4, 4 end
-            local _, microHeight = footprint("micro")
-            local microShown = configFor("micro").enabled and not configFor("micro").moved and microHeight > 0
-            return "BOTTOMRIGHT", -4, 4 + (microShown and microHeight + 2 or 0)
+            if key == "bags" then return "BOTTOMRIGHT", -2, 22 end
+            local _, bagsHeight = footprint("bags")
+            local bagsShown = configFor("bags").enabled and not configFor("bags").moved and bagsHeight > 0
+            return "BOTTOMRIGHT", -2, 22 + (bagsShown and bagsHeight + 12 or 0)
         end,
         apply = function(own)
             if own and adopt(menu) then

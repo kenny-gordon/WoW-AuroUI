@@ -311,7 +311,7 @@ assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -44)
 assert(header("4").width == 36 and header("4").height == 12 * 36 + 11 * 4)
 assert(point(env.MultiBarRightButton2)[1] == "TOPLEFT" and near(point(env.MultiBarRightButton2)[5], -40 / 0.8))
 -- The vehicle exit beside bar 1, on the left.
-assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(476 / 2 + 4 + 15)))
+assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(476 / 2 + 4 + 18)))
 -- Stance: three forms take room.
 assert(header("stance").width == 3 * 30 + 2 * 4)
 
@@ -624,7 +624,10 @@ state.xp = secret
 assert(Progress:XP() == nil, "restricted experience reads as nothing")
 state.xp = 500
 
--- The status bars: experience and reputation above the stack (honor waits for the level cap).
+-- The status bars, off by default in Aurochs (AuroPanel's strip shows experience there):
+-- on, experience and reputation above the stack (honor waits for the level cap).
+assert(not bars.db.status.enabled)
+set("status.enabled", true)
 local function fire(event, ...)
     for _, frame in ipairs(created) do
         if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
@@ -668,14 +671,19 @@ state.level = 20
 fire("PLAYER_LEVEL_UP")
 regen()
 
--- The micro menu and bag bar: in AuroBars' holders at Blizzard's corner, movable.
+-- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
+-- bag bar at 0.6 at the bottom right, the micro menu 12 above it.
 local micro, bagHolder = env.AuroBarsMicroMenu, env.AuroBarsBagBar
 assert(microContainer:GetParent() == micro and bagsBar:GetParent() == bagHolder)
-assert(bars.db.micro.position.point == "BOTTOMRIGHT" and bars.db.micro.position.y == 4)
-assert(micro.width == 304 and micro.height == 44 and bars.db.bags.position.y == 4 + 44 + 2)
+assert(bars.db.bags.position.point == "BOTTOMRIGHT" and bars.db.bags.position.x == -2 and bars.db.bags.position.y == 22)
+assert(near(bagHolder.height, 40 * 0.6 + 4) and near(bars.db.micro.position.y, 22 + 40 * 0.6 + 4 + 12))
+assert(micro.width == 304 and micro.height == 44 and bars.db.micro.position.point == "BOTTOMRIGHT")
 assert(engine.Layout:GetEntry("AuroBars:micro").spec.isActive())
+set("bags.scale", 1)
+assert(bagsBar.scale == 1 and near(bars.db.micro.position.y, 22 + 44 + 12) and bars.db.bags.position.y == 22)
+set("bags.scale", 0.6)
 set("micro.scale", 0.5)
-assert(microContainer.scale == 0.5 and micro.width == 154 and bars.db.bags.position.y == 4 + 24 + 2)
+assert(microContainer.scale == 0.5 and micro.width == 154 and bars.db.bags.position.y == 22)
 set("micro.scale", 1)
 -- A vehicle: Blizzard takes the micro menu onto its bar and AuroBars leaves it there.
 microContainer:SetParent(env.OverrideActionBar)

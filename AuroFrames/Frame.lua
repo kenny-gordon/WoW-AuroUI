@@ -5,36 +5,35 @@ local _, frames = ...
 local engine = AuroEngine
 local UnitFrame = engine.UnitFrame
 
--- Blizzard's sizes (width, height, power bar) on EverSuit's Ever layout:
--- player and target 12 above the action stack, 250 either side of the
--- screen centre; pet and target of target hang 12 below their detail rows;
--- the focus sits 36 above the target with its own target beside it.
--- Positions are measured from the top of the action stack, so they follow
--- the bars' height. Portraits and markers sit on the outer side, as
+-- The Aurochs layout, captured from EverSuit's profile (Docs/Reviews/Layouts-2026-12.md):
+-- player and target 260 x 60 beside the action bars, 42 from their sides, with
+-- their aura rows below; the pet above the player and the target of target
+-- above the target, on their outer edges; the focus above the target and its
+-- own target beside it. Positions are measured from the screen bottom, so they
+-- move clear of a bottom panel. Portraits and markers sit on the outer side, as
 -- Blizzard's player and target portraits do.
 --
--- follow: the frame whose aura rows this one makes room for (M5d). The pet
--- and the target of target move down below the player's and target's rows
--- (dir -1). The focus lifts by its own rows, which would otherwise reach the
--- target's cast bar, and its target beside it lifts with it (dir 1).
+-- follow: the frame whose aura rows this one makes room for (M5d). The focus
+-- lifts by its own rows, which would otherwise reach the target's cast bar,
+-- and its target beside it lifts with it (dir 1).
 frames.units = {
-    { unit = "player", name = "Player", width = 187, height = 60, powerHeight = 10, marker = "LEFT", portrait = "LEFT",
-      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -250, y = 12, stack = true } },
-    { unit = "target", name = "Target", width = 189, height = 58, powerHeight = 10, marker = "RIGHT", portrait = "RIGHT",
+    { unit = "player", name = "Player", width = 260, height = 60, powerHeight = 10, marker = "LEFT", portrait = "LEFT",
+      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -280, y = 68 } },
+    { unit = "target", name = "Target", width = 260, height = 60, powerHeight = 10, marker = "RIGHT", portrait = "RIGHT",
       cast = true,
-      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 250, y = 12, stack = true } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 70 } },
     { unit = "focus", name = "Focus", width = 141, height = 44, powerHeight = 7, marker = "RIGHT", portrait = "RIGHT",
       cast = true, follow = { unit = "focus", dir = 1 },
-      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 250, y = 106, stack = true } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 219.5 } },
     { unit = "pet", name = "Pet", width = 115, height = 37, powerHeight = 6, textSize = 10, marker = "LEFT",
-      portrait = "LEFT", follow = { unit = "player", dir = -1 },
-      position = { point = "TOPRIGHT", relPoint = "BOTTOM", x = -250, y = -12, stack = true } },
+      portrait = "LEFT",
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -540, y = 183 } },
     { unit = "targettarget", name = "TargetTarget", label = "Target of target", width = 115, height = 37,
-      powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT", follow = { unit = "target", dir = -1 },
-      position = { point = "TOPLEFT", relPoint = "BOTTOM", x = 250, y = -12, stack = true } },
+      powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
+      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = 540, y = 182.5 } },
     { unit = "focustarget", name = "FocusTarget", label = "Focus target", width = 115, height = 37,
       powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT", follow = { unit = "focus", dir = 1 },
-      position = { point = "TOPLEFT", relPoint = "BOTTOM", x = 403, y = 150, stack = true } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 425, y = 228 } },
 }
 local byUnit = {}
 for _, info in ipairs(frames.units) do
