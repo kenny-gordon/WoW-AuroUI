@@ -88,7 +88,7 @@ Do not rebuild Blizzard's look in our own frames and then chase its positions. E
 
 ## Proposal: Classic and Modern for AuroUI
 
-Decision D5 says Classic and Modern are not planned. These options reverse it, so this is your call.
+**Decided 2026-12-14:** D5 is reversed. AuroUI ships Aurochs (the default), Blizzard Classic and Blizzard Modern, as data copied from Blizzard's presets plus a Blizzard bar style in AuroBars: option B with the bar style fixed, not A. The plan is [Layouts-2026-12.md](Layouts-2026-12.md). The options as they were weighed:
 
 | Option | What it does | Cost | Faithful? |
 |---|---|---|---|

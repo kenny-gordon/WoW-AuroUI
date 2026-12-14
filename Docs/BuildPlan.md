@@ -159,7 +159,7 @@ them can be revisited; change this table when one is.
 | D2 | Engine events use **CallbackHandler** (`engine:On`, `engine:Fire` wrap it). | It is needed by LibSharedMedia and AceDB anyway, and other addons already know how to listen to it. |
 | D3 | **Established libraries where other addons depend on them or the problem is solved:** LibStub, CallbackHandler, AceDB-3.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, LibDeflate, and optional Masque support. Nothing else from Ace3. Each one is pinned with its license and upstream version noted. | Other addons share fonts, textures, minimap buttons and data feeds through these, and they cover years of edge cases. |
 | D4 | Carry over EverCore's OFL fonts (Inter default) and Ever bar textures, with their licenses. | They are part of the visual design you like. |
-| D5 | Ship the **Ever** layout as every module's default positions, aligned by named shared values (ENG-09). The Classic and Modern presets are not planned. | The Ever look is the product. EverSuit's three-way preset system was its most fragile part. |
+| D5 | Ship three layouts: **Aurochs** (the default, an exact copy of your EverSuit Ever layout), **Blizzard Classic** and **Blizzard Modern**. Layouts are data in AuroUI, never measured from the screen, and the action bars take each layout's style. Positions are aligned by named shared values (ENG-09). Plan: [Layouts-2026-12.md](Reviews/Layouts-2026-12.md). | Your choice (2026-12-14, which reverses the first D5): Aurochs is the product, and Classic and Modern give players who know Blizzard's layouts a familiar start. Copying Blizzard's data and changing the bar style avoids the three faults of EverSuit's presets. |
 | D6 | Move the unit-frame builder, cast bar and aura rows into the engine during the AuroFrames milestone. | AuroPlates reuses them, as in EverCore. Moving them now avoids building them twice. |
 | D7 | Forever only. Code paths for other clients are dropped until a client review. | Fewer branches and fewer restricted-value cases. |
 | D8 | Keep LibAuro vendored in `AuroEngine/Libs` as the single copy, and don't extend it. Decide at AuroGuild whether to keep it or move to AceComm-3.0 with ChatThrottleLib (M15 found AuroAlts needs no messaging). `WoW-LibAuro` is parked. | Nothing needs player-to-player messaging until AuroGuild. |
@@ -194,7 +194,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M16 | AuroGuild | Postponed (2026-12-14) |
 | M17 | AuroFishing | Postponed (2026-12-14) |
 | R1 | Suite review: AuroBars paging taint, micro menu error, engine-owned module switch, options window | Done (in-game check pending). Review: [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md) |
-| T | Fine-tuning: module cleanup, menus review, the in-game pass and its fixes, polish | Now |
+| T | Fine-tuning: module cleanup, menus review, layouts (L1–L6), the in-game pass and its fixes, polish | Now |
 | M18 | Release 1.0 | After fine-tuning |
 
 ### M2a: Engine data: AceDB, profiles and dual spec
@@ -575,8 +575,9 @@ Release waits until all of this is done (decided 2026-12-14):
 - The in-game pass, R1 first, then M1 to M15, with every problem fixed and
   tested offline.
 - Polish of positions, defaults and behavior found during the pass.
-- Classic and Modern layouts, only if D5 is reversed (see
-  [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md)).
+- Layouts L1 to L6: Aurochs as the default, Blizzard Classic and Blizzard
+  Modern ([Layouts-2026-12.md](Reviews/Layouts-2026-12.md)). After W8, which
+  edits the same module files.
 
 ### M18: Release 1.0
 
