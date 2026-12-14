@@ -362,8 +362,9 @@ for _, info in ipairs(everyFrame) do
             frameSetting({ type = "select", key = "align", label = "Line up", choices = info.choices.align,
                 description = "The line keeps room for five; the bosses that are up sit at its start, centre or end, "
                     .. "or spread along it." })
-            frameSetting({ type = "toggle", key = "showCast", label = "Cast bars beside the bosses",
-                description = "Each boss's casts on a bar to its left, as Blizzard's.",
+            frameSetting({ type = "toggle", key = "showCast", label = "Boss cast bars",
+                description = "Each boss's casts on a bar: above it when the bosses sit in a row, to its left "
+                    .. "in a column as Blizzard's.",
                 disabled = function() return not db.showCastBars end,
                 disabledReason = "Turn on Cast bars on the target and focus first." })
         end
@@ -534,7 +535,7 @@ end
 for _, entry in ipairs({
     { type = "header", label = "Cast bars" },
     { type = "toggle", key = "showCastBars", label = "Cast bars on the target and focus",
-      description = "Casts and channels above the target and focus frames, and beside the bosses.",
+      description = "Casts and channels above the target and focus frames, and on a bar by each boss.",
       apply = refresh, safe = true },
     { type = "range", key = "castHeight", label = "Their height", min = EXTRA_LIMITS.castHeight[1],
       max = EXTRA_LIMITS.castHeight[2], step = 1,

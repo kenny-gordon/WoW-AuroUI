@@ -672,7 +672,7 @@ for _, setting in ipairs(module.options.settings) do
     if setting.key and setting.key:find("^units%.boss%.") then labels[#labels + 1] = setting.label end
 end
 list = table.concat(labels, "|")
-assert(list:find("Line up", 1, true) and list:find("Cast bars beside the bosses", 1, true))
+assert(list:find("Line up", 1, true) and list:find("Boss cast bars", 1, true))
 assert(not list:find("Sort", 1, true) and not list:find("Power bars", 1, true) and not list:find("Out of range", 1, true))
 
 -- Group fading (M5f) -----------------------------------------------------------------------------
