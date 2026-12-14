@@ -98,6 +98,66 @@ local function control(owner, key, locked)
     return setting
 end
 
+-- Blizzard's UI scale (ENG-91). AuroUI sizes are UI units, so this one scale
+-- resizes Blizzard's interface and AuroUI together, and both keep their
+-- proportions on any screen without a resolution factor (EverCore's suite
+-- scale, ENG-96, is not needed: see Docs/Reviews/EverSuit-Parity-2026-12.md).
+-- Blizzard's options allow 64% to 100%; changes wait for combat to end.
+local SCALE_MIN, SCALE_MAX = 64, 100
+
+local function cvarsAvailable() return type(GetCVar) == "function" and type(SetCVar) == "function" end
+local function scaleOn() return cvarsAvailable() and tonumber(GetCVar("useUiScale")) == 1 end
+local function scalePercent()
+    local value = cvarsAvailable() and tonumber(GetCVar("uiScale"))
+    return value and math.floor(value * 100 + 0.5) or nil
+end
+local function inCombat() return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false end
+
+local function stepUnavailable(direction)
+    if inCombat() then return "change the scale after combat" end
+    if not scaleOn() then return "turn on Use Blizzard UI scale first" end
+    local value = scalePercent()
+    if not value then return "the client does not report its scale" end
+    if direction < 0 and value <= SCALE_MIN then return "the scale is at Blizzard's smallest, " .. SCALE_MIN .. "%" end
+    if direction > 0 and value >= SCALE_MAX then return "the scale is at Blizzard's largest, " .. SCALE_MAX .. "%" end
+end
+
+local function stepScale(direction)
+    if stepUnavailable(direction) then return end
+    local value = math.max(SCALE_MIN, math.min(SCALE_MAX, scalePercent() + direction))
+    SetCVar("uiScale", string.format("%.2f", value / 100))
+end
+
+local function scaleStep(direction)
+    return { type = "button", label = direction < 0 and "Smaller (-1%)" or "Larger (+1%)",
+        description = "Make Blizzard's interface and AuroUI one percent "
+            .. (direction < 0 and "smaller" or "larger") .. ", between " .. SCALE_MIN .. "% and " .. SCALE_MAX .. "%.",
+        hidden = function() return not cvarsAvailable() end,
+        disabled = function() return stepUnavailable(direction) ~= nil end,
+        disabledReason = function() return stepUnavailable(direction) end,
+        action = function() stepScale(direction) end }
+end
+
+function engine:BuildScaleSettings()
+    return {
+        { type = "header", label = "Scale" },
+        { type = "note", label = "Scale note", text = function()
+            local value = scaleOn() and scalePercent()
+            return "AuroUI follows Blizzard's UI scale, so one scale sizes the whole interface and it keeps its "
+                .. "proportions on any screen. " .. (value and ("Blizzard UI scale: " .. value .. "%.")
+                    or "Blizzard UI scale is off: the game picks the scale for your screen.")
+        end },
+        { type = "toggle", label = "Use Blizzard UI scale",
+          description = "Blizzard's own setting (Options > Graphics). Off, the game picks the scale for your screen.",
+          hidden = function() return not cvarsAvailable() end,
+          disabled = inCombat, disabledReason = "change the scale after combat",
+          get = scaleOn,
+          set = function(value) if not inCombat() then SetCVar("useUiScale", value and "1" or "0") end end },
+        scaleStep(-1),
+        scaleStep(1),
+    }
+end
+
 function engine:BuildAppearanceSettings()
     local settings = {}
     for _, section in ipairs(SECTIONS) do
@@ -113,6 +173,7 @@ function engine:BuildAppearanceSettings()
             end
         end
     end
+    for _, setting in ipairs(self:BuildScaleSettings()) do settings[#settings + 1] = setting end
     for _, setting in ipairs(self:BuildLauncherSettings()) do settings[#settings + 1] = setting end
     settings[#settings + 1] = { type = "header", label = "Reset" }
     settings[#settings + 1] = { type = "button", label = "Reset appearance", confirm = true,

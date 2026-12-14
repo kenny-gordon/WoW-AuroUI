@@ -473,6 +473,16 @@ local function refreshOverview()
     window.listScroll:Update()
 end
 
+-- Settings greyed in combat (Blizzard's settings, the UI scale) change when
+-- combat starts and ends; an open window shows that at once.
+local combatWatch = CreateFrame("Frame")
+for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+    pcall(combatWatch.RegisterEvent, combatWatch, event)
+end
+combatWatch:SetScript("OnEvent", function()
+    if window and window:IsShown() then engine:RefreshOptions() end
+end)
+
 function engine:RefreshOptions()
     if not window then return end
     if self.settings then

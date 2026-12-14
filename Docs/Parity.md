@@ -139,12 +139,12 @@ checks in [Acceptance](#acceptance).
 | ENG-88 | Per-module appearance source: suite or custom | Done | `appearance = true`; custom starts from the suite values, switching back keeps them. AuroFrames uses it. |
 | ENG-89 | Bar text contrast (adaptive black/white, adaptive background) | Done | Adaptive text in Media; adaptive background is drawn by unit and group frames (M5). |
 | ENG-90 | Unit colors: reaction (8 levels), power, secondary power, dispel | Partial | AuroFrames has fixed class/reaction/power colors; not configurable. |
-| ENG-91 | Blizzard UI scale −1% / +1% controls | — | |
+| ENG-91 | Blizzard UI scale −1% / +1% controls | Done | Appearance > Scale: Use Blizzard UI scale (`useUiScale`), Smaller and Larger by one percent between 64% and 100% (`uiScale`), the current scale in the note; greyed in combat. In-game check pending. |
 | ENG-92 | Restyle Blizzard shared fonts (opt-in) | — | |
 | ENG-93 | Font load failure handling: retry, fallback, warning, **Retry fonts** | Done | Edit-box loader, retries at 0.5/2/5 s, game-font fallback, one log warning. |
 | ENG-94 | Readability presets: Compact / Comfortable with preview | — | |
 | ENG-95 | Flat icon glyphs (Material Symbols, MDI) and `UI.IconButton`, `UI.SearchBox` | Done | Material Symbols close, search and chevrons; the full `UI` kit and `/auro controls` gallery. More glyphs come with the modules that need them. |
-| ENG-96 | Suite scale: scale with screen resolution, or a set percentage, apart from Blizzard's UI scale | — | Found in the [December parity review](Reviews/EverSuit-Parity-2026-12.md) (P1). Belongs with ENG-91 on the Appearance page. |
+| ENG-96 | Suite scale: scale with screen resolution, or a set percentage, apart from Blizzard's UI scale | Differs | AuroUI sizes are UI units, not EverSuit's physical pixels, so AuroUI keeps its proportions on any screen and Blizzard's UI scale (ENG-91) sizes it with the rest of the interface. A scale of its own would change how saved positions are measured; not planned ([December parity review](Reviews/EverSuit-Parity-2026-12.md), P1). |
 | ENG-97 | Layout editor previews: which group frames, raid preview size, density; grid opacity | — | December parity review (P11). AuroUI's previews are fixed (party, 40-member raid, 3 bosses). |
 
 ### Diagnostics, version and communication

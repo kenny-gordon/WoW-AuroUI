@@ -452,6 +452,9 @@ including in combat; geometry never changes. Read live colors from
 ten palettes (Charcoal by default), ten accents plus Class color (Gold by
 default) and surface opacity from 35%. An invalid saved choice shows the
 default without overwriting the saved value. The palettes come from EverSuit.
+Its Scale section is Blizzard's UI scale (on or off, one percent at a time,
+64% to 100%, not in combat): AuroUI sizes are UI units, so that one scale
+sizes AuroUI with the rest of the interface on any screen.
 The sidebar search matches module names and descriptions, setting labels and
 descriptions, and section headings. Matching settings retain their headings;
 unavailable modules can be found without evaluating their setting callbacks.

@@ -154,6 +154,16 @@ New libraries and textures: **restart the game client**.
 - [ ] `/auro controls` shows the Dialog button and a color swatch.
 - [ ] Nothing in BugSack during any of the above.
 
+### Scale (ENG-91)
+
+- [ ] Appearance > Scale: **Use Blizzard UI scale** matches Blizzard's
+  Options > Graphics setting, and the note shows the same percentage.
+- [ ] **Larger (+1%)** and **Smaller (-1%)** resize Blizzard's interface and
+  AuroUI together; AuroUI's borders stay 1 pixel sharp and the settings window
+  stays on screen. The buttons stop at 64% and 100%.
+- [ ] In combat the buttons and the toggle are greyed, with the reason.
+- [ ] After `/reload` the scale is kept, and every frame is where it was.
+
 ## M4a: Blizzard frames
 
 `/reload` is enough; no restart. Keep BugSack open throughout.

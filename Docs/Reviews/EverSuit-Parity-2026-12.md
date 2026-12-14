@@ -31,7 +31,7 @@ Positions, the Classic and Modern layouts and Blizzard's art are covered in
 
 | EverSuit | AuroUI | Lines (Auro / Ever) | Verdict | What is left |
 | --- | --- | --- | --- | --- |
-| EverCore | AuroEngine | 12,819 / 16,770 | Close | Suite scale, Blizzard UI scale steps, custom unit colors, readability presets, peer version notices |
+| EverCore | AuroEngine | 12,819 / 16,770 | Close | Custom unit colors, readability presets, peer version notices |
 | EverFrames | AuroFrames | 3,304 / 4,777 | Close | HoT and DoT estimates, party spacing, a few per-frame toggles |
 | EverBars | AuroBars | 2,992 / 3,468 | Gaps | Flat micro buttons, totem bar, per-bar opacity, class-colored experience |
 | EverClick | AuroClick | 2,769 / 2,937 | Parity | None. Checked in game. |
@@ -72,17 +72,13 @@ Each section has three parts:
 
 ### AuroEngine (EverCore)
 
+Done since the review:
+
+- **Blizzard UI scale −1% and +1% (ENG-91),** with "Use Blizzard UI scale".
+  **Done (P1):** Appearance > Scale.
+
 Missing:
 
-- **Suite scale (new, ENG-96).** EverCore has its own scale: "Scale with
-  screen resolution" and "EverSuit scale (%)", from SCALE_MIN to SCALE_MAX in
-  steps of 5. Changing it replays the UI scale event, so every module
-  measures again. AuroUI has only the pixel-perfect scale from `Pixel`, with
-  no user control. This is the most visible engine gap: on a 1440p or 4K
-  screen there is no way to make AuroUI larger without changing Blizzard's
-  scale too.
-- **Blizzard UI scale −1% and +1% (ENG-91),** with "Use Blizzard UI scale".
-  These belong on the same page as ENG-96.
 - **Custom unit colors (ENG-90).** EverCore lets you edit reaction (8 levels),
   power, secondary power and dispel colors. AuroPlates has its own editable
   colors; AuroFrames' colors are fixed.
@@ -98,6 +94,16 @@ Missing:
 
 Different on purpose:
 
+- **Suite scale (new, ENG-96).** EverCore has its own scale: "Scale with
+  screen resolution" and "EverSuit scale (%)", from 50% to 200%. EverSuit
+  needs it because it measures sizes in physical pixels: without the
+  resolution factor, a 4K screen would draw it at half size. AuroUI measures
+  sizes in UI units, as Blizzard does, and keeps only borders on physical
+  pixels (`Pixel:Px`). So AuroUI already keeps its proportions on any screen,
+  and Blizzard's UI scale (ENG-91) sizes AuroUI and Blizzard's interface
+  together. What is lost is scaling AuroUI apart from Blizzard's interface.
+  That would need every placed frame scaled, and its saved position measured
+  in the new scale (`Layout`), for little gain. Not planned unless asked.
 - Profiles switch live (ENG-22).
 - Only running modules own capabilities (ENG-07).
 - The sidebar sorts modules by name instead of by `order` (Menus review).
@@ -310,7 +316,7 @@ blocks the menus work or the layouts work; L6 in-game checks come first.
 
 | # | Work | Rows | Module | Size |
 | --- | --- | --- | --- | --- |
-| P1 | Suite scale and Blizzard UI scale steps on the Appearance page | ENG-96, ENG-91 | Engine | Medium: modules already measure again on the engine's `ScaleChanged` event (`Pixel`) |
+| P1 | Blizzard UI scale steps on the Appearance page; suite scale settled as Differs | ENG-91, ENG-96 | Engine | Done |
 | P2 | AuroPanel zone readout falls back to `GetZoneText` and never asserts | bug | Panel | Done |
 | P3 | Own nameplate aura row with priority highlight | PLT-07 | Plates | Large; needs a review (M13 decision 1 reopened) |
 | P4 | Flat micro and bag buttons; EverSuit's bag row | BAR-09 | Bars | Medium |

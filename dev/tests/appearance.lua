@@ -12,7 +12,12 @@ env.IsLoggedIn = function() return false end
 env.UnitClass = function() return "Mage", "MAGE" end
 env.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 local state = { output = {}, errors = {}, timers = {} }
-env.InCombatLockdown = function() return false end
+local inCombat = false
+env.InCombatLockdown = function() return inCombat end
+-- Blizzard's UI scale CVars (ENG-91).
+local cvars = { useUiScale = "1", uiScale = "0.65" }
+env.GetCVar = function(name) return cvars[name] end
+env.SetCVar = function(name, value) cvars[name] = tostring(value) end
 env.C_Timer = { After = function(_, fn) state.timers[#state.timers + 1] = fn end }
 env.print = function(message) state.output[#state.output + 1] = message end
 env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
@@ -352,6 +357,40 @@ for _, label in ipairs({ "Palette", "Custom accent color", "Border color", "Numb
     rowInPage(label)
 end
 assert(not rowInPage("Custom accent color").control:IsEnabled())
+
+-- ENG-91: Blizzard's UI scale, one percent at a time, 64% to 100%, never in combat.
+local smaller, larger = rowInPage("Smaller (-1%)"), rowInPage("Larger (+1%)")
+local function usable(row) return not row.setting.disabled() end
+assert(usable(smaller) and usable(larger))
+larger.setting.action()
+assert(cvars.uiScale == "0.66", cvars.uiScale)
+smaller.setting.action(); smaller.setting.action()
+assert(cvars.uiScale == "0.64" and not usable(smaller), "64% is Blizzard's smallest")
+smaller.setting.action()
+assert(cvars.uiScale == "0.64")
+cvars.uiScale = "1.00"
+assert(not usable(larger) and usable(smaller), "100% is Blizzard's largest")
+assert(rowInPage("Smaller (-1%)").control:IsEnabled() and options:IsShown())
+inCombat = true
+local function shownRow(label)
+    return client.find(page.rows, function(row) return row:IsShown() and row.setting and row.setting.label == label end)
+end
+assert(shownRow("Smaller (-1%)").control:IsEnabled(), "unchanged until combat starts")
+for _, object in ipairs(created) do
+    if object.events and object.events.PLAYER_REGEN_DISABLED and object.scripts.OnEvent then
+        object.scripts.OnEvent(object, "PLAYER_REGEN_DISABLED")
+    end
+end
+assert(not shownRow("Smaller (-1%)").control:IsEnabled(), "an open window greys the steps when combat starts")
+assert(not usable(smaller) and not usable(rowInPage("Use Blizzard UI scale")), "not in combat")
+smaller.setting.action()
+assert(cvars.uiScale == "1.00", "a step in combat does nothing")
+inCombat = false
+rowInPage("Use Blizzard UI scale").setting.set(false)
+assert(cvars.useUiScale == "0" and not usable(larger), "the steps need Blizzard's scale on")
+assert(rowInPage("Scale note").setting.text():find("is off", 1, true))
+rowInPage("Use Blizzard UI scale").setting.set(true)
+assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
 
 -- Nothing the engine made uses a Blizzard template, and nothing errored.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end
