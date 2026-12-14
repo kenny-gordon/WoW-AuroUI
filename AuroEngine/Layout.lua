@@ -139,9 +139,53 @@ local function validPosition(position)
 end
 Layout.IsValidPosition = function(_, position) return validPosition(position) end
 
+-- Layouts ---------------------------------------------------------------------------
+-- AuroUI ships three layouts (Docs/Reviews/Layouts-2026-12.md): Aurochs, the
+-- default, and Blizzard's Classic and Modern presets. A layout is data: each
+-- entry's default names its place in every layout, and choosing a layout puts
+-- every frame there. Nothing is measured from the screen.
+
+Layout.LAYOUTS = {
+    { value = "aurochs", label = "Aurochs" },
+    { value = "classic", label = "Blizzard Classic" },
+    { value = "modern", label = "Blizzard Modern" },
+}
+local layoutNames = {}
+for _, layout in ipairs(Layout.LAYOUTS) do layoutNames[layout.value] = layout.label end
+
+-- A default is one position for every layout, or a table of positions by
+-- layout name. Aurochs is required there; a layout without its own falls back
+-- to Aurochs.
+local function validDefault(default)
+    if validPosition(default) then return true end
+    if type(default) ~= "table" or not validPosition(default.aurochs) then return false end
+    for name, position in pairs(default) do
+        if not layoutNames[name] or not validPosition(position) then return false end
+    end
+    return true
+end
+
+function Layout:GetActiveLayout()
+    local saved = settings()
+    local name = saved and saved.preset
+    return layoutNames[name] and name or "aurochs"
+end
+
+function Layout:GetLayoutLabel(name)
+    return layoutNames[name or self:GetActiveLayout()]
+end
+
+-- An entry's default position in a layout (the active one by default).
+function Layout:GetDefault(entry, name)
+    local default = entry.spec.default
+    if validPosition(default) then return default end
+    return default[name or self:GetActiveLayout()] or default.aurochs
+end
+
 -- spec: label, get() -> the saved position table (see the top of this file),
--- default (a position), size() -> width, height, apply() to reposition the
--- module's frame, optional isActive() -> whether a mover is shown.
+-- default (a position, or positions by layout; see validDefault), size() ->
+-- width, height, apply() to reposition the module's frame, optional isActive()
+-- -> whether a mover is shown.
 function Layout:Register(owner, key, spec)
     assert(type(owner) == "string" and owner ~= "", "AuroEngine: a layout owner is required.")
     assert(type(key) == "string" and key:match("^[%w_]+$"), "AuroEngine: layout keys must be identifiers.")
@@ -153,7 +197,8 @@ function Layout:Register(owner, key, spec)
         "AuroEngine: layout entries require get, size and apply functions.")
     assert(spec.isActive == nil or type(spec.isActive) == "function",
         "AuroEngine: layout isActive must be a function.")
-    assert(validPosition(spec.default), "AuroEngine: layout entries require a default position.")
+    assert(validDefault(spec.default),
+        "AuroEngine: layout entries require a default position, or positions by layout with Aurochs.")
     local entry = { owner = owner, key = key, id = id, spec = spec }
     entries[id] = entry
     order[#order + 1] = entry
@@ -828,7 +873,7 @@ function Layout:Reset(owner)
         if owner == nil or entry.owner == owner then
             local mover = movers[entry.id]
             if mover then stopDrag(mover, false) end
-            local position, default = entry.spec.get(), entry.spec.default
+            local position, default = entry.spec.get(), self:GetDefault(entry)
             position.x, position.y = default.x, default.y
             position.point, position.relPoint, position.stack = default.point, default.relPoint, default.stack
             applyEntry(entry)
@@ -841,9 +886,51 @@ function Layout:Reset(owner)
     return count
 end
 
+-- Puts every AuroUI frame in the profile where the named layout places it.
+-- Modules hear LayoutPresetChanged first, so sizes and arrangement the layout
+-- sets are in place before the frames move. Moves made since are replaced.
+function Layout:ApplyLayout(name)
+    if not layoutNames[name] then return nil, "There is no layout named " .. tostring(name) .. "." end
+    if InCombatLockdown() then return nil, "Layouts cannot change during combat." end
+    local saved = settings()
+    if not saved then return nil, "AuroUI settings are not available." end
+    saved.preset = name
+    engine:Fire("LayoutPresetChanged", name)
+    local ok, failure = self:Reset()
+    if not ok then return nil, failure end
+    return true
+end
+
 function engine:BuildLayoutSettings()
     local saved = settings() or {}
+    local function useLayout(name)
+        local ok, failure = Layout:ApplyLayout(name)
+        local message = ok and (layoutNames[name] .. " is now the layout.") or failure
+        if engine.SetOptionsStatus then engine:SetOptionsStatus(message) end
+        if not ok then print("AuroUI: " .. failure) end
+    end
     local result = {
+        { type = "header", label = "Layouts" },
+        { type = "note", label = "Active layout", text = function()
+            return "This profile uses " .. Layout:GetLayoutLabel() .. ". Choosing a layout moves every AuroUI "
+                .. "frame to its place; frames you moved yourself move too."
+        end },
+    }
+    local blurbs = {
+        aurochs = "AuroUI's own layout: unit frames above the action bars, flat Ever bars.",
+        classic = "Blizzard's Classic preset: unit frames at the top left, Blizzard's bar art.",
+        modern = "Blizzard's Modern preset: unit frames around the centre, Blizzard's bar art.",
+    }
+    for _, layout in ipairs(Layout.LAYOUTS) do
+        result[#result + 1] = {
+            type = "button", label = "Use " .. layout.label, confirm = true,
+            description = blurbs[layout.value],
+            disabled = function() return Layout:GetActiveLayout() == layout.value end,
+            disabledReason = "This profile already uses " .. layout.label .. ".",
+            action = function() useLayout(layout.value) end,
+        }
+    end
+    for _, setting in ipairs({
         { type = "header", label = "Move mode" },
         { type = "toggle", label = "Unlock frames",
           description = "Show a labeled mover for every frame AuroUI can move. Click one to select it; arrow keys "
@@ -874,16 +961,18 @@ function engine:BuildLayoutSettings()
           set = function(value) assert(Layout:SetOption("align", value)) end },
         { type = "header", label = "Reset positions" },
         { type = "button", label = "Reset all positions", confirm = true,
-          description = "Return every module's frames to their default positions.",
+          description = "Return every module's frames to their places in the active layout.",
           action = function()
               local ok, failure = Layout:Reset()
               if not ok then print("AuroUI: " .. failure) end
           end },
-    }
+    }) do
+        result[#result + 1] = setting
+    end
     for _, owner in ipairs(Layout:GetOwners()) do
         result[#result + 1] = {
             type = "button", label = "Reset " .. owner, confirm = true,
-            description = "Return only " .. owner .. "'s frames to their default positions.",
+            description = "Return only " .. owner .. "'s frames to their places in the active layout.",
             action = function()
                 local ok, failure = Layout:Reset(owner)
                 if not ok then print("AuroUI: " .. failure) end

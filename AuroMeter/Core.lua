@@ -311,9 +311,6 @@ local settings = {
     range("fontSize", "Font size", "Names and values on the bars and the header."),
     setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05,
       description = "How solid the window's background is. 0 hides it." }),
-    { type = "button", label = "Reset position", action = resetPosition,
-      description = "Bottom left, above the chat. /auro meter unlock lets you drag and resize it; "
-          .. "the layout editor moves it too." },
 }
 
 -- Module ----------------------------------------------------------------------------------------

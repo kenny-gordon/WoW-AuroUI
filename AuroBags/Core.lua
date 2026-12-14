@@ -245,8 +245,6 @@ local settings = {
     range("spacing", "Spacing", 1, "The gap between slots."),
     range("perRow", "Slots per row", 1, "How many slots each row holds; the window grows to fit."),
     range("fontSize", "Font size", 1, "Stack counts, item levels and marks on the slots."),
-    { type = "button", label = "Reset position", action = resetPosition,
-      description = "Moves the window back to the bottom right, above the panel. Drag it to move it." },
 }
 
 -- Module ----------------------------------------------------------------------------------------

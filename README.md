@@ -371,6 +371,15 @@ spacing (8-64) also sets snapping. `/auro positions [module]` resets every
 module's positions or one module's. Unlocking and resets are refused in combat;
 entering combat closes the editor and discards an unfinished drag.
 
+**Layouts.** AuroUI has three layouts: **Aurochs** (the default), **Blizzard
+Classic** and **Blizzard Modern**. A layout is data: a registered frame's
+`default` is one position, or positions by layout (`{ aurochs = ..., classic =
+..., modern = ... }`, Aurochs required, a missing layout falls back to
+Aurochs). Choose one on the Layout page or with `/auro layout
+aurochs|classic|modern`. `Layout:ApplyLayout(name)` saves the choice in the
+profile, fires `LayoutPresetChanged` so modules can set the layout's sizes,
+then puts every frame at its place; `Layout:Reset` uses the active layout.
+
 While editing, a dropped frame aligns with nearby frames and the screen: edges
 meet edges and centres meet centres within 8 units, with accent guide lines
 while dragging (**Align** toggles it; grid snapping replaces it). Click a

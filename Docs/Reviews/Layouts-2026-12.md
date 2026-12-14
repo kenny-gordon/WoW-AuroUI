@@ -105,7 +105,7 @@ This work belongs to fine-tuning (T). It starts after W8, because W8 is editing 
 
 | # | Step | Touches |
 |---|---|---|
-| L1 | Engine: layouts as data. Positions keyed by layout, plus a profile `layout` value. `Layout:ApplyLayout(name)` and Reset return frames to the active layout. A Layout choice on the Layout page. Tests for both. | AuroEngine Layout.lua, Shared.lua, the Layout page, tests |
+| L1 | **Done.** Engine: layouts as data. Positions keyed by layout, plus a profile `layout` value. `Layout:ApplyLayout(name)` and Reset return frames to the active layout. A Layout choice on the Layout page. Tests for both. | AuroEngine Layout.lua, Shared.lua, the Layout page, tests |
 | L2 | Aurochs: capture the EverSuit Default profile. Make every module's Aurochs defaults match it on screen. A test checks every registered frame has an Aurochs position. | every module's defaults |
 | L3 | Classic and Modern positions from Blizzard's preset data, for every registered frame. Managed-container frames get their recorded places. | every module's layout data |
 | L4 | AuroBars Blizzard style: Blizzard's button textures, bar art, end caps and page arrows from client atlases. Decide here between drawing the art and handing the bars back to Blizzard. | AuroBars |

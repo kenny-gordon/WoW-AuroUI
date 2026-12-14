@@ -101,7 +101,8 @@ SlashCmdList.AUROENGINE = function(message)
     if command == "help" then
         say("/auro opens settings. /auro profile manages profiles; /auro reset [module] restores defaults.")
         say("/auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
-            .. " /auro positions [module] resets positions.")
+            .. " /auro positions [module] resets positions;"
+            .. " /auro layout aurochs|classic|modern picks a layout.")
         say("/auro modules lists modules; /auro enable|disable <module> turns one on or off;"
             .. " /auro allow <module> runs one that a conflict paused.")
         say("/auro export shows this profile as text to share; /auro import adds a pasted profile.")
@@ -121,6 +122,11 @@ SlashCmdList.AUROENGINE = function(message)
     end
     if command == "" or command == "options" then
         engine:ToggleOptions()
+    elseif command == "layout" and rest ~= "" then
+        local name = rest:lower()
+        if report(engine.Layout:ApplyLayout(name)) then
+            say(engine.Layout:GetLayoutLabel(name) .. " is now the layout.")
+        end
     elseif command == "unlock" or command == "layout" or command == "lock" then
         report(engine.Layout:SetUnlocked(command ~= "lock"))
     elseif command == "grid" then

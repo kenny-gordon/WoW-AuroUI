@@ -90,7 +90,9 @@ local module = engine:RegisterModule("Example", {
             apply = function() applied = applied + 1 end,
         })
         engine.Layout:Register("Example", "two", {
-            label = "Second", default = { x = -40, y = 0 },
+            -- Its own place in Blizzard Classic; Modern falls back to Aurochs.
+            label = "Second", default = { aurochs = { x = -40, y = 0 },
+                classic = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -4 } },
             get = function() return db.positions.two end,
             size = function() return 80, 20 end,
             isActive = function() return db.shown end,
@@ -108,6 +110,11 @@ local function register(key, spec) return pcall(engine.Layout.Register, engine.L
 local spec = { label = "X", default = { x = 0, y = 0 }, get = function() end, size = function() end,
     apply = function() end }
 assert(not register("one", spec))
+-- Positions by layout need Aurochs, and only known layouts.
+assert(not register("noAurochs", { label = "X", default = { classic = { x = 0, y = 0 } }, get = spec.get,
+    size = spec.size, apply = spec.apply }))
+assert(not register("unknownLayout", { label = "X", default = { aurochs = { x = 0, y = 0 }, retro = { x = 0, y = 0 } },
+    get = spec.get, size = spec.size, apply = spec.apply }))
 assert(not register("bad key", spec))
 assert(not register("three", { label = "X", get = spec.get, size = spec.size, apply = spec.apply }))
 assert(not register("three", { label = "", default = spec.default, get = spec.get, size = spec.size,
@@ -216,6 +223,38 @@ db.positions.one.x = 5
 env.SlashCmdList.AUROENGINE("positions")
 assert(db.positions.one.x == 10 and last():find("reset 2 frame positions.", 1, true))
 
+-- Layouts: Aurochs by default; choosing one puts every frame in its place.
+local Layout = engine.Layout
+assert(Layout:GetActiveLayout() == "aurochs" and saved.layout.preset == "aurochs")
+local heard = {}
+engine:On("LayoutPresetChanged", function(name) heard[#heard + 1] = name .. ":" .. db.positions.two.x end)
+db.positions.one.x, db.positions.two.x = 77, 77
+assert(Layout:ApplyLayout("classic"))
+assert(saved.layout.preset == "classic" and Layout:GetActiveLayout() == "classic")
+-- Modules hear the change before their frames move.
+assert(heard[1] == "classic:77")
+local second = db.positions.two
+assert(second.point == "TOPLEFT" and second.relPoint == "TOPLEFT" and second.x == 4 and second.y == -4)
+assert(db.positions.one.x == 10 and db.positions.one.y == 20 and db.positions.one.point == nil)
+-- Reset returns frames to the active layout, not always to Aurochs.
+second.x = 300
+assert(Layout:Reset("Example") and second.x == 4)
+-- A layout without its own place falls back to Aurochs.
+env.SlashCmdList.AUROENGINE("layout Modern")
+assert(Layout:GetActiveLayout() == "modern" and last() == "AuroUI: Blizzard Modern is now the layout.")
+assert(second.x == -40 and second.y == 0 and second.point == nil and second.relPoint == nil)
+local okBad, bad = Layout:ApplyLayout("retro")
+assert(not okBad and bad:find("no layout named retro", 1, true) and Layout:GetActiveLayout() == "modern")
+state.combat = true
+local okCombat, combat = Layout:ApplyLayout("aurochs")
+assert(not okCombat and combat:find("combat", 1, true) and Layout:GetActiveLayout() == "modern")
+state.combat = false
+assert(Layout:ApplyLayout("aurochs") and Layout:GetActiveLayout() == "aurochs" and second.x == -40)
+-- /auro layout with no name still opens the editor.
+env.SlashCmdList.AUROENGINE("layout")
+assert(Layout:IsUnlocked())
+assert(Layout:SetUnlocked(false))
+
 -- Skin: validation, class accent, listeners and failures.
 local Skin = engine.Skin
 assert(not Skin:Set("opacity", 0.2) and not Skin:Set("opacity", "1") and not Skin:Set("accent", "pink"))
@@ -294,6 +333,15 @@ for _, row in ipairs(page.rows) do
     if not row.hidden then labels[#labels + 1] = row.label and row.label.text or row.control:GetText() end
 end
 assert(labels[#labels] == "Reset Example" and labels[#labels - 1] == "Reset all positions")
+-- The Layouts section: the active layout cannot be chosen again; another one, confirmed, applies.
+local aurochsRow = client.row(engine, page, "Use Aurochs")
+assert(not aurochsRow.control:IsEnabled())
+local classicRow = client.row(engine, page, "Use Blizzard Classic")
+classicRow.control:Click()
+state.now = state.now + 1
+classicRow.control:Click()
+assert(Layout:GetActiveLayout() == "classic" and options.status.text == "Blizzard Classic is now the layout.")
+assert(Layout:ApplyLayout("aurochs"))
 client.openSection(engine, page, "Move mode")
 page.rows[2].control:Click()
 assert(engine.Layout:IsUnlocked())
