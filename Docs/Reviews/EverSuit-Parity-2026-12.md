@@ -246,7 +246,8 @@ Bug:
   `GetZoneText` fallback is never tried. `SafeString("")` then gives nil
   and the assert fires: the readout shows Unavailable and logs a warning. The
   fix is to try `GetZoneText` when the first name is empty, and to show an
-  empty readout instead of failing when both are.
+  empty readout instead of failing when both are. **Fixed:** each name is
+  checked on its own, and with neither the last name read stays (`dev/tests/panel.lua`).
 
 ### AuroMaps (EverMaps)
 
@@ -310,7 +311,7 @@ blocks the menus work or the layouts work; L6 in-game checks come first.
 | # | Work | Rows | Module | Size |
 | --- | --- | --- | --- | --- |
 | P1 | Suite scale and Blizzard UI scale steps on the Appearance page | ENG-96, ENG-91 | Engine | Medium: modules already measure again on the engine's `ScaleChanged` event (`Pixel`) |
-| P2 | AuroPanel zone readout falls back to `GetZoneText` and never asserts | bug | Panel | Small |
+| P2 | AuroPanel zone readout falls back to `GetZoneText` and never asserts | bug | Panel | Done |
 | P3 | Own nameplate aura row with priority highlight | PLT-07 | Plates | Large; needs a review (M13 decision 1 reopened) |
 | P4 | Flat micro and bag buttons; EverSuit's bag row | BAR-09 | Bars | Medium |
 | P5 | Party spacing to EverSuit's 104 in Aurochs | Layouts L2 | Frames | Small, after the in-game recapture |

@@ -341,11 +341,15 @@ end
 local PVP = { sanctuary = { 0.41, 0.8, 0.94 }, friendly = GREEN, hostile = RED, contested = { 1, 0.6, 0.2 },
     combat = RED, arena = RED }
 
+-- While the world loads the client can give an empty zone name. An empty
+-- string is truthy, so each name is checked on its own; with neither, the last
+-- name read stays until the next zone event (an empty readout is a failure).
+local lastZone
 local function location()
-    local zone = (type(GetMinimapZoneText) == "function" and GetMinimapZoneText())
-        or (type(GetZoneText) == "function" and GetZoneText())
-    zone = SafeString(zone)
-    assert(zone, "The zone name is not available.")
+    local zone = type(GetMinimapZoneText) == "function" and SafeString(GetMinimapZoneText()) or nil
+    zone = zone or (type(GetZoneText) == "function" and SafeString(GetZoneText()) or nil)
+    zone = zone or lastZone or "..."
+    if zone ~= "..." then lastZone = zone end
     local zonePvP = (C_PvP and C_PvP.GetZonePVPInfo) or rawget(_G, "GetZonePVPInfo")
     local okPvP, pvp = call(zonePvP)
     pvp = okPvP and SafeString(pvp) or nil

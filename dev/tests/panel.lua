@@ -322,6 +322,20 @@ fire("ZONE_CHANGED")
 assert(widget("location").text:GetText():find("|cff" .. hexOf(panel.RED) .. "Goldshire", 1, true), "hostile zones are red")
 state.pvp = nil
 fire("ZONE_CHANGED")
+-- While the world loads the minimap's name can be empty: the zone name is used,
+-- then the last name read; nothing is reported.
+local zoneWarnings, minimapZone, zoneText = engine.Log:Count("warn"), env.GetMinimapZoneText, env.GetZoneText
+env.GetMinimapZoneText = function() return "" end
+env.GetZoneText = function() return "Elwynn Forest" end
+fire("ZONE_CHANGED")
+assert(text("location") == "Zone: Elwynn Forest", "an empty minimap name falls back to the zone name")
+env.GetZoneText = function() return "" end
+fire("ZONE_CHANGED_NEW_AREA")
+assert(text("location") == "Zone: Elwynn Forest", "with no name at all the last one stays")
+assert(engine.Log:Count("warn") == zoneWarnings, "an empty zone name is not a failure")
+env.GetMinimapZoneText, env.GetZoneText = minimapZone, zoneText
+fire("ZONE_CHANGED")
+assert(text("location") == "Zone: Goldshire")
 assert(text("gold") == "Gold: 1g 2s 3c")
 assert(text("bags") == "Bags: 26 free / 52", text("bags"))
 assert(text("durability") == "Durability: 40%")
