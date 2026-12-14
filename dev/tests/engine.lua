@@ -465,8 +465,11 @@ local conflict = engine:RegisterModule("Conflicted", {
     conflicts = { "OtherFrames" }, secure = true, setup = function() didSetup = true end,
 })
 local future = engine:RegisterModule("Future", { minApi = 999, setup = function() error("must not run") end })
+local pausedEvent
+engine:On("ModulePaused", function(name, addon) pausedEvent = name .. ":" .. addon end)
 login(frame)
 assert(conflict.status == "paused" and conflict.conflict == "OtherFrames" and not didSetup)
+assert(pausedEvent == "Conflicted:OtherFrames", "other addons hear of the pause")
 assert(future.status == "incompatible")
 state.combat = true
 env.SlashCmdList.AUROENGINE("allow Conflicted")

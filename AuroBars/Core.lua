@@ -536,6 +536,7 @@ handle = engine:RegisterModule(addonName, {
     controls = {
         { label = function() return "Keybinds" end, action = openKeybind },
     },
+    selfTest = function(add) bars:SelfTest(add) end,
     setup = function(saved)
         repair(saved)
         seed(saved)

@@ -350,6 +350,8 @@ assert(engine:SetModuleEnabled("AuroPlates", true))
 runTimers()
 assert(#state.errors == 0, state.errors[1])
 assert(plates.active, "on")
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroPlates"):find("^pass %d+ nameplates are styled%.$"), selfTest(engine, "AuroPlates"))
 local ogre, priest = overlay("nameplate1"), overlay("nameplate2")
 assert(ogre and ogre.active and priest and priest.active, "an overlay on each plate")
 assert(ogre.parent == state.plates.nameplate1 and plates.overlays[state.plates.nameplate1] == ogre,

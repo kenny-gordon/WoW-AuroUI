@@ -48,6 +48,8 @@ ClickFrames.lua
 Capabilities.lua
 Performance.lua
 Probe.lua
+ProbeAPIs.lua
+Diagnostics.lua
 UnitFrame.lua
 UnitFrameDetails.lua
 UnitFramePrediction.lua

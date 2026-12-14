@@ -466,6 +466,11 @@ handle = engine:RegisterModule(addonName, {
         { label = function() return db and db.threatColor and "Threat colors off" or "Threat colors on" end,
           action = function() onCommand("threat") end },
     },
+    selfTest = function(add)
+        local n = 0
+        for _ in pairs(plates.overlays or {}) do n = n + 1 end
+        add("pass", string.format("%d nameplates are styled.", n))
+    end,
     setup = function(saved)
         repair(saved)
         db = saved

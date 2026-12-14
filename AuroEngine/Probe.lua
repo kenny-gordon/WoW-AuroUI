@@ -85,7 +85,9 @@ Probe.templates = {
     { "AuraContainer", "CustomAuraContainerTemplate" },
 }
 
-local UNIT_VALUES = { "UnitHealth", "UnitHealthMax", "UnitPower", "UnitPowerMax", "UnitGetTotalAbsorbs" }
+local UNIT_VALUES = { "UnitHealth", "UnitHealthMax", "UnitPower", "UnitPowerMax", "UnitPowerType",
+    "UnitGetTotalAbsorbs", "UnitGetIncomingHeals", "UnitLevel", "UnitName", "UnitGUID", "UnitCastingInfo",
+    "UnitChannelInfo", "UnitThreatSituation", "UnitIsDeadOrGhost", "UnitIsConnected" }
 
 local function lookup(path)
     local value = _G
@@ -140,6 +142,36 @@ local function sample(fn, unit)
     return tostring(value)
 end
 
+-- Which widget calls take a restricted value: unit frames depend on these.
+-- Tried with the first restricted value found; nil when there is none.
+local function widgetTests(value)
+    local bar, text = CreateFrame("StatusBar", nil, UIParent), UIParent:CreateFontString(nil, "OVERLAY")
+    bar:Hide()
+    text:SetFont(engine.Media:GetFont(), 12, "")
+    local results = {
+        { "StatusBar:SetMinMaxValues", pcall(bar.SetMinMaxValues, bar, 0, value) },
+        { "StatusBar:SetValue", pcall(bar.SetValue, bar, value) },
+        { "FontString:SetText", pcall(text.SetText, text, value) },
+        { "FontString:SetFormattedText %d", pcall(text.SetFormattedText, text, "%d", value) },
+        { "tostring", pcall(tostring, value) },
+        { "compare with 0", pcall(function() return value > 0 end) },
+    }
+    text:Hide()
+    return results
+end
+
+local function firstSecret()
+    for _, unit in ipairs({ "target", "player" }) do
+        for _, name in ipairs({ "UnitHealth", "UnitPower", "UnitHealthMax" }) do
+            local fn = _G[name]
+            if type(fn) == "function" then
+                local ok, value = pcall(fn, unit)
+                if ok and engine.IsSecret(value) then return value, unit .. " " .. name end
+            end
+        end
+    end
+end
+
 function Probe:Build()
     local lines = {}
     local function add(text) lines[#lines + 1] = text end
@@ -188,8 +220,24 @@ function Probe:Build()
             add(unit .. ": none")
         end
     end
+    local ok, same = pcall(UnitIsUnit, "target", "player")
+    add("UnitIsUnit(target, player): " .. (not ok and "error" or engine.IsSecret(same) and "restricted"
+        or tostring(same)))
     local secrets = C_Secrets and C_Secrets.ShouldAurasBeSecret
     add("Auras restricted now (C_Secrets.ShouldAurasBeSecret): " .. sample(secrets))
+    local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    add("First player aura (C_UnitAuras.GetAuraDataByIndex): " .. sample(type(getAura) == "function"
+        and function() local aura = getAura("player", 1, "HELPFUL"); return aura and aura.name end))
+    local secret, source = firstSecret()
+    if secret == nil then
+        add("Widgets and restricted values: no restricted value to test now.")
+    elseif combat then
+        add("Widgets and restricted values: skipped in combat.")
+    else
+        local parts = {}
+        for _, row in ipairs(widgetTests(secret)) do parts[#parts + 1] = row[1] .. " " .. (row[2] and "yes" or "no") end
+        add("Widgets take a restricted value (" .. source .. "): " .. table.concat(parts, ", "))
+    end
     add(combat and "Sampled in combat." or "Sampled out of combat; repeat in combat with an enemy target.")
     add("")
 
@@ -337,6 +385,23 @@ function Probe:Build()
         add("capability " .. capability .. ": " .. (owner and owner.name or "nobody"))
     end
     add("Click frames registered: " .. engine.ClickFrames:Count())
+    add("")
+
+    local Diagnostics = engine.Diagnostics
+    add("== Module checks ==")
+    for _, line in ipairs((Diagnostics:CheckModules())) do add(line) end
+    add("")
+
+    add("== Client APIs AuroUI uses that are missing ==")
+    local missing = Diagnostics:MissingAPIs()
+    if #missing == 0 then add("None.") end
+    for _, item in ipairs(missing) do add(item.addon .. ": " .. item.api) end
+    add("")
+
+    add("== Events not on this client ==")
+    local events = Diagnostics:MissingEvents()
+    if #events == 0 then add("None.") end
+    for _, line in ipairs(events) do add(line) end
     return lines
 end
 

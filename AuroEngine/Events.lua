@@ -32,6 +32,9 @@ end
 
 local frame = CreateFrame("Frame")
 local handlers = {} -- event -> list of { owner, fn, units }
+-- Events a module asked for that this client does not have: module -> { event = true }.
+-- The probe and bug report list them; the log only notes them in debug mode.
+engine.missingEvents = {}
 
 frame:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
@@ -72,7 +75,13 @@ local function addHandler(module, event, fn, units)
     removeHandler(event, module)
     if not handlers[event] then
         -- Not every event exists on every client; registering an unknown one errors.
-        if not pcall(frame.RegisterEvent, frame, event) then return false end
+        if not pcall(frame.RegisterEvent, frame, event) then
+            local missing = engine.missingEvents[module.name] or {}
+            engine.missingEvents[module.name] = missing
+            missing[event] = true
+            engine.Log:Debug(module.name, "event.missing", event .. " does not exist on this client.")
+            return false
+        end
         handlers[event] = {}
     end
     local list = {}

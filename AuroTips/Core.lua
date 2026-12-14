@@ -290,6 +290,12 @@ handle = engine:RegisterModule(addonName, {
     settings = settings,
     about = "AuroUI's flat look on Blizzard's tooltips. Blizzard's lines stay as they are. Turning this off "
         .. "gives Blizzard's tooltips back.",
+    selfTest = function(add)
+        local tooltip = rawget(_G, "GameTooltip")
+        if not tooltip then return add("fail", "Blizzard's GameTooltip was not found.") end
+        if tips:IsSkinned(tooltip) then add("pass", "GameTooltip is styled.")
+        else add("fail", "GameTooltip is not styled.") end
+    end,
     setup = function(saved)
         repair(saved)
         db = saved

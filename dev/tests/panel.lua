@@ -285,6 +285,8 @@ assert(engine:SetModuleEnabled("AuroPanel", true))
 runTimers()
 assert(#state.errors == 0, state.errors[1])
 local bar = panel.frame
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroPanel"):find("^pass The information bar is built with %d+ data feeds%.$"), "the module check")
 -- The mock does not size a frame from two anchors: give the bar the screen width.
 bar.width = UIParent:GetWidth()
 panel:Layout()

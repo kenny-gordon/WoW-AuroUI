@@ -248,6 +248,8 @@ assert(not tips:IsSkinned(game) and game.NineSlice.hidden == false)
 
 assert(engine:SetModuleEnabled("AuroTips", true))
 assert(tips.active and tips:IsSkinned(game) and tips:IsSkinned(itemRef))
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroTips") == "pass GameTooltip is styled.", selfTest(engine, "AuroTips"))
 assert(game.NineSlice.hidden, "Blizzard's art hidden")
 local fill, border = Skin:GetRoles(game)
 assert(fill == "window" and border == "border")

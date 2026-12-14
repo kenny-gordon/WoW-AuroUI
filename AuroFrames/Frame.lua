@@ -169,6 +169,24 @@ local function create(info)
     return frame
 end
 
+-- /auro report: every unit shown as AuroUI's has its frame, drawing health.
+function frames:SelfTest(add, db)
+    local own = 0
+    for _, info in ipairs(self.units) do
+        local unit = info.unit
+        if self:ShowsOwn(db.units[unit].display) then
+            own = own + 1
+            local frame = created[unit]
+            if not (frame and UnitFrame:IsActive(frame)) then
+                add("fail", "the " .. unit .. " frame is not built.")
+            elseif unavailable[unit] then
+                add("warn", "the " .. unit .. " frame cannot draw health; Blizzard's is shown beside it.")
+            end
+        end
+    end
+    add("pass", own .. " unit frame(s) of AuroUI's own.")
+end
+
 -- Brings every frame in line with db. shown: the module is on. Out of combat.
 function frames:Apply(db, shown)
     for _, info in ipairs(self.units) do

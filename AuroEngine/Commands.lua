@@ -107,8 +107,9 @@ SlashCmdList.AUROENGINE = function(message)
         say("/auro minimap shows or hides the minimap button; /auro controls shows every AuroUI control.")
         say("/auro cpu [reset] reports memory and CPU per addon; /auro probe reports what this client supports.")
         say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
-        say("/auro logs [errors|warnings|module] shows diagnostics; /auro version lists versions;"
-            .. " /auro db shows saved-settings status.")
+        say("/auro logs [errors|warnings|module] shows diagnostics; /auro report builds a bug report;"
+            .. " /auro debug turns detailed logging on or off.")
+        say("/auro version lists versions; /auro db shows saved-settings status.")
         return
     elseif command == "db" then
         for _, line in ipairs(engine:GetDatabaseStatus()) do say(line) end
@@ -196,6 +197,11 @@ SlashCmdList.AUROENGINE = function(message)
         else
             for _, line in ipairs((engine.Performance:Report())) do say(line) end
         end
+    elseif command == "report" then
+        engine.Diagnostics:ShowReport()
+    elseif command == "debug" then
+        local on = engine.Log:SetDebug(not engine.Log.debug)
+        say(on and "detailed logging on; it stays on until /auro debug again." or "detailed logging off.")
     elseif command == "probe" then
         engine.Probe:Run()
         say("probe done; it is also saved for reading after /reload.")

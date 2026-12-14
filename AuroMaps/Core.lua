@@ -275,6 +275,14 @@ handle = engine:RegisterModule(addonName, {
     settings = settings,
     conflicts = { "ElvUI", "SexyMap", "BasicMinimap", "Chinchilla", "ForeverMinimap" },
     about = "A square, flat minimap with tidy addon buttons. Turning this off gives Blizzard's minimap back.",
+    selfTest = function(add)
+        if not maps.Map() then return add("fail", "Blizzard's minimap was not found.") end
+        local width, height = maps:MapSize()
+        add("pass", string.format("The minimap is %d by %d.", math.floor(width + 0.5), math.floor(height + 0.5)))
+        if maps.yieldTo then
+            add("warn", "Another addon collects the minimap buttons, so AuroUI leaves them alone.")
+        end
+    end,
     setup = function(saved)
         repair(saved)
         db = saved

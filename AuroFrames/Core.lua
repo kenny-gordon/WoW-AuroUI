@@ -747,6 +747,7 @@ handle = engine:RegisterModule(addonName, {
         { label = function() return engine.Layout:IsUnlocked() and "Lock" or "Move" end,
           action = function() onCommand(engine.Layout:IsUnlocked() and "lock" or "unlock") end },
     },
+    selfTest = function(add) frames:SelfTest(add, db) end,
     setup = function(saved)
         repair(saved)
         db = saved

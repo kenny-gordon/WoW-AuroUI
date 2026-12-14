@@ -398,6 +398,14 @@ handle = engine:RegisterModule(addonName, {
     controls = {
         { label = function() return "Bindings" end, action = function() click:OpenEditor() end },
     },
+    selfTest = function(add)
+        if click.nativeConflict then
+            add("warn", "Paused: Blizzard's own click casting is on.")
+        end
+        local n = 0
+        for _ in pairs(click.frames or {}) do n = n + 1 end
+        add("pass", string.format("%d frames take click bindings.", n))
+    end,
     setup = function(saved)
         repair(saved)
         db = saved

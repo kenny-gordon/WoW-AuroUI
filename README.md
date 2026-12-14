@@ -209,7 +209,18 @@ are captured through BugGrabber when it is installed, or a chained error
 handler otherwise; blocked actions are logged too. `AuroEngine:Protect(module,
 event, fn, ...)` runs `fn` and logs a failure instead of stopping the caller.
 `/auro logs [errors|warnings|<module>]` opens the log in a window to copy from.
-Nothing is uploaded.
+Each error and warning records what was happening (layout, combat, instance,
+group, modules on), and each error also keeps the last 20 steps before it
+(engine events, addon messages sent and received). A module that keeps
+producing new problems is capped at 40 per session so it cannot push the rest
+out. A failing `AuroEngine:On` listener or addon-message handler is logged
+under its module. A new client build is noted at login. `/auro debug` keeps
+detailed entries (such as events this client lacks) until turned off.
+`/auro report` (or **Bug report** in the log window) builds one text with a
+check of every module (its state, its frames, and its own `selfTest(add)`
+checks), the client APIs AuroUI uses that this client lacks, and this
+session's problems. Character and profile names are left out. Nothing is
+uploaded.
 
 **Versions.** Every addon in a release carries the same TOC `## Version`. A
 mismatch (a partial update) is reported once at login; `/auro version` lists
@@ -416,9 +427,15 @@ window where the player dragged it.
 the client's profiler is on (`/console scriptProfile 1`, then `/reload`);
 `/auro cpu reset` starts a new measuring window. `/auro probe` reports the
 client build, scale and fonts, the APIs and secure templates AuroUI uses,
-which unit values are restricted, dual spec, Edit Mode, the Blizzard frames
-AuroUI can hide and who owns each capability. It opens in a copy window and
-is saved in AuroEngine's saved variables after `/reload`.
+which unit values are restricted (power type, casts, threat, auras, and
+whether bars and text accept a restricted value), dual spec, Edit Mode, the
+Blizzard frames AuroUI can hide, who owns each capability, the module checks,
+and which of the client APIs each AuroUI addon calls (listed in
+`AuroEngine/ProbeAPIs.lua`) and which events it asked for are missing. It opens
+in a copy window and is saved in AuroEngine's saved variables after `/reload`.
+After adding or removing a `C_` API call, regenerate the list with
+`lua-language-server dev/tools/api-usage.lua write`; the platform test fails
+while it is out of date.
 
 **Blizzard frames.** A module that replaces a Blizzard frame hides it with
 `module:HideBlizzard(group)` and gets it back with `module:RestoreBlizzard(group)`.

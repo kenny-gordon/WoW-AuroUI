@@ -3,19 +3,36 @@ _G.AuroEngine = engine
 engine.apiVersion = 3
 
 -- Engine events (ProfileChanged, SpecChanged, ...) through CallbackHandler.
--- engine:On returns a function that removes the listener.
+-- engine:On returns a function that removes the listener. A failing listener
+-- is logged under the addon its error names and the others still run.
 local holder = {}
 local registry = LibStub("CallbackHandler-1.0"):New(holder)
+
+local unpack = unpack or table.unpack
+local function listen(event, fn, ...)
+    local count, args = select("#", ...), { ... }
+    local ok, err = xpcall(function() return fn(unpack(args, 1, count)) end, function(failure) return failure end)
+    if not ok then
+        engine:ReportError(engine.Log:Source(err) or "AuroEngine", "on:" .. event, err)
+    end
+end
 
 function engine:On(event, fn)
     assert(type(event) == "string" and event ~= "", "AuroEngine: an event name is required.")
     assert(type(fn) == "function", "AuroEngine: event listeners must be functions.")
     local owner = {}
-    holder.RegisterCallback(owner, event, function(_, ...) fn(...) end)
+    holder.RegisterCallback(owner, event, function(_, ...) listen(event, fn, ...) end)
     return function() holder.UnregisterCallback(owner, event) end
 end
 
 function engine:Fire(event, ...)
+    if self.Log then
+        local detail = ...
+        -- Profile names are often character names; they stay out of the trail.
+        local plain = event ~= "ProfileChanged" and (type(detail) == "string" or type(detail) == "number")
+            and not self.IsSecret(detail)
+        self.Log:Note("AuroEngine", plain and (event .. " " .. detail) or event)
+    end
     registry:Fire(event, ...)
 end
 

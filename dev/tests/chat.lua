@@ -371,6 +371,8 @@ assert(engine:SetModuleEnabled("AuroChat", true))
 runTimers()
 assert(#state.errors == 0, state.errors[1])
 assert(chat.active, "on")
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroChat"):find("^pass %d+ chat windows found%.$"), selfTest(engine, "AuroChat"))
 -- CHT-03 and CHT-05: through Blizzard's message filters only.
 assert(filterCount() == #chat.MESSAGE_EVENTS + #chat.REPEAT_EVENTS, "one filter per event")
 -- CHT-01: Blizzard's art cleared, the panel behind each window.

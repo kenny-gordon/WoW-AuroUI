@@ -342,6 +342,10 @@ handle = engine:RegisterModule(addonName, {
     conflicts = { "ElvUI", "Bagnon", "AdiBags", "ArkInventory", "BetterBags", "Baganator", "Combuctor", "OneBag3" },
     about = "All your bags in one window with search, tabs, junk selling and sorting. "
         .. "Blizzard's bag frames are hidden while it is on; the bank stays Blizzard's.",
+    selfTest = function(add)
+        if bags.window then add("pass", "The bag window is built.")
+        else add("fail", "The bag window was not built.") end
+    end,
     controls = {
         { label = function() return "Open bags" end, action = function() if active() then toggle() end end },
         { label = function() return "Sort" end, action = function() if active() then bags:Sort() end end },

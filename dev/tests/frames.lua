@@ -533,9 +533,21 @@ set("units.target.display", "ever")
 assert(not target.hidden and env.TargetFrame:GetParent() == hidden and cast.events.UNIT_SPELLCAST_START)
 
 -- A frame that cannot draw health gives Blizzard's back until the next change.
+-- /auro report's self-test names it.
+local function selfTest()
+    local results = {}
+    for _, module in ipairs(engine:GetModules()) do
+        if module.name == "AuroFrames" then
+            module.options.selfTest(function(level, message) results[#results + 1] = level .. " " .. message end)
+        end
+    end
+    return table.concat(results, "\n")
+end
+assert(not selfTest():find("warn") and not selfTest():find("fail") and selfTest():find("pass %d+ unit frame"))
 state.failHealth = true
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.health.alpha == 0 and env.TargetFrame:GetParent() == env.UIParent)
+assert(selfTest():find("warn the target frame cannot draw health", 1, true), selfTest())
 state.failHealth = false
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.health.alpha == 1)

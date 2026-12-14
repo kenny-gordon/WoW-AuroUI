@@ -3,9 +3,9 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
-local reserved = { allow = true, blizzard = true, controls = true, cpu = true, db = true, disable = true, enable = true, export = true, grid = true,
+local reserved = { allow = true, blizzard = true, controls = true, cpu = true, db = true, debug = true, disable = true, enable = true, export = true, grid = true,
     help = true, import = true, layout = true, lock = true, logs = true, minimap = true, modules = true, options = true,
-    positions = true, probe = true, profile = true, reset = true, unlock = true, version = true }
+    positions = true, probe = true, profile = true, report = true, reset = true, unlock = true, version = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
 -- Sidebar groups, in order. Engine pages sit under Setup.
 engine.categories = { "Frames", "Combat", "Interface", "Tools" }
@@ -26,7 +26,9 @@ function engine:RegisterModule(name, options)
         and options.version % 1 == 0), "AuroEngine: module version must be a positive integer.")
     assert(options.migrate == nil or type(options.migrate) == "function",
         "AuroEngine: module migrate must be a function.")
-    for _, key in ipairs({ "onProfile", "onEnable", "onDisable" }) do
+    -- selfTest(add): optional checks for /auro report; add(level, text) with
+    -- level "pass", "warn" or "fail". Runs protected while the module is on.
+    for _, key in ipairs({ "onProfile", "onEnable", "onDisable", "selfTest" }) do
         assert(options[key] == nil or type(options[key]) == "function", "AuroEngine: module " .. key
             .. " must be a function.")
     end

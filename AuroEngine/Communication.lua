@@ -14,9 +14,16 @@ local function ready(handler)
     return module and module.status == "ready"
 end
 
+-- A module's authorize answer, protected: a failing check refuses the message
+-- and is logged under the module.
+local function allows(handler, peer, context)
+    local ok, allowed = engine:Protect(handler.owner, "comm.authorize", handler.authorize, peer, context)
+    return ok and allowed == true
+end
+
 local function authorize(peer, context)
     local handler = handlers[context.messageType]
-    local allowed = ready(handler) and handler.authorize(peer, context) == true or false
+    local allowed = ready(handler) and allows(handler, peer, context) or false
     if allowed then context[authorizationKey] = handler end
     return allowed
 end
@@ -25,13 +32,14 @@ local function received(message, context)
     local handler = handlers[message.type]
     if context[authorizationKey] ~= handler or not ready(handler) then return end
     context[authorizationKey] = nil
-    if handler.authorize(context.peer, context) ~= true then return end
+    if not allows(handler, context.peer, context) then return end
     if #message.payload > handler.maxBytes then
         engine:ReportError(handler.owner, "comm.oversize", "AuroEngine: incoming " .. message.type
             .. " exceeds its message limit.")
         return
     end
-    handler.onMessage(message.payload, context)
+    engine.Log:Note(handler.owner, "received " .. message.type .. " (" .. #message.payload .. " bytes)")
+    engine:Protect(handler.owner, "comm." .. message.type, handler.onMessage, message.payload, context)
 end
 
 local function report(fault)
@@ -89,6 +97,7 @@ function engine:SendMessage(owner, kind, payload, route, options)
         return failure("E_ARGUMENT", "Messages require bytes, completion and consent callbacks; receipts are not supported.")
     end
     if #payload > handler.maxBytes then return failure("E_OVERSIZE", "Message exceeds its type limit.") end
+    engine.Log:Note(owner, "sending " .. kind .. " (" .. #payload .. " bytes)")
     return endpoint:Send(kind, payload, route, {
         onComplete = options.onComplete, onError = options.onError, onProgress = options.onProgress,
         priority = options.priority, deadline = options.deadline, single = options.single,

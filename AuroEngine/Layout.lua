@@ -276,6 +276,15 @@ function Layout:GetEntry(id)
     return entries[id]
 end
 
+-- The owner's entries in registration order (for the bug report's checks).
+function Layout:GetEntries(owner)
+    local list = {}
+    for _, entry in ipairs(order) do
+        if entries[entry.id] == entry and entry.owner == owner then list[#list + 1] = entry end
+    end
+    return list
+end
+
 -- Geometry -----------------------------------------------------------------------
 
 local function sizeOf(entry)

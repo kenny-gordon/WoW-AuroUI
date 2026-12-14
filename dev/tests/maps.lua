@@ -331,6 +331,8 @@ assert(engine:SetModuleEnabled("AuroMaps", true))
 runTimers()
 assert(#state.errors == 0, state.errors[1])
 assert(maps.active)
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroMaps"):find("^pass The minimap is %d+ by %d+%.$"), selfTest(engine, "AuroMaps"))
 -- Square, and libraries are told.
 assert(Minimap.mask == "Interface\\Buttons\\WHITE8X8", "square mask")
 assert(env.GetMinimapShape() == "SQUARE")

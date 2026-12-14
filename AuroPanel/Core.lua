@@ -296,6 +296,12 @@ handle = engine:RegisterModule(addonName, {
     controls = {
         { label = function() return "Data feeds" end, action = function() panel:ToggleFeedWindow() end },
     },
+    selfTest = function(add)
+        if not panel.frame then return add("fail", "The information bar was not built.") end
+        local n = 0
+        for _ in pairs(panel.feeds or {}) do n = n + 1 end
+        add("pass", string.format("The information bar is built with %d data feeds.", n))
+    end,
     setup = function(saved, store)
         repair(saved)
         repairGold(store.global)

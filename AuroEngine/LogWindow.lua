@@ -42,6 +42,10 @@ local function create()
         engine:ShowLogs(frame.filter)
     end)
     frame.clear:SetPoint("TOPRIGHT", -16, -44)
+    -- The whole picture for a bug report: module checks, missing APIs and this
+    -- session's problems with what led to them.
+    frame.report = UI.Button(frame, "Bug report", 110, 24, function() engine.Diagnostics:ShowReport() end)
+    frame.report:SetPoint("RIGHT", frame.clear, "LEFT", -8, 0)
     local box = CreateFrame("Frame", nil, frame)
     box:SetPoint("TOPLEFT", 16, -78)
     box:SetPoint("BOTTOMRIGHT", -16, 16)

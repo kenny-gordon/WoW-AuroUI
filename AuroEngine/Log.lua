@@ -3,14 +3,20 @@
 -- counted instead of duplicated, and routine entries are pruned before
 -- warnings and errors. Errors from Auro files are captured through BugGrabber
 -- (observed, never replaced) or a chained error handler. Nothing is uploaded.
+-- Errors and warnings also keep what was going on: a context line (layout,
+-- profile, combat, instance, group) and a trail of the last steps AuroUI took
+-- (engine events, module switches, messages), so a report explains itself.
 local addonName, engine = ...
 local unpack = unpack or table.unpack
-local Log = { schema = 1, maxEntries = 500, maxBytes = 262144, entries = {}, bytes = 0, session = 0 }
+local Log = { schema = 1, maxEntries = 500, maxBytes = 262144, entries = {}, bytes = 0, session = 0,
+    maxTrail = 20, maxPerModule = 40, trail = {}, once = {}, distinct = {} }
 engine.Log = Log
 
 local levels = { error = true, warn = true, action = true, debug = true }
 local fields = { "module", "event", "message", "stack", "client" }
-local entryKeys = { level = true, first = true, last = true, session = true, count = true }
+-- Optional text kept with errors and warnings, with their size limits.
+local extras = { context = 256, trail = 1024 }
+local entryKeys = { level = true, first = true, last = true, session = true, count = true, context = true, trail = true }
 for _, key in ipairs(fields) do entryKeys[key] = true end
 
 local function text(value, limit)
@@ -22,6 +28,7 @@ end
 local function size(entry)
     local total = 256
     for _, key in ipairs(fields) do total = total + #entry[key] end
+    for key in pairs(extras) do total = total + #(entry[key] or "") end
     return total
 end
 
@@ -32,6 +39,10 @@ local function valid(entry)
     end
     for _, key in ipairs(fields) do
         if type(entry[key]) ~= "string" then return false end
+    end
+    for key, limit in pairs(extras) do
+        local value = entry[key]
+        if value ~= nil and (type(value) ~= "string" or #value > limit) then return false end
     end
     for _, key in ipairs({ "first", "last", "session", "count" }) do
         local value = entry[key]
@@ -76,10 +87,65 @@ function Log:Write(level, module, event, message, stack)
             return true
         end
     end
+    -- A module stuck in a loop of new failures would push everything else out:
+    -- past its share in a session, one warning says so and the rest are dropped.
+    if level == "error" or level == "warn" then
+        local key = self.session .. ":" .. module
+        local seen = (self.distinct[key] or 0) + 1
+        self.distinct[key] = seen
+        if seen > self.maxPerModule then
+            if seen == self.maxPerModule + 1 then
+                self.distinct[key] = 0
+                self:Write("warn", module, "log.flood", "More than " .. self.maxPerModule
+                    .. " different problems this session; later ones were not kept.")
+                self.distinct[key] = seen
+            end
+            return false
+        end
+        entry.context = text(self:Context(), extras.context)
+        if level == "error" and #self.trail > 0 then
+            entry.trail = text(table.concat(self.trail, "\n"), extras.trail)
+        end
+    end
     self.entries[#self.entries + 1] = entry
     self.bytes = self.bytes + size(entry)
     self:Prune()
     return true
+end
+
+-- What the game and AuroUI were doing, as one line. Never fails.
+function Log:Context()
+    if type(engine.DescribeContext) ~= "function" then return "" end
+    local ok, line = pcall(engine.DescribeContext, engine)
+    return ok and type(line) == "string" and line or ""
+end
+
+-- A step on the trail: kept in memory only (the last maxTrail) and attached
+-- to the next errors.
+function Log:Note(module, message)
+    local stamp = date and date("%H:%M:%S") or ""
+    local line = (stamp ~= "" and (stamp .. " ") or "") .. text(module, 64) .. ": " .. text(message, 120)
+    local trail = self.trail
+    if trail[#trail] == line then return end
+    trail[#trail + 1] = line
+    if #trail > self.maxTrail then table.remove(trail, 1) end
+end
+
+-- Writes an entry only the first time its key is seen this session: for
+-- facts that stay true (a missing API, an unknown event), not for repeats.
+function Log:Once(level, module, event, message, key)
+    key = key or (tostring(module) .. "|" .. tostring(event) .. "|" .. tostring(message))
+    if self.once[key] then return false end
+    self.once[key] = true
+    return self:Write(level, module, event, message)
+end
+
+-- The Auro addon an error names: its file path, its "AuroX:" prefix, or the
+-- addon whose taint it carries. nil when it is not AuroUI's.
+function Log:Source(err)
+    if engine.IsSecret(err) or type(err) ~= "string" then return nil end
+    return err:match("[Aa]dd[Oo]ns[\\/](Auro%w+)[\\/]") or err:match("^(Auro%w+):")
+        or err:match("tainted by '(Auro%w+)'")
 end
 
 function Log:Error(module, event, message, stack) return self:Write("error", module, event, message, stack) end
@@ -107,9 +173,7 @@ end
 function Log:Capture(err, stack)
     if engine.IsSecret(err) or err == self.forwarding or self.capturing then return end
     local message = text(err, 768)
-    local module = message:match("[Aa]dd[Oo]ns[\\/](Auro%w+)[\\/]")
-        or message:match("^(Auro%w+):")
-        or message:match("tainted by '(Auro%w+)'")
+    local module = self:Source(message)
     if not module then return end
     self.capturing = true
     self:Error(module, "lua.error", message, type(stack) == "string" and stack or self:Trace())
@@ -167,14 +231,33 @@ function Log:Init()
     self.bytes = 0
     for _, entry in ipairs(self.entries) do self.bytes = self.bytes + size(entry) end
     self:Prune()
-    local version, build = GetBuildInfo and GetBuildInfo()
+    local version, build
+    if type(GetBuildInfo) == "function" then version, build = GetBuildInfo() end
     self.client = text(text(version, 30) .. " / " .. text(build, 30), 64)
+    -- A new client build is the first suspect when something stops working.
+    local previous = self.persistent and type(AuroEngineLog.client) == "string" and AuroEngineLog.client
+    if self.persistent then
+        AuroEngineLog.client = self.client
+        self.debug = AuroEngineLog.debug == true
+    end
     self.ready = true
     for _, entry in ipairs(early) do
         self:Write(entry.level, entry.module, entry.event, entry.message, entry.stack)
     end
     self:InstallCapture()
     self:Action(addonName, "session.start", "AuroUI session started.")
+    if previous and previous ~= self.client then
+        self:Action(addonName, "client.changed", "The client changed from " .. previous .. " to " .. self.client .. ".")
+    end
+end
+
+-- Debug entries (missing events, other details for developers) are kept only
+-- while this is on; it is saved with the log.
+function Log:SetDebug(on)
+    self.debug = on and true or false
+    if self.persistent then AuroEngineLog.debug = self.debug or nil end
+    self:Action(addonName, "log.debug", self.debug and "Detailed logging on." or "Detailed logging off.")
+    return self.debug
 end
 
 function Log:Count(level)
@@ -208,7 +291,9 @@ function Log:Report(filter)
             lines[#lines + 1] = stamp .. " [" .. entry.level .. "] " .. entry.module .. " / " .. entry.event
                 .. (entry.count > 1 and (" (x" .. entry.count .. ")") or "") .. " | session " .. entry.session
             lines[#lines + 1] = entry.message
+            if entry.context and entry.context ~= "" then lines[#lines + 1] = "While: " .. entry.context end
             if entry.stack ~= "" then lines[#lines + 1] = entry.stack end
+            if entry.trail then lines[#lines + 1] = "Steps before it:\n" .. entry.trail end
             lines[#lines + 1] = ""
         end
     end

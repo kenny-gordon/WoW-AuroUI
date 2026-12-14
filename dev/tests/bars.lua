@@ -889,8 +889,24 @@ regen()
 env.SlashCmdList.AUROENGINE("bars bind")
 assert(env.QuickKeybindFrame:IsShown())
 
+-- /auro report: the self-test finds bars that lost Blizzard's buttons.
+local function selfTest()
+    local results = {}
+    for _, module in ipairs(engine:GetModules()) do
+        if module.name == "AuroBars" then
+            module.options.selfTest(function(level, message) results[#results + 1] = level .. " " .. message end)
+        end
+    end
+    return table.concat(results, "\n")
+end
+assert(not selfTest():find("fail") and not selfTest():find("warn") and selfTest():find("^pass %d+ bar"))
+one:SetParent(env.UIParent)
+assert(selfTest():find("warn Bar 1: 1 of 12 buttons were taken back", 1, true), selfTest())
+one:SetParent(bar1)
+
 -- Edit Mode: Blizzard's bars come back so it can move them, then AuroBars takes them again.
 engine.EditMode:Set(true)
+assert(selfTest():find("^warn Blizzard's bars are shown"))
 assert(one:GetParent() == env.MainActionBarButtonContainer1 and not engine.Cleaner:IsHidden("MainActionBar"))
 assert(near(one.scale, 1) and point(one)[2] == env.MainActionBarButtonContainer1)
 engine.EditMode:Set(false)

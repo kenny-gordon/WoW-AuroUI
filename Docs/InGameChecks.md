@@ -81,6 +81,19 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
   All, Errors and Warnings filter it; the text can be selected and copied.
   Clear empties it.
 - [ ] After `/reload`, `/auro logs` still shows the previous session.
+- [ ] `/auro report` and the log window's **Bug report** button open a copy
+  window: client build, a "Now:" line (layout, combat, modules on), a
+  `[ ok ]`/`[warn]`/`[FAIL]` line per module, the missing client APIs and
+  events (send these), and this session's problems with "While:" and "Steps
+  before it:". No character or profile name appears in it.
+- [ ] `/auro debug` turns detailed logging on and stays on after `/reload`;
+  `/auro debug` again turns it off.
+- [ ] `/auro probe`: the "Restricted unit values" part, out of combat and in
+  combat with an enemy targeted (send the "Widgets take a restricted value"
+  line), and the "Module checks", missing APIs and missing events parts.
+- [ ] `/auro report` with every module on: each module has its own `[ ok ]`
+  line (Bars, Unit Frames, Alts, Bags, Chat, Click Casting, Minimap, Damage
+  Meter, Info Panel, Nameplates, Tooltips) and no `[FAIL]` line.
 - [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
   version and no warning at login.
 - [ ] `/auro help` lists the new commands.

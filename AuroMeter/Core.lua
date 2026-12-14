@@ -386,6 +386,12 @@ handle = engine:RegisterModule(addonName, {
           action = function() if active() then toggleWindow() end end },
         { label = function() return "Report" end, action = function() if active() then meter:Report("") end end },
     },
+    selfTest = function(add)
+        if not meter.frame then return add("fail", "The meter window was not built.") end
+        if rawget(_G, "C_DamageMeter") then add("pass", "The client's meter data is available.")
+        else add("warn", "The client has no meter data (C_DamageMeter), so the window stays empty.") end
+        if meter.hidden then add("warn", "The meter window is hidden.") end
+    end,
     setup = function(saved)
         repair(saved)
         db = saved

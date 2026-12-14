@@ -306,6 +306,8 @@ assert(#bags.BAGS == 5 and bags.BAGS[1] == 0 and bags.BAGS[5] == 4, "backpack an
 assert(engine:SetModuleEnabled("AuroBags", true))
 runTimers()
 assert(bags.active, "on")
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroBags") == "pass The bag window is built.", "the module check")
 for _, frame in ipairs(blizzardBags) do
     assert(frame.parent == engine.Cleaner.hiddenParent, frame.name .. " parked")
 end

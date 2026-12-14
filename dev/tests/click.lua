@@ -234,6 +234,11 @@ assert(type(env.ClickCastFrames) == "table" and click.ownsClickCastFrames)
 
 assert(engine:SetModuleEnabled("AuroClick", true))
 assert(click.active and click:IsRunning() and not click.nativeConflict)
+local selfTest = dofile("dev/tests/support/selftest.lua")
+assert(selfTest(engine, "AuroClick"):find("^pass %d+ frames take click bindings%.$"), selfTest(engine, "AuroClick"))
+click.nativeConflict = true
+assert(selfTest(engine, "AuroClick"):find("^warn Paused: Blizzard's own click casting is on%."), "the pause is named")
+click.nativeConflict = false
 assert(click.frames[env.PlayerFrame] and click.sources[env.PlayerFrame].blizzard, "Blizzard's frames by name")
 assert(click.frames[env.CompactRaidFrame1], "compact raid frames")
 assert(attr(auroPlayer, "type1") == "target" and attr(auroPlayer, "type2") == "togglemenu", "left Target, right Unit menu")

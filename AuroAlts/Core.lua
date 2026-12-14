@@ -478,6 +478,11 @@ handle = engine:RegisterModule(addonName, {
     conflicts = { "Altoholic", "DataStore" },
     about = "Records each character you play while it is on: gold, bags, bank, mail, currencies, "
         .. "professions and lockouts. Open its bank, mailbox and each profession window once to record those too.",
+    selfTest = function(add)
+        if not alts.db then return add("fail", "Settings did not load.") end
+        if alts.mailHooked then add("pass", "Sent mail is recorded.")
+        else add("warn", "Sent mail is not recorded: the client has no SendMail to hook.") end
+    end,
     controls = {
         { label = function() return "Open window" end, action = function() if active() then Window.Show() end end },
         { label = function() return "Recipes" end, action = function() if active() then Window.ShowTab("recipes") end end },

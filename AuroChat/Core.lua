@@ -390,6 +390,15 @@ handle = engine:RegisterModule(addonName, {
     controls = {
         { label = function() return "Copy chat" end, action = function() copy("") end },
     },
+    selfTest = function(add)
+        local frames = chat.ChatFrames()
+        if #frames == 0 then return add("fail", "No chat windows were found.") end
+        add("pass", string.format("%d chat windows found.", #frames))
+        if chat:IsPlacing() and frames[1] and frames[1].GetWidth then
+            local width, height = frames[1]:GetWidth() or 0, frames[1]:GetHeight() or 0
+            if width < 1 or height < 1 then add("warn", "The main chat window has no size.") end
+        end
+    end,
     setup = function(saved, store)
         repair(saved)
         chat.RepairHistory(store.char)

@@ -9,6 +9,26 @@ local world = H.world(root, "LibStub\\LibStub.lua")
 local errors = {}
 world.errorHandler = function(err) errors[#errors + 1] = tostring(err) end
 
+-- What Communication needs from the engine: Protect (as in Log.lua) and the
+-- trail. Reported failures are kept as { module, event, err }.
+local function engineStub(reportError)
+    local stub = { modules = { Feature = { status = "ready" } }, notes = {}, reports = {} }
+    stub.Log = { Note = function(_, module, message) stub.notes[#stub.notes + 1] = module .. ": " .. message end }
+    function stub:ReportError(module, event, err)
+        self.reports[#self.reports + 1] = { module = module, event = event, err = tostring(err) }
+        if reportError then reportError(err) end
+    end
+    function stub:Protect(module, event, fn, ...)
+        local result = { pcall(fn, ...) }
+        if not result[1] then
+            self:ReportError(module, event, result[2])
+            return false
+        end
+        return (table.unpack or unpack)(result)
+    end
+    return stub
+end
+
 local function makePeer(name, registerResult)
     local client = world:client(name, files, function(env)
         env.C_ChatInfo.RegisterAddonMessagePrefix = function(prefix)
@@ -16,8 +36,7 @@ local function makePeer(name, registerResult)
             return registerResult or 0
         end
     end)
-    local engine = { modules = { Feature = { status = "ready" } } }
-    function engine:ReportError(_, _, err) client.env.geterrorhandler()(err) end
+    local engine = engineStub(function(err) client.env.geterrorhandler()(err) end)
     local chunk
     if setfenv then
         chunk = assert(loadfile("AuroEngine\\Communication.lua"))
@@ -116,7 +135,7 @@ fakeEnv.LibStub = function(name)
         return { Close = function() return true end }
     end }
 end
-local fake = { modules = { Feature = { status = "ready" } } }
+local fake = engineStub()
 local chunk
 if setfenv then
     chunk = assert(loadfile("AuroEngine\\Communication.lua"))
@@ -141,4 +160,26 @@ local current = { peer = "Alice", channel = "GUILD", messageType = "Shared" }
 assert(registrations[2].authorize("Alice", current))
 registrations[2].onMessage({type = "Shared", payload = "new"}, current)
 assert(deliveries == 1)
+assert(fake.notes[#fake.notes] == "Feature: received Shared (3 bytes)")
+assert(fake:UnregisterMessageType("Feature", "Shared"))
+
+-- A module's failing handler is logged under the module and the message
+-- dropped; a failing authorize refuses the message.
+assert(fake:RegisterMessageType("Feature", "Shared", {
+    maxBytes = 10, authorize = function() error("bad check") end, onMessage = function() end,
+}))
+local refused = { peer = "Alice", channel = "GUILD", messageType = "Shared" }
+assert(not registrations[3].authorize("Alice", refused))
+assert(fake.reports[1].module == "Feature" and fake.reports[1].event == "comm.authorize"
+    and fake.reports[1].err:find("bad check", 1, true))
+assert(fake:UnregisterMessageType("Feature", "Shared"))
+assert(fake:RegisterMessageType("Feature", "Shared", {
+    maxBytes = 10, authorize = function() return true end, onMessage = function() error("bad payload") end,
+}))
+local failing = { peer = "Alice", channel = "GUILD", messageType = "Shared" }
+assert(registrations[4].authorize("Alice", failing))
+registrations[4].onMessage({type = "Shared", payload = "x"}, failing)
+assert(fake.reports[2].module == "Feature" and fake.reports[2].event == "comm.Shared"
+    and fake.reports[2].err:find("bad payload", 1, true))
+for _, note in ipairs(fake.notes) do assert(not note:find("Alice", 1, true)) end
 print("AuroEngine: typed communication, authorization, limits and lifecycle passed")

@@ -221,6 +221,130 @@ grabbed.fn(nil, { message = "Interface/AddOns/AuroBars/Core.lua:3: grabbed", sta
 local bug = engine2.Log.entries[#engine2.Log.entries]
 assert(bug.module == "AuroBars" and bug.stack == "bug stack")
 
+-- Problems carry what was happening and the steps before them -------------------
+env2, engine2, state2 = start({ log = { schema = 1, session = 4, entries = {}, client = "1.0 / 1" } })
+env2.GetBuildInfo = function() return "1.1", "2", "", 16001 end
+state2.login()
+Log = engine2.Log
+local function lastEvent(event)
+    for i = #Log.entries, 1, -1 do
+        if Log.entries[i].event == event then return Log.entries[i] end
+    end
+end
+-- A new client build is recorded once, as the first suspect.
+assert(lastEvent("client.changed").message:find("from 1.0 / 1 to 1.1 / 2", 1, true))
+assert(env2.AuroEngineLog.client == "1.1 / 2")
+engine2:Fire("SkinChanged")
+engine2:Fire("ProfileChanged", "Test Character - Realm")
+Log:Note("AuroBars", "paged to 2")
+Log:Note("AuroBars", "paged to 2")
+Log:Error("AuroBars", "paging", "Bar page failed.")
+local failed = Log.entries[#Log.entries]
+assert(failed.context:find("out of combat", 1, true) and failed.context:find("on: ", 1, true))
+assert(failed.trail:find("AuroEngine: SkinChanged", 1, true) and failed.trail:find("AuroBars: paged to 2", 1, true))
+assert(not failed.trail:find("Test Character", 1, true))
+local _, repeats = failed.trail:gsub("paged to 2", "")
+assert(repeats == 1)
+Log:Warn("AuroBars", "slow", "Took long.")
+assert(Log.entries[#Log.entries].context ~= nil and Log.entries[#Log.entries].trail == nil)
+local report = Log:Report("error")
+assert(report:find("\nWhile: [^\n]*out of combat") and report:find("Steps before it:", 1, true))
+-- The trail keeps only the latest steps.
+for i = 1, 30 do Log:Note("AuroTest", "step " .. i) end
+assert(#Log.trail == Log.maxTrail and Log.trail[#Log.trail]:find("step 30", 1, true))
+
+-- Facts that stay true are written once.
+assert(Log:Once("warn", "AuroMaps", "api.missing", "C_Map.Gone is missing.") == true)
+assert(Log:Once("warn", "AuroMaps", "api.missing", "C_Map.Gone is missing.") == false)
+
+-- Errors name the addon by path, prefix or taint.
+assert(Log:Source("Interface/AddOns/AuroChat/Dock.lua:4: x") == "AuroChat")
+assert(Log:Source("AuroPlates: bad plate") == "AuroPlates")
+assert(Log:Source("Action was blocked; tainted by 'AuroFrames'") == "AuroFrames")
+assert(Log:Source("Interface/AddOns/Other/x.lua:1: y") == nil and Log:Source({}) == nil)
+
+-- A module stuck in new failures cannot push everything else out.
+Log.maxPerModule = 3
+for i = 1, 6 do Log:Warn("AuroFlood", "loop", "failure " .. i) end
+local flood, kept = 0, 0
+for _, entry in ipairs(Log.entries) do
+    if entry.module == "AuroFlood" then
+        if entry.event == "log.flood" then flood = flood + 1 else kept = kept + 1 end
+    end
+end
+assert(kept == 3 and flood == 1)
+assert(Log:Warn("AuroFlood", "loop", "failure 7") == false)
+Log.maxPerModule = 40
+
+-- A failing engine listener is logged under its addon; the others still run.
+local heard = false
+engine2:On("TestEvent", function() error("Interface/AddOns/AuroTips/Tip.lua:9: listener broke", 0) end)
+engine2:On("TestEvent", function(value) heard = value end)
+engine2:Fire("TestEvent", 7)
+assert(heard == 7)
+local broken = lastEvent("on:TestEvent")
+assert(broken and broken.module == "AuroTips" and broken.level == "error")
+
+-- Detailed logging is saved with the log.
+assert(engine2.Log:SetDebug(true) == true and env2.AuroEngineLog.debug == true)
+assert(Log:Debug("AuroTest", "detail", "kept"))
+assert(engine2.Log:SetDebug(false) == false and env2.AuroEngineLog.debug == nil)
+
+-- A saved entry with a damaged extra field makes the log unreadable.
+local copy = {}
+for key, value in pairs(failed) do copy[key] = value end
+copy.context = 5
+env2, engine2, state2 = start({ log = { schema = 1, session = 5, entries = { copy } } })
+state2.login()
+assert(not engine2.Log.persistent)
+copy.context = string.rep("x", 300)
+env2, engine2, state2 = start({ log = { schema = 1, session = 5, entries = { copy } } })
+state2.login()
+assert(not engine2.Log.persistent)
+copy.context = "fine"
+env2, engine2, state2 = start({ log = { schema = 1, session = 5, entries = { copy } } })
+state2.login()
+assert(engine2.Log.persistent)
+
+-- The bug report: module checks (with each module's selfTest), missing APIs
+-- and events, and this session's problems.
+env2, engine2, state2 = start()
+state2.login()
+env2.C_Present = { Works = function() end }
+engine2.UsedAPIs = { AuroTest = { "C_Present.Works", "C_Absent.Gone" } }
+engine2:RegisterModule("AuroChecked", {
+    setup = function() end, onDisable = function() end,
+    selfTest = function(add) add("pass", "bars built"); add("warn", "no page driver") end,
+})
+local checkedHandle = engine2:RegisterModule("AuroBroken", {
+    setup = function() end, onDisable = function() end, selfTest = function() error("self-test broke", 0) end,
+})
+checkedHandle:RegisterEvent("NOT_AN_EVENT", function() end)
+engine2:RegisterModule("AuroOff", { setup = function() end, onDisable = function() end, enabledByDefault = false })
+assert(not pcall(engine2.RegisterModule, engine2, "AuroBad", { setup = function() end, selfTest = true }))
+local lines, warnings, failures = engine2.Diagnostics:CheckModules()
+local checks = table.concat(lines, "\n")
+assert(checks:find("[ ok ] AuroChecked: bars built", 1, true) and checks:find("[warn] AuroChecked: no page driver", 1, true))
+assert(checks:find("[FAIL] AuroBroken: its self-test failed", 1, true))
+assert(checks:find("[ ok ] AuroOff: AuroOff is turned off.", 1, true))
+assert(warnings == 1 and failures == 1)
+local missing = engine2.Diagnostics:MissingAPIs()
+assert(#missing == 1 and missing[1].addon == "AuroTest" and missing[1].api == "C_Absent.Gone")
+local text = engine2.Diagnostics:BuildReport()
+assert(text:find("== Modules ==", 1, true) and text:find("AuroTest: C_Absent.Gone", 1, true))
+assert(text:find("AuroBroken: NOT_AN_EVENT", 1, true) and text:find("self-test broke", 1, true))
+assert(text:find("Now: ", 1, true) and text:find("on: Checked Broken", 1, true))
+local shown
+engine2.UI.ShowShare = function(_, options) shown = options end
+env2.SlashCmdList.AUROENGINE("report")
+assert(shown and shown.title == "AuroUI bug report" and shown.text:find("== Problems this session ==", 1, true))
+
+-- The list of client APIs the probe checks matches the code.
+local usage = assert(loadfile("dev/tools/api-usage.lua"))("module")
+local current = assert(io.open(usage.output, "rb"))
+assert(current:read("a") == usage.build(), "AuroEngine/ProbeAPIs.lua is out of date; run dev/tools/api-usage.lua write")
+current:close()
+
 -- Events and timers ----------------------------------------------------------------
 env, engine, state = start()
 local calls = {}
@@ -267,6 +391,7 @@ assert(calls[#calls].name == "health" and calls[#calls][1] == "UNIT_HEALTH" and 
 
 -- Unknown events are refused without an error; bad arguments are errors.
 assert(probe:RegisterEvent("NOT_AN_EVENT", function() end) == false)
+assert(engine.missingEvents.AuroProbe.NOT_AN_EVENT == true)
 assert(engine:CountEventHandlers("NOT_AN_EVENT") == 0)
 assert(not pcall(probe.RegisterEvent, probe, "", function() end))
 assert(not pcall(probe.RegisterEvent, probe, "PLAYER_LOGOUT", "no"))
