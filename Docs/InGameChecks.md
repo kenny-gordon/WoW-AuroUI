@@ -92,7 +92,8 @@ New font, icon and Lua files: **restart the game client** (a `/reload` does
 not load new files).
 
 - [ ] `/auro` opens a flat window: no gold Blizzard buttons, checkboxes,
-  sliders or scroll bars anywhere. Text is Inter.
+  sliders or scroll bars anywhere. Text is Blizzard's Friz Quadrata; numbers
+  (cooldowns, counts, values) are Arial Narrow.
 - [ ] Borders are one crisp pixel at UI scale 0.64, 0.8 and 1 (System >
   Graphics > UI Scale). Changing the scale with the window open keeps them
   crisp.

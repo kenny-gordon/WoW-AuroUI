@@ -18,7 +18,12 @@ local ROOT = "Interface\\AddOns\\" .. addonName .. "\\Media\\"
 local FONT_PATH, TEXTURE_PATH = ROOT .. "Fonts\\", ROOT .. "Textures\\"
 Media.ICON_PATH = ROOT .. "Icons\\"
 
+-- Blizzard's fonts first: they are the defaults (wide names fit without
+-- cutting), and the game's own font keeps localized clients' glyphs.
+local GAME_FONT = type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 Media.fonts = {
+    { value = "Friz Quadrata", label = "Blizzard Friz Quadrata", path = GAME_FONT },
+    { value = "Arial Narrow", label = "Blizzard Arial Narrow", path = "Fonts\\ARIALN.TTF" },
     { value = "Inter", label = "Inter", path = FONT_PATH .. "Inter-Regular.ttf" },
     { value = "Lato", label = "Lato", path = FONT_PATH .. "Lato-Regular.ttf" },
     { value = "Fira Sans", label = "Fira Sans", path = FONT_PATH .. "FiraSans-Regular.ttf" },
@@ -27,8 +32,6 @@ Media.fonts = {
     { value = "Titillium Web", label = "Titillium Web", path = FONT_PATH .. "TitilliumWeb-SemiBold.ttf" },
     { value = "Bebas Neue", label = "Bebas Neue", path = FONT_PATH .. "BebasNeue-Regular.ttf" },
     { value = "Silkscreen", label = "Silkscreen", path = FONT_PATH .. "Silkscreen-Regular.ttf" },
-    { value = "Friz Quadrata", label = "Blizzard Friz Quadrata", path = "Fonts\\FRIZQT__.TTF" },
-    { value = "Arial Narrow", label = "Blizzard Arial Narrow", path = "Fonts\\ARIALN.TTF" },
 }
 Media.textures = {
     { value = "Auro Smooth", label = "Auro Smooth", path = TEXTURE_PATH .. "Smooth.tga" },
@@ -118,8 +121,8 @@ end
 function Media:GetFontChoices() return choices("font", self.defaultFont) end
 function Media:GetTextureChoices() return choices("statusbar", self.defaultTexture) end
 function Media:GetNumberFontChoices()
-    local result = { { value = "same", label = "Same as font (default)" } }
-    for _, choice in ipairs(self:GetFontChoices()) do result[#result + 1] = choice end
+    local result = { { value = "same", label = "Same as font" } }
+    for _, choice in ipairs(choices("font", Appearance.defaults.numberFont)) do result[#result + 1] = choice end
     return result
 end
 

@@ -104,12 +104,12 @@ env.UIParent.width, env.UIParent.height = 1920, 1080
 window:Hide(); window:Show()
 assert(window:GetScale() == 1)
 
--- Fonts: Inter by default, the type scale, and a saved choice.
-assert(Media:GetFontName() == "Inter" and Media:IsFont("Inter") and not Media:IsFont("Comic"))
+-- Fonts: Blizzard's Friz Quadrata by default, the type scale, and a saved choice.
+assert(Media:GetFontName() == "Friz Quadrata" and Media:IsFont("Inter") and not Media:IsFont("Comic"))
 assert(Media:Size("title") == 16 and Media:Size("body") == 11 and Media:Size(14) == 14)
 local text = UI.Text(box, "Hello", "heading")
 local path, size = text:GetFont()
-assert(path == Media:GetFont("Inter") and size == 13 and text:GetText() == "Hello")
+assert(path == Media:GetFont("Friz Quadrata") and path == env.STANDARD_TEXT_FONT and size == 13 and text:GetText() == "Hello")
 local changes = {}
 engine:On("MediaChanged", function(kind, name) changes[#changes + 1] = kind .. ":" .. name end)
 assert(not Media:SetFontName("Comic"))

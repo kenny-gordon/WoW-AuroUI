@@ -58,7 +58,7 @@ Appearance.order = {
 }
 Appearance.defaults = {
     palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
-    font = "Inter", numberFont = "same", outline = "auto", shadow = "auto", contrast = "off",
+    font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
 }
 Appearance.MIN_OPACITY = 0.35

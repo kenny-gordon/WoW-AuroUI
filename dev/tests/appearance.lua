@@ -198,9 +198,10 @@ assert(number.font[3] == "OUTLINE" and number.shadowOffset[1] == 0)
 assert(Appearance:Set(nil, "outline", "thick") and text.font[3] == "THICKOUTLINE")
 assert(Appearance:Set(nil, "shadow", "off") and text.shadowOffset[1] == 0)
 assert(Appearance:Set(nil, "outline", "auto") and Appearance:Set(nil, "shadow", "auto") and text.font[3] == "")
+assert(number.font[1]:find("ARIALN", 1, true) and text.font[1]:find("FRIZQT", 1, true)) -- Blizzard's by default
 assert(Appearance:Set(nil, "numberFont", "Barlow Condensed"))
-assert(number.font[1]:find("BarlowCondensed", 1, true) and text.font[1]:find("Inter", 1, true))
-assert(Appearance:Set(nil, "numberFont", "same") and number.font[1]:find("Inter", 1, true))
+assert(number.font[1]:find("BarlowCondensed", 1, true) and text.font[1]:find("FRIZQT", 1, true))
+assert(Appearance:Set(nil, "numberFont", "same") and number.font[1]:find("FRIZQT", 1, true))
 
 -- Bar text contrast picks black or white for the fill; warnings keep color.
 local barLabel = UI.Text(env.UIParent, "100", "label")

@@ -287,8 +287,8 @@ kit, never Blizzard templates, so everything matches:
   units, `Snap(value, region)` puts a value on the pixel grid, and
   `RegisterWindow(frame)` keeps a floating window inside the screen. One rule:
   sizes are in the parent's UI units; borders and hairlines use `Px`.
-- `AuroEngine.Media`: the font catalog (Inter by default, the bundled OFL fonts,
-  Friz Quadrata and Arial Narrow) and the type scale (`small` 9, `body` 11,
+- `AuroEngine.Media`: the font catalog (Blizzard's Friz Quadrata by default,
+  Arial Narrow for numbers, and the bundled OFL fonts such as Inter) and the type scale (`small` 9, `body` 11,
   `label` 12, `heading` 13, `title` 16). `Media:SetFont(fontString, size)`
   tracks the string, so it follows the player's font choice. A font a cold
   client refuses is retried at 0.5, 2 and 5 seconds, then falls back to the

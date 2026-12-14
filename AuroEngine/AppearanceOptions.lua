@@ -18,11 +18,11 @@ local SPECS = {
     borderColor = { type = "color", label = "Border color",
         description = "The 1-pixel border around AuroUI windows, panels, frames and controls. Black by default." },
     font = { type = "select", label = "Font",
-        description = "The typeface of AuroUI's text. Inter is the default; the Blizzard fonts and fonts other addons "
-            .. "share through LibSharedMedia are listed too." },
+        description = "The typeface of AuroUI's text. Blizzard's Friz Quadrata is the default; Inter, the other "
+            .. "bundled fonts and fonts other addons share through LibSharedMedia are listed too." },
     numberFont = { type = "select", label = "Number font",
-        description = "Font for numbers: cooldowns, durations, stack counts, health and power values. Condensed fonts "
-            .. "such as Barlow Condensed fit more digits on small icons." },
+        description = "Font for numbers: cooldowns, durations, stack counts, health and power values. Blizzard's "
+            .. "Arial Narrow is the default; narrow fonts fit more digits on small icons." },
     outline = { type = "select", label = "Text outline",
         description = "Outline for AuroUI text. Module default keeps each module's own choice (unit names outlined, "
             .. "menu text plain)." },

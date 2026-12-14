@@ -317,7 +317,7 @@ assert(Skin:Get("accent") == "gold" and accentRow.control.label.text == "Gold (d
 -- The font follows live, and the choice is saved in the profile.
 local probe = engine.UI.Text(env.UIParent, "probe")
 local fontRow = rowNamed("Font")
-assert(probe.font[1]:find("Inter%-Regular"))
+assert(probe.font[1]:find("FRIZQT"))
 fontRow.control:Choose("Lato")
 assert(saved.appearance.font == "Lato" and probe.font[1]:find("Lato%-Regular"))
 assert(fontRow.control.label.text == "Lato")
@@ -336,7 +336,7 @@ resetRow.control:Click()
 state.now = state.now + 1
 resetRow.control:Click()
 assert(Skin:Get("palette") == "charcoal" and Skin:Get("opacity") == 1 and resetRow.control.label.text == "Reset appearance")
-assert(saved.appearance.font == nil and probe.font[1]:find("Inter%-Regular"))
+assert(saved.appearance.font == nil and probe.font[1]:find("FRIZQT"))
 
 -- The Layout page lists a reset per owner and toggles the editor.
 engine:SelectOptionsPage("Layout")
