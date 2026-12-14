@@ -33,16 +33,37 @@ local BLIZZARD = {
 }
 local PREFIXES = { "Ever", "Auro" }
 
-local function rectOf(frame)
+-- Forever hides some frames' geometry behind restricted ("secret") values; those
+-- frames are counted and skipped, never read.
+local secretSkipped = 0
+local function secret(value)
+    return type(issecretvalue) == "function" and issecretvalue(value) or false
+end
+
+local function readRect(frame)
     local left, bottom, width, height = frame:GetRect()
     if not left then return nil end
+    local scale, parentScale = frame:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    for _, value in ipairs({ left, bottom, width, height, scale, parentScale }) do
+        if secret(value) then
+            secretSkipped = secretSkipped + 1
+            return nil
+        end
+    end
     -- Into UIParent units, whatever the frame's own scale.
-    local ratio = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local ratio = scale / parentScale
     return {
         left = left * ratio, bottom = bottom * ratio, width = width * ratio, height = height * ratio,
         shown = frame:IsVisible() and true or false,
         strata = frame:GetFrameStrata(),
     }
+end
+
+local function rectOf(frame)
+    local ok, rect = pcall(readRect, frame)
+    if ok then return rect end
+    secretSkipped = secretSkipped + 1
+    return nil
 end
 
 local function wanted(name)
@@ -74,6 +95,7 @@ local function capture(label)
         if ok and type(info) == "table" then result.editMode = info.layoutName end
     end
     local count = 0
+    secretSkipped = 0
     for _, name in ipairs(BLIZZARD) do
         local frame = _G[name]
         if type(frame) == "table" and frame.GetRect then
@@ -82,8 +104,8 @@ local function capture(label)
         end
     end
     -- Named frames of EverSuit and AuroUI, and every frame that shows a unit.
-    local frame = EnumerateFrames()
-    while frame do
+    -- One frame at a time, protected: a frame the client restricts is skipped, not fatal.
+    local function visit(frame)
         local ok, name = pcall(frame.GetName, frame)
         name = ok and name or nil
         if wanted(name) and not result.frames[name] then
@@ -115,10 +137,16 @@ local function capture(label)
                 count = count + 1
             end
         end
+    end
+    local frame = EnumerateFrames()
+    while frame do
+        if not pcall(visit, frame) then secretSkipped = secretSkipped + 1 end
         frame = EnumerateFrames(frame)
     end
     AuroCaptureDB[label] = result
-    print(("AuroCapture: saved %d frames as '%s'. /reload or log out to write them to disk."):format(count, label))
+    result.skipped = secretSkipped
+    print(("AuroCapture: saved %d frames as '%s' (%d hidden by the client, skipped). /reload or log out to "
+        .. "write them to disk."):format(count, label, secretSkipped))
 end
 
 SLASH_AUROCAPTURE1 = "/aurocapture"
