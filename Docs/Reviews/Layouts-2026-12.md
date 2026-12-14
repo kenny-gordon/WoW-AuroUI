@@ -75,27 +75,48 @@ AuroFrames keeps its flat unit frames in every layout. Players who want Blizzard
 
 Aurochs copies the EverSuit profile that every character except one uses: "Default", in `WTF/Account/<account>/SavedVariables/EverCore.lua`.
 
-What it holds (main values; the full capture lands with L2):
+Captured on 14 December 2026 with `dev/AuroCapture`, EverSuit unlocked from its Layout page, at 1920x1080 and UI scale 0.711. At that scale one UI unit is one screen pixel. The raw capture is in `dev/AuroCapture/captures/2026-12-14-1080p.lua`. Values are the frame's left and bottom edges from the screen's bottom-left corner, then its size.
 
-| Part | EverSuit value |
-|---|---|
-| Player / target | 260 x 60 / 260 x 58 |
-| Focus | 141 x 44 |
-| Target of target, focus target, pet | 115 x 37 |
-| Party | LEFT (4, 22) |
-| Raid | LEFT (4, 38) |
-| Main tanks | LEFT (4, 240) |
-| Bosses | TOP (0, -89.5) |
-| Cast bar | BOTTOM (0, 272) |
-| Action bars | buttons 36, spacing 4, bottom offset 24. Bars 1–3 are rows; bars 4 and 5 are columns; bars 6–8 are off. Pet, stance, totem and vehicle bars are on. |
-| Micro menu | BOTTOMRIGHT (-4, 68) |
-| Bag bar | BOTTOMRIGHT (-4, 24) |
-| Minimap | TOPRIGHT (23.5, 33.5) |
-| Chat | BOTTOMLEFT (8, 60), 382 x 140 |
-| Meter | TOPLEFT (4, -24), 400 x 172 |
-| Bags | RIGHT (-381.5, 92.5) |
-| Tooltip | Blizzard's default anchor |
-| Panel | bottom |
+| Frame | Left | Bottom | Width x height |
+|---|---|---|---|
+| Player | 420 | 112 | 260 x 60 |
+| Target | 1240 | 114 | 260 x 60 |
+| Pet | 420 | 227 | 115 x 37 |
+| Target of target | 1385 | 226.5 | 115 x 37 |
+| Focus | 1240 | 263.5 | 141 x 44 |
+| Focus target | 1385 | 272 | 115 x 37 |
+| Player cast bar | 850 | 272 | 220 x 18 |
+| Party (5 frames of 140 x 40, 104 apart, top first) | 4 | 303 | 140 x 518 |
+| Raid (5-wide grid of 104 x 40, 106 across, 42 down) | 4 | 411 | 528 x 334 |
+| Main tanks (104 x 40, 106 apart) | 0 | 829.5 | row |
+| Raid tools | 4 | 852 | 56 x 20 |
+| Bosses (3 previewed, 160 x 26) | 520 | 924 | 880 x 68 |
+| Buffs | 1484 | 1014 | 222 x 62 |
+| Debuffs | 1484 | 915 | 222 x 62 |
+| Bar 1 | 722 | 68 | 476 x 36 |
+| Bar 2 | 722 | 110 | 476 x 36 |
+| Bar 3 | 722 | 152 | 476 x 36 |
+| Bar 4 | 1880 | 324 | 36 x 476 |
+| Bar 5 | 1840 | 324 | 36 x 476 |
+| Pet bar | 792 | 230 | 336 x 30 |
+| Stance bar | 894 | 194 | 132 x 30 |
+| Totem bar | 845 | 190 | 230 x 38 |
+| Vehicle exit | 682 | 68 | 36 x 36 |
+| Micro menu | 1588 | 112 | 328 x 28 |
+| Bag bar | 1708 | 68 | 208 x 28 |
+| Minimap | 1718 | 878 | 198 x 198 |
+| Chat | 8 | 104 | 380 x 80 |
+| Meter | 4 | 990 | 380 x 86 |
+| Meter, second window | 4 | 891 | 380 x 86 |
+| Bags | 1432 | 68 | 390 x 377 |
+| Info panel | 0 | 0 | 1920 x 24 |
+| Objective tracker | 1655 | 123 | (Blizzard's) |
+| Tooltip anchor | 1661 | 85 | 250 x 150 |
+
+Two things this shows:
+
+- The player and target sit beside the bar stack, 42 and 42 from its sides and level with bar 2, not 12 above it as AuroFrames' comments assume. EverSuit's profile placed them there, so Aurochs does the same.
+- The player and target are 260 wide. AuroFrames' defaults (187 and 189) come from EverSuit's first defaults, not this profile. Aurochs takes 260 x 60 for both.
 
 L2 compares each value with AuroUI's current defaults and records each difference. Where EverSuit's coordinates differ only because of an AuroUI anchor change (for example, measuring from the stack), the visible place on screen must match, not the numbers.
 
@@ -121,9 +142,10 @@ positions; it never moves anything and is never shipped.
 
 1. Add a junction `AddOns\AuroCapture` to this repo's `dev\AuroCapture` folder, then restart the client.
 2. **Aurochs:** with EverSuit on and the AuroUI addons off, on a character that uses the "Default" profile, open
-   EverSuit's layout preview with `/ef unlock party` and type `/aurocapture ever-party`. Then `/ef unlock raid` and
-   `/aurocapture ever-raid`. The preview shows every frame, with sample party or raid frames, so you don't need a
-   group. AuroCapture records each mover by its label.
+   EverSuit's options, pick Layout and click **Unlock all**, then type `/aurocapture ever-unlocked`. Every frame gets a
+   labelled mover, and AuroCapture records each mover by its label. For the party and raid cells, also capture
+   `/ef unlock party` (`/aurocapture ever-party`) and `/ef unlock raid` (`/aurocapture ever-raid`). A second capture
+   with the same label replaces the first, so give each setting its own label.
 3. **Classic and Modern:** with EverSuit and AuroUI off, so Blizzard's UI is showing, pick Classic in Edit Mode.
    Open Edit Mode so party, raid and boss previews show, and type `/aurocapture classic`. Do the same with
    Modern (`/aurocapture modern`).
