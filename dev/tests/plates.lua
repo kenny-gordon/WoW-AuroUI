@@ -763,6 +763,15 @@ assert(setting("Stack overlapping plates").hidden(), "settings this client lacks
 assert(setting("Blizzard's aggro flare").get() == true)
 setting("Blizzard's aggro flare").set(false)
 assert(state.bitfield["nameplateThreatDisplay:1"] == false, "the flare is a bit of the threat display setting")
+-- PLT-13: Keep plates on screen is the top insets, Blizzard's margins or none.
+assert(setting("Keep plates on screen").hidden(), "hidden when the client lacks the inset")
+state.cvars.nameplateOtherTopInset, state.cvars.nameplateLargeTopInset = "-1", "-1"
+local onScreen = setting("Keep plates on screen")
+assert(not onScreen.hidden() and onScreen.get() == false)
+onScreen.set(true)
+assert(state.cvars.nameplateOtherTopInset == "0.08" and state.cvars.nameplateLargeTopInset == "0.1" and onScreen.get())
+onScreen.set(false)
+assert(state.cvars.nameplateOtherTopInset == "-1" and state.cvars.nameplateLargeTopInset == "-1")
 state.combat = true
 assert(enemies.disabled(), "Blizzard locks them in combat")
 enemies.set(true)

@@ -14,6 +14,7 @@ local db, handle
 local LIMITS = {
     backgroundAlpha = { 0, 1 }, padding = { 0, 12, true }, repeatSeconds = { 5, 300, true },
     fadeTime = { 5, 600, true }, historyLines = { 10, 500, true }, copyLines = { 50, 1000, true },
+    tabFontSize = { 8, 16, true },
     width = chat.SIZE_LIMITS.width, height = chat.SIZE_LIMITS.height,
 }
 
@@ -32,7 +33,7 @@ local defaults = {
     managePosition = true, position = copyPosition(chat.DEFAULT_POSITION), width = 380, height = 80,
     -- The look (EverChat 0.4.1's defaults).
     backgroundAlpha = 0.6, padding = 4, flatTabs = true, flatEditBox = true, editBoxTop = false,
-    editBoxArea = true, sharedFont = true, fontFlags = "", buttons = "mouseover",
+    editBoxArea = true, sharedFont = true, fontFlags = "", buttons = "mouseover", tabFontSize = 11,
     -- Text.
     urls = true, highlightName = true, keywords = "", keywordSound = false, keywordSoundName = "whisper",
     repeatFilter = true, repeatSeconds = 30,
@@ -316,6 +317,11 @@ local settings = {
     needsEntry({ type = "select", key = "fontFlags", label = "Font outline", choices = FONT_FLAGS,
       description = "An outline around the message letters: none, thin or thick." },
       "sharedFont", "Turn on AuroUI font first."),
+    setting({ type = "range", key = "tabFontSize", label = "Tab text size", min = LIMITS.tabFontSize[1],
+      max = LIMITS.tabFontSize[2], step = 1,
+      description = "The size of the chat tabs' names, in the AuroUI font. Needs Flat tabs and AuroUI font.",
+      disabled = function() return not (db.flatTabs and db.sharedFont) end,
+      disabledReason = "Turn on Flat tabs and AuroUI font first." }),
     { type = "header", label = "Size and layout" },
     needsEntry({ type = "range", key = "width", label = "Chat window width", min = LIMITS.width[1],
       max = LIMITS.width[2], step = 10, description = "The main chat window's width. Blizzard's resize handle "

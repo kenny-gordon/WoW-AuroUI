@@ -379,6 +379,16 @@ for _, entry in ipairs({
         "Blizzard shrinks far plates to 80%; off keeps them full size. Borders stay one pixel either way.", 0.8, 1),
     cvarRange("nameplateOccludedAlphaMult", "Opacity behind walls", 0, 1, 0.05, 0.4,
         "Fades plates of units you cannot see. Blizzard's default is 0.4."),
+    -- PLT-13, as EverPlates: a negative inset lets plates leave the top of the screen; Blizzard's margins hold them.
+    { type = "toggle", label = "Keep plates on screen",
+      description = "Holds plates of units above the screen at its top edge instead of letting them leave it. "
+          .. "On uses Blizzard's default margins.",
+      hidden = cvarMissing("nameplateOtherTopInset"), disabled = inCombat, disabledReason = COMBAT, whenOff = true,
+      get = function() return (cvarNumber("nameplateOtherTopInset") or -1) >= 0 end,
+      set = function(value)
+          if not setCVar("nameplateOtherTopInset", value and 0.08 or -1) then return end
+          if cvarNumber("nameplateLargeTopInset") then setCVar("nameplateLargeTopInset", value and 0.1 or -1) end
+      end },
     { type = "toggle", label = "Blizzard's aggro flare",
       description = "The animated flare Blizzard draws above an enemy's plate when your threat changes. "
           .. "It is Blizzard's threat display setting.",

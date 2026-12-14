@@ -284,6 +284,12 @@ local function applyFont(frame, on)
         if settingFont or not chat.db.sharedFont then return end
         setFont(self, SafeNumber(newSize) or chat.FontSize(self))
     end)
+    -- CHT-10: flat tabs' names in the AuroUI font at the tab text size (EverChat's tabFontSize).
+    local tab = chat.Tab(frame)
+    local tabText = tab and Region(tab, "Text")
+    if tabText then
+        if shared and chat.db.flatTabs then setFont(tabText, chat.db.tabFontSize) else restoreFont(tabText) end
+    end
     local edit = chat.EditBox(frame)
     if edit then
         if shared then setFont(edit) else restoreFont(edit) end
@@ -337,11 +343,26 @@ function chat:SkinFrame(frame)
     chat.HookScript(frame, "OnMouseWheel", "wheel", onWheel)
 end
 
+-- Blizzard sizes each docked tab to its name when it lays out the dock, so a
+-- new tab font lays the dock out again (once per change of font or size).
+local tabFontKey
+local function relayoutTabs()
+    local db = chat.db
+    local key = chat.active and db.flatTabs and db.sharedFont
+        and table.concat({ Media:GetFont(nil, addonName) or "", db.tabFontSize, db.fontFlags }, ":") or "native"
+    if key == tabFontKey then return end
+    local first = tabFontKey == nil
+    tabFontKey = key
+    local update = rawget(_G, "FCF_DockUpdate")
+    if not (first and key == "native") and type(update) == "function" then pcall(update) end
+end
+
 function chat:SkinFrames()
     for _, frame in ipairs(chat.ChatFrames()) do
         local ok, failure = pcall(self.SkinFrame, self, frame)
         if not ok then chat.Report("skin", failure) end
     end
+    relayoutTabs()
     self:RefreshTabs()
 end
 

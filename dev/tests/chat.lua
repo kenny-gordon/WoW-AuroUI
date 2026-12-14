@@ -109,6 +109,9 @@ client.methods.GetRight = function(self) return self.right or 300 end
 client.methods.GetTextColor = function(self) return unpack(self.textColor or { 1, 1, 1, 1 }) end
 -- Blizzard saves a chat window's place and size after its resize handle lets go.
 env.FCF_SavePositionAndDimensions = function() end
+-- Blizzard lays the chat dock's tabs out again.
+state.dockUpdates = 0
+env.FCF_DockUpdate = function() state.dockUpdates = state.dockUpdates + 1 end
 -- Blizzard's menu system: Menu.ModifyMenu by menu tag.
 state.menus = {}
 env.Menu = { ModifyMenu = function(tag, fn) state.menus[tag] = fn end }
@@ -195,6 +198,9 @@ local function chatWindow(id, docked)
     local tab = guarded("Button", name .. "Tab", UIParent)
     tab.text = name == "ChatFrame1" and "General" or ("Tab " .. id)
     for _, key in ipairs(TAB_ART) do rawset(tab, key, art(nil, tab, "tab:" .. key, name .. "Tab." .. key)) end
+    local tabText = guarded("FontString", nil, tab, name .. "Tab.Text")
+    tabText:SetFont("Fonts\\FRIZQT__.TTF", 10, "")
+    rawset(tab, "Text", tabText)
     -- The edit box, anchored as Blizzard's XML does.
     local edit = guarded("EditBox", name .. "EditBox", frame)
     rawset(frame, "editBox", edit)
@@ -613,6 +619,21 @@ assert(tab1.Left.texture == nil and not plate1.hidden)
 set("sharedFont", false)
 assert(frame1.font[1] == "Fonts\\ARIALN.TTF" and frame1.font[2] == 16, "Blizzard's font at the saved size")
 set("sharedFont", true)
+-- CHT-10: flat tabs' names in the AuroUI font at the tab text size; the dock is laid out again.
+local tabText = env.ChatFrame1Tab.Text
+assert(tabText.font[1] == auroFont and tabText.font[2] == 11, "the AuroUI font at 11")
+local docks = state.dockUpdates
+set("tabFontSize", 14)
+assert(tabText.font[2] == 14 and state.dockUpdates == docks + 1, "a new size lays the dock out again")
+set("fade", false)
+assert(state.dockUpdates == docks + 1, "only a change of the tab font does")
+set("fade", true)
+set("flatTabs", false)
+assert(tabText.font[1] == "Fonts\\FRIZQT__.TTF" and tabText.font[2] == 10, "Blizzard's tabs keep Blizzard's font")
+assert(setting("Tab text size").disabled(), "it needs flat tabs")
+set("flatTabs", true)
+assert(tabText.font[2] == 14)
+set("tabFontSize", 11)
 set("fade", false)
 assert(frame1.fading == false)
 set("fade", true)
