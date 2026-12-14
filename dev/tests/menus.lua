@@ -12,10 +12,7 @@ local ADDONS = { "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "A
     "AuroPanel", "AuroPlates", "AuroTips" }
 
 -- Modules not yet brought in line (milestone T, W8). Remove each as it is done.
-local PENDING = {
-    AuroBags = true, AuroChat = true, AuroMaps = true,
-    AuroMeter = true, AuroPanel = true, AuroTips = true,
-}
+local PENDING = {}
 
 local SHARED = { "Text", "Colors", "Size and layout", "Visibility", "Blizzard settings", "Advanced" }
 local ENGINE = { Appearance = true, Reset = true }

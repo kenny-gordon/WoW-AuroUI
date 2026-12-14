@@ -195,50 +195,19 @@ end
 
 local function notCursor() return db.anchor ~= "cursor" and db.anchor ~= "cursorWorld" end
 local function placedAtCursor() return notCursor() or db.cursorDirection == "automatic" end
-local function resetPosition()
-    if handle:Report(engine.Layout:Reset(addonName)) then print("AuroTips: position reset.") end
-end
 local function setting(entry)
     entry.apply, entry.safe = refresh, true
     return entry
 end
 
+-- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the tooltip's own parts, then Text,
+-- Size and layout and Visibility.
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "toggle", key = "addonTooltips", label = "Style addon tooltips",
       description = "Other addons' tooltips that use Blizzard's tooltip style, and library tooltips." }),
     setting({ type = "toggle", key = "opaque", label = "Keep tooltips opaque",
       description = "A solid background whatever the surface opacity under Appearance." }),
-    setting({ type = "range", key = "scale", label = "Tooltip scale", min = SCALE[1], max = SCALE[2], step = 0.05,
-      format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
-      description = "Blizzard's tooltips only; addons keep their own scale." }),
-    { type = "header", label = "Text" },
-    setting({ type = "select", key = "textStyle", label = "Text style", choices = UnitFrame.textStyles,
-      description = "Blizzard's font keeps Blizzard's look. Follow Appearance uses the font, outline and shadow "
-          .. "chosen under Appearance." }),
-    setting({ type = "range", key = "textSize", label = "Text size", min = LIMITS.textSize[1],
-      max = LIMITS.textSize[2], step = 1 }),
-    setting({ type = "range", key = "titleSize", label = "Title size", min = LIMITS.titleSize[1],
-      max = LIMITS.titleSize[2], step = 1, advanced = true, description = "The first line: a name or an item." }),
-    setting({ type = "range", key = "smallSize", label = "Small text size", min = LIMITS.smallSize[1],
-      max = LIMITS.smallSize[2], step = 1, advanced = true }),
-    { type = "header", label = "Placement" },
-    setting({ type = "select", key = "anchor", label = "Tooltip position", choices = tips.anchors,
-      description = "Where tooltips on Blizzard's default spot show. Tooltips other addons place stay theirs. "
-          .. "Move the fixed position with /auro unlock." }),
-    setting({ type = "select", key = "cursorDirection", label = "Side of the cursor", choices = tips.cursorDirections,
-      disabled = notCursor, disabledReason = "Choose a cursor position first." }),
-    setting({ type = "range", key = "cursorDistance", label = "Distance from the cursor", min = tips.CURSOR_DISTANCE[1],
-      max = tips.CURSOR_DISTANCE[2], step = 1, disabled = placedAtCursor,
-      disabledReason = "Choose a side of the cursor first." }),
-    { type = "button", label = "Reset position", confirm = true,
-      description = "Return the fixed position to its default, above the bags.", action = resetPosition },
-    { type = "header", label = "Combat" },
-    setting({ type = "select", key = "combatHide", label = "Hide in combat", choices = tips.combatModes,
-      description = "World units are the ones under the cursor in the world, not on unit frames." }),
-    setting({ type = "select", key = "combatModifier", label = "Show while holding", choices = tips.modifiers,
-      disabled = function() return db.combatHide == "never" end,
-      disabledReason = "Choose what hides in combat first." }),
     { type = "header", label = "Units" },
     setting({ type = "toggle", key = "unitBorder", label = "Class and reaction borders",
       description = "Players' borders take their class color; everything else its reaction." }),
@@ -249,10 +218,23 @@ local settings = {
     setting({ type = "toggle", key = "targetedBy", label = "Targeted by",
       description = "Group members targeting the unit, in class colors. Out of combat only: the client hides "
           .. "who targets what in combat." }),
-    setting({ type = "toggle", key = "showGuildRank", label = "Guild rank" }),
+    setting({ type = "toggle", key = "showGuildRank", label = "Guild rank",
+      description = "Players' guild rank after their guild name." }),
     setting({ type = "toggle", key = "showItemLevel", label = "Item level",
       description = "Players' average equipped item level. Other players need an inspect: only out of combat, "
           .. "at most every 1.5 seconds, and kept for ten minutes." }),
+    { type = "header", label = "Health bar" },
+    setting({ type = "toggle", key = "showHealthBar", label = "Show the health bar",
+      description = "A health bar under unit tooltips." }),
+    setting({ type = "select", key = "healthBarColor", label = "Bar color", choices = BAR_COLORS,
+      description = "The health bar's color: class or reaction, or Blizzard's green." }),
+    setting({ type = "select", key = "healthFormat", label = "Health text", choices = HEALTH_FORMATS,
+      description = "Shows restricted health too, as the unit frames." }),
+    setting({ type = "select", key = "numberStyle", label = "Numbers", choices = UnitFrame.numberStyles,
+      description = "How the health text writes large numbers." }),
+    setting({ type = "range", key = "healthBarHeight", label = "Bar height with text",
+      min = LIMITS.healthBarHeight[1], max = LIMITS.healthBarHeight[2], step = 1, advanced = true,
+      description = "The health bar's height while it shows health text." }),
     { type = "header", label = "Items and spells" },
     setting({ type = "toggle", key = "itemBorder", label = "Quality borders",
       description = "Items' borders take their quality color; common items stay neutral." }),
@@ -260,14 +242,38 @@ local settings = {
       description = "Unless the client prints one already." }),
     setting({ type = "toggle", key = "showIDs", label = "ID lines",
       description = "Item, spell, aura and NPC IDs. /auro tips ids toggles them." }),
-    { type = "header", label = "Health bar" },
-    setting({ type = "toggle", key = "showHealthBar", label = "Show the health bar" }),
-    setting({ type = "select", key = "healthBarColor", label = "Bar color", choices = BAR_COLORS }),
-    setting({ type = "select", key = "healthFormat", label = "Health text", choices = HEALTH_FORMATS,
-      description = "Shows restricted health too, as the unit frames." }),
-    setting({ type = "select", key = "numberStyle", label = "Numbers", choices = UnitFrame.numberStyles }),
-    setting({ type = "range", key = "healthBarHeight", label = "Bar height with text",
-      min = LIMITS.healthBarHeight[1], max = LIMITS.healthBarHeight[2], step = 1, advanced = true }),
+    { type = "header", label = "Text" },
+    setting({ type = "select", key = "textStyle", label = "Text style", choices = UnitFrame.textStyles,
+      description = "Blizzard's font keeps Blizzard's look. Follow Appearance uses the font, outline and shadow "
+          .. "chosen under Appearance." }),
+    setting({ type = "range", key = "textSize", label = "Text size", min = LIMITS.textSize[1],
+      max = LIMITS.textSize[2], step = 1, description = "The size of the tooltip's body text." }),
+    setting({ type = "range", key = "titleSize", label = "Title size", min = LIMITS.titleSize[1],
+      max = LIMITS.titleSize[2], step = 1, advanced = true, description = "The first line: a name or an item." }),
+    setting({ type = "range", key = "smallSize", label = "Small text size", min = LIMITS.smallSize[1],
+      max = LIMITS.smallSize[2], step = 1, advanced = true,
+      description = "The size of small lines, such as an item's sell price and requirements." }),
+    { type = "header", label = "Size and layout" },
+    setting({ type = "select", key = "anchor", label = "Tooltip position", choices = tips.anchors,
+      description = "Where tooltips on Blizzard's default spot show. Tooltips other addons place stay theirs. "
+          .. "Move the fixed position with /auro unlock." }),
+    setting({ type = "select", key = "cursorDirection", label = "Side of the cursor", choices = tips.cursorDirections,
+      description = "Which side of the cursor the tooltip opens on.",
+      disabled = notCursor, disabledReason = "Choose a cursor position first." }),
+    setting({ type = "range", key = "cursorDistance", label = "Distance from the cursor", min = tips.CURSOR_DISTANCE[1],
+      max = tips.CURSOR_DISTANCE[2], step = 1, description = "The gap between the cursor and the tooltip.",
+      disabled = placedAtCursor,
+      disabledReason = "Choose a side of the cursor first." }),
+    setting({ type = "range", key = "scale", label = "Tooltip scale", min = SCALE[1], max = SCALE[2], step = 0.05,
+      format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
+      description = "Blizzard's tooltips only; addons keep their own scale." }),
+    { type = "header", label = "Visibility" },
+    setting({ type = "select", key = "combatHide", label = "Hide in combat", choices = tips.combatModes,
+      description = "World units are the ones under the cursor in the world, not on unit frames." }),
+    setting({ type = "select", key = "combatModifier", label = "Show while holding", choices = tips.modifiers,
+      description = "Holding this key shows tooltips that combat would hide.",
+      disabled = function() return db.combatHide == "never" end,
+      disabledReason = "Choose what hides in combat first." }),
 }
 
 handle = engine:RegisterModule(addonName, {

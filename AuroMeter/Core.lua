@@ -259,6 +259,7 @@ local function modeChoices()
     return list
 end
 
+-- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the meter's own parts, then Size and layout.
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "toggle", key = "hideBlizzard", label = "Hide Blizzard's meter",
@@ -280,35 +281,39 @@ local settings = {
       description = "Adds DPS or HPS after the total. Not for counts such as interrupts." }),
     setting({ type = "toggle", key = "showPercent", label = "Share of the total",
       description = "Shown while values are readable (out of combat)." }),
-    setting({ type = "toggle", key = "showRank", label = "Rank numbers" }),
-    setting({ type = "toggle", key = "showIcons", label = "Specialization icons" }),
+    setting({ type = "toggle", key = "showRank", label = "Rank numbers",
+      description = "Each bar starts with its place: 1, 2, 3 and so on." }),
+    setting({ type = "toggle", key = "showIcons", label = "Specialization icons",
+      description = "Each bar starts with the player's specialization icon." }),
     setting({ type = "toggle", key = "pinPlayer", label = "Always show yourself",
       description = "When you are below the shown bars, your bar takes the last one." }),
     { type = "header", label = "Threat" },
     range("threatWarning", "Warn at threat %",
         "Your threat turns red at this share of the pull threshold, unless you are tanking. 0 turns it off."),
-    { type = "header", label = "Size" },
-    range("rows", "Bars"),
-    range("width", "Width"),
-    range("barHeight", "Bar height"),
-    range("spacing", "Bar spacing"),
-    range("fontSize", "Font size"),
-    setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05 }),
-    { type = "button", label = "Reset position", action = resetPosition,
-      description = "Bottom left, above the chat. /auro meter unlock lets you drag and resize it; "
-          .. "the layout editor moves it too." },
     { type = "header", label = "Reports and data" },
     setting({ type = "select", key = "reportChannel", label = "Report to", choices = meter.CHANNELS,
       apply = function() end,
       description = "Group (auto) uses instance, raid or party chat, and prints only for you when solo." }),
     setting({ type = "range", key = "reportLines", label = "Report lines", min = LIMITS.reportLines[1],
-      max = LIMITS.reportLines[2], step = 1, apply = function() end }),
+      max = LIMITS.reportLines[2], step = 1, apply = function() end,
+      description = "How many players a report lists." }),
     { type = "button", label = "Report",
       description = "Posts the shown display. Values must be readable (out of combat). "
           .. "Also shift-click the header, or /auro meter report [count] [channel].",
       action = function() if active() then meter:Report("") end end },
     { type = "button", label = "Reset meter data", confirm = true, action = reset,
       description = "Clears the client's recorded fights, for every meter. Settings and position stay." },
+    { type = "header", label = "Size and layout" },
+    range("rows", "Bars", "How many bars the window shows; it grows to fit."),
+    range("width", "Width", "The window's width."),
+    range("barHeight", "Bar height", "The height of each bar."),
+    range("spacing", "Bar spacing", "The gap between bars."),
+    range("fontSize", "Font size", "Names and values on the bars and the header."),
+    setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05,
+      description = "How solid the window's background is. 0 hides it." }),
+    { type = "button", label = "Reset position", action = resetPosition,
+      description = "Bottom left, above the chat. /auro meter unlock lets you drag and resize it; "
+          .. "the layout editor moves it too." },
 }
 
 -- Module ----------------------------------------------------------------------------------------

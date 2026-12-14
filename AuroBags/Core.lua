@@ -201,13 +201,9 @@ local function range(key, label, step, description)
         step = step or 1, description = description, apply = restyle })
 end
 
+-- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the bag's own parts, then Size and layout.
 local settings = {
     { type = "header", label = "General" },
-    { type = "header", label = "Layout" },
-    range("slotSize", "Slot size"),
-    range("spacing", "Spacing"),
-    range("perRow", "Slots per row"),
-    range("fontSize", "Font size"),
     setting({ type = "toggle", key = "compact", label = "One-bag compression",
       description = "Items first, then the empty slots. Nothing moves in your bags." }),
     needsCompact({ type = "toggle", key = "collapseEmpty", label = "Collapse empty slots",
@@ -220,12 +216,13 @@ local settings = {
     setting({ type = "toggle", key = "bagBar", label = "Bag bar",
       description = "Hover a bag to light its slots; drag to swap bags out of combat." }),
     setting({ type = "toggle", key = "showKeyring", label = "Show the keyring",
+      description = "The keyring's slots after your bags.",
       hidden = function() return bags.KEYRING == nil end }),
-    { type = "button", label = "Reset position", action = resetPosition,
-      description = "Bottom right, above the panel. Drag the window to move it, or use the layout editor." },
     { type = "header", label = "Item cues" },
-    setting({ type = "toggle", key = "itemLevel", label = "Item level on gear" }),
-    setting({ type = "toggle", key = "qualityBorders", label = "Quality borders" }),
+    setting({ type = "toggle", key = "itemLevel", label = "Item level on gear",
+      description = "Weapons and armor show their item level on the slot." }),
+    setting({ type = "toggle", key = "qualityBorders", label = "Quality borders",
+      description = "Slots take the color of the item's quality: green, blue, purple and so on." }),
     { type = "header", label = "Junk and sorting" },
     setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
       description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "
@@ -238,10 +235,18 @@ local settings = {
           if bags.active then bags:JunkChanged() end
       end },
     setting({ type = "toggle", key = "reverseSort", label = "Sort right to left", apply = function() end,
+      description = "Blizzard's cleanup fills your bags from the last slot instead of the first.",
       disabled = function() return not bags:CanReverseSort() end,
       disabledReason = "This client cannot change the sort direction." }),
     { type = "button", label = "Sort bags", description = "Blizzard's bag cleanup. Also /auro bags sort.",
       action = function() if active() then bags:Sort() end end },
+    { type = "header", label = "Size and layout" },
+    range("slotSize", "Slot size", 1, "The width and height of each item slot."),
+    range("spacing", "Spacing", 1, "The gap between slots."),
+    range("perRow", "Slots per row", 1, "How many slots each row holds; the window grows to fit."),
+    range("fontSize", "Font size", 1, "Stack counts, item levels and marks on the slots."),
+    { type = "button", label = "Reset position", action = resetPosition,
+      description = "Moves the window back to the bottom right, above the panel. Drag it to move it." },
 }
 
 -- Module ----------------------------------------------------------------------------------------
