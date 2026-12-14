@@ -404,4 +404,29 @@ Layout:SetInset("Panel", "BOTTOM", 30)
 Layout:Place(frame, bottom)
 assert(frame.point and frame.point[5] == 50, "Place lifts by the inset")
 Layout:SetInset("Panel", "BOTTOM", nil)
+
+-- Positions saved under older defaults move to the current ones once per profile, the first
+-- time their owner registers (saved settings keep only what differs from the defaults, so
+-- an old spot would mix with new fields). Every entry of that owner moves that session.
+local function settle(owner, key, saved)
+    Layout:Register(owner, key, { label = key, default = { point = "TOP", relPoint = "TOP", x = 1, y = -2 },
+        get = function() return saved end, size = function() return 10, 10 end, apply = function() end })
+end
+local layoutSaved = engine.settings.layout
+assert(layoutSaved.versions.Example == Layout.DEFAULTS_VERSION, "registered entries record the version")
+layoutSaved.versions.Old = 1
+engine.priorSessions = 3
+local outputBefore = #state.output
+local oldA, oldB = { x = 99, y = 99 }, { point = "LEFT", x = 5, y = 5, stack = true }
+settle("Old", "a", oldA)
+settle("Old", "b", oldB)
+assert(oldA.point == "TOP" and oldA.x == 1 and oldA.y == -2 and oldB.point == "TOP" and oldB.stack == nil,
+    "old spots take the new defaults")
+assert(layoutSaved.versions.Old == Layout.DEFAULTS_VERSION)
+assert(#state.output == outputBefore + 1 and last():find("default layout changed to Aurochs", 1, true), last())
+layoutSaved.versions.Current = Layout.DEFAULTS_VERSION
+local kept = { x = 7, y = 8 }
+settle("Current", "c", kept)
+assert(kept.x == 7 and kept.y == 8 and kept.point == nil, "current spots stay")
+assert(#state.output == outputBefore + 1, "said once")
 print("AuroEngine: layout editor, skin, settings pages and commands passed")

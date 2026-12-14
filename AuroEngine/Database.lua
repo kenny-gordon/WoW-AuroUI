@@ -10,7 +10,7 @@ engine.DEFAULT_PROFILE = "Default"
 local engineDefaults = {
     profile = {
         appearance = { palette = "charcoal", accent = "gold", opacity = 1 },
-        layout = { grid = false, gridSize = 32, snap = false, align = true, preset = "aurochs" },
+        layout = { grid = false, gridSize = 32, snap = false, align = true, preset = "aurochs", versions = {} },
         modules = {},
     },
     char = {

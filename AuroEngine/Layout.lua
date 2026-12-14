@@ -182,6 +182,36 @@ function Layout:GetDefault(entry, name)
     return default[name or self:GetActiveLayout()] or default.aurochs
 end
 
+-- The version of the default positions. Saved settings keep only what differs
+-- from the defaults, so a position saved under older defaults would mix its
+-- saved fields with the new ones. Raise this whenever a release changes a
+-- default position: each module's frames then move to the new defaults once
+-- per profile, the first time the module registers them. 2: Aurochs (L2).
+Layout.DEFAULTS_VERSION = 2
+local migrating = {} -- owner -> true while its entries move to new defaults this session
+local announced = false
+
+local function settleDefaults(entry)
+    local saved = settings()
+    if not saved or type(saved.versions) ~= "table" then return end
+    local owner = entry.owner
+    if not migrating[owner] and (tonumber(saved.versions[owner]) or 1) >= Layout.DEFAULTS_VERSION then return end
+    migrating[owner] = true
+    saved.versions[owner] = Layout.DEFAULTS_VERSION
+    local position = entry.spec.get()
+    if type(position) ~= "table" then return end
+    local default = Layout:GetDefault(entry)
+    position.point, position.relPoint, position.stack = default.point, default.relPoint, default.stack
+    position.x, position.y = default.x, default.y
+    -- Said once, and only to someone who played with AuroUI before: a first
+    -- session starts on the new defaults anyway.
+    if not announced and (engine.priorSessions or 0) > 0 then
+        announced = true
+        print("AuroUI: the default layout changed to Aurochs and this profile's frames moved to it. "
+            .. "/auro layout classic or modern picks another.")
+    end
+end
+
 -- spec: label, get() -> the saved position table (see the top of this file),
 -- default (a position, or positions by layout; see validDefault), size() ->
 -- width, height, apply() to reposition the module's frame, optional isActive()
@@ -202,6 +232,7 @@ function Layout:Register(owner, key, spec)
     local entry = { owner = owner, key = key, id = id, spec = spec }
     entries[id] = entry
     order[#order + 1] = entry
+    settleDefaults(entry)
     if unlocked then self:Refresh() end
     return entry
 end

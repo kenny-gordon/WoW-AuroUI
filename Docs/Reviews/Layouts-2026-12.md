@@ -28,7 +28,7 @@ Each layout is **data in AuroUI**, written once. Switching a layout reads nothin
 - The Layout page in Setup gets a **Layout** choice. Picking one asks for confirmation, then applies that layout to every module in the active profile, at once.
 - The choice is saved per profile, so a character or spec can use a different layout.
 - After a switch you can still move frames with `/auro unlock`. Your moves stay until you pick a layout again. "Reset positions" returns frames to the active layout's places, not always to Aurochs.
-- Existing profiles keep the positions they have, and they're marked as Aurochs.
+- Saved settings keep only what differs from the defaults, so a position saved under older defaults would mix its saved fields with new ones. When a release changes a default position, raise `Layout.DEFAULTS_VERSION` (AuroEngine/Layout.lua): each module's frames then move to the current defaults once per profile, the first time the module registers them, and a returning player is told once in chat. Version 2 is the Aurochs defaults from L2.
 
 ### How this avoids EverSuit's three failures
 

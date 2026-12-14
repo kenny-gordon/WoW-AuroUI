@@ -61,6 +61,9 @@ local module = engine:RegisterModule("Example", {
     defaults = { positions = { bar = { x = 0, y = -200 }, box = { x = 300, y = 100 }, tag = { x = -300, y = 100 } } },
     setup = function(settings)
         db = settings
+        -- The example's saved spots differ from its defaults on purpose: mark them current,
+        -- so they are not moved as positions saved under older defaults would be.
+        engine.settings.layout.versions.Example = Layout.DEFAULTS_VERSION
         local sizes = { bar = { 200, 40 }, box = { 100, 100 }, tag = { 60, 20 } }
         for _, name in ipairs({ "bar", "box", "tag" }) do
             Layout:Register("Example", name, {
