@@ -298,130 +298,7 @@ local settings = {
       apply = refresh, safe = true },
     { type = "toggle", key = "showRaidTarget", label = "Show raid target markers",
       description = "Show raid target markers beside the frames.", apply = refresh, safe = true },
-    { type = "button", label = "Reset positions", confirm = true,
-      description = "Return AuroFrames' frames to their default positions. Move them from the Layout page or /auro unlock.",
-      action = resetPositions },
-    { type = "header", label = "Cast bars" },
-    { type = "toggle", key = "showCastBars", label = "Cast bars on the target and focus",
-      description = "Casts and channels above the target and focus frames, and beside the bosses.",
-      apply = refresh, safe = true },
-    { type = "range", key = "castHeight", label = "Their height", min = EXTRA_LIMITS.castHeight[1],
-      max = EXTRA_LIMITS.castHeight[2], step = 1, advanced = true, apply = refresh, safe = true,
-      disabled = function() return not db.showCastBars end, disabledReason = "Turn on the cast bars first." },
-    { type = "select", key = "castBar.display", label = "Player cast bar", choices = frames.displays,
-      description = "AuroUI's bar above the action bars, Blizzard's, both, or none. Move it from the Layout page.",
-      apply = refresh, safe = true },
-    { type = "range", key = "castBar.width", label = "Player cast bar width", min = EXTRA_LIMITS["castBar.width"][1],
-      max = EXTRA_LIMITS["castBar.width"][2], step = 1, advanced = true, apply = refresh, safe = true,
-      disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
-      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
-    { type = "range", key = "castBar.height", label = "Player cast bar height", min = EXTRA_LIMITS["castBar.height"][1],
-      max = EXTRA_LIMITS["castBar.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
-      disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
-      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
-    { type = "toggle", key = "castBar.showIcon", label = "Player cast bar spell icon", advanced = true,
-      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
-      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
-    { type = "toggle", key = "castBar.showTime", label = "Player cast bar time left", advanced = true,
-      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
-      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
-    { type = "select", key = "mirror.display", label = "Breath and fatigue timers", choices = frames.displays,
-      description = "Breath, fatigue and feign death bars: AuroUI's, Blizzard's, both, or none.",
-      apply = refresh, safe = true },
-    { type = "header", label = "Player buffs and debuffs" },
-    { type = "select", key = "playerAuras.display", label = "Buffs and debuffs", choices = frames.displays,
-      description = "AuroUI's two boxes left of the minimap, Blizzard's buff frame, both, or none. "
-          .. "Right-click a buff to cancel it. Move the boxes from the Layout page.",
-      apply = refresh, safe = true },
-    { type = "range", key = "playerAuras.perRow", label = "Icons per row", min = EXTRA_LIMITS["playerAuras.perRow"][1],
-      max = EXTRA_LIMITS["playerAuras.perRow"][2], step = 1, apply = refresh, safe = true,
-      description = "Icons grow to fill the box width.",
-      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "select", key = "playerAuras.sort", label = "Sort by", choices = engine.Auras.sorts,
-      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "select", key = "playerAuras.growth", label = "Grow toward", choices = frames.auraGrowths,
-      advanced = true, apply = refresh, safe = true,
-      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "range", key = "playerAuras.width", label = "Box width", min = EXTRA_LIMITS["playerAuras.width"][1],
-      max = EXTRA_LIMITS["playerAuras.width"][2], step = 1, advanced = true, apply = refresh, safe = true,
-      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "range", key = "playerAuras.height", label = "Box height", min = EXTRA_LIMITS["playerAuras.height"][1],
-      max = EXTRA_LIMITS["playerAuras.height"][2], step = 1, advanced = true, apply = refresh, safe = true,
-      description = "The box the mover shows. Many auras flow on below it.",
-      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "toggle", key = "playerAuras.followMinimap", label = "Keep beside the minimap",
-      description = "With AuroMaps on, the boxes keep a small gap left of the map wherever it is. Moving a box "
-          .. "sideways turns this off; Reset position turns it on again.",
-      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon", advanced = true,
-      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
-      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
-    { type = "header", label = "Class resources" },
-    { type = "toggle", key = "classResources.enabled", label = "Class resources",
-      description = "Combo points, holy power, a druid's mana while shapeshifted and a shaman's totems, above "
-          .. "AuroUI's player frame. Blizzard's show with Blizzard's player frame.",
-      apply = refresh, safe = true,
-      disabled = function() return not frames:ShowsOwn(db.units.player.display) end,
-      disabledReason = "Choose AuroUI or Both for the player frame first." },
-    { type = "toggle", key = "classResources.druidMana", label = "Druid mana while shapeshifted",
-      description = "A thin mana bar while in bear, cat or travel form.", apply = refresh, safe = true,
-      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
-    { type = "toggle", key = "classResources.totems", label = "Shaman totem timers",
-      description = "Each totem with its time left. Right-click one to destroy it.", apply = refresh, safe = true,
-      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
-    { type = "range", key = "classResources.height", label = "Combo point and holy power height",
-      min = EXTRA_LIMITS["classResources.height"][1], max = EXTRA_LIMITS["classResources.height"][2], step = 1,
-      advanced = true, apply = refresh, safe = true,
-      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
-    { type = "range", key = "classResources.totemSize", label = "Totem icon size",
-      min = EXTRA_LIMITS["classResources.totemSize"][1], max = EXTRA_LIMITS["classResources.totemSize"][2], step = 1,
-      advanced = true, apply = refresh, safe = true,
-      disabled = function() return not (db.classResources.enabled and db.classResources.totems) end,
-      disabledReason = "Turn on Shaman totem timers first." },
-    { type = "header", label = "Raid tools" },
-    { type = "toggle", key = "raidTools.enabled", label = "Raid tools",
-      description = "A Raid tab with markers, world markers, ready and role checks, a pull countdown, convert, "
-          .. "everyone assistant and leave group, in place of Blizzard's raid manager. Move it from the Layout page.",
-      apply = refresh, safe = true },
-    { type = "select", key = "raidTools.show", label = "Show the tab", choices = frames.raidToolsShows,
-      description = "Buttons you cannot use now are dimmed.", apply = refresh, safe = true,
-      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
-    { type = "range", key = "raidTools.pull", label = "Pull countdown", min = EXTRA_LIMITS["raidTools.pull"][1],
-      max = EXTRA_LIMITS["raidTools.pull"][2], step = 1, format = function(value) return value .. " s" end,
-      apply = refresh, safe = true,
-      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
-    { type = "range", key = "raidTools.size", label = "Marker size", min = EXTRA_LIMITS["raidTools.size"][1],
-      max = EXTRA_LIMITS["raidTools.size"][2], step = 1, advanced = true, apply = refresh, safe = true,
-      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
-    { type = "toggle", key = "raidTools.panel", label = "Panel behind the drawer", advanced = true,
-      apply = refresh, safe = true,
-      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
-    { type = "toggle", key = "raidTools.fade", label = "Fade the tab out of combat", advanced = true,
-      description = "It comes back while hovered or open.", apply = refresh, safe = true,
-      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
-    { type = "toggle", key = "raidTools.hideBlizzard", label = "Hide Blizzard's raid manager", advanced = true,
-      description = "The tab at the left edge of the screen. It comes back when either is turned off.",
-      apply = refresh, safe = true,
-      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
-    { type = "header", label = "Fading" },
-    { type = "toggle", key = "fader.enabled", label = "Fade player and pet out of combat",
-      description = "They come back in combat, with a target, while casting, when hurt and while hovered.",
-      apply = refresh, safe = true },
-    { type = "toggle", key = "fader.groups", label = "Fade party and raid frames out of combat",
-      description = "The party, raid and main tank frames, by the same rules. Hovering any of them brings "
-          .. "the whole group back; members out of range stay dimmer.",
-      apply = refresh, safe = true },
-    { type = "range", key = "fader.alpha", label = "Faded opacity", min = 0, max = 100, step = 5,
-      format = function(value) return value .. "%" end, apply = refresh, safe = true },
-    { type = "toggle", key = "fader.focus", label = "Fade the focus frame too", advanced = true,
-      apply = refresh, safe = true },
-    { type = "header", label = "Frames" },
+    { type = "header", label = "Unit frames" },
     { type = "select", label = "Edit frame", choices = unitChoices,
       description = "Choose the frame whose settings show below.",
       get = function() return editing end,
@@ -460,8 +337,10 @@ for _, info in ipairs(everyFrame) do
     frameSetting({ type = "select", key = "display", label = "Frame type", choices = frames.displays,
         description = group and "AuroUI's frames, Blizzard's, both, or none. Another group addon that "
             .. "provides " .. info.label:lower() .. " frames takes them over." or "AuroUI's frame, Blizzard's, both, or none." })
-    frameSetting({ type = "range", key = "width", label = "Width", min = LIMITS.width[1], max = LIMITS.width[2], step = 1 })
-    frameSetting({ type = "range", key = "height", label = "Height", min = LIMITS.height[1], max = LIMITS.height[2], step = 1 })
+    frameSetting({ type = "range", key = "width", label = "Width", min = LIMITS.width[1], max = LIMITS.width[2], step = 1,
+        description = group and "Each member's width." or "The frame's width." })
+    frameSetting({ type = "range", key = "height", label = "Height", min = LIMITS.height[1], max = LIMITS.height[2], step = 1,
+        description = group and "Each member's height, power bar included." or "The frame's height, power bar included." })
     if group then
         local stock = unitDefaults[unit]
         if stock.growth then
@@ -489,7 +368,8 @@ for _, info in ipairs(everyFrame) do
                 disabledReason = "Turn on Cast bars on the target and focus first." })
         end
         if stock.showPlayer ~= nil then
-            frameSetting({ type = "toggle", key = "showPlayer", label = "Include yourself" })
+            frameSetting({ type = "toggle", key = "showPlayer", label = "Include yourself",
+                description = "Your own frame among the members." })
             frameSetting({ type = "toggle", key = "showSolo", label = "Show while solo",
                 description = "Your own frame in the group grid when you are not in a group." })
         end
@@ -504,6 +384,7 @@ for _, info in ipairs(everyFrame) do
                     .. "the Layout page." })
             frameSetting({ type = "range", key = "dockGap", label = "Gap above the raid", min = GROUP_LIMITS.dockGap[1],
                 max = GROUP_LIMITS.dockGap[2], step = 1, advanced = true,
+                description = "The space between the row and the raid frames.",
                 disabled = function() return not db.units[unit].dock end, disabledReason = "Turn on Dock above the raid first." })
         end
         if info.kind ~= "boss" then
@@ -515,13 +396,23 @@ for _, info in ipairs(everyFrame) do
                 description = "Members too far away for your spells fade to this. 100 keeps them as they are." })
         end
     end
-    frameSetting({ type = "select", key = "healthFormat", label = "Health text", choices = UnitFrame.formats })
-    frameSetting({ type = "select", key = "healthColor", label = "Health color", choices = UnitFrame.healthColors })
+    local function subheader(label) add({ type = "subheader", label = info.label .. ": " .. label, hidden = hidden }) end
+    subheader("health and power")
+    frameSetting({ type = "select", key = "healthFormat", label = "Health text", choices = UnitFrame.formats,
+        description = "The numbers on the health bar. Custom uses Custom health text below." })
+    frameSetting({ type = "select", key = "healthColor", label = "Health color", choices = UnitFrame.healthColors,
+        description = "Class or reaction color, a gradient by health, or one color." })
     frameSetting({ type = "toggle", key = "showPortrait", label = "Portrait",
         description = "The unit's face beside the bars, as on Blizzard's frames." })
     frameSetting({ type = "toggle", key = "showPrediction", label = "Health prediction",
         description = "Incoming heals, absorbs, heal absorbs and lost maximum health over the health bar." })
-    -- Auras (M5d): counts, size and only yours at the top; the rest advanced.
+    frameSetting({ type = "select", key = "healthBackground", label = "Missing health color",
+        choices = UnitFrame.healthBackgrounds,
+        description = "The empty part of the health bar. Dark health color uses the unit's color instead." })
+    frameSetting({ type = "range", key = "powerHeight", label = "Power bar height", min = 0, max = 30, step = 1,
+        description = "0 hides the power bar. The health bar keeps at least 8." })
+    subheader("auras")
+    -- Auras (M5d): counts and size first, then the finer choices.
     local function noAuras()
         return db.units[unit].buffCount + db.units[unit].debuffCount == 0
     end
@@ -531,7 +422,7 @@ for _, info in ipairs(everyFrame) do
         step = 1, description = "Debuffs after the buffs. 0 shows none." })
     if group then
         frameSetting({ type = "select", key = "auraPlacement", label = "Aura icons", choices = frames.auraPlacements,
-            advanced = true, disabled = noAuras, disabledReason = "Show some buff or debuff icons first.",
+            disabled = noAuras, disabledReason = "Show some buff or debuff icons first.",
             description = "Below each frame, or one line inside the health bar (debuffs from the left, buffs "
                 .. "from the right) as Blizzard's raid frames." })
         frameSetting({ type = "range", key = "privateAuras", label = "Private auras", min = 0,
@@ -539,54 +430,56 @@ for _, info in ipairs(everyFrame) do
             description = "Boss debuffs only the client may show, drawn by the client in the frame's centre. 0 shows none." })
         frameSetting({ type = "range", key = "privateAuraSize", label = "Private aura size",
             min = GROUP_LIMITS.privateAuraSize[1], max = GROUP_LIMITS.privateAuraSize[2], step = 1, advanced = true,
+            description = "The size of the private aura icons.",
             disabled = function() return db.units[unit].privateAuras == 0 end,
             disabledReason = "Show some private auras first." })
     end
     frameSetting({ type = "range", key = "auraSize", label = "Aura icon size", min = LIMITS.auraSize[1],
-        max = LIMITS.auraSize[2], step = 1, disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
+        max = LIMITS.auraSize[2], step = 1, description = "The size of the buff and debuff icons.", disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
     frameSetting({ type = "toggle", key = "onlyMyDebuffs", label = "Only my debuffs",
         description = "Debuffs you applied, as on Blizzard's target frame.",
         disabled = function() return db.units[unit].debuffCount == 0 end,
         disabledReason = "Show some debuff icons first." })
-    frameSetting({ type = "toggle", key = "onlyMyBuffs", label = "Only my buffs", advanced = true,
+    frameSetting({ type = "toggle", key = "onlyMyBuffs", label = "Only my buffs",
         description = "Buffs you cast, such as your heals over time.",
         disabled = function() return db.units[unit].buffCount == 0 end, disabledReason = "Show some buff icons first." })
-    frameSetting({ type = "toggle", key = "auraTime", label = "Aura time text", advanced = true,
+    frameSetting({ type = "toggle", key = "auraTime", label = "Aura time text",
+        description = "Time left on each icon.",
         disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
-    frameSetting({ type = "toggle", key = "auraStacks", label = "Aura stack counts", advanced = true,
+    frameSetting({ type = "toggle", key = "auraStacks", label = "Aura stack counts",
+        description = "The number of stacks on each icon.",
         disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
-    frameSetting({ type = "toggle", key = "auraSweep", label = "Aura timer sweep", advanced = true,
+    frameSetting({ type = "toggle", key = "auraSweep", label = "Aura timer sweep",
         description = "The icon darkens as the aura runs out.",
         disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })
-    frameSetting({ type = "toggle", key = "dispelHighlight", label = "Debuff type border", advanced = true,
+    frameSetting({ type = "toggle", key = "dispelHighlight", label = "Debuff type border",
         description = "A border in the debuff's type color (magic, curse, disease, poison) on friendly units, "
             .. "in combat too." })
     local stock = unitDefaults[unit]
     if stock.dispelBadge ~= nil then
-        frameSetting({ type = "toggle", key = "dispelBadge", label = "Debuff type badge", advanced = true,
+        frameSetting({ type = "toggle", key = "dispelBadge", label = "Debuff type badge",
             description = "A small square in the debuff's type color at the top right of the health bar, "
                 .. "in combat too. It shows the type while the border shows aggro." })
     end
-    frameSetting({ type = "toggle", key = "dispelOnlyMine", label = "Only debuffs you can dispel", advanced = true,
+    frameSetting({ type = "toggle", key = "dispelOnlyMine", label = "Only debuffs you can dispel",
+        description = "The border and badge show only for debuffs your class can remove.",
         disabled = function() return not (db.units[unit].dispelHighlight or db.units[unit].dispelBadge) end,
         disabledReason = stock.dispelBadge ~= nil and "Turn on Debuff type border or badge first."
             or "Turn on Debuff type border first." })
+    subheader("text")
     frameSetting({ type = "text", key = "healthCustom", label = "Custom health text", maxLetters = 60, advanced = true,
         description = "Used when Health text is Custom. Tags: " .. UnitFrame.CUSTOM_TAGS .. ", e.g. [cur] ([perc]%).",
         disabled = format(false), disabledReason = "Set Health text to Custom first." })
-    frameSetting({ type = "select", key = "powerFormat", label = "Power text", choices = UnitFrame.formats, advanced = true,
+    frameSetting({ type = "select", key = "powerFormat", label = "Power text", choices = UnitFrame.formats,
         description = "Shown on power bars 8 or more high." })
     frameSetting({ type = "text", key = "powerCustom", label = "Custom power text", maxLetters = 60, advanced = true,
         description = "Used when Power text is Custom. Tags: " .. UnitFrame.CUSTOM_TAGS .. ".",
         disabled = format(true), disabledReason = "Set Power text to Custom first." })
-    frameSetting({ type = "select", key = "numberStyle", label = "Numbers", choices = UnitFrame.numberStyles, advanced = true })
-    frameSetting({ type = "select", key = "healthBackground", label = "Missing health color",
-        choices = UnitFrame.healthBackgrounds, advanced = true,
-        description = "The empty part of the health bar. Dark health color uses the unit's color instead." })
-    frameSetting({ type = "range", key = "powerHeight", label = "Power bar height", min = 0, max = 30, step = 1,
-        advanced = true, description = "0 hides the power bar. The health bar keeps at least 8." })
-    frameSetting({ type = "range", key = "textSize", label = "Text size", min = 8, max = 18, step = 1, advanced = true })
-    frameSetting({ type = "toggle", key = "fitText", label = "Fit text to the frame", advanced = true,
+    frameSetting({ type = "select", key = "numberStyle", label = "Numbers", choices = UnitFrame.numberStyles,
+        description = "How large numbers are shortened." })
+    frameSetting({ type = "range", key = "textSize", label = "Text size", min = 8, max = 18, step = 1,
+        description = "The size of the name and numbers." })
+    frameSetting({ type = "toggle", key = "fitText", label = "Fit text to the frame",
         description = "Smaller text on a short health bar; on compact cells with auras inside, the name and "
             .. "health go on the line above them." })
     frameSetting({ type = "range", key = "minTextSize", label = "Smallest text", min = LIMITS.minTextSize[1],
@@ -594,14 +487,17 @@ for _, info in ipairs(everyFrame) do
         description = "Fitted text never goes below this; a health bar too short for it hides the text.",
         disabled = function() return not db.units[unit].fitText end, disabledReason = "Turn on Fit text first." })
     frameSetting({ type = "range", key = "nameLength", label = "Name length", min = 0, max = 40, step = 1,
-        advanced = true, description = "Letters of the name to show; 0 shows the whole name.",
+        description = "Letters of the name to show; 0 shows the whole name.",
         format = function(value) return value == 0 and "Whole name" or tostring(value) end })
-    frameSetting({ type = "select", key = "tooltip", label = "Tooltip", choices = UnitFrame.tooltipModes, advanced = true })
-    -- Details (advanced): the row under the frame, icons, highlights, prediction parts.
+    subheader("details")
+    frameSetting({ type = "select", key = "tooltip", label = "Tooltip", choices = UnitFrame.tooltipModes,
+        description = "When hovering the frame shows the unit's tooltip." })
+    -- Details: the row under the frame, icons, highlights; the prediction parts are advanced.
     local function off(key) return function() return not db.units[unit][key] end end
     local function detail(key, label, description, applies, needs)
         if applies == false then return end
-        frameSetting({ type = "toggle", key = key, label = label, description = description, advanced = true,
+        frameSetting({ type = "toggle", key = key, label = label, description = description,
+            advanced = key:find("^predict") ~= nil,
             disabled = needs and off(needs[1]), disabledReason = needs and needs[2] })
     end
     local portrait = { "showPortrait", "Turn on Portrait first." }
@@ -625,12 +521,141 @@ for _, info in ipairs(everyFrame) do
     detail("highlightAggro", "Aggro border", "A red border while the unit has aggro.")
     detail("highlightTarget", "Target border", "A white border on your target's frame. Aggro shows first.", group)
     detail("highlightMouseover", "Mouseover highlight", "Lighten the health bar while the pointer is over it.")
-    detail("predictIncoming", "Incoming heals", nil, nil, prediction)
+    detail("predictIncoming", "Incoming heals", "Heals being cast on the unit, ahead of the health bar.",
+        nil, prediction)
     detail("predictAbsorbs", "Damage absorbs", "A strip along the top of the health bar.", nil, prediction)
-    detail("predictHealAbsorbs", "Heal absorbs", nil, nil, prediction)
+    detail("predictHealAbsorbs", "Heal absorbs", "Healing the unit will absorb, over the health bar.",
+        nil, prediction)
     detail("predictMaxLoss", "Lost maximum health", "The health bar narrows; the lost part shows dark red.",
         nil, prediction)
 end
+
+-- The sections after Unit frames, whose frames the loop above adds; Visibility last.
+for _, entry in ipairs({
+    { type = "header", label = "Cast bars" },
+    { type = "toggle", key = "showCastBars", label = "Cast bars on the target and focus",
+      description = "Casts and channels above the target and focus frames, and beside the bosses.",
+      apply = refresh, safe = true },
+    { type = "range", key = "castHeight", label = "Their height", min = EXTRA_LIMITS.castHeight[1],
+      max = EXTRA_LIMITS.castHeight[2], step = 1,
+      description = "The height of the target, focus and boss cast bars.", apply = refresh, safe = true,
+      disabled = function() return not db.showCastBars end, disabledReason = "Turn on the cast bars first." },
+    { type = "select", key = "castBar.display", label = "Player cast bar", choices = frames.displays,
+      description = "AuroUI's bar above the action bars, Blizzard's, both, or none. Move it from the Layout page.",
+      apply = refresh, safe = true },
+    { type = "range", key = "castBar.width", label = "Player cast bar width", min = EXTRA_LIMITS["castBar.width"][1],
+      max = EXTRA_LIMITS["castBar.width"][2], step = 1, description = "The width of AuroUI's player cast bar.", apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "range", key = "castBar.height", label = "Player cast bar height", min = EXTRA_LIMITS["castBar.height"][1],
+      max = EXTRA_LIMITS["castBar.height"][2], step = 1, description = "The height of AuroUI's player cast bar.", apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "toggle", key = "castBar.showIcon", label = "Player cast bar spell icon",
+      description = "The spell's icon at the start of the bar.", apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "toggle", key = "castBar.showTime", label = "Player cast bar time left",
+      description = "Seconds left at the end of the bar.", apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.castBar.display) end,
+      disabledReason = "Choose AuroUI or Both for the player cast bar first." },
+    { type = "select", key = "mirror.display", label = "Breath and fatigue timers", choices = frames.displays,
+      description = "Breath, fatigue and feign death bars: AuroUI's, Blizzard's, both, or none.",
+      apply = refresh, safe = true },
+    { type = "header", label = "Player buffs and debuffs" },
+    { type = "select", key = "playerAuras.display", label = "Buffs and debuffs", choices = frames.displays,
+      description = "AuroUI's two boxes left of the minimap, Blizzard's buff frame, both, or none. "
+          .. "Right-click a buff to cancel it. Move the boxes from the Layout page.",
+      apply = refresh, safe = true },
+    { type = "range", key = "playerAuras.perRow", label = "Icons per row", min = EXTRA_LIMITS["playerAuras.perRow"][1],
+      max = EXTRA_LIMITS["playerAuras.perRow"][2], step = 1, apply = refresh, safe = true,
+      description = "Icons grow to fill the box width.",
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "select", key = "playerAuras.sort", label = "Sort by", choices = engine.Auras.sorts,
+      description = "The order of the icons in each box.", apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "select", key = "playerAuras.growth", label = "Grow toward", choices = frames.auraGrowths,
+      description = "The side new icons are added on.", apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "range", key = "playerAuras.width", label = "Box width", min = EXTRA_LIMITS["playerAuras.width"][1],
+      max = EXTRA_LIMITS["playerAuras.width"][2], step = 1, description = "The width of each box.", apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "range", key = "playerAuras.height", label = "Box height", min = EXTRA_LIMITS["playerAuras.height"][1],
+      max = EXTRA_LIMITS["playerAuras.height"][2], step = 1, apply = refresh, safe = true,
+      description = "The box the mover shows. Many auras flow on below it.",
+      disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "toggle", key = "playerAuras.followMinimap", label = "Keep beside the minimap",
+      description = "With AuroMaps on, the boxes keep a small gap left of the map wherever it is. Moving a box "
+          .. "sideways turns this off; Reset position turns it on again.",
+      apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon",
+      description = "Minutes or seconds under each icon.", apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
+      disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
+    { type = "header", label = "Class resources" },
+    { type = "toggle", key = "classResources.enabled", label = "Class resources",
+      description = "Combo points, holy power, a druid's mana while shapeshifted and a shaman's totems, above "
+          .. "AuroUI's player frame. Blizzard's show with Blizzard's player frame.",
+      apply = refresh, safe = true,
+      disabled = function() return not frames:ShowsOwn(db.units.player.display) end,
+      disabledReason = "Choose AuroUI or Both for the player frame first." },
+    { type = "toggle", key = "classResources.druidMana", label = "Druid mana while shapeshifted",
+      description = "A thin mana bar while in bear, cat or travel form.", apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "toggle", key = "classResources.totems", label = "Shaman totem timers",
+      description = "Each totem with its time left. Right-click one to destroy it.", apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "range", key = "classResources.height", label = "Combo point and holy power height",
+      min = EXTRA_LIMITS["classResources.height"][1], max = EXTRA_LIMITS["classResources.height"][2], step = 1,
+      description = "The height of the combo point and holy power row.", apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "range", key = "classResources.totemSize", label = "Totem icon size",
+      min = EXTRA_LIMITS["classResources.totemSize"][1], max = EXTRA_LIMITS["classResources.totemSize"][2], step = 1,
+      description = "The size of each totem's icon.", apply = refresh, safe = true,
+      disabled = function() return not (db.classResources.enabled and db.classResources.totems) end,
+      disabledReason = "Turn on Shaman totem timers first." },
+    { type = "header", label = "Raid tools" },
+    { type = "toggle", key = "raidTools.enabled", label = "Raid tools",
+      description = "A Raid tab with markers, world markers, ready and role checks, a pull countdown, convert, "
+          .. "everyone assistant and leave group, in place of Blizzard's raid manager. Move it from the Layout page.",
+      apply = refresh, safe = true },
+    { type = "select", key = "raidTools.show", label = "Show the tab", choices = frames.raidToolsShows,
+      description = "Buttons you cannot use now are dimmed.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "range", key = "raidTools.pull", label = "Pull countdown", min = EXTRA_LIMITS["raidTools.pull"][1],
+      max = EXTRA_LIMITS["raidTools.pull"][2], step = 1, format = function(value) return value .. " s" end,
+      description = "The countdown the pull button starts.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "range", key = "raidTools.size", label = "Marker size", min = EXTRA_LIMITS["raidTools.size"][1],
+      max = EXTRA_LIMITS["raidTools.size"][2], step = 1,
+      description = "The size of the marker buttons in the drawer.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.panel", label = "Panel behind the drawer",
+      description = "A panel in the suite's colors behind the open drawer.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.fade", label = "Fade the tab out of combat",
+      description = "It comes back while hovered or open.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.hideBlizzard", label = "Hide Blizzard's raid manager",
+      description = "The tab at the left edge of the screen. It comes back when either is turned off.",
+      apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "header", label = "Visibility" },
+    { type = "toggle", key = "fader.enabled", label = "Fade player and pet out of combat",
+      description = "They come back in combat, with a target, while casting, when hurt and while hovered.",
+      apply = refresh, safe = true },
+    { type = "toggle", key = "fader.groups", label = "Fade party and raid frames out of combat",
+      description = "The party, raid and main tank frames, by the same rules. Hovering any of them brings "
+          .. "the whole group back; members out of range stay dimmer.",
+      apply = refresh, safe = true },
+    { type = "range", key = "fader.alpha", label = "Faded opacity", min = 0, max = 100, step = 5,
+      format = function(value) return value .. "%" end, apply = refresh, safe = true,
+      description = "How visible faded frames stay." },
+    { type = "toggle", key = "fader.focus", label = "Fade the focus frame too",
+      description = "The focus frame fades with the player by the same rules.", apply = refresh, safe = true },
+}) do settings[#settings + 1] = entry end
 
 -- The buff boxes follow AuroMaps' map (see PlayerAuras.lua).
 engine:On("LayoutShared", function(name)

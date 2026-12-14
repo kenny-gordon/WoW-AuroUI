@@ -241,55 +241,25 @@ end
 local function never() return false end
 local editing = "1"
 
+-- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, Bars, Status bars, Micro menu and
+-- bags, then Text, Size and layout, Visibility and Blizzard settings.
+local percent = function(value) return value .. "%" end
 local settings = {
     { type = "header", label = "General" },
-    { type = "toggle", label = "Press and hold casting", whenOff = true,
-      description = "Blizzard's option (Options > Combat): holding a key repeats its spell.",
-      get = function() return readHold() == true end, set = setHold,
-      disabled = function() return readHold() == nil end,
-      disabledReason = "This client has no press and hold casting." },
-    { type = "toggle", key = "shortHotkeys", label = "Short hotkeys", apply = apply,
-      description = "S1 for Shift-1, M4 for mouse button 4, and so on." },
-    { type = "header", label = "Buttons" },
     { type = "select", key = "skin", label = "Button style", apply = apply,
       choices = function() return bars:SkinChoices() end,
       description = "Flat: square buttons with a 1 px border. Masque shows when it is installed." },
-    { type = "toggle", key = "equippedBorder", label = "Green border on equipped items", apply = apply },
+    { type = "toggle", key = "skinExtra", label = "Style Blizzard's extra buttons", apply = apply,
+      description = "The extra action, zone ability, vehicle and possess buttons get the same style." },
+    { type = "toggle", key = "equippedBorder", label = "Green border on equipped items", apply = apply,
+      description = "Buttons holding an item you are wearing, such as a trinket, get a green border." },
     { type = "select", key = "rangeTint", label = "Out of range", choices = bars.RANGE_TINTS, apply = apply,
       description = "Turn the icon red, or only the hotkey as Blizzard does. Out of power stays Blizzard's blue." },
     { type = "toggle", key = "desaturate", label = "Grey out long cooldowns", apply = apply,
       description = "Icons turn grey while on a cooldown longer than the global cooldown." },
     { type = "range", key = "emptyAlpha", label = "Empty buttons", min = 0, max = 100, step = 5, apply = apply,
-      format = function(value) return value .. "%" end,
+      format = percent,
       description = "Opacity of empty buttons; 0 hides them as Blizzard does. They show fully while you drag a spell." },
-    { type = "toggle", key = "showHotkeys", label = "Show hotkeys", apply = apply },
-    { type = "toggle", key = "showMacroNames", label = "Show macro names", apply = apply },
-    { type = "toggle", key = "skinExtra", label = "Style Blizzard's extra buttons", apply = apply,
-      description = "The extra action, zone ability, vehicle and possess buttons get the same style." },
-    { type = "range", key = "hotkeySize", label = "Hotkey text size", min = LIMITS.hotkeySize[1],
-      max = LIMITS.hotkeySize[2], step = 1, apply = apply, advanced = true },
-    { type = "range", key = "countSize", label = "Count text size", min = LIMITS.countSize[1],
-      max = LIMITS.countSize[2], step = 1, apply = apply, advanced = true },
-    { type = "range", key = "nameSize", label = "Macro name size", min = LIMITS.nameSize[1],
-      max = LIMITS.nameSize[2], step = 1, apply = apply, advanced = true },
-    { type = "range", key = "cooldownSize", label = "Cooldown number size", min = LIMITS.cooldownSize[1],
-      max = LIMITS.cooldownSize[2], step = 1, apply = apply, advanced = true },
-    { type = "select", key = "cooldownNumbers", label = "Cooldown numbers", choices = bars.COOLDOWN_NUMBERS,
-      apply = apply,
-      description = "Blizzard's setting is Options > Action Bars > Show numbers for cooldowns." },
-    { type = "header", label = "Layout" },
-    { type = "range", key = "buttonSize", label = "Shared button size", min = LIMITS.buttonSize[1],
-      max = LIMITS.buttonSize[2], step = 1, apply = apply,
-      description = "Bars with Button size 0 use it." },
-    { type = "range", key = "barSpacing", label = "Space between bars", min = LIMITS.barSpacing[1],
-      max = LIMITS.barSpacing[2], step = 1, apply = apply,
-      description = "Between the right-edge columns, and beside bar 1." },
-    { type = "range", key = "rowSpacing", label = "Space between stacked rows", min = LIMITS.rowSpacing[1],
-      max = LIMITS.rowSpacing[2], step = 1, apply = apply },
-    { type = "range", key = "bottomOffset", label = "Distance from the bottom edge", min = LIMITS.bottomOffset[1],
-      max = LIMITS.bottomOffset[2], step = 1, apply = apply },
-    { type = "button", label = "Reset positions", confirm = true, action = resetPositions,
-      description = "Return every bar to the Ever layout. Move bars with /auro unlock; a moved bar stays put." },
     { type = "header", label = "Bars" },
 }
 
@@ -298,7 +268,7 @@ local function addFade(add, cfg, disabled, offReason)
     add({ type = "select", key = "fade", label = "Fade", choices = bars.FADE_MODES,
           description = "Fade out while nothing needs it; it stays clickable. Dragging a spell shows it at once." })
     add({ type = "range", key = "fadeAlpha", label = "Faded opacity", min = 0, max = 100, step = 5,
-          format = function(value) return value .. "%" end,
+          format = percent, description = "How visible it stays while faded. 0 is invisible but still clickable.",
           disabled = function() return disabled() or cfg().fade == "never" end })
     add({ type = "text", key = "fadeCondition", label = "Fade condition", maxLetters = 200, advanced = true,
           description = "A macro condition that shows it, e.g. [mod:shift][harm,exists]show;fade.",
@@ -340,25 +310,45 @@ for _, spec in ipairs(bars.SPECS) do
         setting.disabledReason = setting.disabledReason or barReason
         settings[#settings + 1] = setting
     end
-    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = never })
+    local function subheader(label)
+        settings[#settings + 1] = { type = "subheader", label = spec.label .. ": " .. label, hidden = hidden }
+    end
+    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = never,
+          description = "Off hides this bar; its buttons keep their actions." })
+    subheader("buttons and size")
     if not spec.single and not spec.stance then
-        add({ type = "range", key = "buttons", label = "Buttons", min = 1, max = spec.count, step = 1 })
+        add({ type = "range", key = "buttons", label = "Buttons", min = 1, max = spec.count, step = 1,
+              description = "How many of the bar's buttons show." })
     end
     if not spec.single then
-        add({ type = "range", key = "rows", label = "Rows", min = 1, max = 12, step = 1 })
+        add({ type = "range", key = "rows", label = "Rows", min = 1, max = 12, step = 1,
+              description = "The buttons wrap into this many rows." })
     end
     add({ type = "range", key = "size", label = "Button size", min = 0, max = 64, step = 1,
           description = "0 uses the shared button size." })
     if not spec.single then
-        add({ type = "range", key = "padding", label = "Button spacing", min = 0, max = 20, step = 1 })
+        add({ type = "range", key = "padding", label = "Button spacing", min = 0, max = 20, step = 1,
+              description = "The gap between this bar's buttons." })
     end
     add({ type = "range", key = "scale", label = "Scale", min = SCALE[1], max = SCALE[2], step = 0.05,
-          format = function(value) return math.floor(value * 100 + 0.5) .. "%" end })
+          format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
+          description = "Grows or shrinks the whole bar, text included." })
     if not spec.single then
-        add({ type = "select", key = "growH", label = "Buttons fill toward", choices = GROW_H, advanced = true })
-        add({ type = "select", key = "growV", label = "Rows grow", choices = GROW_V, advanced = true })
+        add({ type = "select", key = "growH", label = "Buttons fill toward", choices = GROW_H, advanced = true,
+              description = "The side the first button sits on." })
+        add({ type = "select", key = "growV", label = "Rows grow", choices = GROW_V, advanced = true,
+              description = "Whether new rows go above or below the first." })
     end
-    add({ type = "select", key = "show", label = "Show", choices = SHOW })
+    if spec.page then
+        add({ type = "range", key = "emptyAlpha", label = "Empty buttons", min = -1, max = 100, step = 1,
+              format = function(value) return value < 0 and "Shared" or (value .. "%") end,
+              description = "This bar's own opacity for empty buttons; Shared uses the one in General." })
+        add({ type = "select", key = "flyout", label = "Flyout direction", choices = FLYOUT, advanced = true,
+              description = "Where flyout menus, such as portals, open from this bar." })
+    end
+    subheader("visibility")
+    add({ type = "select", key = "show", label = "Show", choices = SHOW,
+          description = "When the bar shows: always, in combat, with a target, and so on." })
     add({ type = "text", key = "showCondition", label = "Show condition", maxLetters = 200, advanced = true,
           description = "A macro condition, e.g. [combat][harm,exists]show;hide.",
           validate = function(value)
@@ -367,17 +357,12 @@ for _, spec in ipairs(bars.SPECS) do
           end,
           disabled = function() return barOff() or db.bars[key].show ~= "custom" end,
           disabledReason = function() return barOff() and barReason or "Set Show to Custom condition first." end })
-    add({ type = "toggle", key = "hideVehicle", label = "Hide in vehicles" })
+    add({ type = "toggle", key = "hideVehicle", label = "Hide in vehicles",
+          description = "The bar hides while Blizzard's vehicle bar is up." })
     addFade(add, function() return db.bars[key] end, barOff, barReason)
-    if spec.page then
-        add({ type = "range", key = "emptyAlpha", label = "Empty buttons", min = -1, max = 100, step = 1,
-              format = function(value) return value < 0 and "Shared" or (value .. "%") end,
-              description = "This bar's own opacity for empty buttons; Shared uses the one above." })
-        add({ type = "select", key = "flyout", label = "Flyout direction", choices = FLYOUT, advanced = true })
-    end
 end
 
--- Fading, status bars and menus ---------------------------------------------------------------
+-- Status bars, menus and the shared sections ------------------------------------------------------
 
 local function section(path, disabledFn, offReason)
     return function(setting)
@@ -389,33 +374,35 @@ local function section(path, disabledFn, offReason)
     end
 end
 
-settings[#settings + 1] = { type = "header", label = "Fading" }
-for _, spec in ipairs({
-    { "fadeIn", "Fade in", 0, 2 }, { "fadeOut", "Fade out", 0, 2 }, { "fadeDelay", "Delay before fading out", 0, 5 },
-}) do
-    settings[#settings + 1] = { type = "range", key = spec[1], label = spec[2], min = spec[3], max = spec[4],
-        step = 0.1, apply = apply,
-        format = function(value) return string.format("%.1f s", value) end }
-end
-
 settings[#settings + 1] = { type = "header", label = "Status bars" }
 local function statusOff() return not db.status.enabled end
 local STATUS_OFF = "Turn on Show status bars first."
 local addStatus = section("status.", statusOff, STATUS_OFF)
 addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabled = never,
     description = "Experience, reputation and honor above the action bars; Blizzard's bars hide while these show." })
-addStatus({ type = "toggle", key = "xp", label = "Experience" })
-addStatus({ type = "toggle", key = "rested", label = "Show rested experience" })
-addStatus({ type = "toggle", key = "questXP", label = "Show experience from finished quests" })
-addStatus({ type = "toggle", key = "reputation", label = "Reputation (the watched faction)" })
-addStatus({ type = "toggle", key = "autoWatch", label = "Watch the faction you last gained reputation with" })
-addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)" })
-addStatus({ type = "select", key = "text", label = "Text", choices = bars.STATUS_TEXT })
-addStatus({ type = "select", key = "format", label = "Text format", choices = bars.STATUS_FORMATS })
+settings[#settings + 1] = { type = "subheader", label = "Bars shown" }
+addStatus({ type = "toggle", key = "xp", label = "Experience", description = "Below the level cap." })
+addStatus({ type = "toggle", key = "rested", label = "Show rested experience",
+    description = "A lighter band for the rested bonus on the experience bar." })
+addStatus({ type = "toggle", key = "questXP", label = "Show experience from finished quests",
+    description = "A band for the experience waiting in quests you can turn in." })
+addStatus({ type = "toggle", key = "reputation", label = "Reputation (the watched faction)",
+    description = "The faction chosen to show on the experience bar in the reputation window." })
+addStatus({ type = "toggle", key = "autoWatch", label = "Watch the faction you last gained reputation with",
+    description = "Switches the watched faction as you gain reputation." })
+addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)",
+    description = "Honor toward your next rank once experience is finished." })
+settings[#settings + 1] = { type = "subheader", label = "Text and size" }
+addStatus({ type = "select", key = "text", label = "Text", choices = bars.STATUS_TEXT,
+    description = "When the numbers show on the bars." })
+addStatus({ type = "select", key = "format", label = "Text format", choices = bars.STATUS_FORMATS,
+    description = "Current and maximum, percent, or what is left." })
 addStatus({ type = "range", key = "width", label = "Width", min = 0, max = 1200, step = 10,
     description = "0 follows bar 1's width." })
-addStatus({ type = "range", key = "height", label = "Bar height", min = 4, max = 30, step = 1 })
-addStatus({ type = "range", key = "spacing", label = "Space between bars", min = 0, max = 10, step = 1, advanced = true })
+addStatus({ type = "range", key = "height", label = "Bar height", min = 4, max = 30, step = 1,
+    description = "Each status bar's height." })
+addStatus({ type = "range", key = "spacing", label = "Space between bars", min = 0, max = 10, step = 1, advanced = true,
+    description = "The gap between stacked status bars." })
 addFade(addStatus, function() return db.status end, statusOff, STATUS_OFF)
 
 settings[#settings + 1] = { type = "header", label = "Micro menu and bags" }
@@ -424,23 +411,89 @@ for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" } }) do
     local function menuOff() return not db[key].enabled end
     local menuReason = "Turn on Place Blizzard's " .. label:lower() .. " first."
     local addMenu = section(key .. ".", menuOff, menuReason)
+    settings[#settings + 1] = { type = "subheader", label = label }
     addMenu({ type = "toggle", key = "enabled", label = "Place Blizzard's " .. label:lower(), disabled = never,
         description = "AuroBars places it (move it with /auro unlock). Off: Blizzard's place." })
     addMenu({ type = "range", key = "scale", label = label .. " scale", min = SCALE[1], max = SCALE[2], step = 0.05,
-        format = function(value) return math.floor(value * 100 + 0.5) .. "%" end })
-    addMenu({ type = "toggle", key = "backdrop", label = label .. " backdrop" })
+        format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
+        description = "Grows or shrinks the " .. label:lower() .. "." })
+    addMenu({ type = "toggle", key = "backdrop", label = label .. " backdrop",
+        description = "A panel behind the " .. label:lower() .. " in the suite's colors." })
     addFade(function(setting)
         setting.label = label .. ": " .. setting.label:lower()
         addMenu(setting)
     end, function() return db[key] end, menuOff, menuReason)
 end
-settings[#settings + 1] = { type = "toggle", label = "Free bag slots on the backpack", whenOff = true,
-    description = "Blizzard's option: the backpack shows how many bag slots are free.",
-    get = function() return bars:ReadFreeSlots() == true end, set = function(on) bars:SetFreeSlots(on) end,
-    disabled = function() return bars:ReadFreeSlots() == nil end,
-    disabledReason = "This client has no free bag slots option." }
-settings[#settings + 1] = { type = "button", label = "Quick Keybind", action = openKeybind, whenOff = true,
-    description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." }
+
+for _, entry in ipairs({
+    { type = "header", label = "Text" },
+    { type = "toggle", key = "showHotkeys", label = "Show hotkeys", apply = apply,
+      description = "The key bound to each button, in its corner." },
+    { type = "toggle", key = "shortHotkeys", label = "Short hotkeys", apply = apply,
+      description = "S1 for Shift-1, M4 for mouse button 4, and so on." },
+    { type = "toggle", key = "showMacroNames", label = "Show macro names", apply = apply,
+      description = "A macro's name along the bottom of its button." },
+    { type = "select", key = "cooldownNumbers", label = "Cooldown numbers", choices = bars.COOLDOWN_NUMBERS,
+      apply = apply,
+      description = "Blizzard's setting is Options > Action Bars > Show numbers for cooldowns." },
+    { type = "range", key = "hotkeySize", label = "Hotkey text size", min = LIMITS.hotkeySize[1],
+      max = LIMITS.hotkeySize[2], step = 1, apply = apply, description = "The size of the hotkey text." },
+    { type = "range", key = "countSize", label = "Count text size", min = LIMITS.countSize[1],
+      max = LIMITS.countSize[2], step = 1, apply = apply,
+      description = "The size of item and charge counts." },
+    { type = "range", key = "nameSize", label = "Macro name size", min = LIMITS.nameSize[1],
+      max = LIMITS.nameSize[2], step = 1, apply = apply, description = "The size of macro names." },
+    { type = "range", key = "cooldownSize", label = "Cooldown number size", min = LIMITS.cooldownSize[1],
+      max = LIMITS.cooldownSize[2], step = 1, apply = apply,
+      description = "The size of the countdown on buttons." },
+
+    { type = "header", label = "Size and layout" },
+    { type = "note", label = "Moving bars", text = "Move bars with /auro unlock; a moved bar stays put. The Reset "
+        .. "section below returns every bar to the AuroUI layout." },
+    { type = "range", key = "buttonSize", label = "Shared button size", min = LIMITS.buttonSize[1],
+      max = LIMITS.buttonSize[2], step = 1, apply = apply,
+      description = "Bars with Button size 0 use it." },
+    { type = "range", key = "barSpacing", label = "Space between bars", min = LIMITS.barSpacing[1],
+      max = LIMITS.barSpacing[2], step = 1, apply = apply,
+      description = "Between the right-edge columns, and beside bar 1." },
+    { type = "range", key = "rowSpacing", label = "Space between stacked rows", min = LIMITS.rowSpacing[1],
+      max = LIMITS.rowSpacing[2], step = 1, apply = apply,
+      description = "The gap between bars stacked above bar 1." },
+    { type = "range", key = "bottomOffset", label = "Distance from the bottom edge", min = LIMITS.bottomOffset[1],
+      max = LIMITS.bottomOffset[2], step = 1, apply = apply,
+      description = "How far bar 1 sits above the bottom of the screen." },
+
+    { type = "header", label = "Visibility" },
+    { type = "note", label = "Fading note", text = "Each bar, the status bars and the menus choose whether they "
+        .. "fade in their own section. These timings apply to all of them." },
+}) do settings[#settings + 1] = entry end
+for _, spec in ipairs({
+    { "fadeIn", "Fade in", 0, 2, "How long a faded bar takes to come back." },
+    { "fadeOut", "Fade out", 0, 2, "How long a bar takes to fade." },
+    { "fadeDelay", "Delay before fading out", 0, 5, "How long a bar waits once nothing needs it." },
+}) do
+    settings[#settings + 1] = { type = "range", key = spec[1], label = spec[2], min = spec[3], max = spec[4],
+        step = 0.1, apply = apply, description = spec[5],
+        format = function(value) return string.format("%.1f s", value) end }
+end
+
+for _, entry in ipairs({
+    { type = "header", label = "Blizzard settings" },
+    { type = "note", label = "Blizzard settings note", text = "Blizzard's own options, saved by the game. They can "
+        .. "be changed while AuroBars is off." },
+    { type = "toggle", label = "Press and hold casting", whenOff = true,
+      description = "Blizzard's option (Options > Combat): holding a key repeats its spell.",
+      get = function() return readHold() == true end, set = setHold,
+      disabled = function() return readHold() == nil end,
+      disabledReason = "This client has no press and hold casting." },
+    { type = "toggle", label = "Free bag slots on the backpack", whenOff = true,
+      description = "Blizzard's option: the backpack shows how many bag slots are free.",
+      get = function() return bars:ReadFreeSlots() == true end, set = function(on) bars:SetFreeSlots(on) end,
+      disabled = function() return bars:ReadFreeSlots() == nil end,
+      disabledReason = "This client has no free bag slots option." },
+    { type = "button", label = "Quick Keybind", action = openKeybind, whenOff = true,
+      description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." },
+}) do settings[#settings + 1] = entry end
 
 -- Registration ---------------------------------------------------------------------------------
 

@@ -327,6 +327,21 @@ local settings = {
       apply = settingsChanged, safe = true },
     { type = "toggle", key = "tooltip", label = "Show bindings in unit tooltips",
       description = "Hovering a unit frame lists what each click does on that unit now. Unlearned spells are grey." },
+    { type = "header", label = "Class bindings" },
+    { type = "button", label = "Add missing class spells",
+      description = "A new, empty set starts with your class's spells, learned ones only: Shift-left quick heal, "
+          .. "Ctrl-left big heal, Shift-right heal over time, Ctrl-right cleanse, Ctrl-middle second cleanse, Middle "
+          .. "shield, Alt-left class heal, Alt-right resurrection; out of combat, Shift-middle and Alt-middle group "
+          .. "buffs; Ctrl-right on enemies removes buffs. Spells you learn later fill slots never used; a binding "
+          .. "you removed stays removed. This button fills every free slot now and never replaces your actions.",
+      action = function() local _, text = click:ApplyPreset(true); say(text) end },
+    { type = "header", label = "Unit frames" },
+    { type = "button", label = "Manage frames",
+      description = "AuroUI's unit frames, Blizzard's, and addons that use ClickCastFrames or ClickCastHeader (oUF, "
+          .. "ElvUI, Grid2, Shadowed Unit Frames), plus Grid2, oUF, ElvUI and Cell frame lists. Nothing else is "
+          .. "guessed. Exclude a frame by name to keep its own clicks. Clear Cell's own click bindings before "
+          .. "allowing it alongside AuroClick.",
+      action = function() click:OpenEditor("frames") end },
     { type = "header", label = "Blizzard Click Casting", hidden = noNative },
     { type = "button", label = "Import Blizzard bindings", hidden = function() return noNative() or not paused() end,
       description = "AuroClick is paused: Blizzard Click Casting has custom bindings, and they act on every unit "
@@ -342,21 +357,6 @@ local settings = {
       description = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings "
           .. "there, AuroClick pauses and offers to import them.",
       action = function() local _, text = click:ImportNative(false); say(text) end },
-    { type = "header", label = "Class bindings" },
-    { type = "button", label = "Add missing class spells",
-      description = "A new, empty set starts with your class's spells, learned ones only: Shift-left quick heal, "
-          .. "Ctrl-left big heal, Shift-right heal over time, Ctrl-right cleanse, Ctrl-middle second cleanse, Middle "
-          .. "shield, Alt-left class heal, Alt-right resurrection; out of combat, Shift-middle and Alt-middle group "
-          .. "buffs; Ctrl-right on enemies removes buffs. Spells you learn later fill slots never used; a binding "
-          .. "you removed stays removed. This button fills every free slot now and never replaces your actions.",
-      action = function() local _, text = click:ApplyPreset(true); say(text) end },
-    { type = "header", label = "Frames" },
-    { type = "button", label = "Manage frames",
-      description = "AuroUI's unit frames, Blizzard's, and addons that use ClickCastFrames or ClickCastHeader (oUF, "
-          .. "ElvUI, Grid2, Shadowed Unit Frames), plus Grid2, oUF, ElvUI and Cell frame lists. Nothing else is "
-          .. "guessed. Exclude a frame by name to keep its own clicks. Clear Cell's own click bindings before "
-          .. "allowing it alongside AuroClick.",
-      action = function() click:OpenEditor("frames") end },
 }
 
 -- Module ----------------------------------------------------------------------------------------

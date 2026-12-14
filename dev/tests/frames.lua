@@ -559,7 +559,7 @@ local function find(label, key)
     end
 end
 assert(find("Frame type", "units.player.display") and not find("Frame type", "units.target.display"))
-assert(not find("Power bar height"), "advanced settings stay hidden")
+assert(find("Power bar height") and not find("Custom health text"), "only expert settings are advanced")
 find("Edit frame").set("target")
 assert(find("Frame type", "units.target.display") and not find("Frame type", "units.player.display"))
 assert(find("Target frame"))

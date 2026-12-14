@@ -198,7 +198,7 @@ controls are kept; its grouping is improved by the fixed section order and the t
 | W5 | Hidden-advanced count in each section (G7). The toggle stays in the footer; the note points to it. | Done |
 | W6 | Sidebar: sorted by name; icons for Bars, Click, Frames and Tips and for the Setup pages; a state word: off, paused, failed, starting, n/a (G11) | Done |
 | W7 | Slash command beside the title; the open section in the breadcrumb (G12) | Done |
-| W8 | Rename and reorder each module's sections to the rules; revisit advanced flags; fill in descriptions (G8–G10) | AuroPlates done; the rest in progress |
+| W8 | Rename and reorder each module's sections to the rules; revisit advanced flags; fill in descriptions (G8–G10) | Plates, Click, Bars and Frames done; Bags, Chat, Maps, Meter, Panel and Tips in progress |
 | W9 | dev/tests/menus.lua checks section names and order; modules move off its PENDING list as W8 lands | Done |
 
 ## As built (engine)
@@ -230,6 +230,22 @@ controls are kept; its grouping is improved by the fixed section order and the t
     subheader.
   - The Blizzard settings open with a note and are `whenOff`, so they can be changed while
     AuroPlates is off.
+- **AuroClick (W8):** General, Class bindings, Unit frames (was Frames), Blizzard Click Casting.
+- **AuroBars (W8):**
+  - Sections: General (style and button cues), Bars, Status bars, Micro menu and bags, Text
+    (hotkeys, macro names, cooldown numbers and the four text sizes, no longer advanced), Size and
+    layout, Visibility (the fade timings), and Blizzard settings (press and hold casting, free bag
+    slots, Quick Keybind, all `whenOff`).
+  - Each bar, the status bars and each menu are split by subheaders, and every control has a
+    description.
+  - The page's own Reset positions button is gone; the engine's Reset section does the same thing.
+- **AuroFrames (W8):**
+  - Sections: General, Unit frames (was Frames: the frame picker, then the chosen frame), Cast
+    bars, Player buffs and debuffs, Class resources, Raid tools, Visibility (was Fading).
+  - Each frame's settings are split by subheaders (health and power, auras, text, details).
+  - Advanced now covers only the custom text tags, smallest text, private auras, the dock gap and
+    the four health prediction parts, down from 39 flags.
+  - Every control has a description, and the duplicate Reset positions button is gone.
 
 ## Review fixes
 

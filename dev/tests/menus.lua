@@ -13,7 +13,7 @@ local ADDONS = { "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "A
 
 -- Modules not yet brought in line (milestone T, W8). Remove each as it is done.
 local PENDING = {
-    AuroBags = true, AuroBars = true, AuroChat = true, AuroClick = true, AuroFrames = true, AuroMaps = true,
+    AuroBags = true, AuroChat = true, AuroMaps = true,
     AuroMeter = true, AuroPanel = true, AuroTips = true,
 }
 
