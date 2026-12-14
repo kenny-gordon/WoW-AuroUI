@@ -10,6 +10,8 @@ is dropped or redesigned.
 (EverCore README, module READMEs and `dev/docs`). In this workspace, read the
 reference with `git -C <AddOns> show eversuit/0.4.1-beta:<path>`.
 
+The latest module-by-module check is [EverSuit-Parity-2026-12.md](Reviews/EverSuit-Parity-2026-12.md), with a ranked work list.
+
 A row's ID (for example `ENG-12`) stays fixed. Cite it in commits, tests and
 acceptance notes. Add new rows at the end of a section; do not renumber.
 
@@ -31,7 +33,7 @@ checks in [Acceptance](#acceptance).
 
 | EverSuit | AuroUI | Status | Summary of the gap |
 | --- | --- | --- | --- |
-| EverCore | AuroEngine | Partial | Engine complete for M2a to M4 (profiles and dual spec, module platform, look, media, Blizzard services); the unit frame, cast bar and aura builders moved in with M5. Open rows are listed in its section. |
+| EverCore | AuroEngine | Partial | Layouts Aurochs, Classic and Modern (L1 to L5). Engine complete for M2a to M4 (profiles and dual spec, module platform, look, media, Blizzard services); the unit frame, cast bar and aura builders moved in with M5. Open rows are listed in its section. |
 | EverFrames | AuroFrames | Partial | Six solo frames with health, power, casts, markers, movers, portraits, details, prediction, auras, player buff boxes and class resources. Party, raid, main tank, pet and boss frames on secure group headers (M5e); raid tools and group fading (M5f). HoT and DoT estimates deferred (FRM-15b). |
 | EverBars | AuroBars | Partial | M7: everything but BAR-09's skinned micro and bag buttons. |
 | EverClick | AuroClick | Done | M8, checked in game 2026-12-13. |
@@ -91,7 +93,7 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-40 | `/auro` toggles a flat settings window | Done | |
-| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Done | Module `category` option (validated); modules without one go under Modules. |
+| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Done | Module `category` option (validated); modules without one go under Modules. Modules sort by name within a group; there is no `order` field ([Menus review](Reviews/Menus-Review-2026-12.md)). |
 | ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
 | ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
 | ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select`, `color` (AuroUI's own color picker) and `text` (`maxLetters`, `validate`) done. `custom` waits for the first module that needs it. |
@@ -115,7 +117,7 @@ checks in [Acceptance](#acceptance).
 | ENG-64 | Overlap warnings | Done | M4c: orange edge and a toolbar note for partial overlaps; a frame inside another is allowed. |
 | ENG-65 | Undo (50 steps) and revert | Done | M4c: Undo, Ctrl+Z, Revert, right-click revert. History ends on lock, reset and profile change (EverCore kept it across profiles). |
 | ENG-66 | Reset all positions or one module's (`/ever positions`) | Done | `/auro positions [module]`, Layout page buttons (confirmed). |
-| ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Differs | D5: Ever layout ships as every module's default positions; Classic and Modern are not planned. |
+| ENG-67 | Layout presets: Ever, Classic (Blizzard), Modern (Blizzard) | Done | D5 reversed: Aurochs (default), Blizzard Classic and Blizzard Modern on the Layout page and `/auro layout <name>`; Classic and Modern also take Blizzard's bar and unit frame art ([Layouts-2026-12.md](Reviews/Layouts-2026-12.md), L1 to L5). In-game check pending (L6). |
 | ENG-68 | Native Edit Mode handoff: lock movers, restore native frames, reapply on exit | Done | M4a: `EditMode.Enter/Exit` plus the manager's show and hide; exit waits one frame; hidden unit frames show for Edit Mode; `EditModeChanged` event. In-game check pending. |
 | ENG-69 | Combat cancels drags without saving; protected roots restore after combat | Done | Combat closes the editor and discards the drag; applies go through `WhenSafe`. |
 | ENG-70 | Capture and place native frames (`CaptureNativePosition`, `PlaceNative`, `ReleaseNative`) | Done | M4a: one owner per frame; Base methods watched; no Edit Mode metadata writes (the EverSuit taint). Unowned frames following insets come with ENG-71. In-game check pending. |
@@ -142,6 +144,8 @@ checks in [Acceptance](#acceptance).
 | ENG-93 | Font load failure handling: retry, fallback, warning, **Retry fonts** | Done | Edit-box loader, retries at 0.5/2/5 s, game-font fallback, one log warning. |
 | ENG-94 | Readability presets: Compact / Comfortable with preview | — | |
 | ENG-95 | Flat icon glyphs (Material Symbols, MDI) and `UI.IconButton`, `UI.SearchBox` | Done | Material Symbols close, search and chevrons; the full `UI` kit and `/auro controls` gallery. More glyphs come with the modules that need them. |
+| ENG-96 | Suite scale: scale with screen resolution, or a set percentage, apart from Blizzard's UI scale | — | Found in the [December parity review](Reviews/EverSuit-Parity-2026-12.md) (P1). Belongs with ENG-91 on the Appearance page. |
+| ENG-97 | Layout editor previews: which group frames, raid preview size, density; grid opacity | — | December parity review (P11). AuroUI's previews are fixed (party, 40-member raid, 3 bosses). |
 
 ### Diagnostics, version and communication
 
@@ -163,7 +167,7 @@ checks in [Acceptance](#acceptance).
 | ENG-120 | Cleaner: hide/restore named Blizzard frames safely | Done | M4a: per-module requests; park (default) or silence (buffs, listed events only); never writes to Blizzard frames or calls UnregisterAllEvents; `/auro blizzard`. AuroFrames adopts it in M5. M11: the `chatButtons` group. In-game check pending. |
 | ENG-121 | Shared unit-frame builder (health, power, details, portrait, prediction) | Partial | M5a: `AuroEngine.UnitFrame`: bars, value text and custom text, colors, names, status, raid marker, range fading, vehicle, tooltip modes, base alpha for faders. Options come from the owner (cfg, shared, defaults), never by module name (D6). M5b: parts (`UnitFrame:AddPart`) add the portrait and combat feedback, the detail row, status icons, highlights and health prediction (`UnitFrameDetails.lua`, `UnitFramePrediction.lua`); each part's events are registered only where the client has them. Auras come with M5d. M5e step 1: `UnitFrame:Adopt` builds on secure buttons made by a group header (no unit of its own, no unit watching), and part events no longer block the frame's own update. M5e steps 3 and 6: `powerFilter` (healers only), fitted text (`fitText`, `minTextSize`) and the debuff type badge (`dispelBadge`). |
 | ENG-122 | Shared aura rows / AuraContainer service | Partial | M5d part 1: `AuroEngine.Auras` creates client-drawn `AuraContainer`s and paints each client button once (edges, zoomed icon, count, time on its own layer): right-click cancel, debuff type borders (red when untyped), purple weapon enchants, sort and growth. A client that refuses containers keeps Blizzard's frame. M5d part 2: the unit frame part (`UnitFrameAuras.lua`): rows under the detail row, one container per filter set kept for reuse, a timer sweep where the client drives one, the debuff type border; `UnitFrame:AuraRoom` for layouts. M5e step 1: auras inside compact cells (debuffs left, buffs right). In-game check pending. |
-| ENG-123 | Shared cast bar | — | AuroFrames has its own `Cast.lua`. |
+| ENG-123 | Shared cast bar | Done | `AuroEngine/CastBar.lua` (M5c, D6), used by AuroFrames and AuroPlates (M13). |
 | ENG-124 | Shared progress bars (XP, reputation, honor) | Done | M7: `AuroEngine.Progress` readers (experience with rested and finished-quest experience, the watched faction, honor), number and text formats, the faction named in a reputation gain and watching it. Restricted values read as nothing. AuroBars draws them; AuroPanel (M10) will reuse them. |
 | ENG-125 | Click-frame registry (`ClickFrames:Register/Unregister`) | Done | M4b: owned per module, weak keys, `ClickFrameRegistered/Unregistered` events. |
 
@@ -173,7 +177,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| FRM-01 | Player, target, focus, pet, target-of-target, focus-target frames | Done | M5a: on the engine builder at Blizzard's sizes (player 187 x 60, target 189 x 58, focus 141 x 44, the rest 115 x 37), on the Ever layout. In-game check pending. |
+| FRM-01 | Player, target, focus, pet, target-of-target, focus-target frames | Done | M5a: on the engine builder. Aurochs: player and target 260 x 60 (L2); Classic and Modern: Blizzard's sizes and art (L5). In-game check pending. |
 | FRM-02 | Health and power bars; class/reaction and power-type colors | Done | M5a: restricted values go to the bars directly. In-game check pending. |
 | FRM-03 | Health text formats incl. current / percentage, abbreviated | Done | M5a: Hidden, Missing (default), Current, Maximum, Current / maximum, Percentage, Current / percentage, Custom (`[cur] [max] [missing] [perc]`); short or full numbers. Restricted values are format arguments; restricted full health fades by a client curve. In-game check pending. |
 | FRM-04 | Power text | Done | M5a: the same formats on power bars 8 or more high. In-game check pending. |
@@ -209,6 +213,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | FRM-33 | Raid tools drawer (markers, ready/role check, pull timer) | Done | M5f: a Raid tab (top left, 24 in, 210 down, a layout mover) opening a drawer toward the screen centre, in place of Blizzard's raid manager (parked by the Cleaner, back when the tools or the setting are off). Secure raid target and world marker buttons in Blizzard's order, in combat too; the tab and Unit / Ground switches are secure click handlers when snippets run, else they work out of combat only. Ready check, role check, Pull (Blizzard's group countdown, right-click cancels; hidden if the client lacks it), Convert to raid / party and Everyone is assistant (leader), two-click Leave group and Leave instance group. Buttons you cannot use are dimmed. Shown in a group (or when you lead or assist, or always); marker size, pull length, panel, tab fading. EverSuit's world clear button used an invalid type; fixed. In-game check pending. |
 | FRM-34 | Commands: `enable`, `disable`, `unlock`, `lock`, `reset`, `values` | Done | `values` toggles every frame's health and power text. |
 | FRM-35 | Mirror timers (breath, fatigue, feign death) | Done | M5c: AuroUI's own bars at Blizzard's spot, movable, with time left; Blizzard's parked by the Cleaner (EverSuit restyled Blizzard's bars in place, which could not be undone). AuroUI, Blizzard, both or hidden. In-game check pending. |
+| FRM-36 | Class resources kept with the player frame, and their position | Differs | December parity review: AuroFrames keeps its own class resources above the player frame. Add only if asked. |
 
 ## AuroBars (EverBars)
 
@@ -228,6 +233,10 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | BAR-12 | Masque support | Done | M7 step 2: one Masque group per bar, offered only while Masque is loaded. In-game check pending. |
 | BAR-13 | Edit Mode handoff and post-combat layout reconciliation | Done | M7 step 1: Blizzard's bars come back while Edit Mode is open; Blizzard's re-anchoring is undone after combat. Checked in game 2026-12-13. |
 | BAR-14 | Press-and-hold casting option | Done | M7 step 1: Blizzard's own buttons keep it; the setting is a shortcut to Blizzard's option. Checked in game 2026-12-13. |
+| BAR-15 | Totem bar placement | — | December parity review (P6). AuroFrames shows totem timers; placing totems belongs to AuroBars. |
+| BAR-16 | Per-bar opacity | — | December parity review (P8). AuroBars has empty-button and faded opacity only. |
+| BAR-17 | Class-colored earned experience | — | December parity review (P8). Also on AuroPanel's strip (PNL-10). |
+| BAR-18 | Paging: vehicle, stance and form, action bar page, modifier and custom paging | Differs | AuroBars dresses Blizzard's bars, which keep Blizzard's paging. Custom paging would need AuroBars' own state drivers. |
 
 ## AuroClick (EverClick)
 
@@ -262,6 +271,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | PLT-10 | Name-only idle enemies; NPC titles | Done | M13: name-only friendly plates and idle enemies (out of combat, not targeted; a hidden combat state keeps the bar), NPC titles from tooltip data cached by GUID. In-game check pending. |
 | PLT-11 | Client nameplate CVar settings | Done | M13: show enemies, friends, minions and minor enemies; stacking and its spacing; distance; distant shrinking; opacity behind walls; and Blizzard's aggro flare (a bit of `nameplateThreatDisplay`). Hidden when the client lacks one, locked in combat. In-game check pending. |
 | PLT-12 | Native widgets, PvP classification, soft-target and CC kept | Done | M13: auras (crowd control and loss of control included), widgets, the soft-target and behind-camera icons, PvP classification art and the aggro flare are never faded. In-game check pending. |
+| PLT-13 | Keep plates on screen (client setting) | — | December parity review (P8). Belongs in Blizzard settings with PLT-11. |
 
 ## AuroBags (EverBags)
 
@@ -308,6 +318,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | PNL-07 | Reserve screen-edge space | Done | M10: the bar, its strips and a gap; only the inset waits for combat and it is kept in Edit Mode. AuroUI's frames on that edge move (ENG-71); the minimap, buffs, debuffs, objective tracker and top-centre widgets follow; chat and bag frames do not. |
 | PNL-08 | Progress strips (XP, reputation, honor) | Done | M10: the engine's readers; off by default because AuroBars shows the same bars. Handing AuroBars' bars to the panel (`progressEdge`) is deferred. |
 | PNL-09 | Shared values: `panelClock`, `panelAddons`, `panelEdge`, `progressEdge` | Partial | M10: `panelClock`, `panelAddons` and `panelEdge`; `progressEdge` is deferred with the strips hand-off. |
+| PNL-10 | Strip level-up flash; class-colored earned experience | — | December parity review (P8). AuroBars' experience bar flashes; the strip does not. |
 
 ## AuroMaps (EverMaps)
 
@@ -337,6 +348,7 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 | CHT-07 | Per-character chat history (100 lines) | Done | M11: read from the main window's buffer at logout or reload, added back once at login with a marker; restricted lines and Battle.net name tokens are never kept. No AddMessage hook. |
 | CHT-08 | Chat buttons on mouseover / always / hidden | Done | M11: mouseover drives docked windows' button columns (Blizzard fades undocked ones); hidden parks the menu, channel and voice buttons through the Cleaner (`chatButtons`). |
 | CHT-09 | Main chat message size | Done | M11: Blizzard's own size (`FCF_SetChatWindowFontSize`), saved by the game; the AuroUI font follows any size Blizzard's menu sets. |
+| CHT-10 | Tab text size | — | December parity review (P8). Tabs use the AuroUI font at a fixed size. |
 
 ## AuroMeter (EverMeter)
 
