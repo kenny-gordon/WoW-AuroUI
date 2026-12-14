@@ -264,7 +264,7 @@ assert(engine.Layout:SetUnlocked(false))
 assert(preview.hidden, "the preview goes with the layout editor")
 
 -- Blizzard Classic and Modern: party and raid hang at the top left, the main
--- tanks under them; party members take Blizzard's party frame art and size.
+-- tanks under them; party cells take Blizzard's party cell size, drawn flat.
 local flatWidth, flatHeight = header.cells[1].width, header.cells[1].height
 for _, name in ipairs({ "classic", "modern" }) do
     assert(engine.Layout:ApplyLayout(name))
@@ -273,12 +273,11 @@ for _, name in ipairs({ "classic", "modern" }) do
     assert(party.points[1][1] == "TOPLEFT" and party.points[1][3] == "TOPLEFT" and party.points[1][5] == -147)
     assert(frames.db.positions.raid.y == -147 and frames.db.positions.maintank.x == 170)
     local cell = header.cells[1]
-    assert(cell.width == 120 and cell.height == 53 and cell.auro.art.type == "Party")
-    assert(cell.artHolder.texture.atlas == "UI-HUD-UnitFrame-Party-PortraitOn")
+    assert(cell.width == 120 and cell.height == 53 and cell.auro.art == nil and cell.artHolder == nil)
     assert(frames:UnitConfig("raid", frames.db) == frames.db.units.raid, "raid frames stay flat")
 end
 assert(engine.Layout:ApplyLayout("aurochs"))
-assert(header.cells[1].width == flatWidth and header.cells[1].height == flatHeight and not header.cells[1].auro.art)
+assert(header.cells[1].width == flatWidth and header.cells[1].height == flatHeight)
 local spot = frames.db.positions.party
 assert(spot.point == "TOPLEFT" and spot.relPoint == "LEFT" and spot.x == 4 and spot.y == 269)
 assert(party.points[1][3] == "LEFT" and party.points[1][5] == 269)

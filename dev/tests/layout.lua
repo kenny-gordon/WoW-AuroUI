@@ -226,20 +226,20 @@ assert(db.positions.one.x == 10 and last():find("reset 2 frame positions.", 1, t
 -- Layouts: Aurochs by default; choosing one puts every frame in its place.
 local Layout = engine.Layout
 assert(Layout:GetActiveLayout() == "aurochs" and saved.layout.preset == "aurochs")
--- One style query for the modules: AuroUI's flat look in Aurochs, Blizzard's art in Classic and Modern.
-assert(Layout:GetStyle() == "flat" and Layout:GetStyle("aurochs") == "flat")
-assert(Layout:GetStyle("classic") == "blizzard" and Layout:GetStyle("modern") == "blizzard")
-assert(Layout:GetStyle("retro") == "flat", "an unknown layout keeps the flat look")
+-- One query for the modules: Classic and Modern copy Blizzard's arrangement, in AuroUI's look.
+assert(Layout:IsBlizzard() == false and Layout:IsBlizzard("aurochs") == false)
+assert(Layout:IsBlizzard("classic") and Layout:IsBlizzard("modern"))
+assert(Layout:IsBlizzard("retro") == false, "an unknown layout is not Blizzard's")
 local heard = {}
 engine:On("LayoutPresetChanged", function(name)
-    heard[#heard + 1] = name .. ":" .. db.positions.two.x .. ":" .. Layout:GetStyle()
+    heard[#heard + 1] = name .. ":" .. db.positions.two.x .. ":" .. tostring(Layout:IsBlizzard())
 end)
 db.positions.one.x, db.positions.two.x = 77, 77
 assert(Layout:ApplyLayout("classic"))
 assert(saved.layout.preset == "classic" and Layout:GetActiveLayout() == "classic")
--- Modules hear the change before their frames move, with the new style in effect.
-assert(heard[1] == "classic:77:blizzard")
-assert(Layout:GetStyle() == "blizzard")
+-- Modules hear the change before their frames move, with the new layout in effect.
+assert(heard[1] == "classic:77:true")
+assert(Layout:IsBlizzard())
 local second = db.positions.two
 assert(second.point == "TOPLEFT" and second.relPoint == "TOPLEFT" and second.x == 4 and second.y == -4)
 assert(db.positions.one.x == 10 and db.positions.one.y == 20 and db.positions.one.point == nil)
@@ -257,7 +257,7 @@ local okCombat, combat = Layout:ApplyLayout("aurochs")
 assert(not okCombat and combat:find("combat", 1, true) and Layout:GetActiveLayout() == "modern")
 state.combat = false
 assert(Layout:ApplyLayout("aurochs") and Layout:GetActiveLayout() == "aurochs" and second.x == -40)
-assert(Layout:GetStyle() == "flat" and heard[#heard]:find(":flat$"))
+assert(not Layout:IsBlizzard() and heard[#heard]:find(":false$"))
 -- A module's own default: one position for every layout, or by layout falling back to Aurochs.
 local single = { point = "TOP", x = 1, y = 2 }
 assert(Layout:ResolveDefault(single, "classic") == single)

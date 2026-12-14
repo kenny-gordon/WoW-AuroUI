@@ -417,11 +417,11 @@ assert(near(cluster.points[1][4], -100 + 16), "a drag places the map")
 assert(Layout:Reset("AuroMaps"))
 runTimers()
 assert(maps.db.position.x == -4 and near(cluster.points[1][4], -4 + 16), "reset")
--- Blizzard Classic and Modern: where Blizzard's minimap sits; Aurochs brings back the corner.
+-- Blizzard Classic and Modern: the same top right corner as Aurochs.
 for _, name in ipairs({ "classic", "modern" }) do
     assert(Layout:ApplyLayout(name))
     runTimers()
-    assert(maps.db.position.x == -27.5 and maps.db.position.y == -57.5 and near(cluster.points[1][4], -27.5 + 16))
+    assert(maps.db.position.x == -4 and maps.db.position.y == -4 and near(cluster.points[1][4], -4 + 16))
 end
 assert(Layout:ApplyLayout("aurochs"))
 runTimers()

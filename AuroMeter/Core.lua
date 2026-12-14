@@ -31,12 +31,14 @@ local defaults = {
 }
 meter.defaults = defaults
 
--- The meter's spot by layout. Blizzard has no meter: in Classic and Modern it
--- sits at the left edge under the party, clear of the unit frames and the chat window.
+-- The meter's spot by layout. Modern: the top left corner, where Blizzard's
+-- own damage meter sits in its Modern layout. Classic puts the player and
+-- target frames in that corner, so there it sits at the left edge under the
+-- party, clear of the unit frames and above the chat's button column.
 local positions = {
     aurochs = defaults.position,
-    classic = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -673 },
-    modern = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -673 },
+    classic = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -605 },
+    modern = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 5, y = -5 },
 }
 
 local function say(text) print("AuroMeter: " .. text) end

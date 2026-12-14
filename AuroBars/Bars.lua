@@ -112,11 +112,6 @@ end
 
 function bars:Config(key) return self.db.bars[key] end
 
--- The active layout's style (AuroEngine's Layout:GetStyle): "blizzard" in
--- Classic and Modern, "flat" in Aurochs.
-function bars:Style()
-    return engine.Layout:GetStyle()
-end
 
 -- Blizzard's bar shapes (Blizzard_ActionBar; the Edit Mode presets): rows
 -- of 12 buttons of 45 with 2 between, bars 4 and 5 as columns, the pet and
@@ -128,11 +123,12 @@ local BLIZZARD_SHAPES = {
 }
 
 -- What decides a bar's shape (buttons, rows, size, padding, scale, growth):
--- Blizzard's in the Blizzard style, otherwise the bar's own settings, which
--- stay saved for Aurochs. Other keys read through to the bar's settings.
+-- Blizzard's in Blizzard's layouts (Classic, Modern), otherwise the bar's own
+-- settings, which stay saved for Aurochs. Other keys read through to the
+-- bar's settings; the skin stays AuroUI's in every layout.
 function bars:Shape(key)
     local cfg = self:Config(key)
-    if self:Style() ~= "blizzard" then return cfg end
+    if not engine.Layout:IsBlizzard() then return cfg end
     local shape = {}
     for name, value in pairs(BLIZZARD_SHAPE) do shape[name] = value end
     for name, value in pairs(BLIZZARD_SHAPES[key] or {}) do shape[name] = value end
@@ -359,8 +355,11 @@ end
 --
 -- Blizzard Classic and Modern (Docs/Reviews/Layouts-2026-12.md) share their
 -- bars: fixed spots from Blizzard's presets, captured at 1920x1080. Bar 1's
--- right edge meets the micro menu, bars 2 and 3 share the row above with
--- the status bars between, stance and pet sit on top of bar 2, bars 4 and 5
+-- right edge meets the micro menu, the bag bar follows it at Blizzard's
+-- scale, the status bars span the row from bar 1's left edge to the bags,
+-- bars 2 and 3 share the row above with the same outer edges (bar 2 starts
+-- at bar 1's left edge, bar 3 ends where the status bars end), stance and
+-- pet sit on top of bar 2 at its edges, bars 4 and 5
 -- are columns at the right edge and bars 6 to 8 are rows at the centre.
 -- These spots do not follow the sizes; a frame of another size keeps the
 -- edge Blizzard anchors.
@@ -371,17 +370,17 @@ bars.COLUMN_LIFT = 22
 
 local BLIZZARD = {
     ["1"] = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 2 },
-    ["2"] = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -579, y = 88 },
-    ["3"] = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 5, y = 88 },
+    ["2"] = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -601, y = 88 },
+    ["3"] = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = 591, y = 88 },
     ["4"] = { point = "RIGHT", relPoint = "RIGHT", x = -5, y = -77 },
     ["5"] = { point = "RIGHT", relPoint = "RIGHT", x = -55, y = -77 },
     ["6"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = -22.5 },
     ["7"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = -72.5 },
     ["8"] = { point = "CENTER", relPoint = "CENTER", x = 0, y = -122.5 },
-    stance = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -571, y = 137 },
-    pet = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -17, y = 137 },
+    stance = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -601, y = 137 },
+    pet = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 137 },
     vehicle = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -605, y = 2 },
-    status = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 51 },
+    status = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -601, y = 51 },
     micro = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -34.5, y = 6 },
     bags = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 274.5, y = 2 },
 }
@@ -567,7 +566,33 @@ function bars:ApplyNow(shown)
     -- The skin last: font sizes follow each button's scale.
     if self.ApplySkin then self:ApplySkin() end
     if self.ApplyFade then self:ApplyFade() end
-    if self.ApplyArt then self:ApplyArt() end
+end
+
+-- /auro report: every bar that should show holds Blizzard's buttons.
+function bars:SelfTest(add)
+    if self.released then
+        add("warn", "Blizzard's bars are shown: Edit Mode is open or secure snippets do not run.")
+        return
+    end
+    local shown = 0
+    for _, spec in ipairs(self.SPECS) do
+        local bar = list[spec.key]
+        if enabled(spec.key) then
+            shown = shown + 1
+            local count = bar and bar.adopted and math.floor(math.min(self:ButtonCount(spec.key), #bar.buttons)) or 0
+            local held = 0
+            for i = 1, count do
+                if bar.buttons[i]:GetParent() == bar.header then held = held + 1 end
+            end
+            if count == 0 then
+                add("fail", spec.label .. " is on but holds none of Blizzard's buttons.")
+            elseif held < count then
+                add("warn", string.format("%s: %d of %d buttons were taken back by another addon or Blizzard.",
+                    spec.label, count - held, count))
+            end
+        end
+    end
+    add("pass", shown .. " bar(s) on.")
 end
 
 -- The engine's WhenSafe, not the handle's: turning off in combat must still

@@ -53,12 +53,10 @@ function bars:Masque()
     return LibStub and LibStub("Masque", true) or nil
 end
 
--- The skin in effect: Masque only while it is loaded. Classic and Modern
--- show Blizzard's own button art in place of the flat skin (layout L4).
+-- The skin in effect: Masque only while it is loaded.
 function bars:SkinMode()
     local mode = self.db and self.db.skin or "flat"
-    if mode == "masque" and not self:Masque() then mode = "flat" end
-    if mode == "flat" and self:Style() == "blizzard" then return "blizzard" end
+    if mode == "masque" and not self:Masque() then return "flat" end
     return mode
 end
 

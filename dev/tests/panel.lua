@@ -296,6 +296,15 @@ assert(Layout:GetInset("BOTTOM") == 24 + 16 + 4 and Layout:GetInset("TOP") == 0,
 assert(topOffset(cluster) == 0)
 assert(engine.Cleaner:IsRequested("status"), "the strip stands in for Blizzard's status bars")
 noWrites("on")
+-- Classic and Modern: the top edge and no strip (AuroBars' status bars sit in Blizzard's place
+-- above bar 1); Aurochs brings back the bottom edge and the strip.
+assert(Layout:ApplyLayout("modern"))
+assert(panel.db.edge == "TOP" and #panel:VisibleStrips() == 0 and Layout:GetInset("BOTTOM") == 0, "the top edge")
+assert(Layout:GetInset("TOP") == 24 + 4, "the bar and the gap")
+assert(not engine.Cleaner:IsRequested("status"), "AuroPanel no longer hides Blizzard's status bars")
+assert(Layout:ApplyLayout("aurochs"))
+assert(panel.db.edge == "BOTTOM" and Layout:GetInset("BOTTOM") == 24 + 16 + 4, "the bottom edge again")
+assert(engine.Cleaner:IsRequested("status"), "the strip is back")
 -- The rest checks the top edge: 22 high, a gap of 2, no strip.
 set("edge", "TOP")
 set("height", 22)

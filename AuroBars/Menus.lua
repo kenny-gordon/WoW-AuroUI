@@ -1,6 +1,8 @@
 -- AuroBars' menus (M7 step 3): Blizzard's micro menu and bag bar, moved into
 -- AuroBars' holders so the layout editor places them and they stop covering
--- bar 1. They stay Blizzard's: the buttons, their art and their clicks.
+-- bar 1. The buttons and their clicks stay Blizzard's. In Classic and Modern,
+-- with the flat skin, they wear AuroUI's flat look: Blizzard's frame art and
+-- button backgrounds fade out and each button gets a flat surface and border.
 -- Blizzard takes the micro menu onto the vehicle bar during vehicles; it is
 -- left there and comes back after. Also: free bag slots on the backpack
 -- (Blizzard's option) and Blizzard's Quick Keybind mode.
@@ -51,6 +53,14 @@ end
 
 local function configFor(key) return bars.db[key] end
 
+-- Classic and Modern use Blizzard's scale, so the row and its end caps match
+-- Blizzard's; the saved scale stays for Aurochs.
+local function scaleFor(key)
+    if engine.Layout:IsBlizzard() then return 1 end
+    return configFor(key).scale
+end
+bars.MenuScale = function(_, key) return scaleFor(key) end
+
 -- Blizzard moving it (vehicles, its own layout passes): AuroBars puts it back
 -- after combat, unless the vehicle bar has it.
 local function onVehicleBar(frame)
@@ -91,12 +101,12 @@ local function adopt(menu)
     remember(frame)
     watch(menu, frame)
     if onVehicleBar(frame) then return true end
-    local cfg = configFor(menu.key)
+    local scale = scaleFor(menu.key)
     bars.laying = true
     if frame:GetParent() ~= menu.holder then frame:SetParent(menu.holder) end
-    frame:SetScale(cfg.scale)
+    frame:SetScale(scale)
     frame:ClearAllPoints()
-    frame:SetPoint("BOTTOMLEFT", menu.holder, "BOTTOMLEFT", PAD / cfg.scale, PAD / cfg.scale)
+    frame:SetPoint("BOTTOMLEFT", menu.holder, "BOTTOMLEFT", PAD / scale, PAD / scale)
     bars.laying = false
     menu.adopted = true
     return true
@@ -121,7 +131,7 @@ local function footprint(key)
     local frame = source(key)
     if not frame then return 0, 0 end
     local width, height = size(frame)
-    local scale = configFor(key).scale
+    local scale = scaleFor(key)
     return width * scale + 2 * PAD, height * scale + 2 * PAD
 end
 
@@ -135,6 +145,186 @@ local function paint(menu)
     end
 end
 
+-- The flat look (Classic and Modern) -----------------------------------------------------------
+-- Blizzard re-sets its atlases as it updates; alpha survives SetAtlas, so the
+-- art fades rather than hides, and the hooks below lay the flat states again.
+local MICRO_PARTS = { "Background", "PushedBackground", "Shadow", "PushedShadow" }
+local BAG_BUTTONS = {
+    "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
+    "CharacterBag3Slot", "CharacterReagentBag0Slot", "KeyRingButton",
+}
+local flatBags = setmetatable({}, { __mode = "k" })
+local hookedBags = setmetatable({}, { __mode = "k" })
+
+local function wantsFlat()
+    return engine.Layout:IsBlizzard() and bars:SkinMode() == "flat"
+end
+bars.MenusFlat = function() return wantsFlat() end
+
+local function accent()
+    local colors = engine.Skin:GetColors(addonName)
+    local color = colors and colors.accent
+    if type(color) == "table" then return color[1], color[2], color[3] end
+    return 1, 0.82, 0
+end
+
+local function isTexture(texture)
+    return type(texture) == "table" and type(texture.SetAlpha) == "function"
+end
+
+-- Blizzard's alpha, kept so the art comes back as it was.
+local function fade(menu, texture)
+    if not isTexture(texture) then return end
+    menu.faded = menu.faded or {}
+    if menu.faded[texture] == nil then
+        menu.faded[texture] = SafeNumber(texture.GetAlpha and texture:GetAlpha(), 1)
+    end
+    texture:SetAlpha(0)
+end
+
+local function unfade(menu)
+    for texture, alpha in pairs(menu.faded or {}) do texture:SetAlpha(alpha) end
+    menu.faded = nil
+end
+
+local function surface(button, shown)
+    if shown then engine.Skin:Flat(button, "surface", "border") end
+    engine.Skin:SetSurfaceShown(button, shown)
+end
+
+local function buttonsOf(frame)
+    local list = {}
+    if not usable(frame) or type(frame.GetChildren) ~= "function" then return list end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if usable(child) and type(child.GetObjectType) == "function" and child:GetObjectType() == "Button" then
+            list[#list + 1] = child
+        end
+    end
+    return list
+end
+
+local function flatMicro(menu, on)
+    local bar = usable(_G.MicroMenu) and _G.MicroMenu or menu.frame
+    if on then
+        fade(menu, bar.BorderArt)
+        fade(menu, bar.BackgroundArt)
+    end
+    for _, button in ipairs(buttonsOf(bar)) do
+        if on then
+            for _, key in ipairs(MICRO_PARTS) do fade(menu, button[key]) end
+        end
+        surface(button, on)
+    end
+    if not on then unfade(menu) end
+end
+
+-- A bag button's own states: a white wash on hover, the accent while its bag is open.
+local function region(button, getter)
+    return type(button[getter]) == "function" and button[getter](button) or nil
+end
+
+local function saveLook(target, saved)
+    if not isTexture(target) or saved[target] then return end
+    saved[target] = {
+        atlas = target.GetAtlas and target:GetAtlas() or nil,
+        file = target.GetTexture and target:GetTexture() or nil,
+        blend = target.GetBlendMode and target:GetBlendMode() or nil,
+        alpha = SafeNumber(target.GetAlpha and target:GetAlpha(), 1),
+    }
+end
+
+local function paintState(texture, r, g, b, a)
+    if not isTexture(texture) then return end
+    texture:SetColorTexture(r, g, b, a)
+    if type(texture.SetBlendMode) == "function" then texture:SetBlendMode("ADD") end
+    texture:SetAlpha(1)
+end
+
+local function layBag(button)
+    local info = flatBags[button]
+    if not info then return end
+    fade(info.menu, region(button, "GetNormalTexture"))
+    fade(info.menu, region(button, "GetPushedTexture"))
+    local icon = button.icon or button.Icon
+    if isTexture(icon) then
+        if not info.unmasked and isTexture(button.SquareMask) and type(icon.RemoveMaskTexture) == "function" then
+            info.unmasked = pcall(icon.RemoveMaskTexture, icon, button.SquareMask)
+        end
+        engine.Media:CropIcon(icon)
+    end
+    paintState(info.highlight, 1, 1, 1, 0.18)
+    local r, g, b = accent()
+    paintState(button.SlotHighlightTexture, r, g, b, 0.35)
+    surface(button, true)
+end
+
+local function flatBag(menu, button, on)
+    if on then
+        local info = flatBags[button]
+        if not info then
+            info = { menu = menu, saved = {}, highlight = region(button, "GetHighlightTexture") }
+            saveLook(info.highlight, info.saved)
+            saveLook(button.SlotHighlightTexture, info.saved)
+            flatBags[button] = info
+        end
+        if not hookedBags[button] and type(button.UpdateTextures) == "function" then
+            hookedBags[button] = true
+            hooksecurefunc(button, "UpdateTextures", layBag)
+        end
+        layBag(button)
+        return
+    end
+    local info = flatBags[button]
+    if not info then return end
+    flatBags[button] = nil
+    surface(button, false)
+    local icon = button.icon or button.Icon
+    if isTexture(icon) then
+        engine.Media:Untrack(icon)
+        icon:SetTexCoord(0, 1, 0, 1)
+        if info.unmasked and type(icon.AddMaskTexture) == "function" then pcall(icon.AddMaskTexture, icon, button.SquareMask) end
+    end
+    for target, saved in pairs(info.saved) do
+        if saved.atlas and type(target.SetAtlas) == "function" then target:SetAtlas(saved.atlas)
+        elseif saved.file then target:SetTexture(saved.file) end
+        if saved.blend and type(target.SetBlendMode) == "function" then target:SetBlendMode(saved.blend) end
+        target:SetAlpha(saved.alpha)
+    end
+end
+
+-- Blizzard's dividers between the bags come from pools on every layout pass.
+local function dividers(frame, on)
+    for _, key in ipairs({ "HorizontalDividersPool", "VerticalDividersPool" }) do
+        local pool = frame[key]
+        if type(pool) == "table" and type(pool.EnumerateActive) == "function" then
+            for divider in pool:EnumerateActive() do
+                if type(divider) == "table" and type(divider.SetAlpha) == "function" then divider:SetAlpha(on and 0 or 1) end
+            end
+        end
+    end
+end
+
+local function flatBagBar(menu, on)
+    local frame = menu.frame
+    if on then fade(menu, frame.BorderArt) end
+    if not menu.dividersHooked and type(frame.UpdateDividers) == "function" then
+        menu.dividersHooked = true
+        hooksecurefunc(frame, "UpdateDividers", function() dividers(frame, menu.flat) end)
+    end
+    dividers(frame, on)
+    for _, name in ipairs(BAG_BUTTONS) do
+        local button = _G[name]
+        if usable(button) then flatBag(menu, button, on) end
+    end
+    if not on then unfade(menu) end
+end
+
+local function flatten(menu, on)
+    on = on and menu.frame ~= nil
+    if not on and not menu.flat then return end
+    menu.flat = on
+    if menu.key == "micro" then flatMicro(menu, on) else flatBagBar(menu, on) end
+end
 for _, key in ipairs({ "micro", "bags" }) do
     local menu = holderFor(key)
     bars:RegisterExtra(key, {
@@ -155,6 +345,7 @@ for _, key in ipairs({ "micro", "bags" }) do
                 local width, height = footprint(key)
                 menu.holder:SetSize(math.max(width, 1), math.max(height, 1))
                 paint(menu)
+                flatten(menu, wantsFlat())
                 -- Showing the micro menu runs Blizzard's layout, which reads the
                 -- holder's screen position: give it one before ApplyNow places it.
                 if menu.holder:GetNumPoints() == 0 then
@@ -162,6 +353,7 @@ for _, key in ipairs({ "micro", "bags" }) do
                 end
                 menu.holder:Show()
             else
+                flatten(menu, false)
                 release(menu)
             end
         end,

@@ -23,6 +23,18 @@ local unpack = unpack or table.unpack
 -- bottom inset (44), as for the action bars.
 chat.DEFAULT_POSITION = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 8, y = 60 }
 chat.SIZE_LIMITS = { width = { 200, 1000, true }, height = { 60, 600, true } }
+-- Each layout's window size: Aurochs as above; Blizzard Classic and Modern take
+-- the height of Blizzard's first chat window in their Edit Mode layouts
+-- (AuroCapture, 1080p). Blizzard's 430 width runs under bar 2 and Modern's
+-- player frame, unseen as its chat has no background; AuroUI's window has one,
+-- so it ends short of bar 2 (x 360).
+chat.LAYOUT_SIZES = { aurochs = { 380, 80 }, classic = { 300, 120 }, modern = { 300, 170 } }
+
+-- Blizzard Classic and Modern leave the chat buttons where Blizzard draws
+-- them: shown, in the button column left of the window.
+function chat:BlizzardColumn()
+    return engine.Layout:IsBlizzard()
+end
 
 -- Blizzard's values while AuroChat holds the window: size, clamp, the
 -- column's anchors (and whether Blizzard has moved the column since), and
@@ -319,11 +331,13 @@ function chat:ApplyPosition()
     local on = placing and not editing()
     setSize(frame, on)
     setClamp(frame, on)
-    placeColumn(frame, on)
-    placeRow(on)
+    -- Blizzard's layouts keep Blizzard's column and its buttons.
+    local moveButtons = on and not self:BlizzardColumn()
+    placeColumn(frame, moveButtons)
+    placeRow(moveButtons)
 end
 
 -- A change of tabs moves the row that follows the last one.
 function chat:PlaceButtonRow()
-    if self:IsPlacing() and not editing() then placeRow(true) end
+    if self:IsPlacing() and not editing() and not self:BlizzardColumn() then placeRow(true) end
 end

@@ -143,12 +143,14 @@ local function noHonor() return type(UnitHonorMax) ~= "function" end
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "select", key = "edge", label = "Screen edge", choices = EDGES,
-      description = "The panel runs along the top or the bottom of the screen." }),
+      description = "The panel runs along the top or the bottom of the screen. Choosing a layout sets it: the "
+          .. "bottom in Aurochs, the top in Blizzard Classic and Modern, whose action bars sit on the bottom." }),
     setting({ type = "range", key = "height", label = "Bar height", min = LIMITS.height[1], max = LIMITS.height[2],
       step = 1, description = "How tall the panel is." }),
     setting({ type = "toggle", key = "reserveSpace", label = "Reserve space for the bar",
-      description = "AuroUI's frames on that edge move clear of the bar, as do the minimap, buffs, the objective "
-          .. "tracker and the top-centre widgets. Chat windows stay put. Waits for combat to end." }),
+      description = "AuroUI's frames on that edge move clear of the bar: down below a top bar, up above a bottom "
+          .. "one. The minimap, buffs, the objective tracker and the top-centre widgets move too. Chat windows "
+          .. "stay put. Waits for combat to end." }),
     setting({ type = "range", key = "edgePadding", label = "Gap beside the bar", min = LIMITS.edgePadding[1],
       max = LIMITS.edgePadding[2], step = 1, description = "Extra room between the panel and the frames moved clear of it.",
       disabled = stripOff("reserveSpace"), disabledReason = "Turn on Reserve space first." }),
@@ -260,6 +262,16 @@ engine:On("LayoutShared", function(name)
 end)
 engine:On("EditModeChanged", function()
     if panel.active then panel:Layout() end
+end)
+-- A layout puts the panel on its edge: the top in Classic and Modern, where
+-- Blizzard's action bars hold the bottom, the bottom in Aurochs. Classic and
+-- Modern also turn the strips off (AuroBars' status bars take over).
+engine:On("LayoutPresetChanged", function(name)
+    if db then db.edge = engine.Layout:IsBlizzard(name) and "TOP" or "BOTTOM" end
+    if panel.active then
+        panel:ReadStrips()
+        panel:Apply()
+    end
 end)
 engine.Skin:OnChange(function()
     if panel.active then panel:Refresh() end

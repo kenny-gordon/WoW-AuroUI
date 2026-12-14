@@ -264,15 +264,16 @@ assert(profile().playerAuras.followMinimap and profile().positions.buffs.x == 70
 assert(engine.Layout:Publish("AuroMaps", "minimapLeft", nil))
 assert(profile().positions.buffs.x == -214 and buffs.points[1][4] == -214, "back to the default without AuroMaps")
 
--- Blizzard Classic and Modern keep Blizzard's spot: the boxes do not follow the map there.
+-- Blizzard Classic and Modern use the same spot and follow the map as Aurochs does.
 assert(engine.Layout:Publish("AuroMaps", "minimapLeft", 800))
 assert(engine.Layout:ApplyLayout("classic"))
-assert(profile().positions.buffs.x == -255 and profile().positions.buffs.y == -10 and buffs.points[1][4] == -255)
-assert(profile().positions.debuffs.x == -270 and debuffs.points[1][5] == -155)
+assert(profile().positions.buffs.x == 800 - 1000 - 12 and profile().positions.buffs.y == -4)
+assert(buffs.points[1][4] == -212)
+assert(profile().positions.debuffs.x == -212 and debuffs.points[1][5] == -103)
 assert(engine.Layout:SetUnlocked(true))
 engine.Layout:Nudge(entry, -10, 0)
 assert(engine.Layout:SetUnlocked(false))
-assert(profile().playerAuras.followMinimap == true and profile().positions.buffs.x == -265, "moves stay put")
+assert(profile().playerAuras.followMinimap == false and profile().positions.buffs.x == -222, "moves stay put")
 assert(engine.Layout:ApplyLayout("aurochs"))
 assert(profile().positions.buffs.x == 800 - 1000 - 12 and buffs.points[1][4] == -212, "Aurochs follows again")
 assert(engine.Layout:Publish("AuroMaps", "minimapLeft", nil))

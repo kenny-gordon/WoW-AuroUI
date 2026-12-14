@@ -310,14 +310,12 @@ local function add(setting)
     return setting
 end
 
--- What Blizzard's frame art fixes in Classic and Modern (Frame.lua's
--- UnitConfig); the player's own values come back in Aurochs.
-local ART_FIXED = {
-    width = true, height = true, powerHeight = true, powerFilter = true, showPortrait = true,
-    healthColor = true, healthBackground = true, textSize = true, fitText = true, minTextSize = true,
-    auraPlacement = true, highlightAggro = true, highlightTarget = true, highlightMouseover = true,
-}
-local ART_REASON = "Blizzard's layouts draw Blizzard's frame here; pick Aurochs to change this."
+-- Blizzard's layouts fix a frame's size (Frame.lua's UnitConfig); the
+-- player's own size comes back in Aurochs.
+local SIZE_REASON = "Blizzard's layouts use Blizzard's frame sizes; pick Aurochs to change this."
+local function sizeFixed(unit, key)
+    return (key == "width" or key == "height") and frames.blizzardSizes[unit] ~= nil
+end
 
 for _, info in ipairs(everyFrame) do
     local unit = info.unit
@@ -333,16 +331,16 @@ for _, info in ipairs(everyFrame) do
         refresh()
     end
     local function frameSetting(setting)
-        if frames.artKinds[unit] and ART_FIXED[setting.key] then
+        if sizeFixed(unit, setting.key) then
             local own, ownReason = setting.disabled, setting.disabledReason
-            local function blizzard() return engine.Layout:GetStyle() == "blizzard" end
+            local function blizzard() return engine.Layout:IsBlizzard() end
             setting.disabled = function()
                 if blizzard() then return true end
                 if type(own) == "function" then return own() end
                 return own
             end
             setting.disabledReason = function()
-                if blizzard() then return ART_REASON end
+                if blizzard() then return SIZE_REASON end
                 if type(ownReason) == "function" then return ownReason() end
                 return ownReason
             end
@@ -609,8 +607,7 @@ for _, entry in ipairs({
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.followMinimap", label = "Keep beside the minimap",
       description = "With AuroMaps on, the boxes keep a small gap left of the map wherever it is. Moving a box "
-          .. "sideways turns this off; Reset positions turns it on again. Only the Aurochs layout follows "
-          .. "the map: Blizzard Classic and Modern keep Blizzard's spot.",
+          .. "sideways turns this off; Reset positions turns it on again.",
       apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon",
@@ -685,8 +682,8 @@ engine:On("LayoutShared", function(name)
     handle:WhenSafe("followMinimap", function() frames:PlacePlayerAuras(db) end)
 end)
 
--- A layout switch restyles the frames live: Blizzard's art in Classic and
--- Modern, the flat look in Aurochs (see Frame.lua's UnitConfig).
+-- A layout switch resizes the frames live: Blizzard's sizes in Classic and
+-- Modern, the player's own in Aurochs (see Frame.lua's UnitConfig).
 engine:On("LayoutPresetChanged", function()
     if not (db and handle and handle:IsEnabled()) then return end
     handle:WhenSafe("layoutStyle", function() apply(true) end)

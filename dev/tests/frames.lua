@@ -161,7 +161,7 @@ local function boot(withBars)
     end
     if withBars then
         local bars = {}
-        for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Art", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
+        for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
     end
     e.events.scripts.OnEvent(e.events, "ADDON_LOADED", "AuroEngine")
     e.events.scripts.OnEvent(e.events, "PLAYER_LOGIN")
@@ -224,10 +224,9 @@ engine.Layout:SetBottomStack("Test", 200)
 assert(point(player)[5] == 68 and point(target)[5] == 70, "beside the stack, not on it")
 engine.Layout:SetBottomStack("Test", nil)
 
--- Blizzard Classic and Modern: the unit frames take Blizzard's spots and
--- Blizzard's size; as on Blizzard's frames a small frame may sit in a
--- neighbour's empty corner, but none covers another's health bar at
--- 1920x1080. Aurochs brings back its own.
+-- Blizzard Classic and Modern: the unit frames take Blizzard's spots at the
+-- size of Blizzard's visible frame (portrait and bars), drawn flat; no frame
+-- covers another at 1920x1080. Aurochs brings back its own.
 local function rect(position, width, height)
     local function across(spot) return spot:find("LEFT") and 0 or spot:find("RIGHT") and 1 or 0.5 end
     local function up(spot) return spot:find("BOTTOM") and 0 or spot:find("TOP") and 1 or 0.5 end
@@ -242,50 +241,37 @@ local unitFrames = { player = player, target = target, focus = focus, pet = pet,
 for _, name in ipairs({ "classic", "modern" }) do
     assert(engine.Layout:ApplyLayout(name))
     local positions = frames.db.positions
-    local boxes, bars = {}, {}
+    local boxes = {}
     for unit, frame in pairs(unitFrames) do
         local position = positions[unit]
         assert(point(frame)[1] == position.point and point(frame)[4] == position.x and point(frame)[5] == position.y, unit)
-        local box = rect(position, frame.width, frame.height)
-        local health = frame.auro.art.health
-        boxes[unit] = box
-        bars[unit] = { box[1] + health[1], box[4] - health[2] - health[4], box[1] + health[1] + health[3],
-            box[4] - health[2] }
+        boxes[unit] = rect(position, frame.width, frame.height)
     end
     for one, a in pairs(boxes) do
-        for other, b in pairs(bars) do assert(one == other or apart(a, b), name .. ": " .. one .. " on " .. other) end
+        for other, b in pairs(boxes) do assert(one == other or apart(a, b), name .. ": " .. one .. " on " .. other) end
     end
 end
+-- Blizzard's spots, moved in by the clear margin round Blizzard's art.
 assert(engine.Layout:ApplyLayout("classic"))
-assert(point(player)[1] == "TOPLEFT" and point(player)[3] == "TOPLEFT" and point(player)[4] == 4 and point(player)[5] == -4)
-assert(point(target)[4] == 250 and point(tot)[4] == 374 and point(focus)[4] == 500 and point(focus)[5] == -240)
+assert(point(player)[1] == "TOPLEFT" and point(player)[3] == "TOPLEFT" and point(player)[4] == 4 + 24 and point(player)[5] == -4 - 19)
+assert(point(target)[4] == 250 + 17 and point(tot)[4] == 374 + 5 and point(focus)[4] == 500 + 17 and point(focus)[5] == -240 - 19)
 assert(engine.Layout:ApplyLayout("modern"))
-assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[3] == "BOTTOM" and point(player)[5] == 250)
-assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 300 and point(focus)[4] == 520)
+assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[3] == "BOTTOM" and point(player)[4] == -300 - 21 and point(player)[5] == 250 + 21)
+assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 300 + 17 and point(focus)[4] == 520 + 17)
+assert(point(tot)[4] == 424 + 5 and point(tot)[5] == 183 + 7)
 
--- Classic and Modern reskin the frames live as Blizzard's (L5): the frame
--- art and bar atlases on AuroUI's own frames, Blizzard's sizes, the name in
--- gold above the bars, the level in its circle; secure clicks stay.
+-- AuroUI's flat look in Blizzard's layouts: no Blizzard art, the flat bar
+-- backgrounds, AuroUI's text; secure clicks stay.
 local function shown(region) return region:IsShown() end
-assert(player.width == 232 and player.height == 100 and target.width == 232 and focus.width == 232)
-assert(pet.width == 120 and pet.height == 49 and tot.width == 120 and focusTarget.height == 49)
-assert(player.auro.art.type == "Player" and focus.auro.art.type == "Target" and pet.auro.art.type == "TargetofTarget")
-assert(shown(player.artHolder) and player.artHolder.texture.atlas == "UI-HUD-UnitFrame-Player-PortraitOn")
-assert(target.artHolder.texture.atlas == "UI-HUD-UnitFrame-Target-PortraitOn")
-assert(player.health.barTexture == "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health")
-assert(target.health.barTexture == "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health")
-assert(player.power.barTexture:find("^UI%-HUD%-UnitFrame%-Player%-PortraitOn%-Bar%-")
-    or player.power.barTexture == "Interface\\TargetingFrame\\UI-StatusBar")
-assert(not shown(player.health.bg) and not shown(player.power.bg), "Blizzard's bars have no flat background")
-assert(player.health.width == 124 and player.health.height == 15 and player.power.height == 10)
-assert(shown(player.portrait) and player.portrait.width == 60 and player.portrait.height == 60)
-assert(player.nameText.textColor[1] == 1 and player.nameText.textColor[2] == 0.82, "Blizzard's gold name")
-assert(player.nameText.font[2] == 10)
-assert(shown(player.artHolder.levelCircle) and player.artHolder.levelCircle.atlas == "UI-HUD-UnitFrame-SmallCircle")
-assert(not shown(pet.artHolder.levelCircle), "small frames have no level circle")
+assert(player.width == 187 and player.height == 60 and target.width == 189 and focus.width == 189)
+assert(pet.width == 115 and pet.height == 37 and tot.width == 115 and focusTarget.height == 37)
+assert(player.auro.art == nil and player.artHolder == nil, "no Blizzard frame art")
+assert(shown(player.health.bg) and shown(player.power.bg))
+assert(player.health.barTexture ~= "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health")
+assert(player.nameText.font[2] == 11)
 assert(player.attributes["*type1"] == "target" and player.attributes["*type2"] == "togglemenu")
 assert(target.castBar, "the target keeps its cast bar")
--- Settings Blizzard's frame fixes wait for Aurochs; the player's own values stay saved.
+-- Only the size waits for Aurochs; the player's own values stay saved.
 local function settingFor(key)
     for _, setting in ipairs(engine.modules.AuroFrames.options.settings) do
         if setting.key == key then return setting end
@@ -297,15 +283,10 @@ assert(profile().units.player.width == 260)
 assert(settingFor("units.player.healthFormat").disabled == nil, "text formats stay the player's")
 assert(engine.Layout:ApplyLayout("aurochs"))
 assert(point(player)[4] == -280 and point(player)[5] == 68 and point(target)[4] == 280 and point(pet)[4] == -540)
--- Aurochs restores the flat look exactly.
+-- Aurochs restores the player's sizes.
 assert(not widthSetting.disabled())
 assert(player.width == 260 and player.height == 60 and focus.width == 141 and pet.width == 115 and tot.height == 37)
-assert(not player.auro.art and not shown(player.artHolder) and not shown(player.artHolder.level))
-assert(shown(player.health.bg) and shown(player.power.bg))
-assert(player.health.barTexture ~= "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health")
 assert(player.power.points[1][1] == "BOTTOMLEFT" and player.power.height == 10)
-assert(player.nameText.font[2] == 11)
-
 -- Text: Blizzard's font with its soft shadow, no outline (the user's M5 choice).
 assert(player.nameText.font[1] == env.STANDARD_TEXT_FONT and player.nameText.font[2] == 11
     and player.nameText.font[3] == "")
@@ -437,6 +418,20 @@ set("units.target.nameLength", 3)
 assert(target.nameText.text == "Ünï")
 assert(UnitFrame:ShortName(secret, 3) == secret)
 set("units.target.nameLength", 0)
+-- A long name shrinks toward Smallest text before the client cuts it; a short
+-- one gets the full size back.
+function target.nameText:GetStringWidth() return #(self.text or "") * self.font[2] / 2 end
+local fullSize = target.nameText.font[2]
+state.names.target = string.rep("Longname ", 8)
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+local fitted = target.nameText.font[2]
+assert(fitted < fullSize and fitted == 10, "long names shrink, down to the minimum")
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+assert(target.nameText.font[2] == fitted, "a second measure keeps the fitted size")
+state.names.target = "Ünïcode Name"
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+assert(target.nameText.font[2] == fullSize)
+target.nameText.GetStringWidth = nil
 
 -- Raid markers sit outside the frame, away from the screen centre.
 assert(target.raidTarget.hidden and target.raidTarget.points[1][1] == "LEFT")
@@ -670,10 +665,10 @@ assert(face.texture == nil, "a portrait that cannot be drawn is cleared")
 state.failPortrait = nil
 player.scripts.OnEvent(player, "UNIT_MODEL_CHANGED", "player")
 assert(face.texture == "portrait:player")
--- Blizzard's art rings the whole round portrait; Aurochs crops it square again.
+-- Blizzard's layouts keep AuroUI's square crop, sized to the frame.
 assert(engine.Layout:ApplyLayout("classic"))
 player.scripts.OnEvent(player, "UNIT_PORTRAIT_UPDATE", "player")
-assert(face.texCoord[1] == 0 and face.width == 60 and anchor(face, "TOPLEFT")[4] == 24)
+assert(face.texCoord[1] == 0.15 and face.width == player.height - 2 * edge)
 assert(engine.Layout:ApplyLayout("aurochs"))
 player.scripts.OnEvent(player, "UNIT_PORTRAIT_UPDATE", "player")
 assert(face.texCoord[1] == 0.15 and face.width == player.height - 2 * edge)

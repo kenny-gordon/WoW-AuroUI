@@ -87,8 +87,8 @@ local MAX_TAGS = 6
 local POLL_INTERVAL = 0.25
 
 -- Parts add surfaces to every frame (portrait, detail row, status icons,
--- health prediction, auras, Blizzard's art: UnitFrameDetails.lua,
--- UnitFramePrediction.lua, UnitFrameAuras.lua, UnitFrameArt.lua). A part
+-- health prediction, auras: UnitFrameDetails.lua, UnitFramePrediction.lua,
+-- UnitFrameAuras.lua). A part
 -- is a table with any of:
 --   defaults      options it adds to UnitFrame.defaults
 --   configure     fn(frame), after the frame's own geometry (out of combat)
@@ -476,7 +476,6 @@ end
 -- Text over the health bar: contrast follows the bar; dead and offline grey.
 local function paintText(frame)
     local state = frame.auro
-    if state.art then UnitFrame:PaintArtText(frame); return end
     local bar, shade = state.barColor, state.shade or 1
     Media:SetBarTextColor(frame.nameText, bar[1], bar[2], bar[3], shade, shade, shade)
     if not state.valueFaded then Media:SetBarTextColor(frame.valueText, bar[1], bar[2], bar[3], 1, 1, 1) end
@@ -486,11 +485,6 @@ end
 
 function UnitFrame:UpdateColor(frame)
     local state, unit = frame.auro, frame.unit
-    if state.art then
-        self:ColorArt(frame)
-        paintText(frame)
-        return
-    end
     local r, g, b = self:PowerColor(unit)
     frame.power:SetStatusBarColor(r, g, b, 1)
     Media:SetBarBackground(frame.power.bg, r * 0.22, g * 0.22, b * 0.22, 1)
@@ -544,7 +538,6 @@ end
 -- bar, or on its top line (textTop, textY below the top edge).
 local function anchorText(frame)
     local state = frame.auro
-    if state.art then UnitFrame:AnchorArtText(frame); return end
     local side = state.textTop and "TOP" or ""
     local y = state.textY or 0
     local name, value = frame.nameText, frame.valueText
@@ -610,8 +603,6 @@ end
 -- is off for this unit. Plain bars, so this also runs in combat.
 local function layoutBars(frame)
     local state = frame.auro
-    -- Blizzard's art (UnitFrameArt.lua) keeps its bars where it put them.
-    if state.art then return end
     local edge, left, right = state.edge, state.barLeft, state.barRight
     local powerHeight = option(frame, "powerHeight")
     local shown = state.powerShown
@@ -644,11 +635,39 @@ function UnitFrame:UpdatePower(frame)
     setValueText(frame, frame.powerText, true)
 end
 
+-- A long name shrinks toward Smallest text before the client cuts it (with
+-- Fit text on). Font widths scale with size, so one measure is enough; a
+-- restricted name or value cannot be measured and keeps its size.
+local function fitName(frame)
+    local state, text = frame.auro, frame.nameText
+    local size = state.textSize
+    if not (size and state.healthWidth) or state.textHidden or not option(frame, "fitText") then return end
+    local fitted = size
+    local ok, width = pcall(text.GetStringWidth, text)
+    if not (ok and known(width, "number")) then return end
+    local room = state.healthWidth - 4 - (state.valueInset or 4)
+    if state.valueShown then
+        local valueOK, valueWidth = pcall(frame.valueText.GetStringWidth, frame.valueText)
+        if not (valueOK and known(valueWidth, "number")) then return end
+        room = room - valueWidth - 4
+    end
+    local natural = width * size / (state.nameSize or size)
+    if natural > room and natural > 0 then
+        local minimum = math.max(6, math.min(18, option(frame, "minTextSize")))
+        fitted = math.max(math.min(minimum, size), math.floor(size * room / natural))
+    end
+    if fitted ~= state.nameSize then
+        state.nameSize = fitted
+        UnitFrame:SetTextStyle(text, fitted, option(frame, "textStyle"))
+    end
+end
+
 function UnitFrame:UpdateName(frame)
     local text = frame.nameText
     if not option(frame, "showName") then text:SetText(""); return end
     local name = self:ShortName(self:DisplayName(frame.unit), option(frame, "nameLength"))
     if not try(frame, "name", "The unit name cannot be shown", text.SetText, text, name) then text:SetText("?") end
+    fitName(frame)
 end
 
 -- Range fading on top of the status and fader opacity. Forever restricts
@@ -939,7 +958,7 @@ function UnitFrame:Adopt(owner, frame, unit, options)
     frame.unitToken, frame.unit = unit, unit
     -- Parts build these on first use.
     frame.portrait, frame.detailText, frame.prediction, frame.statusIcons, frame.highlight = false, false, false, false, false
-    frame.auraRow, frame.dispelBorder, frame.privateAuras, frame.artHolder = false, false, false, false
+    frame.auraRow, frame.dispelBorder, frame.privateAuras = false, false, false
     frame.auro = { owner = owner, warned = {}, barColor = { 0.2, 0.55, 0.25 }, powerColor = { 0.25, 0.45, 0.75 },
         onUnitChanged = options.onUnitChanged, onUnavailable = options.onUnavailable, onUpdate = options.onUpdate,
         watch = options.watch ~= false }
@@ -1057,51 +1076,44 @@ function UnitFrame:Configure(frame, cfg, shared)
     state.warned = {}
     local width, height = option(frame, "width"), option(frame, "height")
     frame:SetSize(width, height)
-    -- Blizzard's art (UnitFrameArt.lua) when a module asks for it.
-    local art = self.ART and self.ART[option(frame, "art") or ""]
-    if state.art and not art then self:RestoreFlat(frame) end
-    state.art = art or nil
     local edge = engine.Pixel:Px(1, frame)
     local powerHeight = option(frame, "powerHeight")
     local power = frame.power
-    if art then
-        self:LayoutArt(frame, art)
-    else
-        -- A square 2D portrait on one side, the frame's full height, as Blizzard's.
-        local left, right = edge, edge
-        if option(frame, "showPortrait") then
-            local portrait = frame.portrait
-            if not portrait then
-                portrait = frame:CreateTexture(nil, "ARTWORK")
-                frame.portrait = portrait
-            end
-            local size = height - 2 * edge
-            portrait:ClearAllPoints()
-            portrait:SetSize(size, size)
-            if option(frame, "portraitSide") == "RIGHT" then
-                portrait:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -edge, -edge)
-                right = 2 * edge + size
-            else
-                portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", edge, -edge)
-                left = 2 * edge + size
-            end
-            portrait:Show()
-        elseif frame.portrait then
-            frame.portrait:Hide()
+    -- A square 2D portrait on one side, the frame's full height, as Blizzard's.
+    local left, right = edge, edge
+    if option(frame, "showPortrait") then
+        local portrait = frame.portrait
+        if not portrait then
+            portrait = frame:CreateTexture(nil, "ARTWORK")
+            frame.portrait = portrait
         end
-        state.edge, state.barLeft, state.barRight = edge, left, right
-        state.healthWidth = width - left - right
-        -- The full strip until the unit is known (healers only decides then).
-        state.powerShown = powerHeight > 0
-        layoutBars(frame)
-        power:ClearAllPoints()
-        power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", left, edge)
-        power:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, edge)
-        power:SetHeight(math.max(powerHeight, 1))
+        local size = height - 2 * edge
+        portrait:ClearAllPoints()
+        portrait:SetSize(size, size)
+        if option(frame, "portraitSide") == "RIGHT" then
+            portrait:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -edge, -edge)
+            right = 2 * edge + size
+        else
+            portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", edge, -edge)
+            left = 2 * edge + size
+        end
+        portrait:Show()
+    elseif frame.portrait then
+        frame.portrait:Hide()
     end
+    state.edge, state.barLeft, state.barRight = edge, left, right
+    state.healthWidth = width - left - right
+    -- The full strip until the unit is known (healers only decides then).
+    state.powerShown = powerHeight > 0
+    layoutBars(frame)
+    power:ClearAllPoints()
+    power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", left, edge)
+    power:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, edge)
+    power:SetHeight(math.max(powerHeight, 1))
     local requested = option(frame, "textSize")
     local size = fitText(frame)
     styleText(frame, frame.nameText, size)
+    state.nameSize = size
     styleText(frame, frame.valueText, size)
     styleText(frame, frame.powerText, math.max(8, requested - 2))
     anchorText(frame)

@@ -200,11 +200,27 @@ microContainer:SetPoint("BOTTOMRIGHT", env.UIParent, "BOTTOMRIGHT", 0, 0)
 env.MicroMenuContainer = microContainer
 local microButton = client.widget("Button", "CharacterMicroButton", microContainer)
 microContainer.GetChildren = function() return microButton end
-local bagsBar = client.widget("Frame", "BagsBar", env.UIParent)
+microContainer.BorderArt = microContainer:CreateTexture()
+microButton.Background = microButton:CreateTexture()
+local bagDivider = client.widget("Frame", nil, env.UIParent)local bagsBar = client.widget("Frame", "BagsBar", env.UIParent)
 bagsBar.width, bagsBar.height = 200, 40
 bagsBar:SetPoint("BOTTOMRIGHT", microContainer, "TOPRIGHT", 0, 4)
 env.BagsBar = bagsBar
-env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
+bagsBar.BorderArt = bagsBar:CreateTexture()
+bagsBar.HorizontalDividersPool = { EnumerateActive = function() return pairs({ [bagDivider] = true }) end }
+bagsBar.UpdateDividers = function() end
+local backpack = client.widget("Button", "MainMenuBarBackpackButton", bagsBar)
+env.MainMenuBarBackpackButton = backpack
+backpack.NormalTexture, backpack.pushedTexture = backpack:CreateTexture(), backpack:CreateTexture()
+backpack.highlightTexture, backpack.SlotHighlightTexture = backpack:CreateTexture(), backpack:CreateTexture()
+backpack.icon, backpack.SquareMask = backpack:CreateTexture(), backpack:CreateTexture()
+backpack.icon.mask = backpack.SquareMask
+backpack.UpdateTextures = function(self)
+    self.highlightTexture:SetAtlas("bag-highlight")
+    self.highlightTexture:SetAlpha(0.4)
+    self.SlotHighlightTexture:SetAtlas("bag-highlight")
+end
+backpack:UpdateTextures()env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
 env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
 env.MainStatusTrackingBarContainer = client.widget("Frame", "MainStatusTrackingBarContainer", env.UIParent)
 env.QuickKeybindFrame = client.widget("Frame", "QuickKeybindFrame", env.UIParent)
@@ -227,7 +243,7 @@ local engine, bars = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Art", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
+for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
 local function set(key, value)
@@ -325,36 +341,25 @@ local function settingOf(key)
 end
 local function isOff(setting) return setting.disabled == true or (type(setting.disabled) == "function" and setting.disabled()) end
 local savedSize = bars.db.bars["1"].size
-assert(bars:Style() == "flat" and bars:SkinMode() == "flat" and not (bars:ArtFrames() and bars:ArtFrames().frame:IsShown()))
+assert(bars:SkinMode() == "flat" and bars.ArtFrames == nil and bars.Style == nil, "no bar art at all")
 for _, name in ipairs({ "classic", "modern" }) do
     assert(engine.Layout:ApplyLayout(name))
     assert(at("1").point == "BOTTOMRIGHT" and at("1").relPoint == "BOTTOM" and at("1").x == -39 and at("1").y == 2)
     assert(point(bar1)[1] == "BOTTOMRIGHT" and point(bar1)[3] == "BOTTOM" and point(bar1)[5] == 2)
-    assert(at("2").point == "BOTTOMLEFT" and at("2").x == -579 and at("2").y == 88 and at("3").x == 5)
+    assert(at("2").point == "BOTTOMLEFT" and at("2").x == -601 and at("2").y == 88 and at("3").point == "BOTTOMRIGHT" and at("3").x == 591)
+    assert(at("stance").x == -601 and at("pet").x == -39, "the rows above share bar 1's and the status bars' edges")
     assert(at("4").point == "RIGHT" and at("4").x == -5 and at("5").x == -55)
     assert(at("micro").relPoint == "BOTTOM" and at("micro").x == -34.5 and at("bags").x == 274.5)
     assert(not bars.db.bars["1"].moved and not bars.db.bars["2"].moved and not bars.db.micro.moved)
     assert(near(engine.Layout:GetBottomStack(), 137 + 30), "the stance bar on top of bar 2")
     -- Blizzard's shape: 12 buttons of 45 with 2 between; bars 4 and 5 as columns; the player's own sizes stay saved.
-    assert(bars:Style() == "blizzard")
     assert(header("1").width == 562 and header("1").height == 45, "Blizzard's 562 wide main bar")
     assert(header("2").width == 562 and header("4").width == 45 and header("4").height == 12 * 45 + 11 * 2)
     assert(header("stance").width == 3 * 30 + 2 * 2)
     assert(near(point(two)[4], 47 / (45 / bars.list["1"].nativeSize)))
     assert(bars.db.bars["1"].size == savedSize)
-    -- Blizzard's own button art in place of the flat skin.
-    assert(bars:SkinMode() == "blizzard" and bars:SkinInfo(one).mode == "blizzard" and one.NormalTexture.alpha == 1)
-    -- Bar art on AuroBars' own frames, never on Blizzard's.
-    local art = bars:ArtFrames()
-    assert(art and art.frame:IsShown() and art.frame:GetParent() == bar1)
-    assert(art.border.atlas == "UI-HUD-ActionBar-Frame" and point(art.border)[4] == -6 and point(art.border, 2)[4] == 4)
-    assert(art.shownDividers == 11 and art.dividers[1]:IsShown() and near(point(art.dividers[1])[4], 47 + 5))
-    assert(art.text.text == "1" and point(art.page)[1] == "BOTTOMRIGHT" and point(art.page)[3] == "BOTTOMLEFT")
-    assert(art.arrows.up.attributes.type == "actionbar" and art.arrows.up.attributes.action == "increment")
-    assert(art.arrows.down.attributes.action == "decrement" and point(art.arrows.down)[5] == -10)
-    assert(art.left.texture.atlas == "ui-hud-actionbar-wyvern-left" and art.right.texture.atlas == "ui-hud-actionbar-wyvern-right")
-    assert(point(art.left)[1] == "RIGHT" and point(art.left)[3] == "LEFT" and point(art.left)[4] == 30)
-    assert(point(art.right)[1] == "LEFT" and point(art.right)[4] == -30)
+    -- Blizzard's places and sizes, but AuroUI's flat buttons.
+    assert(bars:SkinMode() == "flat" and bars:SkinInfo(one).mode == "flat" and one.NormalTexture.alpha == 0)
     -- The shape settings are off, with the reason; the rest stay.
     for _, key in ipairs({ "bars.1.size", "bars.1.rows", "bars.1.padding", "bars.1.scale", "bars.4.rows", "buttonSize" }) do
         local setting = settingOf(key)
@@ -366,8 +371,7 @@ for _, name in ipairs({ "classic", "modern" }) do
     assert(not isOff(settingOf("bars.1.show")) and not isOff(settingOf("bars.1.enabled")))
 end
 assert(engine.Layout:ApplyLayout("aurochs"))
-assert(bars:Style() == "flat" and bars:SkinMode() == "flat" and bars:SkinInfo(one).mode == "flat" and one.NormalTexture.alpha == 0)
-assert(not bars:ArtFrames().frame:IsShown(), "Aurochs hides the bar art")
+assert(bars:SkinMode() == "flat" and bars:SkinInfo(one).mode == "flat" and one.NormalTexture.alpha == 0)
 assert(header("1").width == 12 * 36 + 11 * 4 and header("4").width == 36, "the flat shape comes back")
 assert(not isOff(settingOf("bars.1.size")) and not isOff(settingOf("buttonSize")))
 assert(at("1").point == "BOTTOM" and at("1").relPoint == nil and at("1").y == 24 and point(bar1)[5] == 24)
@@ -757,6 +761,32 @@ set("bags.enabled", false)
 assert(bagsBar:GetParent() == env.UIParent and point(bagsBar)[2] == microContainer and not bagHolder:IsShown())
 set("bags.enabled", true)
 assert(bagsBar:GetParent() == bagHolder)
+-- Classic and Modern: the bag bar at Blizzard's scale (the saved 0.6 stays for Aurochs),
+-- and the status bars on in Blizzard's place and size: 1192 wide flat rows from bar 1's left edge.
+set("status.enabled", false)
+assert(engine.Layout:ApplyLayout("modern"))
+assert(bagsBar.scale == 1 and bars.db.bags.scale == 0.6 and near(bagHolder.height, 40 + 4))
+assert(status:IsShown() and status.width == 1192 and status.height == 17 + 17 - 1, "two of Blizzard's containers")
+assert(at("status").point == "BOTTOMLEFT" and at("status").x == -601 and at("status").y == 51)
+assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"))
+local xpRow, repRow = bars:StatusRows().xp, bars:StatusRows().reputation
+assert(xpRow.look == nil and xpRow.bar:IsShown() and xpRow.frame.height == 17, "AuroUI's flat bar, Blizzard's size")
+assert(xpRow.bar.atlas == nil and repRow.bar:IsShown())
+assert(point(repRow.frame)[5] == 16, "Blizzard's rows overlap by one")
+-- The menus in AuroUI's flat look: Blizzard's frame art and button backgrounds faded, flat surfaces instead.
+assert(microContainer.BorderArt.alpha == 0 and microButton.Background.alpha == 0 and engine.Skin:GetRoles(microButton))
+assert(bagsBar.BorderArt.alpha == 0 and bagDivider.alpha == 0 and backpack.NormalTexture.alpha == 0)
+assert(backpack.icon.mask == nil and backpack.highlightTexture.colorTexture and backpack.SlotHighlightTexture.colorTexture)
+backpack:UpdateTextures()
+assert(backpack.highlightTexture.colorTexture and backpack.highlightTexture.alpha == 1, "laid again after Blizzard's update")
+assert(engine.Layout:ApplyLayout("aurochs"))
+assert(microContainer.BorderArt.alpha == 1 and microButton.Background.alpha == 1 and backpack.NormalTexture.alpha == 1)
+assert(bagDivider.alpha == 1 and backpack.icon.mask == backpack.SquareMask and backpack.highlightTexture.atlas == "bag-highlight")
+assert(backpack.highlightTexture.alpha == 0.4, "Aurochs keeps Blizzard's menus")
+assert(engine.Layout:ApplyLayout("modern"))assert(engine.Layout:ApplyLayout("aurochs"))
+assert(bagsBar.scale == 0.6 and not status:IsShown(), "Aurochs: the saved scale, status bars off again")
+set("status.enabled", true)
+assert(status:IsShown() and xpRow.bar:IsShown() and status.width == 476)
 
 -- Fading: bar 2 on mouseover, to 20 %.
 local function tick(seconds)

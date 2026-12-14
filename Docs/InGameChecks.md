@@ -1042,39 +1042,70 @@ From Docs/Reviews/Menus-Review-2026-12.md.
 - [ ] A module that is off reads "off" at the right of its sidebar row, with
   a greyed icon; a paused one reads "paused".
 - [ ] Modules are listed by name within Frames, Combat and Interface.
+- [ ] Modules show plain names without the Auro prefix: Action Bars, Alts,
+  Bags, Chat, Click Casting, Damage Meter, Info Panel, Minimap, Nameplates,
+  Tooltips and Unit Frames. The sidebar, Overview, page title, breadcrumb,
+  footer, layout mover labels and chat messages all use them, and none is cut
+  off in the sidebar or the Overview switch.
+- [ ] `/auro disable minimap`, `/auro disable maps` and `/auro disable
+  AuroMaps` all turn off the same module; `/auro modules` lists
+  "Minimap (maps) - on". Saved settings from before the rename are kept.
 
-## L4 and L5: Classic and Modern as a reskin
+## L4 and L5: Classic and Modern in Blizzard's places
 
 From Docs/Reviews/Layouts-2026-12.md ("L4 and L5: what changed, and what is left").
+Classic and Modern copy Blizzard's places, sizes and scales. They keep AuroUI's
+flat look: no Blizzard bar art, gryphons or unit frame art.
 
-- [ ] `/auro layout classic`: with no reload, the action buttons show
-  Blizzard's own slot art, bar 1 sits in Blizzard's bar frame with a divider
-  between each button, the page arrows and number sit left of bar 1, and the
-  gryphons (Alliance) or wyverns (Horde) sit at either end. A neutral
-  character shows no end caps.
+- [ ] `/auro layout classic`: with no reload, the bars move to Blizzard's
+  places in your chosen button skin, with no bar frame art, page arrows or
+  end caps.
 - [ ] Classic: buttons are Blizzard's size (45, 2 apart); bars 4 and 5 are
   columns; pet and stance buttons look the right size beside Blizzard's
   (30 is an estimate). The bar shape settings are greyed out and say why.
-- [ ] Click the page arrows, in and out of combat: the page changes and the
-  number follows. Shift-scroll and Shift-number paging still work.
-- [ ] Classic: player, target, focus, pet, target of target, focus target
-  and party show Blizzard's portrait frames, bar textures, gold names and
-  level circles (player and target). Compare with Blizzard's own frames
-  (AuroFrames off, Edit Mode on Classic), side by side: portrait, bars, name
-  and level line up.
-- [ ] Mana, rage, energy and runic power bars use Blizzard's textures; health
-  is Blizzard's green. A grey (tapped) target shows a grey name.
-- [ ] Target a player of the other faction and an NPC of each reaction: the
-  reputation strip behind the name shows Blizzard's colours.
-- [ ] Click each frame (target, menu), see auras below them, and cast: the
-  cast bar still works. The size and text settings are greyed out and say why.
+- [ ] Shift-scroll and Shift-number paging still work, in and out of combat.
+- [ ] Classic: player, target, focus, pet, target of target and focus target
+  are AuroUI's flat frames at Blizzard's places. Compare with Blizzard's own
+  frames (AuroFrames off, Edit Mode on Classic), side by side: each flat
+  frame covers the portrait and bars of Blizzard's (player 187 x 60, target
+  and focus 189 x 60, the small ones 115 x 37), and no frame covers another.
+- [ ] Party cells are 120 x 53, flat, at Blizzard's party spot.
+- [ ] Click each frame (target, menu), see auras, and cast: the cast bar
+  still works. Only the width and height settings are greyed out and say why.
 - [ ] Do the same in `/auro layout modern`.
-- [ ] `/auro layout aurochs`: with no reload, bars and unit frames are flat
-  again exactly as before (button skin, sizes, portraits, text places and
-  colours). Your own bar and frame sizes are still there.
-- [ ] Switch layouts in combat: the restyle waits for combat to end.
+- [ ] `/auro layout aurochs`: with no reload, bars and unit frames go back to
+  their Aurochs places and your own sizes.
+- [ ] Switch layouts in combat: the size changes wait for combat to end.
 - [ ] After switching layouts and paging in combat, `taint.log` has no
   AuroBars or AuroFrames entries.
-- [ ] The layout editor may flag the target of target over the target
-  (Classic) and the focus over the target (Modern): that is Blizzard's own
-  spacing.
+### Side by side with Blizzard's Modern
+
+Take a 1920x1080 screenshot of Blizzard's Modern (AuroUI off) and one of
+`/auro layout modern` at the same spot, and compare them.
+
+- [ ] Main bar row: the micro menu and bag bar are Blizzard's size, beside
+  bar 1, so the row runs from bar 1 to the bag bar.
+- [ ] Bars 2 and 3 line up with the row below: bar 2's left edge is on bar 1's
+  left edge, bar 3's right edge on the status bars' right edge. Stance starts
+  at the same left edge; the pet bar ends at bar 2's right edge.
+- [ ] With the flat skin, the micro menu and bag bar have no gold frame: each
+  button is a flat square with a 1px border, the bag icons are cropped with no
+  round mask, hover is a white wash and an open bag shows the accent. Change a
+  bag and open and close bags: the look stays. Switch the skin to Blizzard's,
+  or /auro layout aurochs: Blizzard's art comes back.
+- [ ] The experience and reputation bars sit above bar 1 at Blizzard's place
+  and width (about x 365 to 1540), as AuroUI's flat rows. Blizzard's own
+  tracking bars stay hidden.
+- [ ] AuroPanel sits on the top edge with no strips. The minimap is in the
+  top right corner and the buffs and debuffs left of it, as in Aurochs, both
+  just below the panel. Move the map with /auro unlock: the boxes follow.
+  `/auro layout aurochs` puts the panel back on the bottom with its strip.
+- [ ] Chat: the window is at x 35 to 335, y 760 to 960 (300 x 170; Classic
+  300 x 120), clear of bar 2, the stance row and Modern's player frame. The voice and chat menu buttons are shown in Blizzard's column
+  at x about 15. Aurochs puts the window back at 380 x 80 with the buttons in
+  the tab row.
+- [ ] Meter: AuroMeter is at the top left (x 5 to 385, y 5 down) in Modern.
+  In Classic it sits at the left edge under the party, clear of the player
+  frame and above the chat's friends button. Nothing covers the chat in either.
+- [ ] `/reload` in Modern: everything above stays. No Lua errors, and
+  `taint.log` has no new entries.

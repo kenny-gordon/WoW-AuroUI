@@ -673,15 +673,28 @@ assert(at(100, 60), "a drag places the window")
 assert(Layout:Reset("AuroChat"))
 runTimers()
 assert(chat.db.position.x == 8 and at(8, 60), "reset")
--- Blizzard Classic and Modern: Blizzard's first chat window's corner; Aurochs brings back its own.
+-- Blizzard Classic and Modern: Blizzard's first chat window's corner and height,
+-- with Blizzard's button column and its buttons shown; Aurochs brings back its own.
 for _, name in ipairs({ "classic", "modern" }) do
     assert(Layout:ApplyLayout(name))
     runTimers()
     assert(chat.db.position.x == 35 and chat.db.position.y == 145 and at(35, 145), name)
+    local size = name == "modern" and 170 or 120
+    assert(chat.db.width == 300 and chat.db.height == size and frame1.width == 300 and frame1.height == size,
+        name .. ": Blizzard's height, clear of bar 2")
+    assert(not (column1.points[1] and column1.points[1][2] == chat.panels[frame1]) and not chat.rowPlaced,
+        name .. ": Blizzard's column")
+    assert(not rowAt(menuButton, deafenButton, 2) and menuButton.points[1][2] == column1, name .. ": buttons in it")
+    assert(column1.alpha == 1 and menuButton.alpha == 1 and not engine.ModuleHandle.IsTicking(chat.handle, "buttons"),
+        name .. ": shown, not on mouseover")
+    assert(chat.db.buttons == "mouseover", name .. ": the saved choice kept")
 end
 assert(Layout:ApplyLayout("aurochs"))
 runTimers()
 assert(chat.db.position.x == 8 and at(8, 60))
+assert(chat.db.width == 380 and chat.db.height == 80 and frame1.width == 380, "Aurochs' size")
+assert(column1.points[1][2] == chat.panels[frame1] and rowAt(menuButton, deafenButton, 2), "the Aurochs tab row")
+assert(engine.ModuleHandle.IsTicking(chat.handle, "buttons"), "mouseover again")
 -- Blizzard re-anchors, resizes and clamps it (Edit Mode's layout, its chat code): put back next frame.
 frame1:ClearAllPoints()
 frame1:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 145)

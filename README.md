@@ -518,7 +518,8 @@ text, number style, the missing-health color, power bar height, text size,
 name length and the tooltip mode (always, out of combat, with Shift, never).
 Text uses Blizzard's font by default; **Text style** offers Inter with a
 shadow, Inter outlined or the Appearance font. Restricted values still show in
-combat; anything that cannot be shown reads "?". The player and pet frames
+combat; anything that cannot be shown reads "?". With **Fit text** on, a long
+name shrinks toward **Smallest text** before it is cut. The player and pet frames
 follow vehicles. **Fade player and pet out of combat** fades them while nothing
 needs them. Cast bars show above the target and focus frames.
 Each frame has a portrait with combat feedback and health prediction

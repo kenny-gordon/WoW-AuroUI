@@ -200,8 +200,6 @@ local function petConfig(info, cfg)
     pet.height = math.max(14, math.floor(cfg.height * (below and 0.5 or 0.6) + 0.5))
     pet.powerHeight, pet.textSize = 0, math.max(8, cfg.textSize - 2)
     pet.buffCount, pet.debuffCount, pet.auraPlacement, pet.privateAuras = 0, 2, "inside", 0
-    -- Pets stay compact cells in every layout style.
-    pet.art = false
     for _, key in ipairs(PET_OFF) do pet[key] = false end
     return pet
 end

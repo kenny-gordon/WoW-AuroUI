@@ -218,6 +218,7 @@ function chat:ApplyButtons()
         skinButton(chat.Child(bar, "Forward"), "expand_more", 10, on, true)
     end
     local mode = on and self.db.buttons or "shown"
+    if self:BlizzardColumn() then mode = "shown" end
     if mode == "hidden" then self.handle:HideBlizzard("chatButtons") else self.handle:RestoreBlizzard("chatButtons") end
     if mode == "mouseover" then
         if not self.handle:IsTicking("buttons") then self.handle:Ticker("buttons", 0.1, tick) end

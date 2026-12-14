@@ -340,12 +340,6 @@ function Media:SetBarTextColor(object, br, bg, bb, r, g, b, preserve)
     applyBarText(object, Appearance:CustomOwner(object))
 end
 
--- Stops SetBarTextColor's contrast repaints for text whose color the
--- caller now sets itself; its font stays tracked.
-function Media:ClearBarTextColor(object)
-    barText[object] = nil
-end
-
 -- The Bar text contrast choice in effect for a region ("off", "adaptive" or
 -- "auto": adaptive background, which unit and group frames draw themselves).
 function Media:GetContrast(region)
@@ -424,14 +418,6 @@ function Media:CropIcon(texture)
     icons[texture] = true
     applyIcon(texture)
     return texture
-end
-
--- True when the client knows the atlas (always, when it cannot say).
-function Media:HasAtlas(atlas)
-    if type(atlas) ~= "string" then return false end
-    if type(C_Texture) ~= "table" or type(C_Texture.GetAtlasInfo) ~= "function" then return true end
-    local ok, info = pcall(C_Texture.GetAtlasInfo, atlas)
-    return not ok or info ~= nil
 end
 
 local function swipeAlpha(cooldown)

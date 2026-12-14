@@ -299,7 +299,7 @@ settings[#settings + 1] = { type = "select", label = "Edit bar", choices = barCh
 
 local SHAPE_KEYS = { buttons = true, rows = true, size = true, padding = true, scale = true, growH = true, growV = true }
 local SHAPE_REASON = "Blizzard's layouts use Blizzard's bar shape; pick Aurochs to change this."
-local function blizzardShape() return bars:Style() == "blizzard" end
+local function blizzardShape() return engine.Layout:IsBlizzard() end
 
 for _, spec in ipairs(bars.SPECS) do
     local key = spec.key
@@ -590,10 +590,6 @@ handle = engine:RegisterModule(addonName, {
             handle:RegisterEvent(event, function(name, ...) bars:OnStatusEvent(name, ...) end)
         end
         handle:RegisterEvent("ACTION_RANGE_CHECK_UPDATE", function(_, ...) bars:OnRangeEvent(...) end)
-        -- The page number on Blizzard's bar art (Classic and Modern).
-        for _, event in ipairs({ "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR" }) do
-            handle:RegisterEvent(event, function() bars:UpdateArtPage() end)
-        end
         bars:Apply(true)
     end,
     onDisable = function() bars:Apply(false) end,
@@ -620,7 +616,7 @@ engine:On("EditModeChanged", function()
 end)
 -- The layout editor shows faded bars fully.
 engine:On("LayoutUnlocked", function() bars:RefreshFade() end)
--- Another layout: Classic and Modern reskin the bars, Aurochs brings the flat look back.
+-- Another layout: Classic and Modern use Blizzard's bar shapes, Aurochs brings the player's back.
 engine:On("LayoutPresetChanged", function()
     if bars.active then bars:Apply() end
 end)

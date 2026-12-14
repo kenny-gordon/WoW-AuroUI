@@ -41,10 +41,9 @@ end
 
 -- Blizzard's Classic and Modern presets (Docs/Reviews/Layouts-2026-12.md), by
 -- layout key, captured at 1920x1080: each frame keeps the corner Blizzard
--- anchors. Other files add their frames. These layouts draw Blizzard's frame
--- art at Blizzard's sizes (UnitConfig), so Blizzard's own spacing holds: as
--- on Blizzard's frames, a small frame may sit in a neighbour's empty corner
--- but never over its bars. The pet was hidden in the capture: it sits under
+-- anchors. Other files add their frames. These layouts draw AuroUI's frames
+-- at the size of Blizzard's visible frame (UnitConfig; see BOXES below), so
+-- Blizzard's own spacing holds. The pet was hidden in the capture: it sits under
 -- the player as the target of target does under the target. Blizzard's focus
 -- is its small (0.75) frame; AuroUI draws the larger one (Edit Mode's "Use
 -- larger frame"), so the focus target keeps the target of target's offset.
@@ -96,23 +95,41 @@ local function sharedFor(info, db)
 end
 function frames:SharedFor(info, db) return sharedFor(info, db) end
 
--- Blizzard's frame art each unit takes in Blizzard's layout style (Classic,
--- Modern): the engine's kinds (AuroEngine/UnitFrameArt.lua). Raid, main tank
--- and boss frames have no Blizzard counterpart here and stay flat.
-frames.artKinds = {
-    player = "player", target = "target", focus = "target",
-    pet = "tot", targettarget = "tot", focustarget = "tot", party = "party",
+-- Blizzard's frame boxes (232x100, 120x49) keep a clear margin round the
+-- portrait and bars, where a neighbour may sit. AuroUI's flat frames take the
+-- visible part only, at its place in Blizzard's box: box width, box height,
+-- then the visible part's left, top, width and height.
+local BOXES = {
+    player = { 232, 100, 24, 19, 187, 60 }, target = { 232, 100, 17, 19, 189, 60 },
+    focus = { 232, 100, 17, 19, 189, 60 },
+    pet = { 120, 49, 5, 5, 115, 37 }, targettarget = { 120, 49, 5, 5, 115, 37 },
+    focustarget = { 120, 49, 5, 5, 115, 37 },
 }
+-- The sizes Blizzard's layouts (Classic, Modern) give AuroUI's frames. Party
+-- cells stack in a column and keep Blizzard's whole cell. Raid, main tank and
+-- boss frames have no Blizzard counterpart here and keep the player's sizes.
+frames.blizzardSizes = { party = { width = 120, height = 53 } }
+for unit, box in pairs(BOXES) do
+    frames.blizzardSizes[unit] = { width = box[5], height = box[6] }
+    for _, spots in pairs(frames.layouts) do
+        local spot = spots[unit]
+        local left, right = box[3], box[1] - box[3] - box[5]
+        local top, bottom = box[4], box[2] - box[4] - box[6]
+        spot.x = spot.x + (spot.point:find("LEFT") and left or spot.point:find("RIGHT") and -right
+            or (left - right) / 2)
+        spot.y = spot.y + (spot.point:find("TOP") and -top or spot.point:find("BOTTOM") and bottom
+            or (bottom - top) / 2)
+    end
+end
 
--- A frame's options in the current layout's style: in Blizzard's style its
--- art, size and the options the art fixes win over the player's own (which
--- stay saved, for Aurochs); otherwise db.units[unit] itself.
+-- A frame's options in the current layout: in Blizzard's layouts Blizzard's
+-- size wins over the player's own (which stays saved, for Aurochs); otherwise
+-- db.units[unit] itself. AuroUI's look stays in every layout.
 function frames:UnitConfig(unit, db)
     local cfg = db.units[unit]
-    local kind = engine.Layout:GetStyle() == "blizzard" and self.artKinds[unit]
-    local options = kind and UnitFrame:ArtOptions(kind)
-    if not options then return cfg end
-    return setmetatable(options, { __index = cfg })
+    local size = engine.Layout:IsBlizzard() and self.blizzardSizes[unit]
+    if not size then return cfg end
+    return setmetatable({ width = size.width, height = size.height }, { __index = cfg })
 end
 
 function frames:ApplyPositions(db)

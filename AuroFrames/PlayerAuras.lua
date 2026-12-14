@@ -18,10 +18,11 @@ frames.auraPositions = {
     buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -214, y = -4 },
     debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -214, y = -103 },
 }
--- Blizzard Classic and Modern: Blizzard's buff and debuff frames' top right corners.
+-- Blizzard Classic and Modern: the same spot beside the minimap as Aurochs.
 for _, name in ipairs({ "classic", "modern" }) do
-    frames.layouts[name].buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -255, y = -10 }
-    frames.layouts[name].debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -270, y = -155 }
+    for key, position in pairs(frames.auraPositions) do
+        frames.layouts[name][key] = position
+    end
 end
 frames.AURA_GAP = 2
 frames.auraGrowths = { { value = "left", label = "Left" }, { value = "right", label = "Right" } }
@@ -145,18 +146,12 @@ end
 -- The boxes at their default spot follow AuroMaps' map: their right edge
 -- keeps a gap from the map's left edge (minimapLeft). The saved x is kept in
 -- step, so the layout editor shows where they are. Moving a box sideways
--- stops following; resetting it starts again. Blizzard's Classic and Modern
--- layouts keep their boxes at Blizzard's spot, so only Aurochs follows.
+-- stops following; resetting it starts again. Every layout follows.
 frames.AURA_MAP_GAP = 12
 local followed = {} -- key -> the x the boxes were last given
 
-local function following()
-    return engine.Layout:GetActiveLayout() == "aurochs"
-end
-
 -- After the layout editor saved a box: a sideways move stops following.
 function frames:AuraBoxMoved(db, key)
-    if not following() then return end
     local position, default = db.positions[key], frames.auraPositions[key]
     if position.point == default.point and position.relPoint == default.relPoint and position.x == default.x then
         db.playerAuras.followMinimap = true
@@ -166,7 +161,7 @@ function frames:AuraBoxMoved(db, key)
 end
 
 function frames:FollowMinimap(db)
-    if not db.playerAuras.followMinimap or not following() then return end
+    if not db.playerAuras.followMinimap then return end
     local left = engine.Layout:GetShared("minimapLeft")
     local width = engine.SafeNumber(UIParent:GetWidth())
     for key, default in pairs(frames.auraPositions) do

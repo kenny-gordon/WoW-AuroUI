@@ -30,11 +30,21 @@ bars.STATUS_FORMATS = {
     { value = "remaining", label = "3,766 to go" },
 }
 
+-- Blizzard's size in Classic and Modern (Blizzard_StatusTrackingBar, Camelot
+-- constants): rows 1192 wide and 17 high, stacked so their borders meet,
+-- drawn as AuroUI's flat rows. In those layouts these bars always show: they
+-- stand in for Blizzard's, which stay parked, and AuroPanel's strips stay off.
+local LOOK = { width = 1192, height = 17, spacing = -1 }
+bars.BLIZZARD_STATUS = LOOK
+
 local holder, rows = nil, {}
 local readings = {}
 local hovered = false
 
 local function config() return bars.db.status end
+local function blizzardLook() return engine.Layout:IsBlizzard() end
+local function statusOn() return config().enabled or blizzardLook() end
+bars.StatusOn = function() return statusOn() end
 
 local function read(kind)
     if kind == "xp" then return Progress:XP() end
@@ -46,7 +56,7 @@ end
 -- The bars that show now, bottom to top.
 local function visible()
     local cfg, shown = config(), {}
-    if not cfg.enabled then return shown end
+    if not statusOn() then return shown end
     for _, kind in ipairs(KINDS) do
         if cfg[kind] and readings[kind] then shown[#shown + 1] = kind end
     end
@@ -56,6 +66,11 @@ bars.VisibleStatus = function() return visible() end
 
 function bars:StatusSize()
     local cfg = config()
+    if blizzardLook() then
+        local count = #visible()
+        if count == 0 then return LOOK.width, 0 end
+        return LOOK.width, count * LOOK.height + (count - 1) * LOOK.spacing
+    end
     local width = SafeNumber(cfg.width, 0)
     if width <= 0 then
         width = self:Footprint("1")
@@ -136,7 +151,10 @@ end
 local function draw()
     if not holder then return end
     local cfg = config()
+    local blizzard = blizzardLook()
     local width, height = bars:StatusSize()
+    local rowHeight = blizzard and LOOK.height or cfg.height
+    local spacing = blizzard and LOOK.spacing or cfg.spacing
     holder:SetSize(math.max(width, 1), math.max(height, 1))
     for _, row in pairs(rows) do row.frame:Hide() end
     local y = 0
@@ -145,14 +163,15 @@ local function draw()
         local px = engine.Pixel:Px(1, row.frame)
         row.frame:ClearAllPoints()
         row.frame:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, y)
-        row.frame:SetSize(width, cfg.height)
+        row.frame:SetSize(width, rowHeight)
         for _, bar in ipairs({ row.rested, row.quest, row.bar }) do inner(bar, row.frame, px) end
         row.frame:Show()
         fill(row)
-        y = y + cfg.height + cfg.spacing
+        y = y + rowHeight + spacing
     end
 end
 bars.DrawStatus = function() draw() end
+bars.StatusRows = function() return rows end
 
 local function ensureHolder()
     if holder then return holder end
@@ -247,7 +266,7 @@ bars:RegisterExtra("status", {
     config = config,
     size = function() return bars:StatusSize() end,
     shown = function()
-        if not config().enabled then return false end
+        if not statusOn() then return false end
         refresh()
         return #visible() > 0
     end,

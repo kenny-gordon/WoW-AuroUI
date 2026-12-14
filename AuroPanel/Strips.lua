@@ -69,10 +69,11 @@ local function fill(strip)
     strip.text:SetText(text(kind, data))
 end
 
--- The strips that show now, nearest the panel first.
+-- The strips that show now, nearest the panel first. None in Classic and
+-- Modern: AuroBars' status bars sit in Blizzard's place above bar 1 there.
 function panel:VisibleStrips()
     local shown = {}
-    if not (self.db and self.active) then return shown end
+    if not (self.db and self.active) or engine.Layout:IsBlizzard() then return shown end
     for _, kind in ipairs(KINDS) do
         if self.db[SETTING[kind]] and readings[kind] then shown[#shown + 1] = kind end
     end

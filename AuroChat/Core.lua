@@ -192,11 +192,12 @@ local function copy(query)
     if not chat:CopyChat(nil, query) then say("no chat window to copy.") end
 end
 
--- The main window back to its default place and size.
+-- The main window back to its default place and size (the layout's).
 local function resetPosition()
     if not handle:Report(engine.Layout:Reset(addonName)) then return end
-    engine:SetOption(addonName, "width", defaults.width)
-    engine:SetOption(addonName, "height", defaults.height)
+    local size = chat.LAYOUT_SIZES[engine.Layout:GetActiveLayout()] or { defaults.width, defaults.height }
+    engine:SetOption(addonName, "width", size[1])
+    engine:SetOption(addonName, "height", size[2])
     say("chat window position and size reset.")
 end
 
@@ -351,6 +352,13 @@ end)
 -- Edit Mode open: Blizzard's size, clamp and button column come back with its position.
 engine:On("EditModeChanged", function()
     if chat.active then handle:WhenSafe("editMode", function() chat:ApplyPosition() end) end
+end)
+-- A layout sets the window's size (its place comes with the layout's reset)
+-- and, in Blizzard's layouts, leaves the chat buttons in Blizzard's column.
+engine:On("LayoutPresetChanged", function(name)
+    local size = chat.LAYOUT_SIZES[name]
+    if db and size then db.width, db.height = size[1], size[2] end
+    if chat.active then handle:WhenSafe("layoutStyle", function() chat:Apply() end) end
 end)
 
 local function whenActive(fn)

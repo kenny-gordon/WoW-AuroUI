@@ -696,12 +696,15 @@ meter.header.scripts.OnDragStart(meter.header)
 assert(not meter.frame.moving or meter.frame.moving == false, "locked: no drag")
 command("position")
 assert(meter.db.position.x == 4 and meter.db.position.y == -4, "position reset")
--- Blizzard Classic and Modern: no Blizzard meter, so the left edge under the party; reset keeps the layout.
+-- Modern: the top left corner, where Blizzard's own meter sits; Classic: the left edge
+-- under the party, as the player frame holds the corner. Reset keeps the layout.
 assert(engine.Layout:ApplyLayout("modern"))
-assert(meter.db.position.point == "TOPLEFT" and meter.db.position.x == 4 and meter.db.position.y == -673)
+assert(meter.db.position.point == "TOPLEFT" and meter.db.position.x == 5 and meter.db.position.y == -5)
 meter.db.position.x = 300
 command("position")
-assert(meter.db.position.x == 4 and meter.db.position.y == -673, "reset to the active layout's spot")
+assert(meter.db.position.x == 5 and meter.db.position.y == -5, "reset to the active layout's spot")
+assert(engine.Layout:ApplyLayout("classic"))
+assert(meter.db.position.x == 4 and meter.db.position.y == -605, "Classic: under the party")
 assert(engine.Layout:ApplyLayout("aurochs") and meter.db.position.y == -4)
 set("rows", 10)
 set("width", 300)

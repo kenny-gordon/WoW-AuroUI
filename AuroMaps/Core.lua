@@ -280,11 +280,11 @@ handle = engine:RegisterModule(addonName, {
         maps.db, maps.handle = saved, handle
         engine.Layout:Register(addonName, "map", {
             label = "Minimap",
-            -- Blizzard Classic and Modern: the map's top right corner where Blizzard's minimap sits.
+            -- Blizzard Classic and Modern: the same top right corner as Aurochs.
             default = {
                 aurochs = maps.DEFAULT_POSITION,
-                classic = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -27.5, y = -57.5 },
-                modern = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -27.5, y = -57.5 },
+                classic = maps.DEFAULT_POSITION,
+                modern = maps.DEFAULT_POSITION,
             },
             get = function() return db.position end,
             size = function() return maps:MapSize() end,
