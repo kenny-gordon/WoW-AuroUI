@@ -112,6 +112,25 @@ This work belongs to fine-tuning (T). It starts after W8, because W8 is editing 
 | L5 | Sizes and arrangement per layout: bars shown, rows, button size, unit frame sizes. | AuroBars, AuroFrames |
 | L6 | In-game checks, below. | Docs/InGameChecks.md |
 
+## Capturing positions in game (for L2 and L3)
+
+Your EverSuit unit frames sit at EverSuit's stock Ever places, which EverSuit works out at runtime rather than
+saving. Blizzard also places party, raid and bosses at runtime. So the reliable source for both is where the
+frames actually are on screen, recorded once with `dev/AuroCapture`. It's a development addon that only reads
+positions; it never moves anything and is never shipped.
+
+1. Add a junction `AddOns\AuroCapture` to this repo's `dev\AuroCapture` folder, then restart the client.
+2. **Aurochs:** with EverSuit on and the AuroUI addons off, on a character that uses the "Default" profile, type
+   `/aurocapture ever`. Repeat in a party (`ever-party`) and in a raid (`ever-raid`) if you can.
+3. **Classic and Modern:** with EverSuit and AuroUI off, so Blizzard's UI is showing, pick Classic in Edit Mode.
+   Open Edit Mode so party, raid and boss previews show, and type `/aurocapture classic`. Do the same with
+   Modern (`/aurocapture modern`).
+4. `/reload`. The captures are saved in `WTF/Account/<account>/SavedVariables/AuroCapture.lua`, ready for
+   L2 and L3.
+
+Each capture records the screen size and UI scale with it. Captures in a different screen shape are kept as
+separate labels.
+
 ## In-game checks (added to InGameChecks.md with L6)
 
 - On a new profile, AuroUI starts in Aurochs and matches EverSuit side by side. Use screenshots of both at 1920x1080.

@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: AuroCapture (development)
+## Notes: Records where frames sit on screen, for building AuroUI's layouts. Not part of AuroUI; never ship it.
+## Author: Ken Gordon
+## Version: 0.0.0
+## SavedVariables: AuroCaptureDB
+
+Capture.lua
