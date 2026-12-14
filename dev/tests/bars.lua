@@ -227,7 +227,7 @@ local engine, bars = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
+for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Art", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
 local function set(key, value)
@@ -316,6 +316,16 @@ assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(476 / 
 assert(header("stance").width == 3 * 30 + 2 * 4)
 
 -- Blizzard Classic and Modern: Blizzard's fixed spots, still unmoved; Aurochs brings the stack back.
+-- They also reskin (L4): Blizzard's button art and bar shape, and Blizzard's bar art drawn on AuroBars' frames.
+env.UnitFactionGroup = function() return "Horde" end
+local function settingOf(key)
+    for _, setting in ipairs(engine.modules.AuroBars.options.settings) do
+        if setting.key == key then return setting end
+    end
+end
+local function isOff(setting) return setting.disabled == true or (type(setting.disabled) == "function" and setting.disabled()) end
+local savedSize = bars.db.bars["1"].size
+assert(bars:Style() == "flat" and bars:SkinMode() == "flat" and not (bars:ArtFrames() and bars:ArtFrames().frame:IsShown()))
 for _, name in ipairs({ "classic", "modern" }) do
     assert(engine.Layout:ApplyLayout(name))
     assert(at("1").point == "BOTTOMRIGHT" and at("1").relPoint == "BOTTOM" and at("1").x == -39 and at("1").y == 2)
@@ -325,8 +335,41 @@ for _, name in ipairs({ "classic", "modern" }) do
     assert(at("micro").relPoint == "BOTTOM" and at("micro").x == -34.5 and at("bags").x == 274.5)
     assert(not bars.db.bars["1"].moved and not bars.db.bars["2"].moved and not bars.db.micro.moved)
     assert(near(engine.Layout:GetBottomStack(), 137 + 30), "the stance bar on top of bar 2")
+    -- Blizzard's shape: 12 buttons of 45 with 2 between; bars 4 and 5 as columns; the player's own sizes stay saved.
+    assert(bars:Style() == "blizzard")
+    assert(header("1").width == 562 and header("1").height == 45, "Blizzard's 562 wide main bar")
+    assert(header("2").width == 562 and header("4").width == 45 and header("4").height == 12 * 45 + 11 * 2)
+    assert(header("stance").width == 3 * 30 + 2 * 2)
+    assert(near(point(two)[4], 47 / (45 / bars.list["1"].nativeSize)))
+    assert(bars.db.bars["1"].size == savedSize)
+    -- Blizzard's own button art in place of the flat skin.
+    assert(bars:SkinMode() == "blizzard" and bars:SkinInfo(one).mode == "blizzard" and one.NormalTexture.alpha == 1)
+    -- Bar art on AuroBars' own frames, never on Blizzard's.
+    local art = bars:ArtFrames()
+    assert(art and art.frame:IsShown() and art.frame:GetParent() == bar1)
+    assert(art.border.atlas == "UI-HUD-ActionBar-Frame" and point(art.border)[4] == -6 and point(art.border, 2)[4] == 4)
+    assert(art.shownDividers == 11 and art.dividers[1]:IsShown() and near(point(art.dividers[1])[4], 47 + 5))
+    assert(art.text.text == "1" and point(art.page)[1] == "BOTTOMRIGHT" and point(art.page)[3] == "BOTTOMLEFT")
+    assert(art.arrows.up.attributes.type == "actionbar" and art.arrows.up.attributes.action == "increment")
+    assert(art.arrows.down.attributes.action == "decrement" and point(art.arrows.down)[5] == -10)
+    assert(art.left.texture.atlas == "ui-hud-actionbar-wyvern-left" and art.right.texture.atlas == "ui-hud-actionbar-wyvern-right")
+    assert(point(art.left)[1] == "RIGHT" and point(art.left)[3] == "LEFT" and point(art.left)[4] == 30)
+    assert(point(art.right)[1] == "LEFT" and point(art.right)[4] == -30)
+    -- The shape settings are off, with the reason; the rest stay.
+    for _, key in ipairs({ "bars.1.size", "bars.1.rows", "bars.1.padding", "bars.1.scale", "bars.4.rows", "buttonSize" }) do
+        local setting = settingOf(key)
+        assert(isOff(setting), key)
+        local reason = setting.disabledReason
+        if type(reason) == "function" then reason = reason() end
+        assert(reason:find("pick Aurochs"), key)
+    end
+    assert(not isOff(settingOf("bars.1.show")) and not isOff(settingOf("bars.1.enabled")))
 end
 assert(engine.Layout:ApplyLayout("aurochs"))
+assert(bars:Style() == "flat" and bars:SkinMode() == "flat" and bars:SkinInfo(one).mode == "flat" and one.NormalTexture.alpha == 0)
+assert(not bars:ArtFrames().frame:IsShown(), "Aurochs hides the bar art")
+assert(header("1").width == 12 * 36 + 11 * 4 and header("4").width == 36, "the flat shape comes back")
+assert(not isOff(settingOf("bars.1.size")) and not isOff(settingOf("buttonSize")))
 assert(at("1").point == "BOTTOM" and at("1").relPoint == nil and at("1").y == 24 and point(bar1)[5] == 24)
 assert(at("2").y == 24 + 42 and at("4").x == -4 and at("micro").point == "BOTTOMRIGHT")
 assert(not bars.db.bars["1"].moved and not bars.db.micro.moved)

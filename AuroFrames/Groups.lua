@@ -139,7 +139,7 @@ end
 
 -- The room below a cell: the spacing, its detail row and its aura rows.
 local function stackGap(self, info, db)
-    local cfg = db.units[info.unit]
+    local cfg = frames:UnitConfig(info.unit, db)
     local shared = self:SharedFor(info, db)
     return cfg.spacing + UnitFrame:DetailHeight(cfg, shared) + UnitFrame:AuraRoom(cfg, shared)
 end
@@ -148,7 +148,7 @@ end
 -- step between cells of a group (along) and between groups (across), and
 -- the header attributes that give the same steps.
 function frames:GridLayout(info, db)
-    local cfg = db.units[info.unit]
+    local cfg = frames:UnitConfig(info.unit, db)
     local w, h, spacing = cfg.width, cfg.height, cfg.spacing
     local stacked = stackGap(self, info, db)
     if info.groups then
@@ -173,7 +173,7 @@ end
 
 -- The space a full grid takes (the mover's box).
 function frames:GroupSize(info, db)
-    local cfg, layout = db.units[info.unit], self:GridLayout(info, db)
+    local cfg, layout = frames:UnitConfig(info.unit, db), self:GridLayout(info, db)
     return cfg.width + (layout.perGroup - 1) * math.abs(layout.along[1]) + (layout.groups - 1) * math.abs(layout.across[1]),
         cfg.height + (layout.perGroup - 1) * math.abs(layout.along[2]) + (layout.groups - 1) * math.abs(layout.across[2])
 end
@@ -200,6 +200,8 @@ local function petConfig(info, cfg)
     pet.height = math.max(14, math.floor(cfg.height * (below and 0.5 or 0.6) + 0.5))
     pet.powerHeight, pet.textSize = 0, math.max(8, cfg.textSize - 2)
     pet.buffCount, pet.debuffCount, pet.auraPlacement, pet.privateAuras = 0, 2, "inside", 0
+    -- Pets stay compact cells in every layout style.
+    pet.art = false
     for _, key in ipairs(PET_OFF) do pet[key] = false end
     return pet
 end
@@ -208,7 +210,7 @@ frames.PetConfig = function(_, info, cfg) return petConfig(info, cfg) end
 -- Where the pet header goes (its point, the container's point and offsets)
 -- and the steps between pets.
 local function petLayout(self, info, db)
-    local cfg = db.units[info.unit]
+    local cfg = frames:UnitConfig(info.unit, db)
     local pet = petConfig(info, cfg)
     local spacing, stacked = cfg.spacing, stackGap(self, info, db)
     if info.groups then
@@ -382,7 +384,7 @@ local function previewOf(grid, info)
 end
 
 local function layoutPreview(holder, info, db)
-    local cfg = db.units[info.unit]
+    local cfg = frames:UnitConfig(info.unit, db)
     local layout = frames:GridLayout(info, db)
     holder:SetSize(frames:GroupSize(info, db))
     frames:Position(holder, db.positions[info.unit])
@@ -511,7 +513,7 @@ end
 -- Starts (or reconfigures) a grid's headers; false when the client has none.
 local function startGrid(self, grid, info, db)
     if info.kind == "boss" then return self:StartBosses(grid, info, db) end
-    local cfg = db.units[info.unit]
+    local cfg = frames:UnitConfig(info.unit, db)
     local layout = self:GridLayout(info, db)
     local shared = self:SharedFor(info, db)
     local wanted = {}

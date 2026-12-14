@@ -50,6 +50,7 @@ Performance.lua
 Probe.lua
 UnitFrame.lua
 UnitFrameDetails.lua
+UnitFrameArt.lua
 UnitFramePrediction.lua
 CastBar.lua
 Auras.lua

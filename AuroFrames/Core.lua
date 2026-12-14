@@ -310,6 +310,15 @@ local function add(setting)
     return setting
 end
 
+-- What Blizzard's frame art fixes in Classic and Modern (Frame.lua's
+-- UnitConfig); the player's own values come back in Aurochs.
+local ART_FIXED = {
+    width = true, height = true, powerHeight = true, powerFilter = true, showPortrait = true,
+    healthColor = true, healthBackground = true, textSize = true, fitText = true, minTextSize = true,
+    auraPlacement = true, highlightAggro = true, highlightTarget = true, highlightMouseover = true,
+}
+local ART_REASON = "Blizzard's layouts draw Blizzard's frame here; pick Aurochs to change this."
+
 for _, info in ipairs(everyFrame) do
     local unit = info.unit
     local prefix = "units." .. unit .. "."
@@ -324,6 +333,20 @@ for _, info in ipairs(everyFrame) do
         refresh()
     end
     local function frameSetting(setting)
+        if frames.artKinds[unit] and ART_FIXED[setting.key] then
+            local own, ownReason = setting.disabled, setting.disabledReason
+            local function blizzard() return engine.Layout:GetStyle() == "blizzard" end
+            setting.disabled = function()
+                if blizzard() then return true end
+                if type(own) == "function" then return own() end
+                return own
+            end
+            setting.disabledReason = function()
+                if blizzard() then return ART_REASON end
+                if type(ownReason) == "function" then return ownReason() end
+                return ownReason
+            end
+        end
         setting.key = prefix .. setting.key
         setting.hidden = hidden
         setting.apply, setting.safe = applyFrame, true
@@ -662,6 +685,13 @@ engine:On("LayoutShared", function(name)
     handle:WhenSafe("followMinimap", function() frames:PlacePlayerAuras(db) end)
 end)
 
+-- A layout switch restyles the frames live: Blizzard's art in Classic and
+-- Modern, the flat look in Aurochs (see Frame.lua's UnitConfig).
+engine:On("LayoutPresetChanged", function()
+    if not (db and handle and handle:IsEnabled()) then return end
+    handle:WhenSafe("layoutStyle", function() apply(true) end)
+end)
+
 handle = engine:RegisterModule(addonName, {
     minApi = 3,
     secure = true,
@@ -729,7 +759,10 @@ handle = engine:RegisterModule(addonName, {
                 label = info.label,
                 default = layoutDefaults(unit, info.position),
                 get = function() return db.positions[unit] end,
-                size = function() return db.units[unit].width, db.units[unit].height end,
+                size = function()
+                    local cfg = frames:UnitConfig(unit, db)
+                    return cfg.width, cfg.height
+                end,
                 isActive = function() return handle:IsEnabled() and frames:ShowsOwn(db.units[unit].display) end,
                 apply = function() frames:ApplyPositions(db) end,
             })

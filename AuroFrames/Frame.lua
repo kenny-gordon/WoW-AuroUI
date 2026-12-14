@@ -41,28 +41,29 @@ end
 
 -- Blizzard's Classic and Modern presets (Docs/Reviews/Layouts-2026-12.md), by
 -- layout key, captured at 1920x1080: each frame keeps the corner Blizzard
--- anchors. Other files add their frames. Where AuroUI's wider frames would
--- cover their neighbour at Blizzard's spacing, the neighbour moves out just
--- enough (Classic's target 26 right, Modern's focus 52 right) and the small
--- frames keep Blizzard's offsets from it, below its top. The pet was hidden
--- in the capture: it sits under the player as the target of target does
--- under the target.
+-- anchors. Other files add their frames. These layouts draw Blizzard's frame
+-- art at Blizzard's sizes (UnitConfig), so Blizzard's own spacing holds: as
+-- on Blizzard's frames, a small frame may sit in a neighbour's empty corner
+-- but never over its bars. The pet was hidden in the capture: it sits under
+-- the player as the target of target does under the target. Blizzard's focus
+-- is its small (0.75) frame; AuroUI draws the larger one (Edit Mode's "Use
+-- larger frame"), so the focus target keeps the target of target's offset.
 frames.layouts = {
     classic = {
         player = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -4 },
-        target = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 276, y = -4 },
-        targettarget = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 400, y = -94 },
+        target = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 250, y = -4 },
+        targettarget = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 374, y = -94 },
         pet = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 64, y = -94 },
         focus = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 500, y = -240 },
-        focustarget = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 574, y = -307 },
+        focustarget = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 624, y = -330 },
     },
     modern = {
         player = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -300, y = 250 },
         target = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 300, y = 250 },
         targettarget = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 424, y = 183 },
         pet = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -500, y = 183 },
-        focus = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 572, y = 265 },
-        focustarget = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 646, y = 205 },
+        focus = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 520, y = 265 },
+        focustarget = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 644, y = 226 },
     },
 }
 frames.created = {}
@@ -94,6 +95,25 @@ local function sharedFor(info, db)
     return setmetatable({ markerSide = info.marker, portraitSide = info.portrait }, { __index = db })
 end
 function frames:SharedFor(info, db) return sharedFor(info, db) end
+
+-- Blizzard's frame art each unit takes in Blizzard's layout style (Classic,
+-- Modern): the engine's kinds (AuroEngine/UnitFrameArt.lua). Raid, main tank
+-- and boss frames have no Blizzard counterpart here and stay flat.
+frames.artKinds = {
+    player = "player", target = "target", focus = "target",
+    pet = "tot", targettarget = "tot", focustarget = "tot", party = "party",
+}
+
+-- A frame's options in the current layout's style: in Blizzard's style its
+-- art, size and the options the art fixes win over the player's own (which
+-- stay saved, for Aurochs); otherwise db.units[unit] itself.
+function frames:UnitConfig(unit, db)
+    local cfg = db.units[unit]
+    local kind = engine.Layout:GetStyle() == "blizzard" and self.artKinds[unit]
+    local options = kind and UnitFrame:ArtOptions(kind)
+    if not options then return cfg end
+    return setmetatable(options, { __index = cfg })
+end
 
 function frames:ApplyPositions(db)
     for _, info in ipairs(self.units) do
@@ -142,7 +162,7 @@ function frames:Apply(db, shown)
         unavailable[unit] = nil
         if self:ShowsOwn(display) then
             frame = frame or create(info)
-            UnitFrame:Configure(frame, cfg, sharedFor(info, db))
+            UnitFrame:Configure(frame, self:UnitConfig(unit, db), sharedFor(info, db))
             self:Position(frame, db.positions[unit])
             if UnitFrame:IsActive(frame) then UnitFrame:Update(frame) else UnitFrame:Activate(frame) end
             -- For click-casting (AuroClick binds registered unit buttons).

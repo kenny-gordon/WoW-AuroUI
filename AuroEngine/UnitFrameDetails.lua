@@ -35,7 +35,8 @@ function UnitFrame:UpdatePortrait(frame)
         return
     end
     self:Recovered(frame, "portrait")
-    local crop = self.PORTRAIT_CROP
+    -- Blizzard's frame art (UnitFrameArt.lua) rings the round portrait whole.
+    local crop = frame.auro.art and 0 or self.PORTRAIT_CROP
     portrait:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
 end
 

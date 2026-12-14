@@ -194,6 +194,8 @@ function methods:SetColorTexture(...) self.colorTexture = { ... } end
 function methods:SetVertexColor(...) self.vertexColor = { ... } end
 function methods:SetTexture(texture) self.texture = texture end
 function methods:GetTexture() return self.texture end
+function methods:SetAtlas(atlas) self.atlas = atlas end
+function methods:GetAtlas() return self.atlas end
 function methods:SetTexCoord(...) self.texCoord = { ... } end
 function methods:SetShadowColor(...) self.shadowColor = { ... } end
 function methods:SetShadowOffset(x, y) self.shadowOffset = { x, y } end

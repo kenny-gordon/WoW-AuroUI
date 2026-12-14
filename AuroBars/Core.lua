@@ -297,6 +297,10 @@ settings[#settings + 1] = { type = "select", label = "Edit bar", choices = barCh
         engine:RefreshOptions()
     end }
 
+local SHAPE_KEYS = { buttons = true, rows = true, size = true, padding = true, scale = true, growH = true, growV = true }
+local SHAPE_REASON = "Blizzard's layouts use Blizzard's bar shape; pick Aurochs to change this."
+local function blizzardShape() return bars:Style() == "blizzard" end
+
 for _, spec in ipairs(bars.SPECS) do
     local key = spec.key
     local path = "bars." .. key .. "."
@@ -304,11 +308,18 @@ for _, spec in ipairs(bars.SPECS) do
     local function barOff() return not db.bars[key].enabled end
     local barReason = "Turn on Show " .. spec.label .. " first."
     local function add(setting)
+        local shape = SHAPE_KEYS[setting.key]
         setting.key = path .. setting.key
         setting.apply = setting.apply or apply
         setting.hidden = hidden
         setting.disabled = setting.disabled or barOff
         setting.disabledReason = setting.disabledReason or barReason
+        if shape then
+            -- Classic and Modern use Blizzard's bar shape; the setting stays saved for Aurochs.
+            local off, reason = setting.disabled, setting.disabledReason
+            setting.disabled = function() return off() or blizzardShape() end
+            setting.disabledReason = function() return off() and reason or SHAPE_REASON end
+        end
         settings[#settings + 1] = setting
     end
     local function subheader(label)
@@ -453,6 +464,7 @@ for _, entry in ipairs({
         .. "section below returns every bar to the AuroUI layout." },
     { type = "range", key = "buttonSize", label = "Shared button size", min = LIMITS.buttonSize[1],
       max = LIMITS.buttonSize[2], step = 1, apply = apply,
+      disabled = blizzardShape, disabledReason = SHAPE_REASON,
       description = "Bars with Button size 0 use it." },
     { type = "range", key = "barSpacing", label = "Space between bars", min = LIMITS.barSpacing[1],
       max = LIMITS.barSpacing[2], step = 1, apply = apply,
@@ -578,6 +590,10 @@ handle = engine:RegisterModule(addonName, {
             handle:RegisterEvent(event, function(name, ...) bars:OnStatusEvent(name, ...) end)
         end
         handle:RegisterEvent("ACTION_RANGE_CHECK_UPDATE", function(_, ...) bars:OnRangeEvent(...) end)
+        -- The page number on Blizzard's bar art (Classic and Modern).
+        for _, event in ipairs({ "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR" }) do
+            handle:RegisterEvent(event, function() bars:UpdateArtPage() end)
+        end
         bars:Apply(true)
     end,
     onDisable = function() bars:Apply(false) end,
@@ -604,3 +620,7 @@ engine:On("EditModeChanged", function()
 end)
 -- The layout editor shows faded bars fully.
 engine:On("LayoutUnlocked", function() bars:RefreshFade() end)
+-- Another layout: Classic and Modern reskin the bars, Aurochs brings the flat look back.
+engine:On("LayoutPresetChanged", function()
+    if bars.active then bars:Apply() end
+end)

@@ -145,13 +145,18 @@ Layout.IsValidPosition = function(_, position) return validPosition(position) en
 -- entry's default names its place in every layout, and choosing a layout puts
 -- every frame there. Nothing is measured from the screen.
 
+-- style: the look the layout gives the modules. "flat" is AuroUI's own;
+-- "blizzard" is Blizzard's art on AuroUI's frames (action bars, unit frames).
 Layout.LAYOUTS = {
-    { value = "aurochs", label = "Aurochs" },
-    { value = "classic", label = "Blizzard Classic" },
-    { value = "modern", label = "Blizzard Modern" },
+    { value = "aurochs", label = "Aurochs", style = "flat" },
+    { value = "classic", label = "Blizzard Classic", style = "blizzard" },
+    { value = "modern", label = "Blizzard Modern", style = "blizzard" },
 }
-local layoutNames = {}
-for _, layout in ipairs(Layout.LAYOUTS) do layoutNames[layout.value] = layout.label end
+local layoutNames, layoutStyles = {}, {}
+for _, layout in ipairs(Layout.LAYOUTS) do
+    layoutNames[layout.value] = layout.label
+    layoutStyles[layout.value] = layout.style
+end
 
 -- A default is one position for every layout, or a table of positions by
 -- layout name. Aurochs is required there; a layout without its own falls back
@@ -173,6 +178,13 @@ end
 
 function Layout:GetLayoutLabel(name)
     return layoutNames[name or self:GetActiveLayout()]
+end
+
+-- The look of a layout (the active one by default): "flat" or "blizzard".
+-- Modules read this rather than testing layout names, and restyle on
+-- LayoutPresetChanged.
+function Layout:GetStyle(name)
+    return layoutStyles[name or self:GetActiveLayout()] or "flat"
 end
 
 -- A default's position in a layout (the active one by default). Modules that
@@ -954,9 +966,9 @@ function engine:BuildLayoutSettings()
         end },
     }
     local blurbs = {
-        aurochs = "AuroUI's own layout: unit frames above the action bars, flat Ever bars.",
-        classic = "Blizzard's Classic preset: unit frames at the top left, Blizzard's bar art.",
-        modern = "Blizzard's Modern preset: unit frames around the centre, Blizzard's bar art.",
+        aurochs = "AuroUI's own layout: unit frames above the action bars, flat Ever bars and frames.",
+        classic = "Blizzard's Classic preset: unit frames at the top left, with Blizzard's bar and frame art.",
+        modern = "Blizzard's Modern preset: unit frames around the centre, with Blizzard's bar and frame art.",
     }
     for _, layout in ipairs(Layout.LAYOUTS) do
         result[#result + 1] = {

@@ -1031,3 +1031,39 @@ From Docs/Reviews/Menus-Review-2026-12.md.
 - [ ] A module that is off reads "off" at the right of its sidebar row, with
   a greyed icon; a paused one reads "paused".
 - [ ] Modules are listed by name within Frames, Combat and Interface.
+
+## L4 and L5: Classic and Modern as a reskin
+
+From Docs/Reviews/Layouts-2026-12.md ("L4 and L5: what changed, and what is left").
+
+- [ ] `/auro layout classic`: with no reload, the action buttons show
+  Blizzard's own slot art, bar 1 sits in Blizzard's bar frame with a divider
+  between each button, the page arrows and number sit left of bar 1, and the
+  gryphons (Alliance) or wyverns (Horde) sit at either end. A neutral
+  character shows no end caps.
+- [ ] Classic: buttons are Blizzard's size (45, 2 apart); bars 4 and 5 are
+  columns; pet and stance buttons look the right size beside Blizzard's
+  (30 is an estimate). The bar shape settings are greyed out and say why.
+- [ ] Click the page arrows, in and out of combat: the page changes and the
+  number follows. Shift-scroll and Shift-number paging still work.
+- [ ] Classic: player, target, focus, pet, target of target, focus target
+  and party show Blizzard's portrait frames, bar textures, gold names and
+  level circles (player and target). Compare with Blizzard's own frames
+  (AuroFrames off, Edit Mode on Classic), side by side: portrait, bars, name
+  and level line up.
+- [ ] Mana, rage, energy and runic power bars use Blizzard's textures; health
+  is Blizzard's green. A grey (tapped) target shows a grey name.
+- [ ] Target a player of the other faction and an NPC of each reaction: the
+  reputation strip behind the name shows Blizzard's colours.
+- [ ] Click each frame (target, menu), see auras below them, and cast: the
+  cast bar still works. The size and text settings are greyed out and say why.
+- [ ] Do the same in `/auro layout modern`.
+- [ ] `/auro layout aurochs`: with no reload, bars and unit frames are flat
+  again exactly as before (button skin, sizes, portraits, text places and
+  colours). Your own bar and frame sizes are still there.
+- [ ] Switch layouts in combat: the restyle waits for combat to end.
+- [ ] After switching layouts and paging in combat, `taint.log` has no
+  AuroBars or AuroFrames entries.
+- [ ] The layout editor may flag the target of target over the target
+  (Classic) and the focus over the target (Modern): that is Blizzard's own
+  spacing.

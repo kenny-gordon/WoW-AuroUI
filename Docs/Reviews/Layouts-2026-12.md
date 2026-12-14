@@ -59,9 +59,9 @@ AuroBars already uses Blizzard's own action buttons (decision A in the M7 review
 - **Taint:** AuroBars never shows or moves Blizzard's own art frames, and never calls Blizzard bar methods (the R1 rule).
 - **Sizes:** Blizzard's button size and spacing (icon size 5, padding 2).
 
-**Fallback:** if Blizzard's art can't be drawn cleanly without taint, Classic and Modern hand the action bars back to Blizzard instead. That's the "release to Blizzard" option from the M7 review. The look is exact, but AuroBars' fading and paging options don't apply in those layouts. We decide this during L4, not before.
+**Fallback:** if Blizzard's art can't be drawn cleanly without taint, Classic and Modern hand the action bars back to Blizzard instead. That's the "release to Blizzard" option from the M7 review. The look is exact, but AuroBars' fading and paging options don't apply in those layouts. **Decided in L4: AuroBars draws the art** (see "L4 and L5: what changed, and what is left"). Handing back stays the fallback if `taint.log` shows trouble in game.
 
-AuroFrames keeps its flat unit frames in every layout. Players who want Blizzard's own unit frames turn AuroFrames off.
+**Unit frames (reversed in L4/L5):** AuroFrames used to keep its flat unit frames in every layout. The user has reversed that: in Classic and Modern, the player, target, focus, pet, target of target, focus target and party frames take Blizzard's look on AuroFrames' own frames. Aurochs keeps the flat look exactly.
 
 ## Assets
 
@@ -161,16 +161,43 @@ Every registered frame now has Classic and Modern positions, taken from the 1080
   - AuroTips: the anchor is at Blizzard's tooltip corner (9 in, 85 up).
   - AuroBags: the window is above the bag bar, left of bars 4 and 5. In Modern it rises above the focus.
   - AuroMeter: Blizzard has no meter, so it goes at the left edge under the party.
-- Tests: each module suite switches to Classic, Modern and back, and checks key frames. AuroFrames also checks that no unit frame covers another at 1920x1080.
+- Tests: each module suite switches to Classic, Modern and back, and checks key frames. AuroFrames also checks that no unit frame covers another's health bar at 1920x1080 (since L5; see below).
 
 Still to do:
 
 - Some frames were hidden in the captures (Blizzard places them at runtime), so their places are estimates: the pet frame, the cast bar (centred, 200 up), the pet bar, the vehicle exit, bosses and raid frames. Recapture with Edit Mode open and those frames shown.
-- AuroUI's player and target are 260 wide, against Blizzard's 232. Classic's target sits 26 right and Modern's focus 52 right so they don't cover a neighbour. L5 sizes should bring back Blizzard's exact spacing.
+- AuroUI's player and target were 260 wide, against Blizzard's 232, so Classic's target sat 26 right and Modern's focus 52 right. **Resolved in L5:** the frames now take Blizzard's sizes in Classic and Modern, and these spots are back to Blizzard's exact spacing.
 - Bosses keep Aurochs' top row. Blizzard's column at the right edge needs L5's arrangement.
 - No module places the objective tracker. In Classic and Modern it shares the right side with the bags window when both are open.
 - AuroPanel has no layout entry. It stays on the bottom edge in every layout, and the bottom frames are lifted by its inset.
-- Bar art is L4.
+- Bar art: done in L4.
+
+### L4 and L5: what changed, and what is left
+
+Classic and Modern are now a reskin, not just new places. Aurochs keeps its flat look exactly, and switching layout restyles at once, with no reload.
+
+- **Engine:** `Layout:GetStyle(name)` returns `"flat"` (Aurochs) or `"blizzard"` (Classic, Modern) for the active layout or a named one. Modules read this one query; none of them checks layout names. A layout switch fires `LayoutPresetChanged`, and AuroBars and AuroFrames restyle on it (after combat).
+- **AuroBars (L4):**
+  - Buttons: the Flat skin gives way to Blizzard's own button textures. Masque, when chosen and loaded, stays Masque.
+  - Bar shape: Blizzard's, whatever the bar settings say. Bars 1 to 3 and 6 to 8 are rows of 12 buttons of 45 with 2 between (bar 1 is 562 x 45); bars 4 and 5 are columns; pet and stance buttons are 30; the vehicle exit is 32. The player's own shape settings stay saved for Aurochs. They are greyed out, with the reason, while Classic or Modern is active.
+  - Bar art, on AuroBars' own frames around bar 1, from client atlases: the `UI-HUD-ActionBar-Frame` border, a divider between each pair of buttons, the page arrows and number left of the bar, and the gryphon (Alliance) or wyvern (Horde) end caps (none for neutral characters). The left cap sits at bar 1's left edge, the right cap at the bag bar's right edge (or bar 1's when AuroBars doesn't place the bag bar), as in Blizzard's preset.
+  - The page arrows are AuroBars' own secure buttons using Blizzard's secure `actionbar` click type, so they work in combat. AuroBars never shows, moves or calls methods on Blizzard's art frames or bar mixins (R1). Blizzard's main bar, with its art, stays parked.
+  - Which bars show stays each player's own toggle in every layout. Blizzard's presets show bars 1 to 3 and the right columns; AuroBars doesn't turn the player's bars on or off when the layout changes.
+- **AuroFrames (L5 unit frames):**
+  - The engine builder has an art style (`AuroEngine/UnitFrameArt.lua`). In the Blizzard style, AuroFrames lays Blizzard's options over the player's own: the size, the portrait frame atlas, the health and mana bar atlases, a gold name in Blizzard's place, the level in a circle in a difficulty colour (player and target), and the reputation strip behind the target's name.
+  - Player: 232 x 100 (`UI-HUD-UnitFrame-Player-PortraitOn`). Target and focus: 232 x 100 (Target art). Pet, target of target and focus target: 120 x 49 (TargetofTarget art). Party: 120 x 53 (Party art). Raid, main tanks, bosses and group pets stay flat.
+  - **Focus:** Blizzard's default focus is the small (0.75) frame. AuroFrames draws the full target art for the focus instead, and the focus target sits where the target of target sits beside the target.
+  - Secure clicks, auras (below the frame), the cast bar, range fading and the tooltip keep working. The settings the art fixes (size, power height, portrait, health colour, text size and fitting, aura placement, highlights) are greyed out, with the reason, and stay saved for Aurochs.
+  - Aurochs brings everything back: the flat surface, the bar textures and backgrounds, the cropped portrait, the text places and colours.
+- **Tests:** `dev/tests/layout.lua` checks `GetStyle`. `bars.lua` checks the skin, the shape, the art and the greyed settings in Classic and Modern, and the flat look after Aurochs. `frames.lua` checks sizes, atlases, the portrait, the name and level, the secure attributes, the cast bar and the greyed settings, then the flat restore. `groups.lua` checks the party art and its restore. The overlap test now checks that no frame covers another's health bar: Blizzard's own spacing puts the target of target in the target box's corner (Classic) and overlaps the focus with the target box by 12 (Modern).
+
+Still to do, in game:
+
+- The art geometry (portrait, bar and name rects, the level circle, the reputation strip) and the divider atlas names (`-top`, `-mid`, `-bottom`) come from the Blizzard source, not a screen. Check them against Blizzard's frames side by side.
+- The layout editor may flag the overlaps above. They are Blizzard's own spacing; leave them.
+- The pet and stance button size (30) is an estimate.
+- The micro menu and bag bar keep their scale settings in every layout.
+- Bosses in Blizzard's column and the arrangement of the remaining frames (L5 for the other modules).
 
 ## Build order
 
@@ -181,8 +208,8 @@ This work belongs to fine-tuning (T). It starts after W8, because W8 is editing 
 | L1 | **Done.** Engine: layouts as data. Positions keyed by layout, plus a profile `layout` value. `Layout:ApplyLayout(name)` and Reset return frames to the active layout. A Layout choice on the Layout page. Tests for both. | AuroEngine Layout.lua, Shared.lua, the Layout page, tests |
 | L2 | Aurochs: capture the EverSuit Default profile. Make every module's Aurochs defaults match it on screen. A test checks every registered frame has an Aurochs position. | every module's defaults |
 | L3 | **Done** (see "L3: what changed, and what is left"). Classic and Modern positions from Blizzard's preset data, for every registered frame. Managed-container frames hidden in the capture have estimated places until a recapture. | every module's layout data |
-| L4 | AuroBars Blizzard style: Blizzard's button textures, bar art, end caps and page arrows from client atlases. Decide here between drawing the art and handing the bars back to Blizzard. | AuroBars |
-| L5 | Sizes and arrangement per layout: bars shown, rows, button size, unit frame sizes. | AuroBars, AuroFrames |
+| L4 | **Done** (see "L4 and L5: what changed, and what is left"). AuroBars Blizzard style: Blizzard's button textures, bar shape, bar art, end caps and page arrows from client atlases. Decided: AuroBars draws the art. | AuroBars |
+| L5 | Sizes and arrangement per layout: bars shown, rows, button size, unit frame sizes. **Unit frames done** (Blizzard's look and sizes in Classic and Modern); bar sizes and rows done with L4; bosses and the other modules are left. | AuroBars, AuroFrames |
 | L6 | In-game checks, below. | Docs/InGameChecks.md |
 
 ## Capturing positions in game (for L2 and L3)
@@ -211,7 +238,7 @@ separate labels.
 
 - On a new profile, AuroUI starts in Aurochs and matches EverSuit side by side. Use screenshots of both at 1920x1080.
 - Switch to Classic, then to Modern. Every AuroUI frame moves at once, with no Lua errors. Nothing is left where the previous layout put it.
-- Classic and Modern show Blizzard's bar art and gryphons. Paging in combat still works, and `taint.log` stays clean (the R1 checks).
+- Classic and Modern show Blizzard's bar art and gryphons, and Blizzard's unit frame look. Paging in combat still works, and `taint.log` stays clean (the R1 checks).
 - Compare each layout with Blizzard's own preset, with AuroUI's modules off and Edit Mode set to the same preset. Frames are in the same places.
 - Move a frame, `/reload`: it stays put. Reset positions: it returns to the active layout's place.
 - Switch profiles and specs: each one keeps its own layout.
@@ -220,5 +247,5 @@ separate labels.
 
 None for the user. These are settled in the work itself:
 
-- **L4:** whether Classic and Modern draw Blizzard's bar art or hand the bars back to Blizzard. Drawing the art is the goal; handing back is the fallback.
+- **L4:** whether Classic and Modern draw Blizzard's bar art or hand the bars back to Blizzard. Settled: they draw it. Handing back stays the fallback if `taint.log` shows trouble.
 - **L3:** the recorded places for frames Blizzard positions at runtime.

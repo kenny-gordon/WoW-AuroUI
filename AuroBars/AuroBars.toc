@@ -14,4 +14,5 @@ Hotkeys.lua
 Status.lua
 Menus.lua
 Fade.lua
+Art.lua
 Core.lua

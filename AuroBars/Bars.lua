@@ -112,6 +112,33 @@ end
 
 function bars:Config(key) return self.db.bars[key] end
 
+-- The active layout's style (AuroEngine's Layout:GetStyle): "blizzard" in
+-- Classic and Modern, "flat" in Aurochs.
+function bars:Style()
+    return engine.Layout:GetStyle()
+end
+
+-- Blizzard's bar shapes (Blizzard_ActionBar; the Edit Mode presets): rows
+-- of 12 buttons of 45 with 2 between, bars 4 and 5 as columns, the pet and
+-- stance bars at 30, the vehicle exit at 32.
+local BLIZZARD_SHAPE = { buttons = 12, rows = 1, size = 45, padding = 2, scale = 1, growH = "RIGHT", growV = "DOWN" }
+local BLIZZARD_SHAPES = {
+    ["4"] = { rows = 12 }, ["5"] = { rows = 12 },
+    pet = { buttons = 10, size = 30 }, stance = { buttons = 10, size = 30 }, vehicle = { buttons = 1, size = 32 },
+}
+
+-- What decides a bar's shape (buttons, rows, size, padding, scale, growth):
+-- Blizzard's in the Blizzard style, otherwise the bar's own settings, which
+-- stay saved for Aurochs. Other keys read through to the bar's settings.
+function bars:Shape(key)
+    local cfg = self:Config(key)
+    if self:Style() ~= "blizzard" then return cfg end
+    local shape = {}
+    for name, value in pairs(BLIZZARD_SHAPE) do shape[name] = value end
+    for name, value in pairs(BLIZZARD_SHAPES[key] or {}) do shape[name] = value end
+    return setmetatable(shape, { __index = cfg })
+end
+
 local function stanceCount()
     if type(GetNumShapeshiftForms) ~= "function" then return 0 end
     local ok, forms = pcall(GetNumShapeshiftForms)
@@ -124,13 +151,13 @@ function bars:ButtonCount(key)
     local total = bar and #bar.buttons or #buttonsOf(spec)
     if spec.single then return math.min(1, total) end
     if spec.stance then return math.min(stanceCount(), total) end
-    local wanted = SafeNumber(self:Config(key).buttons, spec.count)
+    local wanted = SafeNumber(self:Shape(key).buttons, spec.count)
     return math.max(1, math.min(wanted, total))
 end
 
 -- The bar's button size in UI units: its own, or the shared size, times its scale.
 function bars:ButtonSize(key)
-    local cfg = self:Config(key)
+    local cfg = self:Shape(key)
     local size = SafeNumber(cfg.size, 0)
     if size <= 0 then size = self.db.buttonSize end
     return size * SafeNumber(cfg.scale, 1)
@@ -138,7 +165,7 @@ end
 
 -- The grid's outer size in UI units for count buttons.
 function bars:Footprint(key)
-    local cfg, count = self:Config(key), self:ButtonCount(key)
+    local cfg, count = self:Shape(key), self:ButtonCount(key)
     if count <= 0 then return 0, 0 end
     local size, pad = self:ButtonSize(key), SafeNumber(cfg.padding, 0) * SafeNumber(cfg.scale, 1)
     local rows = math.max(1, math.min(SafeNumber(cfg.rows, 1), count))
@@ -278,7 +305,7 @@ end
 -- up or down. Blizzard's buttons keep their native size and are scaled, so
 -- their art stays whole.
 local function layout(bar)
-    local spec, frame, cfg = bar.spec, bar.header, bars:Config(bar.spec.key)
+    local spec, frame, cfg = bar.spec, bar.header, bars:Shape(bar.spec.key)
     local width, height, perRow, size, pad = bars:Footprint(spec.key)
     frame:SetSize(math.max(width, 1), math.max(height, 1))
     bar.width, bar.height = width, height
@@ -540,6 +567,7 @@ function bars:ApplyNow(shown)
     -- The skin last: font sizes follow each button's scale.
     if self.ApplySkin then self:ApplySkin() end
     if self.ApplyFade then self:ApplyFade() end
+    if self.ApplyArt then self:ApplyArt() end
 end
 
 -- The engine's WhenSafe, not the handle's: turning off in combat must still
