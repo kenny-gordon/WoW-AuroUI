@@ -106,22 +106,10 @@ end
 
 local say = panel.Say
 
-local function report(ok, failure)
-    if not ok then say(failure) end
-    return ok
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not report(ok, state) then return end
-    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
-    say(enabled and "on." or "off.")
-end
-
 local function onCommand(rest)
     local command = rest:lower():match("^(%S*)") or ""
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "feeds" then
         panel:ToggleFeedWindow()
     elseif command == "refresh" then
@@ -136,19 +124,16 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroPanel first."
 local function refresh() panel:Apply() end
 local function strips() panel:ReadStrips(); panel:Layout() end
 
 local function setting(entry)
     entry.apply = entry.apply or refresh
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 
 local function stripOff(key)
-    return function() return off() or not db[key] end
+    return function() return not db[key] end
 end
 
 local function noHonor() return type(UnitHonorMax) ~= "function" end
@@ -187,9 +172,9 @@ for _, spec in ipairs(panel.readouts) do
             db.show[spec.id] = value and true or false
             panel:Apply()
         end
-        entry.disabled = function() return off() or spec.requested() end
+        entry.disabled = spec.requested
         entry.disabledReason = function()
-            return off() and OFF or "Shown because AuroMaps' Addon menu button is set to In AuroPanel."
+            return "Shown because AuroMaps' Addon menu button is set to In AuroPanel."
         end
     end
     settings[#settings + 1] = entry

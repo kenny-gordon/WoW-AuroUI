@@ -7,6 +7,29 @@ local _, engine = ...
 local Handle = {}
 engine.ModuleHandle = Handle
 
+-- Chat messages from a module, one style for all: "AuroBags: text".
+function Handle:Say(text)
+    print(self.name .. ": " .. tostring(text))
+end
+
+-- Says the failure of an (ok, failure) pair and passes ok through, so
+-- `if handle:Report(engine:SetOption(...)) then` reads as one step.
+function Handle:Report(ok, failure)
+    if not ok and failure then self:Say(failure) end
+    return ok
+end
+
+-- The module's own enable and disable commands. The window's switch and
+-- /auro enable use the same sentence (engine:ModuleSwitchMessage).
+function Handle:SetEnabled(on)
+    local ok, state = engine:SetModuleEnabled(self.name, on)
+    -- A reload-to-finish has already been said by the engine.
+    if not ok or state ~= "reload" then
+        print("AuroUI: " .. engine:ModuleSwitchMessage(self.name, on, ok, state))
+    end
+    return ok, state
+end
+
 local frame = CreateFrame("Frame")
 local handlers = {} -- event -> list of { owner, fn, units }
 

@@ -169,24 +169,14 @@ tips.Repair = function(_, saved) return repair(saved) end
 
 -- Commands -------------------------------------------------------------------------------------
 
-local function report(ok, failure)
-    if not ok then print("AuroTips: " .. failure) end
-    return ok
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if report(ok, state) then print("AuroTips: " .. (enabled and "on." or "off.")) end
-end
-
 local function onCommand(rest)
     local command = rest:lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "ids" then
         if not tips.active then return print("AuroTips: turn AuroTips on first.") end
         local ok, failure = engine:SetOption(addonName, "showIDs", not db.showIDs)
-        if report(ok, failure) then print("AuroTips: ID lines " .. (db.showIDs and "on." or "off.")) end
+        if handle:Report(ok, failure) then print("AuroTips: ID lines " .. (db.showIDs and "on." or "off.")) end
     elseif command == "scan" then
         if not tips.active then
             print("AuroTips: turn AuroTips on first.")
@@ -203,16 +193,13 @@ end
 
 -- Settings -------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local function notCursor() return off() or (db.anchor ~= "cursor" and db.anchor ~= "cursorWorld") end
+local function notCursor() return db.anchor ~= "cursor" and db.anchor ~= "cursorWorld" end
 local function placedAtCursor() return notCursor() or db.cursorDirection == "automatic" end
 local function resetPosition()
-    if report(engine.Layout:Reset(addonName)) then print("AuroTips: position reset.") end
+    if handle:Report(engine.Layout:Reset(addonName)) then print("AuroTips: position reset.") end
 end
-local OFF = "Turn on AuroTips first."
 local function setting(entry)
     entry.apply, entry.safe = refresh, true
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 
@@ -250,7 +237,7 @@ local settings = {
     setting({ type = "select", key = "combatHide", label = "Hide in combat", choices = tips.combatModes,
       description = "World units are the ones under the cursor in the world, not on unit frames." }),
     setting({ type = "select", key = "combatModifier", label = "Show while holding", choices = tips.modifiers,
-      disabled = function() return off() or db.combatHide == "never" end,
+      disabled = function() return db.combatHide == "never" end,
       disabledReason = "Choose what hides in combat first." }),
     { type = "header", label = "Units" },
     setting({ type = "toggle", key = "unitBorder", label = "Class and reaction borders",

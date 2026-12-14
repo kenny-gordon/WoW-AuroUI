@@ -171,18 +171,6 @@ end
 
 -- Commands --------------------------------------------------------------------------------------
 
-local function report(ok, failure)
-    if not ok then say(failure) end
-    return ok
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not report(ok, state) then return end
-    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
-    say(enabled and "on." or "off.")
-end
-
 local function copy(query)
     if not chat.active then return say("turn AuroChat on first.") end
     if not chat:CopyChat(nil, query) then say("no chat window to copy.") end
@@ -192,7 +180,7 @@ local function onCommand(rest)
     local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
     command = (command or ""):lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "copy" then
         copy(argument)
     elseif command == "keywords" then
@@ -212,21 +200,18 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroChat first."
 local function refresh() if chat.active then chat:Apply() end end
 
 local function setting(entry)
     entry.apply = entry.apply or refresh
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 
 -- A setting that needs another one on (or, with want false, off).
 local function needsEntry(entry, key, reason, want)
     if want == nil then want = true end
-    entry.disabled = function() return off() or (db[key] and true or false) ~= want end
-    entry.disabledReason = function() return off() and OFF or reason end
+    entry.disabled = function() return (db[key] and true or false) ~= want end
+    entry.disabledReason = reason
     return setting(entry)
 end
 

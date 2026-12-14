@@ -461,13 +461,24 @@ env.SlashCmdList.AUROENGINE("enable")
 assert(state.last():find("/auro enable <module>", 1, true))
 env.SlashCmdList.AUROENGINE("modules")
 assert(state.said("AuroSecure - off") and state.said("AuroBroken - off"))
+-- The module handle: its own enable command, messages and reports.
+secure:SetEnabled(true)
+assert(state.last() == "AuroUI: AuroSecure is on." and secure.active)
+secure:Say("hello")
+assert(state.last() == "AuroSecure: hello")
+assert(secure:Report(nil, "it broke") == nil and state.last() == "AuroSecure: it broke")
+assert(secure:Report(true, "unused") == true and state.last() == "AuroSecure: it broke")
+local saidBefore = #state.output
+sticky:SetEnabled(false)
+assert(#state.output == saidBefore + 1 and state.last():find("after /reload", 1, true))
+sticky:SetEnabled(true)
 
 -- Declarative settings ------------------------------------------------------------
 env, engine, state = start()
 local applied = {}
 local function applyLog(value, db) applied[#applied + 1] = { value = value, db = db } end
 local optionsModule = engine:RegisterModule("AuroOptions", {
-    defaults = { show = true, units = { player = { width = 200 } }, mode = "a", scale = 1, flag = false },
+    defaults = { show = true, units = { player = { width = 200 } }, mode = "a", scale = 1, flag = false, kept = false },
     settings = {
         { type = "header", label = "General" },
         { type = "toggle", key = "show", label = "Show", apply = applyLog },
@@ -479,6 +490,7 @@ local optionsModule = engine:RegisterModule("AuroOptions", {
         { type = "range", key = "scale", label = "Scale", min = 0.5, max = 2, step = 0.05, reload = true },
         { type = "toggle", key = "flag", label = "Flag", disabled = function() return state.lockFlag end,
           disabledReason = "Locked." },
+        { type = "toggle", key = "kept", label = "Kept", whenOff = true },
     },
     setup = function() end,
     onProfile = function() end,
@@ -529,6 +541,12 @@ state.lockFlag = true
 refused("flag", true, "not available")
 state.lockFlag = false
 assert(engine:SetOption("AuroOptions", "flag", true))
+-- While the module is off its settings refuse, except those marked whenOff.
+engine:SetModuleEnabled("AuroOptions", false)
+refused("flag", false, "Turn on AuroOptions first.")
+assert(engine:SetOption("AuroOptions", "kept", true))
+engine:SetModuleEnabled("AuroOptions", true)
+assert(engine:SetOption("AuroOptions", "flag", true))
 
 -- The settings window's set goes through the same checks.
 settings[4].set("b")
@@ -552,8 +570,9 @@ assert(engine:GetOption("AuroFailingApply", "on") == true and state.errors[error
 assert(engine:ResetSettingsSection("AuroOptions", "General") == 3)
 assert(engine:GetOption("AuroOptions", "show") == true and engine:GetOption("AuroOptions", "mode") == "a")
 assert(engine:GetOption("AuroOptions", "units.player.width") == 200 and engine:GetOption("AuroOptions", "flag") == true)
-assert(engine:ResetSettingsSection("AuroOptions", "Advanced") == 2)
+assert(engine:ResetSettingsSection("AuroOptions", "Advanced") == 3)
 assert(engine:GetOption("AuroOptions", "flag") == false and engine:GetOption("AuroOptions", "scale") == 1)
+assert(engine:GetOption("AuroOptions", "kept") == false)
 
 -- Keyed settings are validated at registration.
 for _, bad in ipairs({

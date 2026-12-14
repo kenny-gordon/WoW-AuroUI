@@ -256,34 +256,24 @@ local function refresh()
     if handle:IsEnabled() then apply(true) else engine.Layout:Refresh() end
 end
 
-local function report(ok, failure)
-    if not ok then print("AuroFrames: " .. failure) end
-    return ok
-end
-
 local function resetPositions()
-    if report(engine.Layout:Reset(addonName)) then print("AuroFrames: positions reset.") end
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not report(ok, state) then return end
-    print("AuroFrames: " .. (state == "combat" and "change will apply after combat." or "updated."))
+    if handle:Report(engine.Layout:Reset(addonName)) then print("AuroFrames: positions reset.") end
 end
 
 local function onCommand(rest)
     local command = rest:lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "values" then
-        report(engine:SetOption(addonName, "showValues", not db.showValues))
-        print("AuroFrames: " .. (InCombatLockdown() and "change will apply after combat." or "updated."))
+        if handle:Report(engine:SetOption(addonName, "showValues", not db.showValues)) then
+            print("AuroFrames: " .. (InCombatLockdown() and "change will apply after combat." or "updated."))
+        end
     elseif command == "unlock" or command == "lock" then
         if command == "unlock" and not handle:IsEnabled() then
             print("AuroFrames: turn AuroFrames on before moving its frames.")
             return
         end
-        report(engine.Layout:SetUnlocked(command == "unlock"))
+        handle:Report(engine.Layout:SetUnlocked(command == "unlock"))
     elseif command == "reset" then
         resetPositions()
     else

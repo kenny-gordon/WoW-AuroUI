@@ -260,6 +260,14 @@ function engine:SetModuleEnabled(name, enabled)
     return ok, state
 end
 
+-- One sentence for the result of a module switch, for chat and the window.
+function engine:ModuleSwitchMessage(name, on, ok, state)
+    if not ok then return state or (name .. " could not change.") end
+    if state == "combat" then return name .. (on and " turns on" or " turns off") .. " after combat." end
+    if state == "reload" then return name .. " turns off after a reload." end
+    return name .. (on and " is on." or " is off.")
+end
+
 function engine:AllowModule(name)
     local module = self.modules[name]
     if not module or module.status ~= "paused" then return nil, "Module is not paused by a conflict." end

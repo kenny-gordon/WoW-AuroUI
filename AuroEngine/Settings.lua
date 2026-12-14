@@ -162,6 +162,10 @@ function engine:SetOption(name, key, value)
     end
     local setting = findSetting(module, key)
     if not setting then return nil, name .. " has no setting " .. tostring(key) .. "." end
+    -- A module that is off keeps its settings; only whenOff ones change.
+    if not module.builtin and not setting.whenOff and not self:IsModuleEnabled(name) then
+        return nil, "Turn on " .. name .. " first."
+    end
     if setting.disabled == true or (type(setting.disabled) == "function" and setting.disabled()) then
         return nil, setting.label .. " is not available right now."
     end

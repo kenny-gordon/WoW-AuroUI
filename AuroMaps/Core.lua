@@ -103,18 +103,6 @@ local function refresh() maps:Apply() end
 
 local function say(text) print("AuroMaps: " .. text) end
 
-local function report(ok, failure)
-    if not ok then say(failure) end
-    return ok
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not report(ok, state) then return end
-    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
-    say(enabled and "on." or "off.")
-end
-
 local function collect()
     if not maps.active then return say("turn AuroMaps on first.") end
     if maps.yieldTo then return say(maps.yieldTo .. " collects the addon buttons; AuroMaps leaves them to it.") end
@@ -126,16 +114,16 @@ end
 local function onCommand(rest)
     local command = rest:lower():match("^(%S*)") or ""
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "collect" then
         collect()
     elseif command == "coords" then
         if not maps.active then return say("turn AuroMaps on first.") end
-        if report(engine:SetOption(addonName, "coords", not db.coords)) then
+        if handle:Report(engine:SetOption(addonName, "coords", not db.coords)) then
             say("coordinates " .. (db.coords and "on." or "off."))
         end
     elseif command == "reset" then
-        if report(engine.Layout:Reset(addonName)) then say("position reset.") end
+        if handle:Report(engine.Layout:Reset(addonName)) then say("position reset.") end
     else
         say("use /auro maps enable, disable, collect, coords or reset.")
     end
@@ -143,11 +131,8 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroMaps first."
 local function setting(entry)
     entry.apply, entry.safe = refresh, true
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 
@@ -163,18 +148,18 @@ local settings = {
           .. "Off hands the position back to Blizzard and Edit Mode." }),
     { type = "button", label = "Reset position", confirm = true,
       description = "The map goes back to the top-right corner.",
-      action = function() report(engine.Layout:Reset(addonName)) end },
+      action = function() handle:Report(engine.Layout:Reset(addonName)) end },
     { type = "header", label = "Map" },
     setting({ type = "toggle", key = "square", label = "Square map",
       description = "Also tells minimap button libraries the map is square, so their buttons follow its edge." }),
     setting({ type = "toggle", key = "border", label = "1px border",
-      disabled = function() return off() or not db.square end, disabledReason = "Turn on Square map first." }),
+      disabled = function() return not db.square end, disabledReason = "Turn on Square map first." }),
     setting({ type = "toggle", key = "hideArt", label = "Hide the compass ring",
       description = "Blizzard's round border and its compass letters." }),
     setting({ type = "toggle", key = "customSize", label = "Custom map size",
       description = "Off keeps the size Edit Mode gives the map." }),
     setting({ type = "range", key = "size", label = "Map size", min = LIMITS.size[1], max = LIMITS.size[2], step = 2,
-      disabled = function() return off() or not db.customSize end,
+      disabled = function() return not db.customSize end,
       disabledReason = "Turn on Custom map size first." }),
     setting({ type = "toggle", key = "hideZoom", label = "Hide the zoom buttons",
       description = "The mouse wheel zooms the map." }),
@@ -196,7 +181,7 @@ local settings = {
       description = "Inside the map's bottom edge, in place of the client's own. Hidden where the client reports "
           .. "no map position. /auro maps coords toggles them." }),
     setting({ type = "select", key = "coordsPrecision", label = "Coordinate decimals", choices = PRECISION,
-      disabled = function() return off() or not db.coords end, disabledReason = "Turn on Player coordinates first." }),
+      disabled = function() return not db.coords end, disabledReason = "Turn on Player coordinates first." }),
     setting({ type = "toggle", key = "difficulty", label = "Instance difficulty",
       description = "A small badge such as 5, 25H or 40 inside instances." }),
     setting({ type = "toggle", key = "pings", label = "Show who pinged the map" }),
@@ -218,25 +203,25 @@ local settings = {
           .. "AuroPanel's addon menu; until then the button stays on the map." }),
     { type = "header", label = "Addon buttons" },
     setting({ type = "toggle", key = "collectButtons", label = "Collect addon buttons into a drawer",
-      disabled = function() return off() or collectorNote() ~= nil end,
-      disabledReason = function() return collectorNote() or OFF end,
+      disabled = function() return collectorNote() ~= nil end,
+      disabledReason = function() return collectorNote() end,
       description = "LibDBIcon minimap buttons gather behind one small button. Escape closes the drawer. Turning "
           .. "this off puts them back on the map." }),
     setting({ type = "toggle", key = "collectOther", label = "Also collect other addons' buttons",
-      disabled = function() return off() or not db.collectButtons end,
+      disabled = function() return not db.collectButtons end,
       disabledReason = "Turn on Collect addon buttons first.",
       description = "Buttons that do not use LibDBIcon, found by name and size. Map pins from quest, gathering and "
           .. "waypoint addons are skipped." }),
     setting({ type = "toggle", key = "flatButtons", label = "Flat square button icons",
-      disabled = function() return off() or not db.collectButtons end,
+      disabled = function() return not db.collectButtons end,
       disabledReason = "Turn on Collect addon buttons first." }),
     setting({ type = "range", key = "drawerColumns", label = "Drawer columns", min = LIMITS.drawerColumns[1],
       max = LIMITS.drawerColumns[2], step = 1, advanced = true,
-      disabled = function() return off() or not db.collectButtons end,
+      disabled = function() return not db.collectButtons end,
       disabledReason = "Turn on Collect addon buttons first." }),
     { type = "button", label = "Collect new buttons",
       description = "Gathers buttons addons made after login.", action = collect,
-      disabled = function() return off() or not db.collectButtons or collectorNote() ~= nil end,
+      disabled = function() return not db.collectButtons or collectorNote() ~= nil end,
       disabledReason = "Turn on Collect addon buttons first." },
 }
 

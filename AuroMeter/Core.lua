@@ -145,12 +145,6 @@ local function apply() if meter.active then meter:Apply() end end
 
 -- Commands --------------------------------------------------------------------------------------
 
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not ok then return say(state) end
-    say(enabled and "on." or "off.")
-end
-
 local function active()
     if meter.active then return true end
     say("turn AuroMeter on first.")
@@ -226,7 +220,7 @@ local function onCommand(rest)
     local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
     command = (command or ""):lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "" or command == "toggle" then
         if active() then toggleWindow() end
     elseif command == "mode" then
@@ -249,12 +243,8 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroMeter first."
-
 local function setting(entry)
     entry.apply = entry.apply or apply
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 

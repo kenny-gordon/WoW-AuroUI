@@ -15,7 +15,7 @@ A review of the whole suite after M15, done for four things:
 | 2 | **Micro menu Lua error** `FrameUtil.lua:247: centerX nil`, from `AuroBarsMicroMenu:Show` before the holder had a point. | Fixed |
 | 3 | **Turning a module off was a setting inside the module**, and every module guarded its own rows with `disabled = off`. Paused modules (conflicts) had no way to be allowed from the window. | Fixed: the engine owns on/off |
 | 4 | **The Overview duplicated the Profiles page** (input box plus New/Use/Copy/Delete) and showed little about the modules. | Fixed |
-| 5 | Helpers copied across modules: `setEnabled` (11 modules), `report` (10), `say` (9), `setting()` wrappers (7), `off`/`OFF` (10). Message prefixes and print styles differ between modules. | Open, worth doing |
+| 5 | Helpers copied across modules: `setEnabled` (11 modules), `report` (10), `say` (9), `setting()` wrappers (7), `off`/`OFF` (10). Message prefixes and print styles differ between modules. | Done (see Cleanup) |
 | 6 | `.github/copilot-instructions.md` is untracked and lists only 5 addons. | Open, small |
 | 7 | The offline tests run on Lua 5.5, not the client's 5.1. Code that only works on 5.5 would pass the tests and fail in game. `lint.lua` needs `luac`, which is not installed. | Open, known limit |
 
@@ -98,13 +98,26 @@ Decision D5 says Classic and Modern are not planned. These options reverse it, s
 
 A avoids all three EverSuit failures: Blizzard places its own bars, nothing is measured after being hidden, and nothing is nudged afterwards.
 
-## Remaining cleanup
+## Cleanup
 
-In order of value:
+Done after the review:
 
-1. Give the module handle `Say`, `Report` and `Setting` helpers and remove the copies in each module, with one message prefix style.
-2. Remove the leftover composite guards such as `disabled = function() return off() or X end`. The engine lock makes the `off()` half redundant. They do no harm meanwhile.
-3. Update or remove `.github/copilot-instructions.md`.
+- The module handle has `Say`, `Report` and `SetEnabled`. Every module's
+  enable and disable commands use `SetEnabled`, so chat, `/auro enable` and the
+  window's switch all say the same sentence (`engine:ModuleSwitchMessage`),
+  including "turns off after a reload". The per-module `report` and
+  `setEnabled` copies are gone.
+- `engine:SetOption` refuses a setting of a module that is off ("Turn on X
+  first."), unless it is marked `whenOff`, so slash commands follow the same
+  lock as the window. Every `off`/`OFF` guard is gone from the modules.
+- AuroBars' locked rows now name their real cause ("Turn on Show Bar 2 first.",
+  "Turn on Show status bars first."), not "Turn on AuroBars first.".
+- Kept on purpose: each module's one-line `say`, because other files of the
+  module use it (`bags.Say`, `meter.Say`) before the handle exists. It prints
+  in the same "AuroX: text" form as `handle:Say`. The `setting()` wrappers stay
+  too; they now only add each module's own `apply` default.
+
+Still open: update or remove `.github/copilot-instructions.md`.
 
 ## In-game checks
 

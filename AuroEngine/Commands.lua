@@ -160,14 +160,7 @@ SlashCmdList.AUROENGINE = function(message)
         if not name then
             say("use /auro " .. command .. " <module>; /auro modules lists them.")
         else
-            local ok, state = engine:SetModuleEnabled(name, command == "enable")
-            if not ok then
-                say(state)
-            elseif state == "combat" then
-                say(name .. " will turn " .. (command == "enable" and "on" or "off") .. " after combat.")
-            elseif state ~= "reload" then
-                say(name .. " is " .. (command == "enable" and "on." or "off."))
-            end
+            engine.modules[name]:SetEnabled(command == "enable")
         end
     elseif command == "logs" then
         local filters = { errors = "error", error = "error", warnings = "warn", warn = "warn" }

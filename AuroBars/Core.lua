@@ -212,21 +212,8 @@ end
 
 -- Commands -------------------------------------------------------------------------------------
 
-local function report(ok, failure)
-    if not ok then print("AuroBars: " .. failure) end
-    return ok
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if report(ok, state) then
-        print("AuroBars: " .. (enabled and "on" or "off")
-            .. (InCombatLockdown() and "; the bars change after combat." or "."))
-    end
-end
-
 local function resetPositions()
-    if report(engine.Layout:Reset(addonName)) then print("AuroBars: positions reset.") end
+    if handle:Report(engine.Layout:Reset(addonName)) then print("AuroBars: positions reset.") end
 end
 
 local function openKeybind()
@@ -237,7 +224,7 @@ end
 local function onCommand(rest)
     local command = rest:lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "reset" then
         resetPositions()
     elseif command == "bind" then
@@ -249,8 +236,9 @@ end
 
 -- Settings -------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroBars first."
+-- A section's on switch is never locked by its own section (the engine locks
+-- every row while AuroBars is off).
+local function never() return false end
 local editing = "1"
 
 local settings = {
@@ -306,7 +294,7 @@ local settings = {
 }
 
 -- Fading settings for one bar, the status bars or a menu.
-local function addFade(add, cfg, disabled)
+local function addFade(add, cfg, disabled, offReason)
     add({ type = "select", key = "fade", label = "Fade", choices = bars.FADE_MODES,
           description = "Fade out while nothing needs it; it stays clickable. Dragging a spell shows it at once." })
     add({ type = "range", key = "fadeAlpha", label = "Faded opacity", min = 0, max = 100, step = 5,
@@ -319,7 +307,7 @@ local function addFade(add, cfg, disabled)
               return pcall(SecureCmdOptionParse, value), "That condition could not be read."
           end,
           disabled = function() return disabled() or cfg().fade ~= "custom" end,
-          disabledReason = function() return disabled() and OFF or "Set Fade to Custom condition first." end })
+          disabledReason = function() return disabled() and offReason or "Set Fade to Custom condition first." end })
 end
 
 local function barChoices()
@@ -342,19 +330,17 @@ for _, spec in ipairs(bars.SPECS) do
     local key = spec.key
     local path = "bars." .. key .. "."
     local function hidden() return editing ~= key end
-    local function barOff() return off() or not db.bars[key].enabled end
+    local function barOff() return not db.bars[key].enabled end
+    local barReason = "Turn on Show " .. spec.label .. " first."
     local function add(setting)
         setting.key = path .. setting.key
         setting.apply = setting.apply or apply
         setting.hidden = hidden
         setting.disabled = setting.disabled or barOff
-        setting.disabledReason = setting.disabledReason or function()
-            return off() and OFF or ("Turn on " .. spec.label .. " first.")
-        end
+        setting.disabledReason = setting.disabledReason or barReason
         settings[#settings + 1] = setting
     end
-    -- Its own guard (the module), so add() does not lock it behind the bar being on.
-    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = off })
+    add({ type = "toggle", key = "enabled", label = "Show " .. spec.label, disabled = never })
     if not spec.single and not spec.stance then
         add({ type = "range", key = "buttons", label = "Buttons", min = 1, max = spec.count, step = 1 })
     end
@@ -380,9 +366,9 @@ for _, spec in ipairs(bars.SPECS) do
               return pcall(SecureCmdOptionParse, value), "That condition could not be read."
           end,
           disabled = function() return barOff() or db.bars[key].show ~= "custom" end,
-          disabledReason = function() return barOff() and OFF or "Set Show to Custom condition first." end })
+          disabledReason = function() return barOff() and barReason or "Set Show to Custom condition first." end })
     add({ type = "toggle", key = "hideVehicle", label = "Hide in vehicles" })
-    addFade(add, function() return db.bars[key] end, barOff)
+    addFade(add, function() return db.bars[key] end, barOff, barReason)
     if spec.page then
         add({ type = "range", key = "emptyAlpha", label = "Empty buttons", min = -1, max = 100, step = 1,
               format = function(value) return value < 0 and "Shared" or (value .. "%") end,
@@ -393,12 +379,12 @@ end
 
 -- Fading, status bars and menus ---------------------------------------------------------------
 
-local function section(path, disabledFn)
+local function section(path, disabledFn, offReason)
     return function(setting)
         setting.key = path .. setting.key
         setting.apply = setting.apply or apply
         setting.disabled = setting.disabled or disabledFn
-        setting.disabledReason = setting.disabledReason or OFF
+        setting.disabledReason = setting.disabledReason or offReason
         settings[#settings + 1] = setting
     end
 end
@@ -413,9 +399,10 @@ for _, spec in ipairs({
 end
 
 settings[#settings + 1] = { type = "header", label = "Status bars" }
-local function statusOff() return off() or not db.status.enabled end
-local addStatus = section("status.", statusOff)
-addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabled = off,
+local function statusOff() return not db.status.enabled end
+local STATUS_OFF = "Turn on Show status bars first."
+local addStatus = section("status.", statusOff, STATUS_OFF)
+addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabled = never,
     description = "Experience, reputation and honor above the action bars; Blizzard's bars hide while these show." })
 addStatus({ type = "toggle", key = "xp", label = "Experience" })
 addStatus({ type = "toggle", key = "rested", label = "Show rested experience" })
@@ -429,14 +416,15 @@ addStatus({ type = "range", key = "width", label = "Width", min = 0, max = 1200,
     description = "0 follows bar 1's width." })
 addStatus({ type = "range", key = "height", label = "Bar height", min = 4, max = 30, step = 1 })
 addStatus({ type = "range", key = "spacing", label = "Space between bars", min = 0, max = 10, step = 1, advanced = true })
-addFade(addStatus, function() return db.status end, statusOff)
+addFade(addStatus, function() return db.status end, statusOff, STATUS_OFF)
 
 settings[#settings + 1] = { type = "header", label = "Micro menu and bags" }
 for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" } }) do
     local key, label = menu[1], menu[2]
-    local function menuOff() return off() or not db[key].enabled end
-    local addMenu = section(key .. ".", menuOff)
-    addMenu({ type = "toggle", key = "enabled", label = "Place Blizzard's " .. label:lower(), disabled = off,
+    local function menuOff() return not db[key].enabled end
+    local menuReason = "Turn on Place Blizzard's " .. label:lower() .. " first."
+    local addMenu = section(key .. ".", menuOff, menuReason)
+    addMenu({ type = "toggle", key = "enabled", label = "Place Blizzard's " .. label:lower(), disabled = never,
         description = "AuroBars places it (move it with /auro unlock). Off: Blizzard's place." })
     addMenu({ type = "range", key = "scale", label = label .. " scale", min = SCALE[1], max = SCALE[2], step = 0.05,
         format = function(value) return math.floor(value * 100 + 0.5) .. "%" end })
@@ -444,7 +432,7 @@ for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" } }) do
     addFade(function(setting)
         setting.label = label .. ": " .. setting.label:lower()
         addMenu(setting)
-    end, function() return db[key] end, menuOff)
+    end, function() return db[key] end, menuOff, menuReason)
 end
 settings[#settings + 1] = { type = "toggle", label = "Free bag slots on the backpack", whenOff = true,
     description = "Blizzard's option: the backpack shows how many bag slots are free.",

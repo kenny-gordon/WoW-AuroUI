@@ -159,13 +159,6 @@ end
 
 -- Commands --------------------------------------------------------------------------------------
 
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not ok then return say(state) end
-    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
-    say(enabled and "on." or "off.")
-end
-
 local function setOption(key, value)
     local ok, failure = engine:SetOption(addonName, key, value)
     if not ok then say(failure) end
@@ -194,7 +187,7 @@ local function onCommand(rest)
     local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
     command = (command or ""):lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "threat" then
         if setOption("threatColor", not db.threatColor) then
             say("threat colors " .. (db.threatColor and "on." or "off."))
@@ -210,8 +203,6 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroPlates first."
 local function restyle()
     if not plates.active then return end
     plates:RefreshRole()
@@ -220,14 +211,13 @@ end
 
 local function setting(entry)
     if entry.key then entry.apply = entry.apply or restyle end
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 
 -- A setting that needs another one on.
 local function needs(entry, check, reason)
-    entry.disabled = function() return off() or not check() end
-    entry.disabledReason = function() return off() and OFF or reason end
+    entry.disabled = function() return not check() end
+    entry.disabledReason = reason
     return setting(entry)
 end
 
@@ -245,11 +235,10 @@ local function choose(key, label, description)
     return setting({ type = "select", key = key, label = label, choices = CHOICES[key], description = description })
 end
 
-local function inCombat() return off() or InCombatLockdown() end
+-- Looked up on each call, so a replaced InCombatLockdown (tests) is seen.
+local function inCombat() return InCombatLockdown() end
 local function cvarMissing(name) return function() return cvarNumber(name) == nil end end
-local COMBAT = function()
-    return off() and OFF or "Blizzard locks nameplate settings during combat."
-end
+local COMBAT = "Blizzard locks nameplate settings during combat."
 
 local function cvarToggle(name, label, description, on, offValue)
     return { type = "toggle", label = label, description = description, hidden = cvarMissing(name),

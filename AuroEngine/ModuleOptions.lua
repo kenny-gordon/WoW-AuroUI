@@ -80,17 +80,7 @@ end
 -- in the footer: at once, after combat or after a reload.
 function engine:ToggleModuleFromOptions(name, on)
     local ok, state = self:SetModuleEnabled(name, on)
-    local message
-    if not ok then
-        message = state or (name .. " could not change.")
-    elseif state == "combat" then
-        message = name .. (on and " turns on" or " turns off") .. " after combat."
-    elseif state == "reload" then
-        message = name .. " turns off after a reload."
-    else
-        message = name .. (on and " is on." or " is off.")
-    end
-    self:SetOptionsStatus(message)
+    self:SetOptionsStatus(self:ModuleSwitchMessage(name, on, ok, state))
     return ok, state
 end
 

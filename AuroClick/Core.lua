@@ -228,13 +228,6 @@ local SET_WORDS = { all = "general", general = "general", friendly = "friendly",
 
 local function say(text) print("AuroClick: " .. text) end
 
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not ok then return say(state) end
-    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
-    say(enabled and "on." or "off.")
-end
-
 local function splitSet(word)
     local set, combo = word:match("^(%a+):(.+)$")
     if set then return SET_WORDS[set:lower()], combo end
@@ -285,7 +278,7 @@ local function onCommand(rest)
     local command, args = rest:match("^(%S*)%s*(.-)%s*$")
     command = (command or ""):lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "" or command == "editor" then
         click:OpenEditor()
     elseif command == "frames" then
@@ -318,8 +311,6 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroClick first."
 local function noNative() return not click:NativeAvailable() end
 local function paused() return click.nativeConflict == true end
 
@@ -341,19 +332,16 @@ local settings = {
       description = "AuroClick is paused: Blizzard Click Casting has custom bindings, and they act on every unit "
           .. "frame, AuroUI's too. Import copies them into All units and keeps your AuroClick actions on the same "
           .. "clicks. Blizzard's settings are not changed, so AuroClick stays paused.",
-      action = function() local _, text = click:ImportNative(false); say(text) end, disabled = off,
-      disabledReason = OFF },
+      action = function() local _, text = click:ImportNative(false); say(text) end },
     { type = "button", label = "Import and clear Blizzard bindings", confirm = true,
       hidden = function() return noNative() or not paused() end,
       description = "Import, then reset Blizzard Click Casting to left Target and right Unit menu so AuroClick "
           .. "resumes. Blizzard's are reset only when every one of them was imported.",
-      action = function() local _, text = click:ImportNative(true); say(text) end, disabled = off,
-      disabledReason = OFF },
+      action = function() local _, text = click:ImportNative(true); say(text) end },
     { type = "button", label = "Copy Blizzard bindings", hidden = function() return noNative() or paused() end,
       description = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings "
           .. "there, AuroClick pauses and offers to import them.",
-      action = function() local _, text = click:ImportNative(false); say(text) end, disabled = off,
-      disabledReason = OFF },
+      action = function() local _, text = click:ImportNative(false); say(text) end },
     { type = "header", label = "Class bindings" },
     { type = "button", label = "Add missing class spells",
       description = "A new, empty set starts with your class's spells, learned ones only: Shift-left quick heal, "
@@ -361,8 +349,7 @@ local settings = {
           .. "shield, Alt-left class heal, Alt-right resurrection; out of combat, Shift-middle and Alt-middle group "
           .. "buffs; Ctrl-right on enemies removes buffs. Spells you learn later fill slots never used; a binding "
           .. "you removed stays removed. This button fills every free slot now and never replaces your actions.",
-      action = function() local _, text = click:ApplyPreset(true); say(text) end, disabled = off,
-      disabledReason = OFF },
+      action = function() local _, text = click:ApplyPreset(true); say(text) end },
     { type = "header", label = "Frames" },
     { type = "button", label = "Manage frames",
       description = "AuroUI's unit frames, Blizzard's, and addons that use ClickCastFrames or ClickCastHeader (oUF, "

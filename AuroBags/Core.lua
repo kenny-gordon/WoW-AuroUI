@@ -135,18 +135,6 @@ bags.ToggleWindow = toggle
 
 -- Commands --------------------------------------------------------------------------------------
 
-local function report(ok, failure)
-    if not ok then say(failure) end
-    return ok
-end
-
-local function setEnabled(enabled)
-    local ok, state = engine:SetModuleEnabled(addonName, enabled)
-    if not report(ok, state) then return end
-    if state == "combat" then return say((enabled and "turns on" or "turns off") .. " after combat.") end
-    say(enabled and "on." or "off.")
-end
-
 local function active()
     if bags.active then return true end
     say("turn AuroBags on first.")
@@ -169,7 +157,7 @@ local function onCommand(rest)
     local command, argument = rest:match("^(%S*)%s*(.-)%s*$")
     command = (command or ""):lower()
     if command == "enable" or command == "disable" then
-        setEnabled(command == "enable")
+        handle:SetEnabled(command == "enable")
     elseif command == "" or command == "toggle" then
         if active() then toggle() end
     elseif command == "sort" then
@@ -191,8 +179,6 @@ end
 
 -- Settings --------------------------------------------------------------------------------------
 
-local function off() return not engine:IsModuleEnabled(addonName) end
-local OFF = "Turn on AuroBags first."
 local function restyle() if bags.active then bags:Restyle() end end
 local function rebuild()
     if not bags.active then return end
@@ -201,13 +187,12 @@ end
 
 local function setting(entry)
     entry.apply = entry.apply or rebuild
-    entry.disabled, entry.disabledReason = entry.disabled or off, entry.disabledReason or OFF
     return entry
 end
 
 local function needsCompact(entry)
-    entry.disabled = function() return off() or not db.compact end
-    entry.disabledReason = function() return off() and OFF or "Turn on One-bag compression first." end
+    entry.disabled = function() return not db.compact end
+    entry.disabledReason = "Turn on One-bag compression first."
     return setting(entry)
 end
 
@@ -253,8 +238,8 @@ local settings = {
           if bags.active then bags:JunkChanged() end
       end },
     setting({ type = "toggle", key = "reverseSort", label = "Sort right to left", apply = function() end,
-      disabled = function() return off() or not bags:CanReverseSort() end,
-      disabledReason = function() return off() and OFF or "This client cannot change the sort direction." end }),
+      disabled = function() return not bags:CanReverseSort() end,
+      disabledReason = "This client cannot change the sort direction." }),
     { type = "button", label = "Sort bags", description = "Blizzard's bag cleanup. Also /auro bags sort.",
       action = function() if active() then bags:Sort() end end },
 }

@@ -56,6 +56,12 @@ function engine:AllowModule(name)
     return nil, "Module is not paused by a conflict."
 end
 function engine:GetModuleByCommand() end
+-- The real switch sentence, from Modules.lua loaded on a scratch table.
+do
+    local scratch = {}
+    assert(loadfile("AuroEngine/Modules.lua"))("AuroEngine", scratch)
+    engine.ModuleSwitchMessage = scratch.ModuleSwitchMessage
+end
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
     "Profiles", "Appearance", "Pixel", "Media", "Skin", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
     "ProfileShare", "Launcher", "Commands" }) do
