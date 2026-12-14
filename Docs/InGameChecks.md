@@ -974,3 +974,31 @@ on from its page under Interface, or `/auro alts enable`.
 - [ ] Log out and back in: gold and experience are right (not zero).
 - [ ] `/auro alts disable`: the window and minimap button go, tooltips have
   no AuroAlts lines, without a reload. Records stay for when it is on again.
+
+## R1: Suite review
+
+Run this before the module lists above: it changes AuroBars paging and how
+every module is turned on and off.
+
+- [ ] In combat, change action bar pages (stance or form, vehicle, possess,
+  override bar). The bars follow every change, and `/auro logs` and
+  `Logs/taint.log` show no new AuroBars `taint.blocked` entries, including
+  for the gamepad bars, MainActionBar and the stance bar.
+- [ ] Change a bar's button count and its "show empty buttons" setting out of
+  combat: the right buttons show, and empty ones follow the setting.
+- [ ] Open the micro menu, `/reload`, and open it again: no Lua error.
+- [ ] Each module page has an On switch at the top right. Turn a module off:
+  its rows lock, the state line says it is off with a Turn on button, and
+  the footer says what happened. Turn it back on from the button.
+- [ ] Turn a module off in combat and on in combat: the footer says when it
+  takes effect (after combat, or after a reload), and it does.
+- [ ] AuroBars off: press-and-hold casting, free bag slots and Quick Keybind
+  still work and stay unlocked.
+- [ ] Load an addon that does the same job as an Auro module: the module
+  shows Paused with the other addon named. Use anyway runs it.
+- [ ] AuroBars and AuroFrames list their sections under their sidebar entry;
+  clicking one scrolls to it.
+- [ ] The Overview lists every module with its switch, state, quick actions
+  and Settings; Manage profiles opens the Profiles page.
+- [ ] On the Profiles page: create a profile, copy the current one under a
+  new name, then choose one and delete it.

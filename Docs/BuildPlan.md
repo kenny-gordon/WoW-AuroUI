@@ -193,6 +193,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M15 | AuroAlts | Done (in-game check pending) |
 | M16 | AuroGuild | Postponed (2026-12-14) |
 | M17 | AuroFishing | Postponed (2026-12-14) |
+| R1 | Suite review: AuroBars paging taint, micro menu error, engine-owned module switch, options window | Done (in-game check pending). Review: [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md) |
 | M18 | Release 1.0 | Now |
 
 ### M2a: Engine data: AceDB, profiles and dual spec
