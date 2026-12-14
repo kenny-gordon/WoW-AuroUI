@@ -307,7 +307,7 @@ assert(at("2").y == 24 + 42 and at("3").y == 24 + 84 and at("6").y == 24 + 126)
 assert(at("stance").y == 24 + 168 and at("pet").y == 24 + 168 + 36, "pet and stance are 30 high")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30), "the stack top for AuroFrames")
 -- Bars 4 and 5: columns at the right edge.
-assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -44)
+assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -44 and at("4").y == 22, "22 above the middle")
 assert(header("4").width == 36 and header("4").height == 12 * 36 + 11 * 4)
 assert(point(env.MultiBarRightButton2)[1] == "TOPLEFT" and near(point(env.MultiBarRightButton2)[5], -40 / 0.8))
 -- The vehicle exit beside bar 1, on the left.
@@ -672,15 +672,15 @@ fire("PLAYER_LEVEL_UP")
 regen()
 
 -- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
--- bag bar at 0.6 at the bottom right, the micro menu 12 above it.
+-- bag bar at 0.6 at the bottom right, the micro menu 13 above it.
 local micro, bagHolder = env.AuroBarsMicroMenu, env.AuroBarsBagBar
 assert(microContainer:GetParent() == micro and bagsBar:GetParent() == bagHolder)
 assert(bars.db.bags.position.point == "BOTTOMRIGHT" and bars.db.bags.position.x == -2 and bars.db.bags.position.y == 22)
-assert(near(bagHolder.height, 40 * 0.6 + 4) and near(bars.db.micro.position.y, 22 + 40 * 0.6 + 4 + 12))
+assert(near(bagHolder.height, 40 * 0.6 + 4) and near(bars.db.micro.position.y, 22 + 40 * 0.6 + 4 + 13))
 assert(micro.width == 304 and micro.height == 44 and bars.db.micro.position.point == "BOTTOMRIGHT")
 assert(engine.Layout:GetEntry("AuroBars:micro").spec.isActive())
 set("bags.scale", 1)
-assert(bagsBar.scale == 1 and near(bars.db.micro.position.y, 22 + 44 + 12) and bars.db.bags.position.y == 22)
+assert(bagsBar.scale == 1 and near(bars.db.micro.position.y, 22 + 44 + 13) and bars.db.bags.position.y == 22)
 set("bags.scale", 0.6)
 set("micro.scale", 0.5)
 assert(microContainer.scale == 0.5 and micro.width == 154 and bars.db.bags.position.y == 22)

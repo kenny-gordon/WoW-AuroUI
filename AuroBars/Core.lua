@@ -70,7 +70,7 @@ local defaults = {
     },
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
     micro = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
-        moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 65 } },
+        moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 66 } },
     bags = { enabled = true, scale = 0.6, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 22 } },
     -- The Ever layout (EverBars' defaults).

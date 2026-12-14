@@ -94,10 +94,20 @@ function panel:ReadStrips()
     return table.concat(self:VisibleStrips(), ",") ~= before
 end
 
+-- Blizzard's status bars stay hidden while a strip shows the same progress, so the
+-- two never double up (AuroBars' status bars are off by default). The engine's
+-- Cleaner counts each owner, so AuroBars hiding them too is fine.
+local function blizzardStatus(hide)
+    local handle = panel.handle
+    if not handle then return end
+    if hide then handle:HideBlizzard("status") else handle:RestoreBlizzard("status") end
+end
+
 -- Places the strips outward from the panel's inner edge; returns their height.
 function panel:LayoutStrips()
     for _, strip in pairs(strips) do strip.frame:Hide() end
     local shown = self:VisibleStrips()
+    blizzardStatus(#shown > 0)
     if #shown == 0 then return 0 end
     local top, height = self:Edge() == "TOP", self.db.stripHeight
     local px = Pixel:Px(1, self.frame)
@@ -164,6 +174,7 @@ function panel:StripHover(kind, frame)
 end
 
 function panel:HideStrips()
+    blizzardStatus(false)
     for _, strip in pairs(strips) do
         if GameTooltip:GetOwner() == strip.frame then GameTooltip:Hide() end
         strip.frame:Hide()
