@@ -181,10 +181,12 @@ local function renderNavigation(matches)
         groups[group] = groups[group] or {}
         groups[group][#groups[group] + 1] = module
     end
-    -- Modules sort by name within their group, whatever order they loaded in;
-    -- the Setup pages keep their own order.
+    -- Modules sort by the name players see within their group, whatever order
+    -- they loaded in; the Setup pages keep their own order.
     for group, entries in pairs(groups) do
-        if group ~= "Setup" then table.sort(entries, function(a, b) return a.name < b.name end) end
+        if group ~= "Setup" then
+            table.sort(entries, function(a, b) return engine:ModuleTitle(a.name) < engine:ModuleTitle(b.name) end)
+        end
     end
     local offset, navIndex, headingIndex, sectionIndex = 6, 0, 0, 0
     local nav, headings, sectionButtons = window.navigation, window.navHeadings, window.navSections
@@ -223,7 +225,7 @@ local function renderNavigation(matches)
                     button.state:SetText("")
                 else
                     button.pageName = entry.name
-                    button:SetText(entry.name)
+                    button:SetText(engine:ModuleTitle(entry.name))
                     button.selected = entry.name == selectedPage
                     -- Muted: not running (off, paused, failed or still starting).
                     button.unavailable = entry.status ~= "ready" or engine:IsModuleOff(entry)
@@ -322,7 +324,7 @@ local function reloadReasons()
     local reasons = {}
     if engine.pendingProfile then reasons[#reasons + 1] = "switch to " .. engine.pendingProfile end
     for _, module in ipairs(engine:GetModules()) do
-        if module.reloadNeeded then reasons[#reasons + 1] = module.name end
+        if module.reloadNeeded then reasons[#reasons + 1] = engine:ModuleTitle(module.name) end
     end
     return reasons
 end
@@ -358,7 +360,7 @@ engine:On("OptionChanged", function(name, key)
     for _, setting in ipairs(module and module.options.settings or {}) do
         if setting.key == key then label = setting.label; break end
     end
-    lastChange = "Saved: " .. name .. " - " .. tostring(label) .. "."
+    lastChange = "Saved: " .. engine:ModuleTitle(name) .. " - " .. tostring(label) .. "."
     if window and window:IsShown() then updateFooter() end
 end)
 
@@ -446,7 +448,7 @@ local function refreshOverview()
         row:SetPoint("RIGHT", window.list, "RIGHT")
         row.module = module
         local isReady = module.status == "ready"
-        row.switch.label:SetText(module.name)
+        row.switch.label:SetText(engine:ModuleTitle(module.name))
         row.switch:SetEnabled(isReady)
         row.switch:Refresh()
         local state, role = moduleState(module)
@@ -509,7 +511,7 @@ function engine:RefreshOptions()
         selectedPage = selected.name
     end
     if not selected then selectedPage = nil end
-    local crumb = selected and selected.name or (searchText ~= "" and "Search" or "Overview")
+    local crumb = selected and engine:ModuleTitle(selected.name) or (searchText ~= "" and "Search" or "Overview")
     if selected then
         window.noResults:Hide()
         window.overview:Hide()

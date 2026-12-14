@@ -690,6 +690,7 @@ engine:On("LayoutPresetChanged", function()
 end)
 
 handle = engine:RegisterModule(addonName, {
+    title = "Unit Frames",
     minApi = 3,
     secure = true,
     version = 4,

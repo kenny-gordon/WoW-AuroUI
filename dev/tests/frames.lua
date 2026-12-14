@@ -188,7 +188,7 @@ local controls = engine.modules.AuroFrames.options.controls
 assert(#controls == 1 and controls[1].label() == "Move")
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
-assert(options.rows[1].switch.label.text == "AuroFrames" and options.rows[1].state.text == "Off")
+assert(options.rows[1].switch.label.text == "Unit Frames" and options.rows[1].state.text == "Off")
 assert(not options.rows[1].buttons[1]:IsShown(), "quick actions wait until the module is on")
 options.rows[1].switch:Click()
 assert(engine:IsModuleEnabled("AuroFrames") and options.rows[1].state.text == "On")

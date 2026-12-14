@@ -382,6 +382,7 @@ engine:On("SpecChanged", function()
 end)
 
 handle = engine:RegisterModule(addonName, {
+    title = "Click Casting",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

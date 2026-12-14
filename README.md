@@ -162,6 +162,10 @@ and off only out of combat; a change made in combat waits. A failing
 choice); `handle:IsEnabled()` says whether it is running now. In game,
 `/auro modules` lists each module as on, off or failed, and
 `/auro enable <module>` or `/auro disable <module>` turns one on or off.
+`<module>` may be the addon name (AuroFrames), the menu title (Unit Frames)
+or the module's command (frames). An optional `title` in `RegisterModule`
+sets the name players see in the settings window, mover labels and chat
+messages; the addon name stays the key for saved settings and logs.
 
 **The handle:**
 

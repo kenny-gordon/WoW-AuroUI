@@ -436,6 +436,7 @@ local function apply(on)
 end
 
 handle = engine:RegisterModule(addonName, {
+    title = "Nameplates",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

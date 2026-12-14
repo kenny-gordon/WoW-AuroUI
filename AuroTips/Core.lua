@@ -277,6 +277,7 @@ local settings = {
 }
 
 handle = engine:RegisterModule(addonName, {
+    title = "Tooltips",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

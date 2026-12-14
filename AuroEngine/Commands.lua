@@ -12,9 +12,7 @@ local function report(ok, failure, success)
 end
 
 local function findModule(text)
-    for _, module in ipairs(engine:GetModules()) do
-        if module.name:lower() == text:lower() then return module.name end
-    end
+    return engine:FindModule(text)
 end
 
 local PROFILE_HELP = "use /auro profile list, use <name>, new <name>, copy <name>, from <name>,"
@@ -159,7 +157,8 @@ SlashCmdList.AUROENGINE = function(message)
             local state = module.status
             if state == "ready" then state = module.active and "on" or "off" end
             if module.reloadNeeded then state = state .. ", reload to finish" end
-            say(module.name .. " - " .. state)
+            local command = module.options.command
+            say(engine:ModuleTitle(module.name) .. (command and (" (" .. command .. ")") or "") .. " - " .. state)
         end
     elseif command == "enable" or command == "disable" then
         local name = findModule(rest)
@@ -210,19 +209,16 @@ SlashCmdList.AUROENGINE = function(message)
         if rest == "" then
             report(engine:RequestResetProfile())
         else
-            local name
-            for _, module in ipairs(engine:GetModules()) do
-                if module.name:lower() == rest:lower() then name = module.name; break end
-            end
-            name = findModule(rest)
-            report(engine:ResetModule(name or rest), nil, (name or rest) .. " settings restored to defaults.")
+            local name = findModule(rest)
+            report(engine:ResetModule(name or rest), nil,
+                engine:ModuleTitle(name or rest) .. " settings restored to defaults.")
         end
     else
         local module = engine:GetModuleByCommand(command)
         if not module then
             say("unknown command. Use /auro help.")
         elseif module.status ~= "ready" then
-            say(module.name .. " is " .. module.status .. (module.problem and (": " .. module.problem) or "."))
+            say(engine:ModuleTitle(module.name) .. " is " .. module.status .. (module.problem and (": " .. module.problem) or "."))
         else
             module.options.onCommand(rest)
             engine:RefreshOptions()

@@ -343,9 +343,14 @@ assert(newer.status == "failed" and newer.problem:find("newer", 1, true) and #ne
 env, frame, engine, state = start({ baseline = "AuroUI", schema = 1,
     namespaces = { Typed = { profiles = { Default = { layout = 1 } } } } })
 local typedRuns = 0
-local typed = engine:RegisterModule("Typed", { defaults = defaults, command = "typed",
+local typed = engine:RegisterModule("Typed", { defaults = defaults, command = "typed", title = "Typed Things",
     setup = function() typedRuns = typedRuns + 1 end, onCommand = function() end })
 engine:RegisterModule("Healthy", { setup = function() end })
+-- Players see the title; name, title or command all find the module.
+assert(engine:ModuleTitle("Typed") == "Typed Things" and engine:ModuleTitle("Healthy") == "Healthy")
+assert(engine:FindModule("typed things") == "Typed" and engine:FindModule(" TYPED ") == "Typed")
+assert(engine:FindModule("healthy") == "Healthy" and engine:FindModule("nothing") == nil)
+assert(not pcall(engine.RegisterModule, engine, "Untitled", { title = "" }))
 login(frame)
 assert(typed.status == "failed" and typed.problem:find("Typed.layout", 1, true) and typedRuns == 0)
 assert(engine.modules.Healthy.status == "ready" and #state.errors == 0)

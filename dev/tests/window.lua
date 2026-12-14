@@ -19,6 +19,7 @@ local engine = {}
 local enabled = false
 local previews = 0
 local example = { name = "AuroExample", status = "ready", options = {
+    title = "Example",
     onProfile = function() end,
     description = "An example module.",
     controls = {
@@ -30,6 +31,7 @@ local example = { name = "AuroExample", status = "ready", options = {
     },
 } }
 local pending = { name = "AuroPending", status = "pending", options = {
+    title = "Pending",
     controls = {
         { label = function() error("pending module control must not be evaluated") end,
           action = function() error("pending module control must not be called") end },
@@ -56,6 +58,12 @@ function engine:AllowModule(name)
     return nil, "Module is not paused by a conflict."
 end
 function engine:GetModuleByCommand() end
+function engine:ModuleTitle(name)
+    for _, module in ipairs(modules) do
+        if module.name == name then return module.options.title or name end
+    end
+    return name
+end
 -- The real switch sentence, from Modules.lua loaded on a scratch table.
 do
     local scratch = {}
@@ -101,7 +109,7 @@ for _, object in ipairs(created) do assert(object.template == nil, "template " .
 assert(frame.profile.text == "Profile: Default" and frame.crumb.text == "Overview")
 assert(frame.manageProfiles:IsShown() and frame.manageProfiles:GetText() == "Manage profiles")
 local row = frame.rows[1]
-assert(row.switch.label.text == "AuroExample" and row.switch.mark:IsShown() and row.state.text == "On")
+assert(row.switch.label.text == "Example" and row.switch.mark:IsShown() and row.state.text == "On")
 assert(row.description.text == "An example module.")
 assert(row.buttons[1]:IsShown() and row.buttons[1]:GetText() == "Preview" and not row.buttons[2]:IsShown())
 row.buttons[1]:Click()
@@ -109,12 +117,12 @@ assert(previews == 1)
 row.switch:Click()
 assert(not moduleOn.AuroExample and row.state.text == "Off" and not row.switch.mark:IsShown())
 assert(not row.buttons[1]:IsShown(), "quick actions wait until the module is on")
-assert(frame.status.text == "AuroExample is off.")
+assert(frame.status.text == "Example is off.")
 combatNext = true
 row.switch:Click()
-assert(moduleOn.AuroExample and frame.status.text == "AuroExample turns on after combat.")
+assert(moduleOn.AuroExample and frame.status.text == "Example turns on after combat.")
 -- A module that is not ready: no switch, no settings, its state in words.
-assert(frame.rows[2].switch.label.text == "AuroPending" and not frame.rows[2].switch:IsEnabled())
+assert(frame.rows[2].switch.label.text == "Pending" and not frame.rows[2].switch:IsEnabled())
 assert(frame.rows[2].state.text == "Starting" and not frame.rows[2].open:IsEnabled())
 assert(not frame.rows[2].buttons[1]:IsShown())
 example.status = "failed"
@@ -124,7 +132,7 @@ example.status = "ready"
 engine:RefreshOptions()
 -- Settings opens the module's page.
 row.open:Click()
-assert(frame.page:IsShown() and frame.crumb.text == "AuroExample")
+assert(frame.page:IsShown() and frame.crumb.text == "Example")
 engine:SelectOptionsPage(nil)
 enabled = true
 
@@ -139,13 +147,13 @@ assert(frame.navigation[2].icon:IsShown() and frame.navigation[2].icon.texture =
 assert(frame.navigation[3].unavailable and frame.navigation[3].state.text == "starting")
 assert(frame.navigation[1].icon.texture == "Interface\\Icons\\INV_Misc_Gear_01" and frame.navigation[1].state.text == "")
 frame.navigation[2]:Click()
-assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "AuroExample")
+assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "Example")
 assert(frame.navigation[2].selected and not frame.navigation[1].selected)
-assert(frame.page.title.text == "AuroExample" and frame.page.rows[1].control.mark:IsShown())
+assert(frame.page.title.text == "Example" and frame.page.rows[1].control.mark:IsShown())
 assert(frame.page.switch:IsShown() and frame.page.switch.mark:IsShown() and not frame.page.state:IsShown())
 assert(frame.page.rows[1].control:IsEnabled())
 frame.navigation[3]:Click()
-assert(frame.page.title.text == "AuroPending" and frame.page.state.text:find("Starting", 1, true))
+assert(frame.page.title.text == "Pending" and frame.page.state.text:find("Starting", 1, true))
 assert(#frame.page.rows == 0 and not frame.page.switch:IsShown() and not frame.page.action:IsShown())
 frame.navigation[1]:Click()
 assert(frame.overview:IsShown() and not frame.page:IsShown())
@@ -163,13 +171,13 @@ frame.navigation[2]:Click()
 assert(frame.navigation[2].unavailable and frame.navigation[2].state.text == "off",
     "an off module is muted in the sidebar and says why")
 assert(frame.page.info.text == "The longer story, under the title.")
-assert(frame.page.state:IsShown() and frame.page.state.text:find("AuroExample is off", 1, true))
+assert(frame.page.state:IsShown() and frame.page.state.text:find("Example is off", 1, true))
 assert(frame.page.action:IsShown() and frame.page.action:GetText() == "Turn on")
 assert(not frame.page.rows[1].control:IsEnabled() and frame.page.rows[2].control:IsEnabled())
 assert(not frame.page.rows[3].control:IsEnabled() and frame.page.rows[3].description.text == "")
 frame.page.action:Click()
 assert(moduleOn.AuroExample and not frame.page.state:IsShown() and frame.page.rows[1].control:IsEnabled())
-assert(not frame.navigation[2].unavailable and frame.status.text == "AuroExample is on.")
+assert(not frame.navigation[2].unavailable and frame.status.text == "Example is on.")
 assert(frame.navigation[2].state.text == "")
 -- The page's own switch.
 frame.page.switch:Click()
@@ -183,7 +191,7 @@ frame.navigation[3]:Click()
 assert(frame.page.state.text:find("OtherFrames is loaded", 1, true) and frame.page.action:GetText() == "Use anyway")
 assert(frame.rows[2].state.text == "Paused: OtherFrames is loaded")
 frame.page.action:Click()
-assert(pending.status == "ready" and frame.status.text == "AuroPending runs alongside OtherFrames.")
+assert(pending.status == "ready" and frame.status.text == "Pending runs alongside OtherFrames.")
 pending.status = "pending"
 frame.navigation[1]:Click()
 
@@ -219,7 +227,8 @@ frame.navScroll:Scroll(100)
 frame.page.scroll:Scroll(100)
 frame.search:SetText("  APPEARANCE tint  ")
 assert(frame.navScroll:GetVerticalScroll() == 0 and frame.page.scroll:GetVerticalScroll() == 0)
-assert(frame.navigation[1].pageName == "AuroExample" and frame.crumb.text == "AuroExample")
+assert(frame.navigation[1].pageName == "AuroExample" and frame.crumb.text == "Example")
+assert(frame.navigation[1]:GetText() == "Example", "the sidebar shows the module's title")
 assert(not frame.navigation[2]:IsShown() and frame.page:IsShown())
 assert(frame.page.rows[1].label.text == "Appearance" and frame.page.rows[2].label.text == "Health colors")
 assert(frame.page.rows[2].description.text == "Shared reaction tint" and #frame.page.rows == 2)
@@ -229,22 +238,22 @@ frame.search:SetText("appearance")
 assert(frame.page.rows[1].label.text == "Appearance" and frame.page.rows[3].label.text == "Show border")
 assert(frame.navigation[2].pageName == "AuroPending" and frame.navigation[2]:IsShown())
 frame.navigation[2]:Click()
-assert(frame.page.title.text == "AuroPending" and frame.page.state.text:find("Starting", 1, true))
+assert(frame.page.title.text == "Pending" and frame.page.state.text:find("Starting", 1, true))
 assert(#frame.page.rows == 0)
 frame.search:SetText("auroexample anchor")
-assert(frame.page.title.text == "AuroExample" and frame.page.rows[1].label.text == "Position")
+assert(frame.page.title.text == "Example" and frame.page.rows[1].label.text == "Position")
 assert(frame.page.rows[2].label.text == "Anchor" and #frame.page.rows == 2)
 frame.search:SetText("preview")
-assert(frame.page.title.text == "AuroExample" and frame.page.rows[1].label.text == "Example setting")
+assert(frame.page.title.text == "Example" and frame.page.rows[1].label.text == "Example setting")
 frame.search:SetText("no such setting")
 assert(frame.noResults:IsShown() and not frame.page:IsShown() and not frame.overview:IsShown())
 assert(not frame.navigation[1]:IsShown() and frame.noResults.text:find("no such setting", 1, true))
 frame.search.scripts.OnEscapePressed(frame.search)
 assert(frame.search:GetText() == "" and not frame.noResults:IsShown())
-assert(frame.page.title.text == "AuroExample" and frame.navigation[1]:IsShown())
+assert(frame.page.title.text == "Example" and frame.navigation[1]:IsShown())
 frame.navigation[1]:Click()
 frame.search:SetText("AuroPending")
-assert(frame.page.title.text == "AuroPending" and #frame.page.rows == 0)
+assert(frame.page.title.text == "Pending" and #frame.page.rows == 0)
 frame.search:SetText("   ")
 assert(frame.overview:IsShown() and frame.navigation[1]:IsShown())
 
@@ -304,10 +313,10 @@ local function sectionsShown()
     return table.concat(labels, ",")
 end
 assert(sectionsShown() == "General,Expert" and frame.page.section == 1)
-assert(frame.crumb.text == "AuroExample > General" and frame.navSections[1].selected)
+assert(frame.crumb.text == "Example > General" and frame.navSections[1].selected)
 frame.navSections[2]:Click()
 rows = frame.page.rows
-assert(frame.page.section == 2 and frame.crumb.text == "AuroExample > Expert" and frame.navSections[2].selected)
+assert(frame.page.section == 2 and frame.crumb.text == "Example > Expert" and frame.navSections[2].selected)
 assert(#rows == 2 and rows[1].label.text == "Expert" and rows[2].kind == "note")
 assert(rows[2].label.text == "1 advanced setting is hidden here. Turn on Show advanced settings below, or "
     .. "search for it by name.")
@@ -320,7 +329,7 @@ frame.navigation[2]:Click()
 assert(frame.page.section == 2, "the open section is remembered")
 frame.search:SetText("debug")
 rows = frame.page.rows
-assert(sectionsShown() == "" and frame.page.section == nil and frame.crumb.text == "AuroExample")
+assert(sectionsShown() == "" and frame.page.section == nil and frame.crumb.text == "Example")
 assert(#rows == 2 and rows[1].label.text == "Expert" and rows[2].label.text == "Debug")
 frame.search:SetText("")
 frame.navSections[1]:Click()
@@ -358,7 +367,7 @@ engine:SetOptionsStatus(nil)
 assert(frame.status.text == "Changes are saved as you make them." and not frame.reload:IsShown())
 example.reloadNeeded = true
 engine:RefreshOptions()
-assert(frame.status.text == "Reload to finish: AuroExample." and frame.reload:IsShown())
+assert(frame.status.text == "Reload to finish: Example." and frame.reload:IsShown())
 frame.reload:Click()
 assert(env.reloaded)
 example.reloadNeeded = nil
@@ -369,7 +378,7 @@ engine.CountPendingSafe = function() return 0 end
 example.options.settings = { { type = "toggle", key = "show", label = "Show" } }
 engine.modules = { AuroExample = example }
 engine:Fire("OptionChanged", "AuroExample", "show", true)
-assert(frame.status.text == "Saved: AuroExample - Show.")
+assert(frame.status.text == "Saved: Example - Show.")
 example.options.settings = settings
 
 -- Size and position are remembered; minimise and restore.

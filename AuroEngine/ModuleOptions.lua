@@ -44,7 +44,7 @@ function engine:FindModuleSettings(module, query)
     local tokens = {}
     for token in query:lower():gmatch("%S+") do tokens[#tokens + 1] = token end
     if #tokens == 0 then return settings, true end
-    local base = module.name .. " " .. (options.description or "")
+    local base = module.name .. " " .. engine:ModuleTitle(module.name) .. " " .. (options.description or "")
     local result, header, headerAdded = {}, nil, false
     for _, setting in ipairs(settings) do
         if setting.type == "header" then
@@ -97,12 +97,13 @@ local function pageState(module)
     local status = module.status
     if module.builtin or status == "ready" and engine:IsModuleEnabled(module.name) then return nil end
     if status == "ready" then
-        return module.name .. " is off. Its settings are kept; turn it on to change them.", "on"
+        return engine:ModuleTitle(module.name) .. " is off. Its settings are kept; turn it on to change them.", "on"
     elseif status == "paused" then
         return "Paused because " .. tostring(module.conflict) .. " is loaded, which does the same job.", "allow"
     elseif status == "failed" then
         return "Could not start" .. (module.problem and (": " .. module.problem) or ".")
-            .. " Type /auro logs for details; /auro reset " .. module.name .. " restores its defaults.", nil
+            .. " Type /auro logs for details; /auro reset " .. (module.options.command or module.name)
+            .. " restores its defaults.", nil
     elseif status == "incompatible" then
         return "Not available on this client.", nil
     end
@@ -348,7 +349,7 @@ function engine:CreateModuleOptions(parent)
         elseif page.actionKind == "allow" then
             local conflict = module.conflict -- AllowModule clears it
             local ok, failure = engine:AllowModule(module.name)
-            engine:SetOptionsStatus(ok and (module.name .. " runs alongside " .. tostring(conflict) .. ".")
+            engine:SetOptionsStatus(ok and (engine:ModuleTitle(module.name) .. " runs alongside " .. tostring(conflict) .. ".")
                 or failure)
         end
         engine:RefreshOptions()
@@ -483,7 +484,7 @@ end
 
 function engine:RefreshModuleOptions(page, module, filteredSettings)
     page.module = module
-    page.title:SetText(module.name)
+    page.title:SetText(engine:ModuleTitle(module.name))
     local options = module.options
     page.command:SetText(options.command and ("/auro " .. options.command) or "")
     page.command:ClearAllPoints()

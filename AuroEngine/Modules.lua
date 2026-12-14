@@ -38,6 +38,10 @@ function engine:RegisterModule(name, options)
         "AuroEngine: module category must be Frames, Combat, Interface or Tools.")
     assert(options.description == nil or type(options.description) == "string",
         "AuroEngine: module descriptions must be text.")
+    -- title: the name players see in the settings window and messages; the
+    -- module name stays the key for saved settings, commands and logs.
+    assert(options.title == nil or (type(options.title) == "string" and options.title ~= ""),
+        "AuroEngine: module title must be text.")
     -- about: the longer text under the page title; description stays one line (the overview).
     assert(options.about == nil or type(options.about) == "string", "AuroEngine: module about must be text.")
     assert(options.secure == nil or type(options.secure) == "boolean",
@@ -75,7 +79,7 @@ function engine:RegisterModule(name, options)
     if options.defaults then
         local merged = {}
         for _, setting in ipairs(options.settings or {}) do merged[#merged + 1] = setting end
-        for _, setting in ipairs(self:BuildModuleResetSettings(name)) do merged[#merged + 1] = setting end
+        for _, setting in ipairs(self:BuildModuleResetSettings(name, options.title)) do merged[#merged + 1] = setting end
         options.settings = merged
     end
     self:ValidateSettings(options.settings or {})
@@ -110,6 +114,26 @@ function engine:GetModuleByCommand(command)
     return commands[command]
 end
 
+-- The name players see: the module's title, else its name. Settings pages
+-- and unknown names give themselves back.
+function engine:ModuleTitle(name)
+    local module = self.modules[name]
+    return module and module.options.title or name
+end
+
+-- A module typed by name, title or command (any case), or nil.
+function engine:FindModule(text)
+    local wanted = tostring(text or ""):lower():match("^%s*(.-)%s*$")
+    if wanted == "" then return nil end
+    for _, module in ipairs(order) do
+        local options = module.options
+        if module.name:lower() == wanted or (options.title and options.title:lower() == wanted)
+            or (options.command and options.command == wanted) then
+            return module.name
+        end
+    end
+end
+
 function engine:OnLogin()
     if self.loggedIn or self.startFailed then return end
     self.events:UnregisterEvent("PLAYER_LOGIN")
@@ -131,7 +155,8 @@ end
 -- The Reset section at the end of a module's page: its frame positions (when
 -- it has movable frames) and all its settings in the active profile. Both
 -- apply at once; account-wide data (such as AuroAlts' characters) is kept.
-function engine:BuildModuleResetSettings(name)
+function engine:BuildModuleResetSettings(name, title)
+    title = title or name
     local function report(ok, failure, success)
         if engine.SetOptionsStatus then engine:SetOptionsStatus(ok and success or failure) end
         if not ok then print("AuroUI: " .. tostring(failure)) end
@@ -145,23 +170,23 @@ function engine:BuildModuleResetSettings(name)
     return {
         { type = "header", label = "Reset" },
         { type = "note", label = "Reset guidance", text = function()
-            return "Use the smallest reset that fixes the problem. These change only " .. name
+            return "Use the smallest reset that fixes the problem. These change only " .. title
                 .. " in the profile '" .. tostring(engine.profileName) .. "'; other modules and profiles "
                 .. "are unchanged. Appearance > Reset custom appearance resets only its look."
         end },
         { type = "button", label = "Reset positions", confirm = true, whenOff = true,
-          description = "Return " .. name .. "'s frames to their default positions. Sizes and other settings "
+          description = "Return " .. title .. "'s frames to their default positions. Sizes and other settings "
               .. "are unchanged.",
           hidden = function() return not hasFrames() end,
           action = function()
               local ok, failure = engine.Layout:Reset(name)
-              report(ok, failure, name .. " frames returned to their default positions.")
+              report(ok, failure, title .. " frames returned to their default positions.")
           end },
         { type = "button", label = "Reset all settings", confirm = true, whenOff = true,
-          description = "Restore every " .. name .. " setting in this profile to its default. Applies at once.",
+          description = "Restore every " .. title .. " setting in this profile to its default. Applies at once.",
           action = function()
               local ok, failure = engine:ResetModule(name)
-              report(ok, failure, name .. " settings restored to defaults.")
+              report(ok, failure, title .. " settings restored to defaults.")
           end },
     }
 end
@@ -190,8 +215,10 @@ function engine:RunPendingModules()
                 local conflict = conflictingAddon(module, self.charSettings)
                 if conflict then
                     module.status, module.conflict = "paused", conflict
-                    print("AuroUI: " .. module.name .. " paused because " .. conflict
-                        .. " is loaded. Use /auro allow " .. module.name .. " to run it anyway.")
+                    print("AuroUI: " .. self:ModuleTitle(module.name) .. " paused because " .. conflict
+                        .. " is loaded. Use /auro allow " .. (module.options.command or module.name)
+                        .. " to run it anyway.")
+                    self:Fire("ModulePaused", module.name, conflict)
                     return
                 end
                 if module.options.secure and InCombatLockdown() then return end
@@ -254,7 +281,7 @@ local function activate(module)
             engine:ReleaseModule(module)
             module.active = false
             engine:Fire("ModuleFailed", module.name, "could not turn on")
-            return nil, module.name .. " could not turn on; see /auro logs."
+            return nil, engine:ModuleTitle(module.name) .. " could not turn on; see /auro logs."
         end
     end
     engine.Log:Action(module.name, "module.enable", "Turned on.")
@@ -267,7 +294,7 @@ local function deactivate(module)
     if options.reloadToDisable or not options.onDisable then
         if not module.reloadNeeded then
             module.reloadNeeded = true
-            print("AuroUI: " .. module.name .. " turns off after /reload.")
+            print("AuroUI: " .. engine:ModuleTitle(module.name) .. " turns off after /reload.")
         end
         return true, "reload"
     end
@@ -307,6 +334,7 @@ end
 
 -- One sentence for the result of a module switch, for chat and the window.
 function engine:ModuleSwitchMessage(name, on, ok, state)
+    name = self:ModuleTitle(name)
     if not ok then return state or (name .. " could not change.") end
     if state == "combat" then return name .. (on and " turns on" or " turns off") .. " after combat." end
     if state == "reload" then return name .. " turns off after a reload." end
@@ -314,6 +342,7 @@ function engine:ModuleSwitchMessage(name, on, ok, state)
 end
 
 function engine:AllowModule(name)
+    name = self:FindModule(name) or name
     local module = self.modules[name]
     if not module or module.status ~= "paused" then return nil, "Module is not paused by a conflict." end
     self.charSettings.allowConflicts[name] = true

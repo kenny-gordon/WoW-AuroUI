@@ -463,6 +463,7 @@ local function apply(on)
 end
 
 handle = engine:RegisterModule(addonName, {
+    title = "Alts",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

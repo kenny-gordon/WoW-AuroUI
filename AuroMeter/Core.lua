@@ -369,6 +369,7 @@ end
 engine:On("MediaChanged", function() if meter.active then meter:Layout() end end)
 
 handle = engine:RegisterModule(addonName, {
+    title = "Damage Meter",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

@@ -278,6 +278,7 @@ engine.Skin:OnChange(function()
 end)
 
 handle = engine:RegisterModule(addonName, {
+    title = "Info Panel",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

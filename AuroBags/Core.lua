@@ -328,6 +328,7 @@ local function registerEvents()
 end
 
 handle = engine:RegisterModule(addonName, {
+    title = "Bags",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

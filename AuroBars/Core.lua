@@ -511,6 +511,7 @@ for _, entry in ipairs({
 -- Registration ---------------------------------------------------------------------------------
 
 handle = engine:RegisterModule(addonName, {
+    title = "Action Bars",
     minApi = 3,
     version = 3,
     enabledByDefault = false,

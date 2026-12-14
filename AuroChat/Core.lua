@@ -366,6 +366,7 @@ local function whenActive(fn)
 end
 
 handle = engine:RegisterModule(addonName, {
+    title = "Chat",
     minApi = 3,
     version = 1,
     enabledByDefault = false,

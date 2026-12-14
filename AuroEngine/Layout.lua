@@ -64,7 +64,7 @@ local function applyEntry(entry)
 end
 
 local function label(entry)
-    return entry.owner .. ": " .. entry.spec.label
+    return engine:ModuleTitle(entry.owner) .. ": " .. entry.spec.label
 end
 
 local function key(down)

@@ -261,6 +261,7 @@ engine:On("EditModeChanged", function()
 end)
 
 handle = engine:RegisterModule(addonName, {
+    title = "Minimap",
     minApi = 3,
     version = 1,
     enabledByDefault = false,
