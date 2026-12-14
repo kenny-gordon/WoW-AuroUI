@@ -268,6 +268,5 @@ descriptions, all now fixed:
 It also flagged a stale button name in Keep beside the minimap: "Reset position" is now
 "Reset positions".
 
-Left for the layouts work (L1): AuroBags and AuroMeter keep their own Reset position buttons,
-because they place their windows from `db.position` rather than as Layout owners, so the engine's
-Reset section does not cover them yet.
+Resolved in L1 (77ba722): AuroBags and AuroMeter were already Layout owners. Their own Reset
+position buttons are gone, and the engine's Reset section covers every module.
