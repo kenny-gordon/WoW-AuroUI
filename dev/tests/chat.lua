@@ -524,6 +524,9 @@ set("history", false)
 fire("PLAYER_LOGOUT")
 assert(#chat.store.char.history == 0, "nothing saved with history off")
 set("history", true)
+-- A logout closes the UI: AuroChat's hooks stop reading settings, which lose their defaults then.
+assert(engine.closing == true)
+engine.closing = nil -- the test goes on as a new session would
 
 -- Buttons, the edit box, Shift+wheel ---------------------------------------------------------------
 

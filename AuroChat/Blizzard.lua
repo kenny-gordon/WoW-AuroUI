@@ -59,7 +59,7 @@ end
 
 function chat.HookScript(frame, script, key, fn)
     if type(frame) ~= "table" or type(frame.HookScript) ~= "function" or not once(key, frame) then return end
-    frame:HookScript(script, function(...) if chat.active then fn(...) end end)
+    frame:HookScript(script, function(...) if chat.active and not AuroEngine.closing then fn(...) end end)
 end
 
 -- Art: cleared files and zero alphas, recorded and given back ---------------------------------

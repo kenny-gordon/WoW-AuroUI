@@ -18,7 +18,8 @@ function maps.CompartmentCount()
     return type(list) == "table" and #list or 0
 end
 
--- Opens Blizzard's addon menu at owner, rebuilt from its own generator.
+-- Opens Blizzard's addon menu at owner, rebuilt from its own generator; else
+-- Blizzard's own button is clicked (its menu opens where the button sits).
 function maps.CompartmentOpener()
     local frame = compartment()
     if not frame then return end
@@ -29,6 +30,8 @@ function maps.CompartmentOpener()
             MenuUtil.CreateContextMenu(owner or maps.Map(), function(_, root) generator(frame, root) end)
         end
     end
+    local button = maps.Clickable(frame)
+    if button then return function() button:Click("LeftButton") end end
 end
 
 -- native (AuroMaps off), show, hide or panel. Panel counts only while
@@ -72,10 +75,12 @@ local function setup()
     button:SetPoint("TOPRIGHT", maps.Map(), "TOPRIGHT", -maps.ICON_INSET, -maps.ICON_INSET)
     button:SetScript("OnClick", function(self)
         local open = maps.CompartmentOpener()
-        if open then
-            local ok, failure = pcall(open, self)
-            if not ok then maps.handle:Log("warn", "compartment", engine.SafeString(failure, "restricted error")) end
+        if not open then
+            maps.handle:Log("warn", "compartment", "Nothing to open: the client has no addon menu.")
+            return
         end
+        local ok, failure = pcall(open, self)
+        if not ok then maps.handle:Log("warn", "compartment", engine.SafeString(failure, "restricted error")) end
     end)
     maps.compartmentButton = button
     -- Entries can arrive late.

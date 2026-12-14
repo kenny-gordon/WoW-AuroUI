@@ -239,6 +239,9 @@ pcall(frame.RegisterEvent, frame, "ADDON_ACTION_BLOCKED")
 pcall(frame.RegisterEvent, frame, "ADDON_ACTION_FORBIDDEN")
 local reported = {}
 frame:SetScript("OnEvent", function(_, event, addon, action)
+    -- Logging out or reloading: saved settings lose their defaults now (AceDB strips them
+    -- before the game writes them), so hooks that fire while the UI closes must not read them.
+    if event == "PLAYER_LOGOUT" then engine.closing = true end
     if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
         if type(addon) == "string" and addon:match("^Auro") and type(action) == "string" then
             local combat = InCombatLockdown() and "in combat" or "out of combat"

@@ -13,30 +13,51 @@ local Layout = engine.Layout
 
 -- Openers ---------------------------------------------------------------------------------------
 
+-- A Blizzard button whose own click handler can be run, or nil.
+local function clickable(button)
+    if type(button) ~= "table" or type(button.Click) ~= "function" or type(button.GetScript) ~= "function" then return end
+    local ok, script = pcall(button.GetScript, button, "OnClick")
+    if ok and script then return button end
+end
+maps.Clickable = clickable
+
 -- Opens the tracking menu at owner, rebuilt from Blizzard's own menu: the
 -- faded button keeps its menu, but a menu anchored to it would open at the
--- old spot. Nil when the client has no tracking menu.
+-- old spot. Then, as EverMaps did, the older menus and Blizzard's own button
+-- (its menu opens where the button sits). Nil when the client has none.
 function maps.TrackingOpener()
-    local button = maps.Resolve("MinimapCluster.Tracking.Button")
-    if type(button) ~= "table" then return end
-    local generator = button.menuGenerator
-    if type(generator) == "function" and type(MenuUtil) == "table"
-        and type(MenuUtil.CreateContextMenu) == "function" then
-        return function(owner)
-            MenuUtil.CreateContextMenu(owner or maps.Map(), function(_, root) generator(button, root) end)
+    for _, path in ipairs({ "MinimapCluster.Tracking.Button", "MinimapCluster.TrackingFrame.Button" }) do
+        local button = maps.Resolve(path)
+        if type(button) == "table" then
+            local generator = button.menuGenerator
+            if type(generator) == "function" and type(MenuUtil) == "table"
+                and type(MenuUtil.CreateContextMenu) == "function" then
+                return function(owner)
+                    MenuUtil.CreateContextMenu(owner or maps.Map(), function(_, root) generator(button, root) end)
+                end
+            end
         end
     end
-    if type(button.OpenMenu) == "function" then
-        return function() button:OpenMenu() end
+    local dropdown = rawget(_G, "MiniMapTrackingDropDown")
+    if dropdown and type(ToggleDropDownMenu) == "function" then
+        return function() ToggleDropDownMenu(1, nil, dropdown, "cursor") end
     end
+    local button = clickable(maps.Resolve("MinimapCluster.Tracking.Button")) or clickable(rawget(_G, "MiniMapTrackingButton"))
+    if button then return function() button:Click("LeftButton") end end
 end
 
 function maps.CalendarOpener()
     if type(ToggleCalendar) == "function" then return ToggleCalendar end
+    local button = clickable(rawget(_G, "GameTimeFrame"))
+    if button then return function() button:Click() end end
 end
 
 local function run(open, owner, event)
-    if not open then return end
+    if not open then
+        -- Said in the log rather than failing silently: the client has no menu to open.
+        maps.handle:Log("warn", event, "Nothing to open: the client has no menu for this.")
+        return
+    end
     local ok, failure = pcall(open, owner)
     if not ok then maps.handle:Log("warn", event, engine.SafeString(failure, "restricted error")) end
 end
