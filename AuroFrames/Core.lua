@@ -401,7 +401,7 @@ for _, info in ipairs(everyFrame) do
     frameSetting({ type = "select", key = "healthFormat", label = "Health text", choices = UnitFrame.formats,
         description = "The numbers on the health bar. Custom uses Custom health text below." })
     frameSetting({ type = "select", key = "healthColor", label = "Health color", choices = UnitFrame.healthColors,
-        description = "Class or reaction color, a gradient by health, or one color." })
+        description = "Class or reaction color; a dark bar whose missing health shows the color; or green to red by health." })
     frameSetting({ type = "toggle", key = "showPortrait", label = "Portrait",
         description = "The unit's face beside the bars, as on Blizzard's frames." })
     frameSetting({ type = "toggle", key = "showPrediction", label = "Health prediction",
@@ -588,7 +588,7 @@ for _, entry in ipairs({
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.followMinimap", label = "Keep beside the minimap",
       description = "With AuroMaps on, the boxes keep a small gap left of the map wherever it is. Moving a box "
-          .. "sideways turns this off; Reset position turns it on again.",
+          .. "sideways turns this off; Reset positions turns it on again.",
       apply = refresh, safe = true, disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "toggle", key = "playerAuras.showTime", label = "Time left on each icon",

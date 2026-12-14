@@ -283,7 +283,7 @@ local settings = {
       description = "Messages use the suite's font. The message size stays Blizzard's; set it under Blizzard "
           .. "settings or in the chat tab's menu." }),
     needsEntry({ type = "select", key = "fontFlags", label = "Font outline", choices = FONT_FLAGS,
-      description = "An outline or shadow around the message letters." },
+      description = "An outline around the message letters: none, thin or thick." },
       "sharedFont", "Turn on AuroUI font first."),
     { type = "header", label = "Blizzard settings" },
     { type = "range", label = "Main chat message size", min = 8, max = 24, step = 1, whenOff = true,
@@ -296,7 +296,7 @@ local settings = {
     cvarSelect("chatClassColorOverride", CLASS_COLORS, "2", "Class-colored names",
         "Player names in messages take their class color."),
     cvarSelect("whisperMode", WHISPERS, "inline", "Whispers",
-        "Whispers show in the chat window, or open in their own tab."),
+        "Whispers show in the chat window, in their own tab, or both."),
 }
 
 -- Module ----------------------------------------------------------------------------------------

@@ -198,7 +198,7 @@ controls are kept; its grouping is improved by the fixed section order and the t
 | W5 | Hidden-advanced count in each section (G7). The toggle stays in the footer; the note points to it. | Done |
 | W6 | Sidebar: sorted by name; icons for Bars, Click, Frames and Tips and for the Setup pages; a state word: off, paused, failed, starting, n/a (G11) | Done |
 | W7 | Slash command beside the title; the open section in the breadcrumb (G12) | Done |
-| W8 | Rename and reorder each module's sections to the rules; revisit advanced flags; fill in descriptions (G8–G10) | Plates, Click, Bars and Frames done; Bags, Chat, Maps, Meter, Panel and Tips in progress |
+| W8 | Rename and reorder each module's sections to the rules; revisit advanced flags; fill in descriptions (G8–G10) | Done (e4fbf49, 0445295); menus.lua checks all 11 modules |
 | W9 | dev/tests/menus.lua checks section names and order; modules move off its PENDING list as W8 lands | Done |
 
 ## As built (engine)
@@ -257,3 +257,17 @@ Copilot reviewed the engine change read-only and made five findings. Four are fi
 - The page lays out again one frame later, because wrapped text can report its height late.
 
 The fifth, an intro made of a note alone, is intended and stays.
+
+Copilot also reviewed the W8 module changes read-only. It found no lost, duplicated or misplaced
+settings, and `whenOff` appears only on Blizzard client options. It found three inaccurate
+descriptions, all now fixed:
+- AuroChat's font outline offers no shadow.
+- AuroChat's Whispers has a third choice, Both.
+- AuroFrames' Health color offers a dark bar, not one color.
+
+It also flagged a stale button name in Keep beside the minimap: "Reset position" is now
+"Reset positions".
+
+Left for the layouts work (L1): AuroBags and AuroMeter keep their own Reset position buttons,
+because they place their windows from `db.position` rather than as Layout owners, so the engine's
+Reset section does not cover them yet.
