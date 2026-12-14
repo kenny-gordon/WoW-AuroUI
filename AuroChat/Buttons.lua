@@ -1,11 +1,15 @@
--- The chat buttons (CHT-02, CHT-08): flat glyphs on Blizzard's chat menu button and
--- each window's scroll-to-bottom button, and a choice of shown, on mouseover
--- or hidden for the button column.
+-- The chat buttons (CHT-02, CHT-08), as EverChat 0.4.1 had them: flat glyphs on
+-- Blizzard's social, channel, voice and menu buttons and each window's
+-- scroll-to-bottom button, and a choice of shown, on mouseover or hidden for
+-- them and the button column. Dock.lua puts them in the tab row beside the
+-- tabs while AuroChat places the main window.
 --
 -- Blizzard already fades an undocked window's button column on hover; a
 -- docked window's column stays at full alpha, so "mouseover" drives only
--- those. "hidden" parks the buttons through the engine's Cleaner
--- (chatButtons group): the chat menu stays one /command away.
+-- those, and the buttons themselves while they sit in the tab row. "hidden"
+-- parks the buttons through the engine's Cleaner (chatButtons group) and
+-- fades the social button, which that group does not list: the chat menu
+-- stays one /command away.
 local addonName, chat = ...
 local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin
@@ -16,8 +20,30 @@ chat.BUTTON_MODES = {
     { value = "hidden", label = "Hidden" },
 }
 
+-- In the order they sit in the tab row, left to right.
+local BUTTON_NAMES = { "QuickJoinToastButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
+    "ChatFrameToggleVoiceMuteButton", "ChatFrameMenuButton" }
+
+-- The chat buttons this client has.
+function chat.ChatButtons()
+    local list = {}
+    for _, name in ipairs(BUTTON_NAMES) do
+        local button = chat.Named(name)
+        if button then list[#list + 1] = button end
+    end
+    return list
+end
+
+-- Glyphs AuroEngine's icons do not have, carried over from EverChat.
+local MEDIA = "Interface\\AddOns\\AuroChat\\Media\\"
+local FILES = { forum = MEDIA .. "forum.tga", group = MEDIA .. "group.tga" }
+-- Parts of the social and channel buttons that carry Blizzard's picture.
+local PICTURE_KEYS = { "Icon", "icon", "Texture", "Background", "Border", "FriendsButton" }
+
 local glyphs = setmetatable({}, { __mode = "k" })
 chat.glyphs = glyphs
+-- The channel button shows its own icon while voice chat is active.
+local voiceActive = setmetatable({}, { __mode = "k" })
 
 local STATES = { "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }
 
@@ -40,49 +66,91 @@ end
 -- A flat glyph over a Blizzard button. `atlas` buttons have their state
 -- textures turned to alpha 0 (an atlas cannot be given back by file); file
 -- buttons have their files cleared.
-local function skinButton(button, icon, size, on, atlas)
+local function skinButton(button, icon, size, on, atlas, extra)
     if type(button) ~= "table" then return end
+    extra = extra or {}
+    local native = extra.voice and voiceActive[button]
     for _, texture in ipairs(states(button)) do
         if atlas then HideArt(texture, on) else ClearArt(texture, on) end
     end
     -- The scroll bar's steppers draw through a Texture child.
     if atlas then HideArt(Region(button, "Texture"), on) end
+    if extra.pictures then
+        for _, key in ipairs(PICTURE_KEYS) do
+            HideArt(Region(button, key), on and not (native and key == "Icon"))
+        end
+    end
     if on and not glyphs[button] then
         local glyph = UI.Glyph(button, icon, size, "text")
-        glyph:SetPoint("CENTER")
+        if FILES[icon] then glyph:SetTexture(FILES[icon]) end
+        -- The social button keeps its friend count under the icon.
+        glyph:SetPoint("CENTER", 0, extra.lift or 0)
         glyphs[button] = glyph
         chat.HookScript(button, "OnEnter", "glyphEnter", paintGlyph)
         chat.HookScript(button, "OnLeave", "glyphLeave", paintGlyph)
+        if extra.voice then
+            chat.Hook(button, "SetIconToState", "voiceState", function(_, active)
+                voiceActive[button] = active == true
+                chat:ApplyButtons()
+            end)
+        end
     end
     if glyphs[button] then
-        glyphs[button]:SetShown(on and true or false)
+        glyphs[button]:SetShown(on and not native or false)
         if on then paintGlyph(button) end
     end
 end
 
+local function readVoice(button)
+    if type(button) ~= "table" or voiceActive[button] ~= nil or type(rawget(button, "accessor")) ~= "function" then
+        return
+    end
+    local ok, active = Try(button, "CallAccessor")
+    if ok then voiceActive[button] = active == true end
+end
+
 -- Mouseover mode ---------------------------------------------------------------------------------
 
+-- Columns and buttons whose alpha is changed, with Blizzard's alpha.
 local columns = setmetatable({}, { __mode = "k" })
 
+local function over(region)
+    local ok, value = Try(region, "IsMouseOver")
+    return ok and value == true
+end
+
 local function hovered(frame, column)
-    if column:IsMouseOver() then return true end
-    local ok, over = Try(frame, "IsMouseOver", 28, -2, -2, 2)
-    if ok and over then return true end
+    if over(column) then return true end
+    local ok, inside = Try(frame, "IsMouseOver", 28, -2, -2, 2)
+    if ok and inside then return true end
+    if over(chat.Tab(frame)) then return true end
     local edit = chat.EditBox(frame)
     return edit ~= nil and edit:IsShown() and edit:IsMouseOver()
 end
 
-local function setColumnAlpha(column, alpha)
-    if columns[column] == nil then
-        local ok, native = Try(column, "GetAlpha")
-        columns[column] = ok and engine.SafeNumber(native) or 1
+-- The buttons, which sit away from the window in the tab row, count too (and
+-- the chat menu while it is open).
+local function buttonsHovered()
+    local menu = chat.Named("ChatFrameMenuButton")
+    local ok, open = Try(menu, "IsMenuOpen")
+    if ok and open then return true end
+    for _, button in ipairs(chat.ChatButtons()) do
+        if over(button) then return true end
     end
-    if column:GetAlpha() ~= alpha then column:SetAlpha(alpha) end
+    return false
+end
+
+local function setAlpha(region, alpha)
+    if columns[region] == nil then
+        local ok, native = Try(region, "GetAlpha")
+        columns[region] = ok and engine.SafeNumber(native) or 1
+    end
+    if region:GetAlpha() ~= alpha then region:SetAlpha(alpha) end
 end
 
 local function releaseColumns()
-    for column, alpha in pairs(columns) do column:SetAlpha(alpha) end
-    for column in pairs(columns) do columns[column] = nil end
+    for region, alpha in pairs(columns) do region:SetAlpha(alpha) end
+    for region in pairs(columns) do columns[region] = nil end
 end
 
 local function tick()
@@ -90,15 +158,47 @@ local function tick()
         releaseColumns()
         return false
     end
+    local near = buttonsHovered()
+    local any = near
     for _, frame in ipairs(chat.ChatFrames()) do
         local column = chat.ButtonFrame(frame)
         if column and chat.IsDocked(frame) then
-            setColumnAlpha(column, (frame:IsShown() and hovered(frame, column)) and 1 or 0)
+            local hot = frame:IsShown() and (near or hovered(frame, column))
+            any = any or hot
+            setAlpha(column, hot and 1 or 0)
         elseif column and columns[column] ~= nil then
             -- Undocked now: Blizzard fades it again.
             column:SetAlpha(columns[column])
             columns[column] = nil
         end
+    end
+    -- In the tab row the buttons are their own, whatever their column does.
+    for _, button in ipairs(chat.ChatButtons()) do
+        if chat.rowPlaced then
+            setAlpha(button, any and 1 or 0)
+        elseif columns[button] ~= nil then
+            button:SetAlpha(columns[button])
+            columns[button] = nil
+        end
+    end
+end
+
+-- Hidden: the engine parks the buttons it lists; the social button is faded
+-- and made click-through.
+local clicks = setmetatable({}, { __mode = "k" })
+local function parkSocial(park)
+    local button = chat.Named("QuickJoinToastButton")
+    if not button then return end
+    if park then
+        setAlpha(button, 0)
+        if clicks[button] == nil then
+            local ok, enabled = Try(button, "IsMouseEnabled")
+            clicks[button] = ok and enabled == true
+            if clicks[button] then Try(button, "EnableMouse", false) end
+        end
+    elseif clicks[button] ~= nil then
+        if clicks[button] then Try(button, "EnableMouse", true) end
+        clicks[button] = nil
     end
 end
 
@@ -107,6 +207,10 @@ end
 function chat:ApplyButtons()
     local on = self.active
     skinButton(Region(nil, "ChatFrameMenuButton"), "menu", 16, on, false)
+    local channel = Region(nil, "ChatFrameChannelButton")
+    readVoice(channel)
+    skinButton(channel, "forum", 16, on, true, { pictures = true, voice = true })
+    skinButton(Region(nil, "QuickJoinToastButton"), "group", 12, on, true, { pictures = true, lift = 4 })
     for _, frame in ipairs(chat.ChatFrames()) do
         skinButton(Region(frame, "ScrollToBottomButton"), "keyboard_double_arrow_down", 14, on, true)
         local bar = Region(frame, "ScrollBar")
@@ -122,4 +226,5 @@ function chat:ApplyButtons()
         self.handle:StopTicker("buttons")
         releaseColumns()
     end
+    parkSocial(mode == "hidden")
 end

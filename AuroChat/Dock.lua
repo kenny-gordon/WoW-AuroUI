@@ -7,7 +7,10 @@
 -- Blizzard sets the window's size, clamp and button column again from Edit
 -- Mode and its chat code. Those are put back on the next frame, and
 -- Blizzard's newer values are kept to give back when AuroChat lets go.
--- Turning off Place the chat window hands all of it back to Edit Mode.
+-- Placed, the chat buttons (social, channels, voice, menu) sit in the tab
+-- row right of the last docked tab, as in EverChat; the button column is
+-- left empty beside the panel. Turning off Place the chat window hands all of
+-- it back to Edit Mode.
 -- Review: Docs/Reviews/M11-AuroChat.md (decision 1, reversed).
 local addonName, chat = ...
 local engine = AuroEngine
@@ -22,8 +25,9 @@ chat.DEFAULT_POSITION = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 8, 
 chat.SIZE_LIMITS = { width = { 200, 1000, true }, height = { 60, 600, true } }
 
 -- Blizzard's values while AuroChat holds the window: size, clamp, the
--- column's anchors (and whether Blizzard has moved the column since).
-local native = {}
+-- column's anchors (and whether Blizzard has moved the column since), and
+-- each chat button's anchors in the tab row the same way.
+local native = { row = {}, rowMoved = {} }
 local applying = false
 local pending = false
 
@@ -116,7 +120,7 @@ local function setClamp(frame, on)
 end
 
 -- The button column: Blizzard keeps it left of the window, off screen when
--- the window sits at the edge; placed, it hangs off the panel's right side.
+-- the window sits at the edge; placed, it hangs (empty) off the panel's right side.
 
 local function readPoints(region)
     local list = {}
@@ -149,6 +153,80 @@ local function placeColumn(frame, on)
         native.column, native.columnMoved = nil, nil
         -- Anchors Blizzard set since are already its own.
         if not moved then setPoints(column, list) end
+    end
+end
+
+-- The chat buttons: in the tab row, each right of the one before, the first
+-- right of the last docked tab. Blizzard anchors them again on its own
+-- events; those moves are put back on the next frame.
+
+local function shown(region)
+    local ok, value = Try(region, "IsShown")
+    return ok and value == true
+end
+
+-- The rightmost shown tab on the main window's tab row.
+local function lastTab()
+    local first = chat.Tab(mainFrame())
+    local top = shown(first) and number(first, "GetTop")
+    if not top then return nil end
+    local best, right = first, number(first, "GetRight", 0)
+    for _, frame in ipairs(chat.ChatFrames()) do
+        local tab = chat.IsDocked(frame) and chat.Tab(frame) or nil
+        local tabTop = shown(tab) and number(tab, "GetTop")
+        local tabRight = tabTop and number(tab, "GetRight")
+        if tabRight and math.abs(tabTop - top) < 4 and tabRight > right then best, right = tab, tabRight end
+    end
+    return best
+end
+
+local function watchButton(button)
+    for _, method in ipairs({ "ClearAllPoints", "SetPoint" }) do
+        chat.Hook(button, method, "dockButton" .. method, function()
+            if applying or native.row[button] == nil then return end
+            native.rowMoved[button] = true
+            queue()
+        end)
+    end
+    for _, script in ipairs({ "OnShow", "OnHide" }) do
+        chat.HookScript(button, script, "dockButton" .. script, function()
+            if not applying and native.row[button] ~= nil then queue() end
+        end)
+    end
+end
+
+local function placedAt(button, anchor, x)
+    local list = readPoints(button)
+    local p = list[1]
+    return #list == 1 and p[1] == "LEFT" and p[2] == anchor and p[3] == "RIGHT"
+        and math.abs((SafeNumber(p[4]) or 0) - x) < 0.01 and (SafeNumber(p[5]) or 0) == 0
+end
+
+local function placeRow(on)
+    local tab = on and lastTab()
+    if tab then
+        local previous = tab
+        for _, button in ipairs(chat.ChatButtons()) do
+            if shown(button) then
+                if native.row[button] == nil or native.rowMoved[button] then native.row[button] = readPoints(button) end
+                native.rowMoved[button] = nil
+                watchButton(button)
+                local gap = engine.Pixel:Px(previous == tab and 4 or 2, button)
+                if not placedAt(button, previous, gap) then
+                    setPoints(button, { { "LEFT", previous, "RIGHT", gap, 0 } })
+                end
+                previous = button
+            end
+        end
+        chat.rowPlaced = true
+    elseif not on then
+        chat.rowPlaced = nil
+        for button, list in pairs(native.row) do
+            native.row[button] = nil
+            -- Anchors Blizzard set since are already its own.
+            if not native.rowMoved[button] then setPoints(button, list) end
+            native.rowMoved[button] = nil
+        end
     end
 end
 
@@ -242,4 +320,10 @@ function chat:ApplyPosition()
     setSize(frame, on)
     setClamp(frame, on)
     placeColumn(frame, on)
+    placeRow(on)
+end
+
+-- A change of tabs moves the row that follows the last one.
+function chat:PlaceButtonRow()
+    if self:IsPlacing() and not editing() then placeRow(true) end
 end

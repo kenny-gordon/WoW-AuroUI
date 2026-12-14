@@ -105,6 +105,7 @@ client.methods.SetClampedToScreen = function(self, value) self.clamped = value e
 client.methods.IsClampedToScreen = function(self) return self.clamped end
 client.methods.SetClampRectInsets = function(self, ...) self.clampInsets = { ... } end
 client.methods.GetClampRectInsets = function(self) return unpack(self.clampInsets or { 0, 0, 0, 0 }) end
+client.methods.GetRight = function(self) return self.right or 300 end
 client.methods.GetTextColor = function(self) return unpack(self.textColor or { 1, 1, 1, 1 }) end
 -- Blizzard saves a chat window's place and size after its resize handle lets go.
 env.FCF_SavePositionAndDimensions = function() end
@@ -259,6 +260,17 @@ end
 local menuButton = guarded("DropdownButton", "ChatFrameMenuButton", frame1.buttonFrame)
 local menuArt = stateButton(menuButton, { "chat:up", "chat:down", "chat:disabled", "hilight" })
 local channelButton = guarded("Button", "ChatFrameChannelButton", frame1.buttonFrame)
+local quickButton = guarded("Button", "QuickJoinToastButton", UIParent)
+local deafenButton = guarded("Button", "ChatFrameToggleVoiceDeafenButton", frame1.buttonFrame)
+local nativeRow = { { "TOP", frame1.buttonFrame, "TOP", 0, -4 } }
+for _, button in ipairs({ menuButton, channelButton, quickButton, deafenButton }) do
+    button:SetPoint(unpack(nativeRow[1]))
+end
+local channelIcon = art(nil, channelButton, "chat:channel", "ChatFrameChannelButton.Icon")
+rawset(channelButton, "Icon", channelIcon)
+-- Tabs 1 and 2 are docked; the last of them is where the buttons go.
+rawset(env.ChatFrame2Tab, "right", 400)
+rawset(env.ChatFrame3Tab, "right", 900)
 
 local libs = dofile("dev/tests/support/libs.lua")(env)
 env.LibStub = libs.LibStub
@@ -553,17 +565,29 @@ engine.closing = nil -- the test goes on as a new session would
 runTimers()
 assert(frame1.buttonFrame.alpha == 0, "the docked button column hides")
 assert(frame3.buttonFrame.alpha == nil, "an undocked one is Blizzard's to fade")
+assert(menuButton.alpha == 0 and quickButton.alpha == 0, "the buttons in the tab row fade with it")
+menuButton.mouseOver = true
+runTimers()
+assert(frame1.buttonFrame.alpha == 1 and menuButton.alpha == 1 and quickButton.alpha == 1, "a hovered button shows the row")
+menuButton.mouseOver = false
+runTimers()
+assert(menuButton.alpha == 0 and frame1.buttonFrame.alpha == 0)
 frame1.mouseOver = true
 runTimers()
 assert(frame1.buttonFrame.alpha == 1, "and shows on mouseover")
+assert(quickButton.alpha == 1 and channelButton.alpha == 1, "with the buttons")
 frame1.mouseOver = false
 set("buttons", "hidden")
 assert(menuButton.parent ~= frame1.buttonFrame and channelButton.parent ~= frame1.buttonFrame, "parked")
-assert(frame1.buttonFrame.alpha == 1, "the column's alpha given back")
+assert(quickButton.alpha == 0, "the social button faded")
+assert(frame1.buttonFrame.alpha == 1 and menuButton.alpha == 1, "the column's and button's alpha given back")
 set("buttons", "shown")
 assert(menuButton.parent == frame1.buttonFrame and channelButton.parent == frame1.buttonFrame, "back")
+assert(quickButton.alpha == 1, "the social button back")
 set("buttons", "mouseover")
 runTimers()
+assert(chat.glyphs[quickButton] and chat.glyphs[channelButton], "flat glyphs on the social and channel buttons")
+assert(channelIcon.alpha == 0, "Blizzard's channel picture hidden")
 -- The edit box above the window, and back.
 set("editBoxTop", true)
 assert(edit1.points[1][1] == "BOTTOMLEFT" and edit1.points[1][3] == "TOPLEFT", "above the tabs")
@@ -610,6 +634,27 @@ assert(at(8, 60) and frame1.width == 380 and frame1.height == 80, "Aurochs: 8, 6
 assert(frame1.clamped == false and frame1.clampInsets[1] == 0 and frame1.clampInsets[4] == 0, "unclamped")
 assert(column1.points[1][1] == "TOPLEFT" and column1.points[1][2] == chat.panels[frame1]
     and column1.points[1][3] == "TOPRIGHT" and column1.points[2][3] == "BOTTOMRIGHT", "the column off the panel")
+-- The buttons sit in the tab row, right of the last docked tab, in order.
+local function rowAt(button, anchor, gap)
+    local p = button.points[1]
+    return #button.points == 1 and p[1] == "LEFT" and p[2] == anchor and p[3] == "RIGHT"
+        and math.abs(p[4] - engine.Pixel:Px(gap, button)) < 0.01 and p[5] == 0
+end
+local tab2 = env.ChatFrame2Tab
+assert(rowAt(quickButton, tab2, 4) and rowAt(channelButton, quickButton, 2) and rowAt(deafenButton, channelButton, 2)
+    and rowAt(menuButton, deafenButton, 2), "the chat buttons in the tab row")
+-- A tab opened or closed moves the row.
+rawset(env.ChatFrame2Tab, "right", 250)
+chat:RefreshTabs()
+assert(rowAt(quickButton, env.ChatFrame1Tab, 4), "the row follows the last tab")
+rawset(env.ChatFrame2Tab, "right", 400)
+chat:RefreshTabs()
+assert(rowAt(quickButton, tab2, 4))
+-- Blizzard anchors one again: put back next frame, its anchors kept to give back.
+menuButton:ClearAllPoints()
+menuButton:SetPoint("BOTTOM", frame1.buttonFrame, "BOTTOM", 0, 6)
+runTimers()
+assert(rowAt(menuButton, deafenButton, 2), "a button put back in the row")
 -- AuroPanel's strip lifts it to 104, where EverSuit's chat is.
 Layout:SetInset("Panel", "BOTTOM", 44)
 runTimers()
@@ -665,16 +710,21 @@ runTimers()
 assert(at(35, 145) and frame1.width == 600 and frame1.height == 300, "Edit Mode gets Blizzard's window")
 assert(frame1.clamped == true and frame1.clampInsets[1] == -35, "and its clamp")
 assert(column1.points[1][1] == "TOPRIGHT" and column1.points[1][2] == frame1, "and its column")
+assert(menuButton.points[1][1] == "BOTTOM" and menuButton.points[1][5] == 6 and channelButton.points[1][1] == "TOP"
+    and channelButton.points[1][2] == column1, "and its buttons")
 env.FCF_SavePositionAndDimensions(frame1)
 assert(chat.db.width == 380, "Edit Mode's saves are its own")
 engine.EditMode:Set(false)
 runTimers()
 assert(at(8, 60) and frame1.width == 380 and frame1.clamped == false and column1.points[1][2] == chat.panels[frame1],
     "placed again after Edit Mode")
+assert(rowAt(quickButton, tab2, 4) and rowAt(menuButton, deafenButton, 2), "the buttons back in the tab row")
 -- Placement handed back to Blizzard and Edit Mode.
 set("managePosition", false)
 assert(at(35, 145) and frame1.width == 600 and frame1.clamped == true and column1.points[1][2] == frame1)
 assert(not chatEntry.spec.isActive() and setting("Chat window width").disabled(), "no mover, no size")
+assert(menuButton.points[1][1] == "BOTTOM" and quickButton.points[1][1] == "TOP" and quickButton.points[1][2] == column1
+    and channelButton.points[1][2] == column1, "the buttons with Blizzard")
 frame1:SetSize(450, 140)
 runTimers()
 assert(frame1.width == 450, "Blizzard's to size")
@@ -794,6 +844,7 @@ assert(frame1.buttonFrame.alpha == 1 and menuButton.parent == frame1.buttonFrame
 assert(at(35, 145) and frame1.width == 450 and frame1.height == 140 and frame1.clamped == true
     and frame1.clampInsets[1] == -35, "the main window back with Blizzard")
 assert(column1.points[1][1] == "TOPRIGHT" and column1.points[1][2] == frame1, "the column back")
+assert(menuButton.points[1][1] == "BOTTOM" and quickButton.points[1][2] == column1, "the buttons back")
 assert(not chatEntry.spec.isActive(), "no mover while off")
 frame1:SetSize(460, 140)
 runTimers()

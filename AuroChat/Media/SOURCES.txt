@@ -1,0 +1,11 @@
+Google Material Symbols (Outlined, 24px, default weight)
+Copyright Google LLC. Licensed under Apache License 2.0; see LICENSE.txt.
+
+Source repository: https://github.com/google/material-design-icons
+Downloaded from symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg:
+  forum  chat channels button
+  group  chat social (quick join) button
+
+Carried over from EverSuit's EverChat (same author). The TGA files are white,
+antialiased 32x32 rasterizations with straight alpha, uncompressed 32-bit BGRA.
+AuroChat tints them with the current palette.

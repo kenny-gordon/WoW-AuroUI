@@ -134,6 +134,7 @@ end
 
 function chat:RefreshTabs()
     for tab in pairs(tabs) do self:RefreshTab(tab) end
+    if self.PlaceButtonRow then self:PlaceButtonRow() end
 end
 
 local function applyTab(frame, on)

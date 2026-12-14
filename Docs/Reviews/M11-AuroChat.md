@@ -155,8 +155,9 @@ Nine files, about 2,400 lines:
   same without addon code creating chat windows.
 - **Tab text font and size:** tabs keep Blizzard's font, since a different
   width needs Blizzard's tab resize and dock update run from addon code.
-- **The channel and voice buttons** keep Blizzard's art: their icon follows
-  the voice state.
+- **The channel and voice buttons** kept Blizzard's art at first; the
+  channel button now has a flat glyph, except while voice chat is active
+  (below).
 
 ## Build order
 
@@ -183,8 +184,8 @@ history and copy, settings, tests and docs. Rows CHT-01 to CHT-09.
   AddMessage, a click handler or any FCF function. New windows (whisper
   tabs) are found by a half-second watch, not a hook.
 - **Button mouseover:** Blizzard already fades an undocked window's button
-  column, so AuroChat drives only docked windows' columns, recording their
-  alpha and giving it back.
+  column, so AuroChat drives only docked windows' columns (and the buttons
+  in the tab row), recording their alpha and giving it back.
 - **Tests:** `dev/tests/chat.lua` (the look on and off, every filter
   including restricted text and failures, link clicks, copy and search,
   history at logout and login, button modes, edit box placement,
@@ -220,13 +221,26 @@ decision 1 and the deferred menu styling.
     and Edit Mode gets Blizzard's own position while it is open. AuroChat
     does the same for what EverChat also held: the size (SetSize, SetWidth,
     SetHeight), the clamp (unclamped with zero insets; SetClampedToScreen,
-    SetClampRectInsets) and the button column (hung off the panel's right
+    SetClampRectInsets) and the button column (hung, empty, off the panel's right
     side, since Blizzard's spot left of the window is off screen at the
     edge). What Blizzard sets while AuroChat holds the window becomes the
     value given back when Edit Mode opens, the setting turns off or AuroChat
     turns off. Only methods are called; nothing is written on the frames, and
     no FCF function is called.
-  - **Not ported:** EverChat's move of the chat buttons into the tab row.
+  - **The chat buttons in the tab row (2026-12, approved):** while AuroChat
+    places the window, the social, channel, voice (deafen, mute) and menu
+    buttons sit in the tab row, each right of the one before, the first right
+    of the last docked tab, as in EverChat (`PlaceButtonRow`). Tabs opened,
+    closed or re-docked move the row (the half-second watch); Blizzard's
+    re-anchors of a button are put back on the next frame and kept as the
+    anchors to give back. Edit Mode, the setting off and AuroChat off return
+    every button to Blizzard's anchors. The empty column still hangs off the
+    panel's right side. The social and channel buttons get flat `group` and
+    `forum` glyphs (`AuroChat/Media`, from EverChat), and the channel button
+    shows its own icon while voice chat is active. Mouseover also fades the
+    buttons themselves, and hovering any of them (or the open chat menu)
+    shows the row; hidden also fades the social button, which the Cleaner's
+    `chatButtons` group does not list.
   - **Layout defaults:** a new entry changes no existing default, so
     `Layout.DEFAULTS_VERSION` stays 3.
 - **The chat shortcut menu:** `Menu.lua` ports EverChat's `Menu.lua` on
