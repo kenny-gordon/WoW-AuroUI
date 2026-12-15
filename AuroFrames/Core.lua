@@ -741,6 +741,17 @@ handle = engine:RegisterModule(addonName, {
     description = "Unit frames: player, target, focus, pet, the targets of target and focus, party, raid, "
         .. "main tanks, group pets and bosses.",
     settings = settings,
+    -- Readability presets: Comfortable is the default size.
+    readability = {
+        compact = { ["units.party.width"] = 120, ["units.party.height"] = 36, ["units.party.textSize"] = 10,
+            ["units.party.auraSize"] = 14, ["units.raid.width"] = 72, ["units.raid.height"] = 36,
+            ["units.raid.textSize"] = 10, ["units.raid.auraSize"] = 10 },
+        comfortable = { ["units.party.width"] = 140, ["units.party.height"] = 40, ["units.party.textSize"] = 12,
+            ["units.party.auraSize"] = 16, ["units.raid.width"] = 104, ["units.raid.height"] = 40,
+            ["units.raid.textSize"] = 12, ["units.raid.auraSize"] = 14 },
+        summary = { compact = "party 120 x 36, raid 72 x 36, text 10",
+            comfortable = "party 140 x 40, raid 104 x 40, text 12" },
+    },
     about = "Replace Blizzard's player, target, focus, pet, party, raid and boss frames with AuroUI's. Each frame's type "
         .. "below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
     controls = {

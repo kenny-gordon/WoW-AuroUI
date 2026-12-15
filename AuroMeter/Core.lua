@@ -379,6 +379,10 @@ handle = engine:RegisterModule(addonName, {
     command = "meter",
     description = "Meter: damage, healing, threat and more from the client's own meter, with reports.",
     settings = settings,
+    readability = {
+        compact = { fontSize = 11 }, comfortable = { fontSize = 12 },
+        summary = { compact = "text 11", comfortable = "text 12" },
+    },
     conflicts = { "Details", "Skada", "Recount" },
     about = "A damage, healing and threat meter over the client's own meter data.",
     controls = {

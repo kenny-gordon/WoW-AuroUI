@@ -38,6 +38,7 @@ Skin.lua
 Widgets.lua
 Dialogs.lua
 AppearanceOptions.lua
+Readability.lua
 Layout.lua
 Cleaner.lua
 Native.lua

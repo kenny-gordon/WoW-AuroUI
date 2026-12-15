@@ -339,6 +339,10 @@ handle = engine:RegisterModule(addonName, {
     command = "bags",
     description = "Bags: one window with search, filter tabs, junk selling and sorting.",
     settings = settings,
+    readability = {
+        compact = { slotSize = 32 }, comfortable = { slotSize = 36 },
+        summary = { compact = "slots 32", comfortable = "slots 36" },
+    },
     conflicts = { "ElvUI", "Bagnon", "AdiBags", "ArkInventory", "BetterBags", "Baganator", "Combuctor", "OneBag3" },
     about = "All your bags in one window with search, tabs, junk selling and sorting. "
         .. "Blizzard's bag frames are hidden while it is on; the bank stays Blizzard's.",

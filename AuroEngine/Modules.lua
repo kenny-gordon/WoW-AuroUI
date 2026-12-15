@@ -69,6 +69,11 @@ function engine:RegisterModule(name, options)
     end
     assert(options.settings == nil or type(options.settings) == "table",
         "AuroEngine: module settings must be a list.")
+    -- readability = { compact = { [key] = value }, comfortable = { ... }, summary = { ... } }:
+    -- the module's sizes for the readability presets (Readability.lua).
+    assert(options.readability == nil or (type(options.readability) == "table"
+        and type(options.readability.compact) == "table" and type(options.readability.comfortable) == "table"),
+        "AuroEngine: module readability needs compact and comfortable tables.")
     -- appearance = true: the module's page ends with an Appearance section
     -- (suite or custom look) and its regions can use a custom appearance.
     if options.appearance then

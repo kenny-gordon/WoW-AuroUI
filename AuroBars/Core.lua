@@ -536,6 +536,11 @@ handle = engine:RegisterModule(addonName, {
     command = "bars",
     description = "Action bars: Blizzard's own buttons, with press and hold casting, on AuroUI's bars.",
     settings = settings,
+    readability = {
+        compact = { buttonSize = 32, hotkeySize = 10, countSize = 11 },
+        comfortable = { buttonSize = 36, hotkeySize = 11, countSize = 12 },
+        summary = { compact = "buttons 32, hotkeys 10", comfortable = "buttons 36, hotkeys 11" },
+    },
     about = "Blizzard's own buttons on AuroUI's bars: Blizzard's actions, paging, keybindings and press "
         .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
     controls = {

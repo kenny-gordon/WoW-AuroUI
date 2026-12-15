@@ -174,6 +174,9 @@ function engine:BuildAppearanceSettings()
         end
     end
     for _, setting in ipairs(self:BuildScaleSettings()) do settings[#settings + 1] = setting end
+    if self.BuildReadabilitySettings then
+        for _, setting in ipairs(self:BuildReadabilitySettings()) do settings[#settings + 1] = setting end
+    end
     for _, setting in ipairs(self:BuildLauncherSettings()) do settings[#settings + 1] = setting end
     settings[#settings + 1] = { type = "header", label = "Reset" }
     settings[#settings + 1] = { type = "button", label = "Reset appearance", confirm = true,

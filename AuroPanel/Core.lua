@@ -294,6 +294,10 @@ handle = engine:RegisterModule(addonName, {
     description = "Information bar: zone, friends, guild, gold, bags, durability, performance, time and other "
         .. "addons' data feeds.",
     settings = settings,
+    readability = {
+        compact = { fontSize = 11 }, comfortable = { fontSize = 12 },
+        summary = { compact = "text 11", comfortable = "text 12" },
+    },
     conflicts = { "ElvUI", "Titan", "ChocolateBar" },
     about = "An information bar along the top or bottom of the screen: zone, friends, guild, gold, bags, "
         .. "durability, performance, time and other addons' data feeds.",

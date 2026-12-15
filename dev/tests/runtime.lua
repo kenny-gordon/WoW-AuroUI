@@ -236,4 +236,33 @@ end
 assert(engine:CreateProfile("Runtime") and engine.profileName == "Runtime" and not engine.pendingProfile)
 assert(engine:SetProfile("Default") and engine.profileName == "Default")
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
+
+-- Readability presets: Comfortable is every module's default, and both presets
+-- apply every size they list.
+if mode == "both" then
+    local Readability = engine.Readability
+    for _, module in ipairs(engine:GetModules()) do assert(engine:SetModuleEnabled(module.name, true)) end
+    local listed = 0
+    for _, module in ipairs(Readability:Participants()) do
+        for key, value in pairs(module.options.readability.comfortable) do
+            listed = listed + 1
+            assert(engine:GetOption(module.name, key) == value, module.name .. "." .. key .. " is not the default")
+            assert(module.options.readability.compact[key], module.name .. "." .. key .. " has no compact size")
+        end
+    end
+    assert(#Readability:Participants() == 5 and listed > 0)
+    assert(Readability:Apply("compact") == listed, "Compact did not set every size")
+    for _, module in ipairs(Readability:Participants()) do
+        for key, value in pairs(module.options.readability.compact) do
+            assert(engine:GetOption(module.name, key) == value, module.name .. "." .. key .. " is not compact")
+        end
+    end
+    assert(Readability:Summary("compact"):find("buttons 32", 1, true))
+    combat = true
+    assert(not Readability:Apply("comfortable"), "a preset applied in combat")
+    combat = false
+    assert(Readability:Apply("comfortable") == listed and engine:GetOption("AuroBars", "buttonSize") == 36)
+    assert(not Readability:Apply("huge"))
+    for _, module in ipairs(engine:GetModules()) do assert(engine:SetModuleEnabled(module.name, false)) end
+end
 print("AuroUI: " .. mode .. " TOCs, embedded libraries, Forever startup and module contract passed")
