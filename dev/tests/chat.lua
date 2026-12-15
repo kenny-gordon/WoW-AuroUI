@@ -204,6 +204,8 @@ local function chatWindow(id, docked)
     -- The edit box, anchored as Blizzard's XML does.
     local edit = guarded("EditBox", name .. "EditBox", frame)
     rawset(frame, "editBox", edit)
+    rawset(edit, "typedLines", {})
+    rawset(edit, "AddHistoryLine", function(self, text) local lines = self.typedLines; lines[#lines + 1] = text end)
     edit.height = 32
     edit:SetFont("Fonts\\ARIALN.TTF", 14, "")
     edit:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -5, -2)
@@ -549,11 +551,33 @@ fire("PLAYER_LOGOUT")
 assert(#chat.store.char.history == 10 and chat.store.char.history[10].text == "more 12", "the last lines only")
 -- The next login.
 frame1.messages = {}
+chat.store.char.typed = { "/say old" }
 fire("PLAYER_ENTERING_WORLD", true, false)
+assert(env.ChatFrame1EditBox.typedLines[1] == "/say old" and env.ChatFrame2EditBox.typedLines[1] == "/say old",
+    "typed lines back in every edit box")
+assert(#chat.store.char.typed == 1, "restoring does not count as typing")
 assert(#frame1.messages == 11 and frame1.messages[1][1] == "more 3", "history added back")
 assert(frame1.messages[11][1] == chat.HISTORY_MARKER, "then the marker")
 fire("PLAYER_ENTERING_WORLD", false, false)
 assert(#frame1.messages == 11, "once per session")
+-- CHT-11: sent lines kept for the Up arrow.
+local typedBox = env.ChatFrame1EditBox
+typedBox:AddHistoryLine("/say hello")
+typedBox:AddHistoryLine("/say hello")
+typedBox:AddHistoryLine("|Kq9|k secret")
+env.ChatFrame2EditBox:AddHistoryLine("/w Bob hi")
+assert(#chat.store.char.typed == 3 and chat.store.char.typed[3] == "/w Bob hi",
+    "sent lines kept once, without Battle.net tokens: " .. #chat.store.char.typed)
+for i = 1, chat.TYPED_LIMIT + 5 do typedBox:AddHistoryLine("/say " .. i) end
+assert(#chat.store.char.typed == chat.TYPED_LIMIT and chat.store.char.typed[1] == "/say 6", "the newest lines only")
+set("typedHistory", false)
+assert(#chat.store.char.typed == 0, "turning it off forgets the lines")
+typedBox:AddHistoryLine("/say off")
+assert(#chat.store.char.typed == 0, "nothing kept while off")
+set("typedHistory", true)
+local typedChar = { typed = { "/say a", 5, "" } }
+chat.RepairHistory(typedChar)
+assert(#typedChar.typed == 1 and typedChar.typed[1] == "/say a", "repaired typed lines")
 fire("PLAYER_LOGOUT")
 assert(#chat.store.char.history == 10, "the marker is never saved")
 for _, line in ipairs(chat.store.char.history) do assert(line.text ~= chat.HISTORY_MARKER) end

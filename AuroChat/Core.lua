@@ -40,7 +40,7 @@ local defaults = {
     -- Scrolling and fading.
     shiftScroll = true, fade = true, fadeTime = 60,
     -- History and copying.
-    history = true, historyLines = 100, copyLines = 200,
+    history = true, historyLines = 100, copyLines = 200, typedHistory = true,
 }
 chat.defaults = defaults
 
@@ -303,8 +303,14 @@ local settings = {
     needsEntry({ type = "range", key = "historyLines", label = "History lines", min = LIMITS.historyLines[1],
       max = LIMITS.historyLines[2], step = 10, description = "How many lines come back at login." },
       "history", "Turn on Keep chat history first."),
+    setting({ type = "toggle", key = "typedHistory", label = "Keep what you typed",
+      description = "The Up arrow in the edit box brings back your last " .. chat.TYPED_LIMIT
+          .. " sent lines after a reload or the next login, for this character.",
+      apply = function()
+          if not db.typedHistory and chat.store then chat.store.char.typed = {} end
+      end }),
     { type = "button", label = "Clear history", confirm = true,
-      description = "Forgets the saved lines; the chat on screen stays.",
+      description = "Forgets the saved lines and what you typed; the chat on screen stays.",
       action = function() chat:ClearHistory() end },
     setting({ type = "range", key = "copyLines", label = "Lines to copy", min = LIMITS.copyLines[1],
       max = LIMITS.copyLines[2], step = 50, description = "How many of the newest lines the copy window shows." }),
@@ -378,7 +384,7 @@ handle = engine:RegisterModule(addonName, {
     enabledByDefault = false,
     appearance = true,
     defaults = defaults,
-    charDefaults = { history = {} },
+    charDefaults = { history = {}, typed = {} },
     category = "Interface",
     command = "chat",
     description = "Chat: a flat look, web links, keyword highlights, a repeat filter, history and a copy box.",
@@ -423,6 +429,7 @@ handle = engine:RegisterModule(addonName, {
     onEnable = function()
         handle:RegisterEvent("PLAYER_ENTERING_WORLD", whenActive(function(_, isLogin, isReload)
             chat:ReplayHistory(isLogin == true or isReload == true)
+            chat:RestoreTyped(isLogin == true or isReload == true)
             chat:Apply()
         end))
         handle:RegisterEvent("UPDATE_CHAT_WINDOWS", whenActive(function()

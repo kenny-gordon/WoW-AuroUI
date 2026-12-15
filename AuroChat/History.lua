@@ -1,4 +1,4 @@
--- Chat history and copying (CHT-07, CHT-03).
+-- Chat history and copying (CHT-07, CHT-11, CHT-03).
 --
 -- History: the main window's lines are read from Blizzard's own buffer when
 -- the character logs out (or the UI reloads), kept per character, and added
@@ -80,11 +80,58 @@ function chat:ReplayHistory(atLogin)
 end
 
 function chat:ClearHistory()
-    if self.store then self.store.char.history = {} end
+    if self.store then
+        self.store.char.history = {}
+        self.store.char.typed = {}
+    end
+end
+
+-- Typed history (CHT-11): what you sent from the edit boxes comes back to
+-- the Up arrow after a reload or the next login. Blizzard adds every sent
+-- line with the edit box's AddHistoryLine; a post-hook keeps a copy.
+chat.TYPED_LIMIT = 50
+local restoring = false
+
+local function keepTyped(_, text)
+    local store = chat.store
+    if restoring or not (store and chat.db.typedHistory) or not isString(text) or text == ""
+        or text:find("|K", 1, true) then return end
+    local typed = store.char.typed
+    if typed[#typed] == text then return end
+    typed[#typed + 1] = text
+    while #typed > chat.TYPED_LIMIT do table.remove(typed, 1) end
+end
+
+local typedRestored = false
+function chat:RestoreTyped(atLogin)
+    for _, frame in ipairs(chat.ChatFrames()) do
+        chat.Hook(chat.EditBox(frame), "AddHistoryLine", "typedHistory", keepTyped)
+    end
+    if typedRestored or not (self.active and self.db.typedHistory and self.store) then return end
+    typedRestored = true
+    if not atLogin then return end
+    local typed = self.store.char.typed
+    if #typed == 0 then return end
+    restoring = true
+    for _, frame in ipairs(chat.ChatFrames()) do
+        local edit = chat.EditBox(frame)
+        if edit and type(edit.AddHistoryLine) == "function" then
+            for _, text in ipairs(typed) do pcall(edit.AddHistoryLine, edit, text) end
+        end
+    end
+    restoring = false
 end
 
 -- The history saved for this character, repaired: plain lines only.
 function chat.RepairHistory(char)
+    local typed = {}
+    if type(char.typed) == "table" then
+        for _, text in ipairs(char.typed) do
+            if type(text) == "string" and text ~= "" then typed[#typed + 1] = text end
+        end
+    end
+    while #typed > chat.TYPED_LIMIT do table.remove(typed, 1) end
+    char.typed = typed
     if type(char.history) ~= "table" then
         char.history = {}
         return
