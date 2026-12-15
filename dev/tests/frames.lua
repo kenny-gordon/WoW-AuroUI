@@ -395,6 +395,18 @@ state.class, state.reaction, state.powerType = secret, secret, secret
 player.scripts.OnEvent(player, "UNIT_FACTION", "player")
 assert(player.health.barColor[1] == 0.2 and player.health.barColor[2] == 0.55)
 state.class, state.reaction, state.powerType = nil, nil, nil
+-- ENG-90: the player's own reaction and power colors, Blizzard's again when off.
+set("customColors", true)
+assert(target.health.barColor[1] == 0.8, "the hostile default is Blizzard's")
+set("unitColors.hostile", { 0.3, 0.4, 0.5 })
+assert(target.health.barColor[1] == 0.3 and target.health.barColor[3] == 0.5, "the chosen hostile color")
+set("unitColors.MANA", { 0.6, 0.1, 0.7 })
+assert(player.power.barColor[1] == 0.6 and player.power.barColor[3] == 0.7)
+assert(player.health.barColor[1] == 0.1, "class colors stay Blizzard's")
+set("customColors", false)
+assert(target.health.barColor[1] == 0.9 and player.power.barColor[3] == 1)
+profile().unitColors.hostile = "red"
+assert(frames:Repair(profile())[1] == "unitColors.hostile" and profile().unitColors.hostile[1] == 0.8, "repaired")
 set("units.target.healthColor", "dark")
 assert(target.health.barColor[1] == 0.16 and target.health.bg.colorTexture[1] == 0.9 * 0.75)
 set("units.target.healthColor", "gradient")

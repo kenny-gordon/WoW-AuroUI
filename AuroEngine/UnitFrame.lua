@@ -376,6 +376,31 @@ local function color(table, key)
     if entry then return entry.r, entry.g, entry.b end
 end
 
+-- Player-chosen colors (ENG-90), in place of Blizzard's tables: hostile,
+-- neutral and friendly reactions and each power type. The defaults are
+-- Blizzard's. nil (the default) keeps Blizzard's tables.
+UnitFrame.CUSTOM_COLORS = {
+    { key = "hostile", label = "Hostile", color = { 0.8, 0.3, 0.22 } },
+    { key = "neutral", label = "Neutral", color = { 0.9, 0.7, 0 } },
+    { key = "friendly", label = "Friendly", color = { 0, 0.6, 0.1 } },
+    { key = "MANA", label = "Mana", color = { 0, 0, 1 } },
+    { key = "RAGE", label = "Rage", color = { 1, 0, 0 } },
+    { key = "ENERGY", label = "Energy", color = { 1, 1, 0 } },
+    { key = "FOCUS", label = "Focus", color = { 1, 0.5, 0.25 } },
+    { key = "RUNIC_POWER", label = "Runic power", color = { 0, 0.82, 1 } },
+}
+local REACTION_GROUP = { "hostile", "hostile", "hostile", "neutral", "friendly", "friendly", "friendly", "friendly" }
+
+function UnitFrame:SetCustomColors(colors)
+    self.customColors = type(colors) == "table" and colors or nil
+end
+
+local function custom(key)
+    local colors = UnitFrame.customColors
+    local entry = colors and key and colors[key]
+    if type(entry) == "table" and type(entry[1]) == "number" then return entry[1], entry[2], entry[3] end
+end
+
 -- Class color for players, grey for mobs tapped by others, else reaction.
 function UnitFrame:UnitColor(unit)
     local player = UnitIsPlayer(unit)
@@ -389,7 +414,8 @@ function UnitFrame:UnitColor(unit)
     if flag(UnitIsTapDenied, unit, true) then return 0.5, 0.5, 0.5 end
     local ok, reaction = pcall(UnitReaction, unit, "player")
     if ok and known(reaction, "number") then
-        local r, g, b = color(FACTION_BAR_COLORS, reaction)
+        local r, g, b = custom(REACTION_GROUP[reaction])
+        if not r then r, g, b = color(FACTION_BAR_COLORS, reaction) end
         if r then return r, g, b end
     end
     return 0.2, 0.55, 0.25
@@ -397,6 +423,10 @@ end
 
 function UnitFrame:PowerColor(unit)
     local ok, id, token = pcall(UnitPowerType, unit)
+    if ok and known(token, "string") then
+        local r, g, b = custom(token)
+        if r then return r, g, b end
+    end
     if ok and PowerBarColor then
         local r, g, b
         if known(token, "string") then r, g, b = color(PowerBarColor, token) end

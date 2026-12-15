@@ -36,7 +36,8 @@ local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"
 local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
     "playerAuras.followMinimap",
     "classResources.enabled", "classResources.druidMana", "classResources.totems",
-    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.hideBlizzard", "fader.groups" }
+    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.hideBlizzard", "fader.groups",
+    "customColors" }
 
 local function copy(position)
     return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y,
@@ -125,8 +126,13 @@ local defaults = {
     -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
     -- (EverSuit's: shown in a group, markers 22, a 10-second pull).
     raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, hideBlizzard = true },
+    -- ENG-90: the player's own reaction and power colors, off by default (Blizzard's).
+    customColors = false, unitColors = {},
     positions = positions, units = unitDefaults,
 }
+for _, entry in ipairs(UnitFrame.CUSTOM_COLORS) do
+    defaults.unitColors[entry.key] = { entry.color[1], entry.color[2], entry.color[3] }
+end
 
 -- Reads and writes a dotted path ("castBar.width") in a settings table.
 local function at(settings, path)
@@ -227,6 +233,13 @@ local function repair(settings)
         fader.alpha = defaults.fader.alpha
         fixed[#fixed + 1] = "fader.alpha"
     end
+    if type(settings.unitColors) ~= "table" then settings.unitColors = {} end
+    for key, stock in pairs(defaults.unitColors) do
+        if not engine.Appearance.IsColor(settings.unitColors[key]) then
+            settings.unitColors[key] = { stock[1], stock[2], stock[3] }
+            fixed[#fixed + 1] = "unitColors." .. key
+        end
+    end
     if #fixed > 0 then
         engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
             .. table.concat(fixed, ", ") .. ".")
@@ -238,6 +251,7 @@ frames.Repair = function(_, settings) return repair(settings) end
 -- Shows (or hides) every frame to match the module's on/off state.
 local function apply(shown)
     if shown == nil then shown = handle:IsEnabled() end
+    UnitFrame:SetCustomColors(shown and db.customColors and db.unitColors or nil)
     frames:Apply(db, shown)
     frames:ApplyCasts(db, shown)
     frames:ApplyPlayerAuras(db, shown)
@@ -308,6 +322,24 @@ local settings = {
 local function add(setting)
     settings[#settings + 1] = setting
     return setting
+end
+
+-- ENG-90: the colors, after General (before the frame picker's section).
+do
+    local colors = {
+        { type = "subheader", label = "Colors" },
+        { type = "toggle", key = "customColors", label = "Choose my own colors",
+          description = "Pick the reaction and power colors below. Off: Blizzard's. Class colors stay Blizzard's.",
+          apply = refresh, safe = true },
+    }
+    local function off() return not db.customColors end
+    for _, entry in ipairs(UnitFrame.CUSTOM_COLORS) do
+        colors[#colors + 1] = { type = "color", key = "unitColors." .. entry.key, label = entry.label,
+            description = entry.key:find("^%u") and ("Power bars that show " .. entry.label:lower() .. ".")
+                or ("Health bars of " .. entry.label:lower() .. " units that are not players."),
+            disabled = off, disabledReason = "Turn on Choose my own colors first.", apply = refresh, safe = true }
+    end
+    for i, setting in ipairs(colors) do table.insert(settings, 4 + i, setting) end
 end
 
 -- Blizzard's layouts fix a frame's size (Frame.lua's UnitConfig); the
