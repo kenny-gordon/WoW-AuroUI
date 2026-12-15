@@ -13,7 +13,6 @@ local SafeNumber = engine.SafeNumber
 local KINDS = { "xp", "reputation", "honor" } -- bottom to top
 local LABELS = { xp = "Experience", reputation = "Reputation", honor = "Honor" }
 local COLORS = {
-    xp = { 0.58, 0.25, 0.85 },
     rested = { 0.25, 0.5, 1 },
     quest = { 1, 0.75, 0.2 },
     honor = { 1, 0.55, 0.1 },
@@ -130,7 +129,7 @@ local function fill(row)
     if kind == "reputation" then
         row.bar:SetStatusBarColor(data.color[1], data.color[2], data.color[3], 1)
     else
-        local color = COLORS[kind]
+        local color = kind == "xp" and Progress:XPColor(config().classColor) or COLORS[kind]
         row.bar:SetStatusBarColor(color[1], color[2], color[3], 1)
     end
     if row.rested then
@@ -218,12 +217,7 @@ end
 function bars:FlashStatus(kind)
     local row = rows[kind]
     if not (row and row.frame:IsShown()) then return end
-    row.flash:SetAlpha(0.6)
-    if C_Timer and C_Timer.After then
-        for step = 1, 6 do
-            C_Timer.After(step * 0.1, function() row.flash:SetAlpha(math.max(0, 0.6 - step * 0.1)) end)
-        end
-    end
+    Progress:Flash(row.flash)
 end
 
 -- Events: new values redraw; a change in which bars show re-lays the stack.

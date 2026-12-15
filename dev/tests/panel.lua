@@ -607,6 +607,16 @@ assert(topOffset(cluster) == -29)
 strip.scripts.OnEnter(strip)
 assert(tooltipHas("Level 10") and tooltipHas("Rested: 100"))
 strip.scripts.OnLeave(strip)
+-- PNL-10: purple by default, the class color on request; a new level flashes the strip.
+local xpStrip = panel.StripFrames().xp
+assert(near(xpStrip.bar.barColor[1], 0.58), "purple by default")
+set("stripClassColor", true)
+assert(near(xpStrip.bar.barColor[1], 0.25) and near(xpStrip.bar.barColor[3], 0.92), "the class color")
+set("stripClassColor", false)
+fire("PLAYER_LEVEL_UP")
+assert(xpStrip.flash.alpha == 0.6, "a new level flashes the strip")
+runTimers()
+assert(xpStrip.flash.alpha == 0, "and the flash fades")
 state.level = 60
 fire("PLAYER_LEVEL_UP")
 assert(strip.hidden and Layout:GetInset("TOP") == 24, "no XP strip at the level cap")

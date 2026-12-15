@@ -710,6 +710,14 @@ assert(engine.Cleaner:IsHidden("StatusTrackingBarManager") and engine.Cleaner:Is
 state.xp = 1000
 fire("PLAYER_XP_UPDATE")
 assert(#state.errors == 0, tostring(state.errors[1]))
+-- BAR-17: earned experience in purple, or the class color.
+local xpBar = bars.StatusRows().xp.bar
+assert(near(xpBar.barColor[1], 0.58), "purple by default")
+env.RAID_CLASS_COLORS = env.RAID_CLASS_COLORS or { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+set("status.classColor", true)
+assert(near(xpBar.barColor[1], 0.25) and near(xpBar.barColor[3], 0.92), "the class color")
+set("status.classColor", false)
+assert(near(xpBar.barColor[1], 0.58))
 set("status.text", "always")
 set("status.format", "percent")
 set("status.text", "hover")

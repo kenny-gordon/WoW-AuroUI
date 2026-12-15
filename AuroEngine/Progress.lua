@@ -165,3 +165,26 @@ function Progress:Format(data, style)
     if style == "value" then return values end
     return values .. " (" .. pct .. ")"
 end
+
+-- The earned-experience colour: AuroUI's purple, or the player's class colour
+-- (BAR-17, PNL-10). Rested and quest bands keep their own colours.
+Progress.XP_COLOR = { 0.58, 0.25, 0.85 }
+function Progress:XPColor(classColored)
+    if classColored then
+        local _, token = call(UnitClass, "player")
+        local color = type(token) == "string" and not IsSecret(token) and RAID_CLASS_COLORS
+            and RAID_CLASS_COLORS[token]
+        if type(color) == "table" and type(color.r) == "number" then return { color.r, color.g, color.b } end
+    end
+    return self.XP_COLOR
+end
+
+-- A short white flash on a progress bar at a new level, fading over 0.6 s.
+function Progress:Flash(texture)
+    if type(texture) ~= "table" or type(texture.SetAlpha) ~= "function" then return end
+    texture:SetAlpha(0.6)
+    if not (C_Timer and C_Timer.After) then return end
+    for step = 1, 6 do
+        C_Timer.After(step * 0.1, function() texture:SetAlpha(math.max(0, 0.6 - step * 0.1)) end)
+    end
+end

@@ -16,7 +16,7 @@ local FADE_ALPHA = { 0, 100 }
 -- The status bars and menus: kind and limits of each setting, for repair.
 local EXTRA_SCHEMA = {
     status = { enabled = "boolean", xp = "boolean", reputation = "boolean", honor = "boolean", rested = "boolean",
-        questXP = "boolean", autoWatch = "boolean", moved = "boolean",
+        questXP = "boolean", autoWatch = "boolean", moved = "boolean", classColor = "boolean",
         width = { 0, 1200 }, height = { 4, 30 }, spacing = { 0, 10 } },
     micro = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
     bags = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
@@ -64,6 +64,7 @@ local defaults = {
     -- experience strip shows progress there.
     status = {
         enabled = false, xp = true, reputation = true, honor = true, rested = true, questXP = true,
+        classColor = false,
         autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both",
         fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
         position = { point = "BOTTOM", x = 0, y = 24 },
@@ -396,6 +397,8 @@ addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabl
     description = "Experience, reputation and honor above the action bars; Blizzard's bars hide while these show." })
 settings[#settings + 1] = { type = "subheader", label = "Bars shown" }
 addStatus({ type = "toggle", key = "xp", label = "Experience", description = "Below the level cap." })
+addStatus({ type = "toggle", key = "classColor", label = "Class-colored experience",
+    description = "The experience you have earned takes your class color instead of purple." })
 addStatus({ type = "toggle", key = "rested", label = "Show rested experience",
     description = "A lighter band for the rested bonus on the experience bar." })
 addStatus({ type = "toggle", key = "questXP", label = "Show experience from finished quests",

@@ -10,8 +10,7 @@ local Progress, Skin, Media, Pixel = engine.Progress, engine.Skin, engine.Media,
 local KINDS = { "xp", "reputation", "honor" } -- nearest the panel first
 local SETTING = { xp = "stripXP", reputation = "stripReputation", honor = "stripHonor" }
 local LABEL = { xp = "Experience strip", reputation = "Reputation strip", honor = "Honor strip" }
-local COLORS = { xp = { 0.58, 0.25, 0.85 }, rested = { 0.25, 0.5, 1 }, quest = { 1, 0.75, 0.2 },
-    honor = { 1, 0.55, 0.1 } }
+local COLORS = { rested = { 0.25, 0.5, 1 }, quest = { 1, 0.75, 0.2 }, honor = { 1, 0.55, 0.1 } }
 
 local strips, readings = {}, {}
 local hovered
@@ -45,6 +44,10 @@ local function newStrip(kind)
     strip.text = strip.bar:CreateFontString(nil, "OVERLAY")
     Media:SetNumberFont(strip.text, Media.type.small, "OUTLINE")
     strip.text:SetPoint("CENTER", frame, "CENTER", 0, 0)
+    strip.flash = frame:CreateTexture(nil, "OVERLAY")
+    strip.flash:SetAllPoints(frame)
+    strip.flash:SetColorTexture(1, 1, 1, 0.6)
+    strip.flash:SetAlpha(0)
     frame:EnableMouse(true)
     frame:SetScript("OnEnter", function(self) panel:StripHover(kind, self) end)
     frame:SetScript("OnLeave", function() panel:StripHover(nil) end)
@@ -57,7 +60,8 @@ local function fill(strip)
     if not data then return end
     strip.bar:SetMinMaxValues(0, data.max)
     strip.bar:SetValue(data.current)
-    local color = kind == "reputation" and data.color or COLORS[kind]
+    local color = kind == "reputation" and data.color
+        or kind == "xp" and Progress:XPColor(panel.db.stripClassColor) or COLORS[kind]
     strip.bar:SetStatusBarColor(color[1], color[2], color[3], 1)
     if strip.rested then
         local db = panel.db
@@ -207,4 +211,8 @@ function panel:OnStripEvent(event, ...)
         return
     end
     if self:ReadStrips() then self:Layout() else self:DrawStrips() end
+    -- A short flash on the experience strip at a new level (PNL-10).
+    local xp = strips.xp
+    if event == "PLAYER_LEVEL_UP" and xp and xp.frame:IsShown() then Progress:Flash(xp.flash) end
 end
+panel.StripFrames = function() return strips end

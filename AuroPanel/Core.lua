@@ -41,6 +41,7 @@ local defaults = {
     -- status bars are off by default, so the two never double up.
     stripXP = true, stripReputation = false, stripHonor = false, stripHeight = 16, stripText = "hover",
     stripFormat = "both", stripRested = true, stripTooltip = true, stripAutoWatch = false, honorMaxLevelOnly = true,
+    stripClassColor = false,
 }
 panel.defaults = defaults
 
@@ -181,8 +182,11 @@ local more = {
       action = function() panel:ToggleFeedWindow() end },
     { type = "header", label = "Progress strips" },
     setting({ type = "toggle", key = "stripXP", label = "Experience strip", apply = strips,
-      description = "A thin bar on the panel's inner edge. AuroBars shows its own experience bar by default; "
-          .. "turn one of them off." }),
+      description = "A thin bar on the panel's inner edge. Classic and Modern use AuroBars' status bars instead; "
+          .. "if you turn those on in Aurochs too, turn one of them off." }),
+    setting({ type = "toggle", key = "stripClassColor", label = "Class-colored experience", apply = strips,
+      description = "The experience you have earned takes your class color instead of purple.",
+      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
     setting({ type = "toggle", key = "stripRested", label = "Show rested and quest experience", apply = strips,
       description = "The experience strip shades the rested bonus and experience from finished quests.",
       disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
