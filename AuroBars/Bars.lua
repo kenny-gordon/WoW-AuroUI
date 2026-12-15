@@ -364,7 +364,7 @@ end
 -- These spots do not follow the sizes; a frame of another size keeps the
 -- edge Blizzard anchors.
 
-local STACK = { "1", "2", "3", "6", "7", "8", "stance", "pet", "status" }
+local STACK = { "1", "2", "3", "6", "7", "8", "stance", "pet", "totem", "status" }
 bars.defaults = {}    -- key -> the layout entry's defaults by layout; Aurochs' is computed in place
 bars.COLUMN_LIFT = 22
 
@@ -383,6 +383,8 @@ local BLIZZARD = {
     status = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -601, y = 51 },
     micro = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -34.5, y = 6 },
     bags = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 274.5, y = 2 },
+    -- Blizzard's Modern preset: its right edge just left of the screen's middle.
+    totem = { point = "RIGHT", relPoint = "BOTTOM", x = -28, y = 128 },
 }
 bars.BLIZZARD_POSITIONS = BLIZZARD
 

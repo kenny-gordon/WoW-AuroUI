@@ -220,7 +220,13 @@ backpack.UpdateTextures = function(self)
     self.highlightTexture:SetAlpha(0.4)
     self.SlotHighlightTexture:SetAtlas("bag-highlight")
 end
-backpack:UpdateTextures()env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
+backpack:UpdateTextures()
+-- The shaman totem bar (BAR-15): Blizzard's, shown while it has totem slots.
+local totemBar = client.widget("Frame", "MultiCastActionBarFrame", env.UIParent)
+totemBar.width, totemBar.height, totemBar.numActiveSlots = 160, 38, 0
+totemBar:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 0, 0)
+env.MultiCastActionBarFrame = totemBar
+env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
 env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
 env.MainStatusTrackingBarContainer = client.widget("Frame", "MainStatusTrackingBarContainer", env.UIParent)
 env.QuickKeybindFrame = client.widget("Frame", "QuickKeybindFrame", env.UIParent)
@@ -796,6 +802,33 @@ assert(bagsBar.scale == 0.6 and not status:IsShown(), "Aurochs: the saved scale,
 set("status.enabled", true)
 assert(status:IsShown() and xpRow.bar:IsShown() and status.width == 476)
 
+-- The totem bar (BAR-15): no totem slots, Blizzard keeps it and the editor has no mover.
+local totemHolder = env.AuroBarsTotemBar
+assert(totemBar:GetParent() == env.UIParent and not totemHolder:IsShown())
+assert(not engine.Layout:GetEntry("AuroBars:totem").spec.isActive())
+local statusY = at("status").y
+-- Totems: in AuroBars' holder on the stack above the pet bar; the status bars move up.
+totemBar.numActiveSlots = 4
+fire("UPDATE_MULTI_CAST_ACTIONBAR")
+regen()
+assert(totemBar:GetParent() == totemHolder and totemHolder:IsShown())
+assert(engine.Layout:GetEntry("AuroBars:totem").spec.isActive())
+assert(at("totem").point == "BOTTOM" and at("totem").y == statusY, "where the status bars were")
+assert(at("status").y == statusY + 42 + 6, "the status bars above it")
+assert(totemHolder.width == 164)
+-- Modern: Blizzard's spot beside the screen's middle.
+assert(engine.Layout:ApplyLayout("modern"))
+assert(at("totem").point == "RIGHT" and at("totem").relPoint == "BOTTOM" and at("totem").x == -28 and at("totem").y == 128)
+assert(engine.Layout:ApplyLayout("aurochs"))
+-- Off: Blizzard's place; totems gone: the same.
+set("totem.enabled", false)
+assert(totemBar:GetParent() == env.UIParent and not totemHolder:IsShown())
+set("totem.enabled", true)
+totemBar.numActiveSlots = 0
+fire("UPDATE_MULTI_CAST_ACTIONBAR")
+regen()
+assert(totemBar:GetParent() == env.UIParent and at("status").y == statusY)
+
 -- Fading: bar 2 on mouseover, to 20 %.
 local function tick(seconds)
     for _ = 1, math.floor(seconds / 0.05 + 0.5) do
@@ -976,5 +1009,5 @@ print("AuroBars: Blizzard's buttons on AuroBars' bars, pages and the page snippe
     .. "Edit Mode, combat deferral, first-run toggles, short hotkeys, press and hold casting, live restore and "
     .. "repair, and the buttons: flat skin, Blizzard's and Masque, equipped border, range tint, desaturation, "
     .. "empty buttons and the cursor, hotkeys, the range dot, macro names, text sizes, cooldown numbers and "
-    .. "extra buttons; progress readers, status bars, the micro menu and bag bar, fading, free bag slots and "
+    .. "extra buttons; progress readers, status bars, the micro menu, bag bar and totem bar, fading, free bag slots and "
     .. "Quick Keybind passed")

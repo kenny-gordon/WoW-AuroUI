@@ -20,6 +20,7 @@ local EXTRA_SCHEMA = {
         width = { 0, 1200 }, height = { 4, 30 }, spacing = { 0, 10 } },
     micro = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
     bags = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
+    totem = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
 }
 local BAR_LIMITS = { buttons = { 1, 12 }, rows = { 1, 12 }, size = { 0, 64 }, padding = { 0, 20 },
     emptyAlpha = { -1, 100 }, alpha = { 0, 100 } }
@@ -74,6 +75,9 @@ local defaults = {
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 66 } },
     bags = { enabled = true, scale = 0.6, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 22 } },
+    -- The shaman totem bar (BAR-15), in the bottom stack above the pet bar.
+    totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+        moved = false, position = { point = "BOTTOM", x = 0, y = 24 } },
     -- The Ever layout (EverBars' defaults).
     buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
     bars = {
@@ -422,8 +426,8 @@ addStatus({ type = "range", key = "spacing", label = "Space between bars", min =
     description = "The gap between stacked status bars." })
 addFade(addStatus, function() return db.status end, statusOff, STATUS_OFF)
 
-settings[#settings + 1] = { type = "header", label = "Micro menu and bags" }
-for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" } }) do
+settings[#settings + 1] = { type = "header", label = "Micro menu, bags and totems" }
+for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" }, { "totem", "Totem bar" } }) do
     local key, label = menu[1], menu[2]
     local function menuOff() return not db[key].enabled end
     local menuReason = "Turn on Place Blizzard's " .. label:lower() .. " first."
@@ -584,6 +588,8 @@ handle = engine:RegisterModule(addonName, {
     onEnable = function()
         handle:RegisterEvent("PLAYER_ENTERING_WORLD", apply)
         handle:RegisterEvent("UPDATE_SHAPESHIFT_FORMS", function() bars:Queue() end)
+        -- The totem bar shows and hides with the player's totem slots.
+        handle:RegisterEvent("UPDATE_MULTI_CAST_ACTIONBAR", function() bars:Queue() end)
         handle:RegisterEvent("UPDATE_BINDINGS", function() handle:WhenSafe("hotkeys", function() bars:ApplyHotkeys() end) end)
         -- Buttons created later (other addons, load-on-demand bars).
         handle:RegisterEvent("ADDON_LOADED", apply)

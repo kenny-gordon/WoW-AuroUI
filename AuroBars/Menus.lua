@@ -1,6 +1,8 @@
 -- AuroBars' menus (M7 step 3): Blizzard's micro menu and bag bar, moved into
 -- AuroBars' holders so the layout editor places them and they stop covering
--- bar 1. The buttons and their clicks stay Blizzard's. In Classic and Modern,
+-- bar 1. The shaman totem bar (BAR-15) is placed the same way while it has
+-- totems to show; it keeps Blizzard's look. The buttons and their clicks stay
+-- Blizzard's. In Classic and Modern,
 -- with the flat skin, they wear AuroUI's flat look: Blizzard's frame art and
 -- button backgrounds fade out and each button gets a flat surface and border.
 -- Blizzard takes the micro menu onto the vehicle bar during vehicles; it is
@@ -21,7 +23,11 @@ local watched = setmetatable({}, { __mode = "k" })
 local SOURCES = {
     micro = { "MicroMenuContainer", "MicroMenu" },
     bags = { "BagsBar" },
+    -- The shaman totem bar (BAR-15): Blizzard's, shown only with totems to place.
+    totem = { "MultiCastActionBarFrame" },
 }
+local NAMES = { micro = "AuroBarsMicroMenu", bags = "AuroBarsBagBar", totem = "AuroBarsTotemBar" }
+local LABELS = { micro = "Micro menu", bags = "Bag bar", totem = "Totem bar" }
 
 local function usable(frame)
     return type(frame) == "table" and type(frame.GetParent) == "function"
@@ -41,7 +47,7 @@ bars.menus = menus
 local function holderFor(key)
     local menu = menus[key]
     if menu then return menu end
-    local frame = CreateFrame("Frame", key == "micro" and "AuroBarsMicroMenu" or "AuroBarsBagBar", UIParent)
+    local frame = CreateFrame("Frame", NAMES[key], UIParent)
     frame:SetSize(1, 1)
     frame:SetClampedToScreen(true)
     frame:Hide()
@@ -320,26 +326,37 @@ local function flatBagBar(menu, on)
 end
 
 local function flatten(menu, on)
-    on = on and menu.frame ~= nil
+    -- The totem bar keeps Blizzard's look in every skin.
+    on = on and menu.frame ~= nil and menu.key ~= "totem"
     if not on and not menu.flat then return end
     menu.flat = on
     if menu.key == "micro" then flatMicro(menu, on) else flatBagBar(menu, on) end
 end
-for _, key in ipairs({ "micro", "bags" }) do
+
+-- Blizzard shows the totem bar only while the player has totem slots.
+local function hasTotems()
+    local frame = source("totem")
+    if not frame then return false end
+    if frame.numActiveSlots == nil then return frame:IsShown() and true or false end
+    return SafeNumber(frame.numActiveSlots, 0) > 0
+end
+
+for _, key in ipairs({ "micro", "bags", "totem" }) do
     local menu = holderFor(key)
     bars:RegisterExtra(key, {
-        label = key == "micro" and "Micro menu" or "Bag bar",
+        label = LABELS[key],
         frame = menu.holder,
         config = function() return configFor(key) end,
         size = function() return footprint(key) end,
-        shown = function() return configFor(key).enabled and source(key) ~= nil end,
+        shown = function() return configFor(key).enabled and source(key) ~= nil and (key ~= "totem" or hasTotems()) end,
         -- The Aurochs corner: the bag bar at the bottom right, the micro menu 13 above it.
-        default = function()
+        -- The totem bar joins the bottom stack instead (Bars.lua).
+        default = key ~= "totem" and function()
             if key == "bags" then return "BOTTOMRIGHT", -2, 22 end
             local _, bagsHeight = footprint("bags")
             local bagsShown = configFor("bags").enabled and not configFor("bags").moved and bagsHeight > 0
             return "BOTTOMRIGHT", -2, 22 + (bagsShown and bagsHeight + 13 or 0)
-        end,
+        end or nil,
         apply = function(own)
             if own and adopt(menu) then
                 local width, height = footprint(key)
