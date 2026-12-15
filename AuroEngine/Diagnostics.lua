@@ -77,6 +77,47 @@ end
 
 local LEVELS = { pass = "[ ok ]", warn = "[warn]", fail = "[FAIL]" }
 
+-- The engine's own services: matching versions, the message channel and the
+-- newer-version notice (ENG-105), and the readability presets (ENG-94).
+function Diagnostics:CheckEngine(add)
+    local name = "AuroEngine"
+    if engine.GetVersions then
+        local count, mismatched = 0, 0
+        for _, entry in ipairs(engine:GetVersions()) do
+            count = count + 1
+            if not entry.matches then
+                mismatched = mismatched + 1
+                add("warn", name, entry.name .. " " .. entry.version .. " does not match AuroEngine " .. engine.version
+                    .. "; install it from the same release.")
+            end
+        end
+        if mismatched == 0 then
+            add("pass", name, count .. " addon(s) match AuroEngine " .. tostring(engine.version) .. ".")
+        end
+    end
+    if engine.DescribeComm then
+        local comm = engine:DescribeComm()
+        local types = #comm.types > 0 and table.concat(comm.types, ", ") or "none"
+        if (comm.versionService or #comm.types > 0) and not comm.open then
+            add("fail", name, "AuroUI's message channel did not open (" .. tostring(comm.fault or "no reason given")
+                .. "); version answers and messages are off.")
+        elseif not comm.answers then
+            add("pass", name, "No version answers: this build has no release number (" .. tostring(engine.version)
+                .. "). Message types: " .. types .. ".")
+        else
+            add("pass", name, "Message channel " .. (comm.open and "open" or "closed") .. ", newer-version notice "
+                .. (engine:VersionNoticeOn() and "on" or "off") .. ". Message types: " .. types .. ".")
+        end
+    end
+    if engine.Readability then
+        local checked, problems = engine.Readability:Check()
+        for _, problem in ipairs(problems) do add("fail", name, "Readability preset: " .. problem) end
+        if #problems == 0 and checked > 0 then
+            add("pass", name, "Readability presets: every size of " .. checked .. " module(s) is a valid setting.")
+        end
+    end
+end
+
 -- Checks every registered module: its state, its frames, and its own
 -- selfTest. Returns lines and the number of warn and fail results.
 function Diagnostics:CheckModules()
@@ -86,6 +127,7 @@ function Diagnostics:CheckModules()
         if level == "warn" then warnings = warnings + 1 elseif level == "fail" then failures = failures + 1 end
         lines[#lines + 1] = LEVELS[level] .. " " .. name .. ": " .. tostring(message)
     end
+    self:CheckEngine(add)
     for _, module in ipairs(engine:GetModules()) do
         local name, title = module.name, engine:ModuleTitle(module.name)
         local enabled = engine:IsModuleEnabled(name)

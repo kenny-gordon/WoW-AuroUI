@@ -263,6 +263,17 @@ if mode == "both" then
     combat = false
     assert(Readability:Apply("comfortable") == listed and engine:GetOption("AuroBars", "buttonSize") == 36)
     assert(not Readability:Apply("huge"))
+    -- /auro report checks every listed size against the module's settings.
+    local checked, problems = Readability:Check()
+    assert(checked == 5 and #problems == 0, problems[1])
+    local sizes = engine.modules.AuroBars.options.readability
+    sizes.compact.buttonSize, sizes.compact.noSuchSize = 900, 1
+    checked, problems = Readability:Check()
+    assert(#problems == 2, "expected an out of range and an unknown size")
+    local report = table.concat((engine.Diagnostics:CheckModules()), "\n")
+    assert(report:find("[FAIL] AuroEngine: Readability preset: AuroBars compact: ", 1, true))
+    sizes.compact.buttonSize, sizes.compact.noSuchSize = 32, nil
+    assert(#select(2, Readability:Check()) == 0)
     for _, module in ipairs(engine:GetModules()) do assert(engine:SetModuleEnabled(module.name, false)) end
 end
 print("AuroUI: " .. mode .. " TOCs, embedded libraries, Forever startup and module contract passed")

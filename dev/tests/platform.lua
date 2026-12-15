@@ -327,7 +327,12 @@ local checks = table.concat(lines, "\n")
 assert(checks:find("[ ok ] AuroChecked: bars built", 1, true) and checks:find("[warn] AuroChecked: no page driver", 1, true))
 assert(checks:find("[FAIL] AuroBroken: its self-test failed", 1, true))
 assert(checks:find("[ ok ] AuroOff: AuroOff is turned off.", 1, true))
-assert(warnings == 1 and failures == 1)
+-- The engine's own checks come first: versions and the message channel (this
+-- test client cannot register addon message prefixes, so the channel fails).
+assert(checks:find("[ ok ] AuroEngine: 4 addon(s) match AuroEngine unknown.", 1, true))
+assert(checks:find("[FAIL] AuroEngine: AuroUI's message channel did not open (Addon message prefix registration failed.)",
+    1, true))
+assert(warnings == 1 and failures == 2)
 local missing = engine2.Diagnostics:MissingAPIs()
 assert(#missing == 1 and missing[1].addon == "AuroTest" and missing[1].api == "C_Absent.Gone")
 local text = engine2.Diagnostics:BuildReport()

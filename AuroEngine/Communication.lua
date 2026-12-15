@@ -2,7 +2,7 @@ local _, engine = ...
 local transport = assert(LibStub("AuroComm-1.0"))
 local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
 local handlers, endpoint = {}, nil
-local versionService, open = false, nil
+local versionService, open, openFault = false, nil, nil
 local authorizationKey = {}
 local maxBytes = 262144
 
@@ -69,6 +69,7 @@ function open()
         protocol = 1, maxMessageBytes = maxBytes,
         authorize = authorize, onMessage = received, onError = report, version = releaseOptions(),
     })
+    openFault = fault
     return endpoint, fault
 end
 
@@ -82,6 +83,15 @@ function engine:AskVersions(route)
     return opened:CheckVersions(route, {
         onComplete = function() end, onError = function() end, canSend = function() return true end,
     })
+end
+
+-- For /auro report and /auro probe: the channel's state and who uses it.
+function engine:DescribeComm()
+    local types = {}
+    for kind, handler in pairs(handlers) do types[#types + 1] = kind .. " (" .. handler.owner .. ")" end
+    table.sort(types)
+    return { open = endpoint ~= nil, versionService = versionService, answers = releaseOptions() ~= nil,
+        fault = openFault and tostring(openFault.message or openFault.code) or nil, types = types }
 end
 
 function engine:RegisterMessageType(owner, kind, definition)

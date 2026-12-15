@@ -54,6 +54,29 @@ function Readability:Apply(name)
     return count
 end
 
+-- /auro report: every size a running module lists is one of its settings
+-- and in range, in both presets. Returns the modules checked and problems.
+function Readability:Check()
+    local checked, problems = 0, {}
+    for _, module in ipairs(engine:GetModules()) do
+        local sizes = module.options.readability
+        if sizes and module.status == "ready" then
+            checked = checked + 1
+            for _, other in ipairs({ { "compact", "comfortable" }, { "comfortable", "compact" } }) do
+                for key, value in pairs(sizes[other[1]] or {}) do
+                    local ok, reason = engine:CheckOptionValue(module.name, key, value)
+                    if ok == nil then
+                        problems[#problems + 1] = module.name .. " " .. other[1] .. ": " .. tostring(reason)
+                    elseif (sizes[other[2]] or {})[key] == nil then
+                        problems[#problems + 1] = module.name .. " " .. other[2] .. " has no " .. key .. "."
+                    end
+                end
+            end
+        end
+    end
+    return checked, problems
+end
+
 function engine:BuildReadabilitySettings()
     return {
         { type = "header", label = "Readability" },

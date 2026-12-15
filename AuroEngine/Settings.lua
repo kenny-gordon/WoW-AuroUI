@@ -220,6 +220,16 @@ function engine:ResetSettingsSection(name, header)
     return count
 end
 
+-- Whether a module's keyed setting would take value, without saving it.
+-- Returns the checked value, or nil and a message.
+function engine:CheckOptionValue(name, key, value)
+    local module = self.modules[name]
+    if not module then return nil, tostring(name) .. " is not installed." end
+    local setting = findSetting(module, key)
+    if not setting then return nil, name .. " has no setting " .. tostring(key) .. "." end
+    return checkValue(setting, value)
+end
+
 -- The window checks get/set settings the same way keyed ones are checked.
 function engine:CheckSettingValue(setting, value)
     return checkValue(setting, value)
