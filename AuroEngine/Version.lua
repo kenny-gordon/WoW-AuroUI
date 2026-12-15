@@ -34,3 +34,37 @@ function engine:CheckVersions()
     end
     return mismatched
 end
+
+-- ENG-105: a newer-release notice. The engine answers other AuroUI users'
+-- version queries and, shortly after login, asks its guild and group; a newer
+-- release in a reply is shown once per session. /auro version notice turns
+-- the notice off (answering stays on).
+local ASK_DELAY = 20
+
+function engine:VersionNoticeOn()
+    return not (self.ace and self.ace.global.versionNotice == false)
+end
+
+function engine:OnPeerVersion(info)
+    if type(info) ~= "table" or info.comparison ~= 1 or self.versionNoticed or not self:VersionNoticeOn() then
+        return false
+    end
+    self.versionNoticed = true
+    local message = "a newer AuroUI (" .. tostring(info.release) .. ") is out; you have " .. self.version
+        .. ". /auro version notice turns this message off."
+    self.Log:Action(addonName, "version.newer", message)
+    print("AuroUI: " .. message)
+    return true
+end
+
+function engine:StartVersionNotice()
+    if not self:AskVersions() or not self:VersionNoticeOn() or not C_Timer then return end
+    C_Timer.After(ASK_DELAY, function()
+        if type(IsInGuild) == "function" and IsInGuild() then self:AskVersions({ channel = "GUILD" }) end
+        if type(IsInRaid) == "function" and IsInRaid() then
+            self:AskVersions({ channel = "RAID" })
+        elseif type(IsInGroup) == "function" and IsInGroup() then
+            self:AskVersions({ channel = "PARTY" })
+        end
+    end)
+end

@@ -109,7 +109,7 @@ SlashCmdList.AUROENGINE = function(message)
         say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro report builds a bug report;"
             .. " /auro debug turns detailed logging on or off.")
-        say("/auro version lists versions; /auro db shows saved-settings status.")
+        say("/auro version lists versions (/auro version notice turns the newer-version notice on or off); /auro db shows saved-settings status.")
         return
     elseif command == "db" then
         for _, line in ipairs(engine:GetDatabaseStatus()) do say(line) end
@@ -187,6 +187,12 @@ SlashCmdList.AUROENGINE = function(message)
         engine.Launcher:SetShown(show)
         say(show and "minimap button shown." or "minimap button hidden; /auro minimap shows it again.")
     elseif command == "version" then
+        if rest:lower() == "notice" then
+            local on = not engine:VersionNoticeOn()
+            if on then engine.ace.global.versionNotice = nil else engine.ace.global.versionNotice = false end
+            say(on and "newer-version notice on." or "newer-version notice off; /auro version notice turns it on.")
+            return
+        end
         for _, entry in ipairs(engine:GetVersions()) do
             say(entry.name .. " " .. entry.version .. (entry.matches and "" or " (does not match AuroEngine)"))
         end

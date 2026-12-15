@@ -2,6 +2,7 @@ local _, engine = ...
 local transport = assert(LibStub("AuroComm-1.0"))
 local isSecret = assert(LibStub("AuroClient-1.0").Secret.IsSecret)
 local handlers, endpoint = {}, nil
+local versionService, open = false, nil
 local authorizationKey = {}
 local maxBytes = 262144
 
@@ -22,6 +23,9 @@ local function allows(handler, peer, context)
 end
 
 local function authorize(peer, context)
+    if context.messageType == "versionQuery" or context.messageType == "versionReply" then
+        return versionService
+    end
     local handler = handlers[context.messageType]
     local allowed = ready(handler) and allows(handler, peer, context) or false
     if allowed then context[authorizationKey] = handler end
@@ -47,6 +51,39 @@ local function report(fault)
         .. tostring(fault.message))
 end
 
+-- The endpoint answers version queries with this release (ENG-105) when the
+-- version is a plain x.y.z; replies to our own queries go to OnPeerVersion.
+local function releaseOptions()
+    local release = engine.version
+    if type(release) ~= "string" or not release:match("^%d+%.%d+%.%d+$") then return nil end
+    return {
+        release = release, build = 0,
+        onVersion = function(info) if engine.OnPeerVersion then engine:OnPeerVersion(info) end end,
+    }
+end
+
+function open()
+    if endpoint then return endpoint end
+    local fault
+    endpoint, fault = transport:Register("AUROUI", {
+        protocol = 1, maxMessageBytes = maxBytes,
+        authorize = authorize, onMessage = received, onError = report, version = releaseOptions(),
+    })
+    return endpoint, fault
+end
+
+-- Keeps the endpoint open for the session so other AuroUI users can ask our
+-- version, then asks route (GUILD, PARTY, RAID) when given.
+function engine:AskVersions(route)
+    versionService = true
+    local opened, fault = open()
+    if not opened then return nil, fault end
+    if not route then return true end
+    return opened:CheckVersions(route, {
+        onComplete = function() end, onError = function() end, canSend = function() return true end,
+    })
+end
+
 function engine:RegisterMessageType(owner, kind, definition)
     if type(owner) ~= "string" or not self.modules[owner]
         or type(kind) ~= "string" or #kind < 1 or #kind > 16 or not kind:match("^[%w_]+$")
@@ -57,14 +94,8 @@ function engine:RegisterMessageType(owner, kind, definition)
         return failure("E_ARGUMENT", "Invalid message type, owner, callbacks, or size limit.")
     end
     if handlers[kind] then return failure("E_REGISTERED", "Message type is already registered.") end
-    if not endpoint then
-        local fault
-        endpoint, fault = transport:Register("AUROUI", {
-            protocol = 1, maxMessageBytes = maxBytes,
-            authorize = authorize, onMessage = received, onError = report,
-        })
-        if not endpoint then return nil, fault end
-    end
+    local opened, fault = open()
+    if not opened then return nil, fault end
     handlers[kind] = {
         owner = owner, maxBytes = definition.maxBytes,
         authorize = definition.authorize, onMessage = definition.onMessage,
@@ -78,7 +109,7 @@ function engine:UnregisterMessageType(owner, kind)
         return failure("E_NOT_FOUND", "Message type is not registered by this module.")
     end
     handlers[kind] = nil
-    if not next(handlers) then
+    if not next(handlers) and not versionService then
         local closing = endpoint
         endpoint = nil
         return closing:Close()

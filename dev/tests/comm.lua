@@ -126,6 +126,18 @@ local rejected = makePeer("Charlie", 2)
 ok, failure = rejected:register(5)
 assert(not ok and failure.code == "E_UNAVAILABLE")
 
+-- ENG-105: the endpoint answers version queries; a reply reaches OnPeerVersion
+-- and the service keeps the endpoint open without message types.
+local older, newer = makePeer("Dana"), makePeer("Evan")
+older.engine.version, newer.engine.version = "1.2.0", "1.3.0"
+local seen = {}
+older.engine.OnPeerVersion = function(_, info) seen[#seen + 1] = info end
+assert(newer.engine:AskVersions())
+assert(newer:register(5) and newer.engine:UnregisterMessageType("Feature", "Shared"))
+assert(older.engine:AskVersions({ channel = "GUILD" }))
+assert(world:runUntil(function() return #seen > 0 end, 20))
+assert(seen[1].release == "1.3.0" and seen[1].comparison == 1)
+
 local registrations = {}
 local fakeEnv = setmetatable({}, { __index = _G })
 fakeEnv.LibStub = function(name)
@@ -182,4 +194,4 @@ registrations[4].onMessage({type = "Shared", payload = "x"}, failing)
 assert(fake.reports[2].module == "Feature" and fake.reports[2].event == "comm.Shared"
     and fake.reports[2].err:find("bad payload", 1, true))
 for _, note in ipairs(fake.notes) do assert(not note:find("Alice", 1, true)) end
-print("AuroEngine: typed communication, authorization, limits and lifecycle passed")
+print("AuroEngine: typed communication, authorization, limits, lifecycle and version service passed")

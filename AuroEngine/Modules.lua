@@ -157,6 +157,7 @@ function engine:OnLogin()
     self.loggedIn = true
     self:RunPendingModules()
     self:CheckVersions()
+    self:StartVersionNotice()
 end
 
 -- The Reset section at the end of a module's page: its frame positions (when

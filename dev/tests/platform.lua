@@ -731,6 +731,19 @@ assert(state.output[1] == "AuroUI: AuroEngine 1.2.0" and state.output[2] == "Aur
 assert(state.output[3] == "AuroUI: AuroOld 1.1.0 (does not match AuroEngine)")
 assert(#engine:CheckVersions() == 1)
 
+-- ENG-105: a newer release seen in a reply is shown once; /auro version notice toggles it.
+state.output = {}
+assert(not engine:OnPeerVersion({ release = "1.1.0", comparison = -1 }))
+assert(engine:OnPeerVersion({ release = "1.3.0", comparison = 1 }))
+assert(state.said("a newer AuroUI (1.3.0) is out; you have 1.2.0"))
+assert(not engine:OnPeerVersion({ release = "1.4.0", comparison = 1 }), "once per session")
+engine.versionNoticed = nil
+env.SlashCmdList.AUROENGINE("version notice")
+assert(engine.ace.global.versionNotice == false and state.last():find("notice off", 1, true))
+assert(not engine:OnPeerVersion({ release = "1.3.0", comparison = 1 }))
+env.SlashCmdList.AUROENGINE("version notice")
+assert(engine.ace.global.versionNotice == nil and engine:VersionNoticeOn())
+
 env, engine, state = start({ meta = { AuroEngine = "1.2.0", AuroSame = "1.2.0" } })
 engine:RegisterModule("AuroSame", { setup = function() end, onProfile = function() end })
 state.login()
