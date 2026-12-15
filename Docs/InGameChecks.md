@@ -94,6 +94,13 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
 - [ ] `/auro report` with every module on: each module has its own `[ ok ]`
   line (Bars, Unit Frames, Alts, Bags, Chat, Click Casting, Minimap, Damage
   Meter, Info Panel, Nameplates, Tooltips) and no `[FAIL]` line.
+- [ ] `/auro report` starts with three AuroEngine lines: "N addon(s) match
+  AuroEngine v...", version answers on (or the notice turned off) with the
+  message types, and "Readability presets: every size of 5 module(s) is a
+  valid setting."
+- [ ] With AuroBars on, a second bar addon that takes the micro menu or bag
+  bar makes the Bars line warn "... was taken back by Blizzard or another
+  addon." instead of failing silently.
 - [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
   version and no warning at login.
 - [ ] `/auro help` lists the new commands.
