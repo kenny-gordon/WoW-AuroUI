@@ -816,6 +816,18 @@ assert(engine.Layout:GetEntry("AuroBars:totem").spec.isActive())
 assert(at("totem").point == "BOTTOM" and at("totem").y == statusY, "where the status bars were")
 assert(at("status").y == statusY + 42 + 6, "the status bars above it")
 assert(totemHolder.width == 164)
+-- /auro report: the placed totem bar passes; taken back, it warns.
+local function selfTest()
+    local found = {}
+    engine.modules.AuroBars.options.selfTest(function(level, text) found[#found + 1] = level .. " " .. text end)
+    return table.concat(found, "\n")
+end
+assert(not selfTest():find("warn", 1, true), selfTest())
+bars.laying = true
+totemBar:SetParent(env.UIParent)
+bars.laying = false
+assert(selfTest():find("warn Totem bar was taken back by Blizzard or another addon.", 1, true))
+totemBar:SetParent(totemHolder)
 -- Modern: Blizzard's spot beside the screen's middle.
 assert(engine.Layout:ApplyLayout("modern"))
 assert(at("totem").point == "RIGHT" and at("totem").relPoint == "BOTTOM" and at("totem").x == -28 and at("totem").y == 128)

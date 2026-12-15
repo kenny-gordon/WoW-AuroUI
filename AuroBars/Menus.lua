@@ -377,6 +377,21 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
     })
 end
 
+-- /auro report: every menu that should show sits in its AuroBars holder.
+function bars:MenuSelfTest(add)
+    for _, key in ipairs({ "micro", "bags", "totem" }) do
+        local menu, extra = menus[key], self.extras[key]
+        if menu and extra and extra.shown() then
+            local frame = menu.frame
+            if not menu.adopted or not frame then
+                add("warn", LABELS[key] .. " is on but AuroBars has not placed it.")
+            elseif frame:GetParent() ~= menu.holder and not onVehicleBar(frame) then
+                add("warn", LABELS[key] .. " was taken back by Blizzard or another addon.")
+            end
+        end
+    end
+end
+
 -- Free bag slots on the backpack: Blizzard's own option, as a shortcut.
 bars.FREE_SLOTS_CVAR = "displayFreeBagSlots"
 function bars:ReadFreeSlots()
