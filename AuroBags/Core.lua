@@ -17,7 +17,7 @@ local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label
 -- (review decisions 1 and 2).
 local defaults = {
     compact = true, collapseEmpty = false, order = "bag", tabs = true, customTabs = {},
-    showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true,
+    showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
     position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -98, y = 24 },
@@ -232,6 +232,9 @@ local settings = {
       description = "Weapons and armor show their item level on the slot." }),
     setting({ type = "toggle", key = "qualityBorders", label = "Quality borders",
       description = "Slots take the color of the item's quality: green, blue, purple and so on." }),
+    setting({ type = "toggle", key = "setMarkers", label = "Equipment set markers",
+      description = "A blue line along the top of items in one of your equipment sets. "
+          .. "Search \"set\" to find them.", apply = restyle }),
     { type = "header", label = "Junk and sorting" },
     setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
       description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "
@@ -287,7 +290,7 @@ local function registerEvents()
         if bag and slot then bags:UpdateBagSlot(bag, slot) end
     end))
     for _, event in ipairs({ "INVENTORY_SEARCH_UPDATE", "BAG_NEW_ITEMS_UPDATED", "QUEST_ACCEPTED",
-        "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED" }) do
+        "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "EQUIPMENT_SETS_CHANGED" }) do
         handle:RegisterEvent(event, whenShown(function()
             handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.05)
         end))

@@ -15,6 +15,7 @@ local SafeNumber = engine.SafeNumber
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local TINT_ALPHA = 0.4
 local QUEST_BORDER = { 1, 0.82, 0 }
+local SET_COLOR = { 0.2, 0.75, 1 }
 local DEFAULT_QUALITY = {
     [0] = { 0.62, 0.62, 0.62 }, [1] = { 1, 1, 1 }, [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 },
     [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0 }, [6] = { 0.9, 0.8, 0.5 }, [7] = { 0, 0.8, 1 },
@@ -139,6 +140,13 @@ function bags:CreateSlot(grid, bag, slot)
     part.junk:SetSize(Pixel:Px(12), Pixel:Px(12))
     part.junk:SetPoint("TOPLEFT", Pixel:Px(2), -Pixel:Px(2))
     part.junk:Hide()
+    -- Equipment set items: an accent bar along the slot's top edge (BAG-13).
+    part.set = top:CreateTexture(nil, "OVERLAY")
+    part.set:SetPoint("TOPLEFT", inset, -inset)
+    part.set:SetPoint("TOPRIGHT", -inset, -inset)
+    part.set:SetHeight(Pixel:Px(2))
+    part.set:SetColorTexture(SET_COLOR[1], SET_COLOR[2], SET_COLOR[3], 1)
+    part.set:Hide()
     part.dim = top:CreateTexture(nil, "OVERLAY", nil, 7)
     part.dim:SetAllPoints(button)
     part.dim:SetColorTexture(0, 0, 0, 0.75)
@@ -228,6 +236,7 @@ function bags:UpdateSlot(button, info, known)
         part.new:Hide()
         part.quest:Hide()
         part.junk:Hide()
+        part.set:Hide()
         part.cooldown:Clear()
         local kind = part.kind
         if kind then
@@ -252,6 +261,7 @@ function bags:UpdateSlot(button, info, known)
     if level then part.level:SetTextColor(bags.QualityColor(quality)) end
     part.new:SetShown(isNew(part, info))
     part.junk:SetShown(self:IsJunk(info) and not info.hasNoValue)
+    part.set:SetShown(db.setMarkers and bags.EquipmentSets(part.bag, part.slot) ~= nil)
     if updateQuest(part) then
         Skin:SetBorderColor(button, QUEST_BORDER[1], QUEST_BORDER[2], QUEST_BORDER[3], 1)
     elseif db.qualityBorders and quality ~= 1 then

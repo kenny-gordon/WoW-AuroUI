@@ -109,6 +109,11 @@ env.C_Container = {
         return { isQuestItem = false }
     end,
     GetContainerItemCooldown = function() return 0, 0, 1 end,
+    GetContainerItemEquipmentSetInfo = function(id, slot)
+        local info = bag(id).slots[slot]
+        if info and info.itemID == 100 then return true, "Tank, PvP" end
+        return false, ""
+    end,
     SetItemSearch = function(text)
         state.search = text
         for _, b in pairs(state.bags) do
@@ -347,6 +352,14 @@ for i = 8, 32 do
     if part(i).bag == 2 then herbEmpty = part(i) break end
 end
 assert(herbEmpty and herbEmpty.mark.text == "H", "empty herb slots carry the kind mark")
+-- Equipment set markers (BAG-13).
+assert(part(3).set.hidden == false and part(2).set.hidden == true, "the set item is marked")
+assert(bags.EquipmentSets(0, 4) == "Tank, PvP" and bags.EquipmentSets(0, 2) == nil)
+assert(engine:SetOption("AuroBags", "setMarkers", false))
+assert(part(3).set.hidden == true, "the marker follows its setting")
+assert(engine:SetOption("AuroBags", "setMarkers", true))
+assert(part(3).set.hidden == false)
+assert(herbEmpty.set.hidden == true, "no marker on empty slots")
 noWrites("cues")
 
 -- Footer (BAG-06): general-purpose space only, item count, money.
@@ -389,6 +402,8 @@ window().search:SetText("quest")
 assert(part(4).dim.hidden == true, "quest items")
 window().search:SetText("boe")
 assert(part(3).dim.hidden == true and part(6).dim.hidden == false, "bind on equip")
+window().search:SetText("set")
+assert(part(3).dim.hidden == true and part(6).dim.hidden == false, "equipment set items")
 window().search:SetText("trade cloth")
 assert(part(5).dim.hidden == true and part(7).dim.hidden == false, "keyword and name together")
 window().search:SetText("")

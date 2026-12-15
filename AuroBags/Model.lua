@@ -239,6 +239,16 @@ function bags.QuestInfo(bag, slot)
     return quest
 end
 
+-- The equipment sets an item in a bag belongs to (BAG-13): the client's
+-- comma-separated set names, "" when it is in a set the client did not name,
+-- or nil.
+function bags.EquipmentSets(bag, slot)
+    local ok, inSet, setList = call(container().GetContainerItemEquipmentSetInfo, bag, slot)
+    if not ok or IsSecret(inSet) or inSet ~= true then return nil end
+    if IsSecret(setList) or type(setList) ~= "string" then return "" end
+    return setList
+end
+
 -- Junk selling fails closed: an unknown quest state keeps the item.
 function bags.MayBeQuestItem(bag, slot)
     local quest, unknown = bags.QuestInfo(bag, slot)

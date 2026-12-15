@@ -36,9 +36,10 @@ local KEYWORDS = {
     end,
     bound = function(info) return info.isBound == true end,
     boe = function(info) return info.isBound ~= true and bags.BindType(info) == 2 end,
+    set = function(_, bag, slot) return bag ~= nil and slot ~= nil and bags.EquipmentSets(bag, slot) ~= nil end,
 }
-KEYWORDS.consumables, KEYWORDS.weapons, KEYWORDS.keys, KEYWORDS.bags =
-    KEYWORDS.consumable, KEYWORDS.weapon, KEYWORDS.key, KEYWORDS.container
+KEYWORDS.consumables, KEYWORDS.weapons, KEYWORDS.keys, KEYWORDS.bags, KEYWORDS.sets =
+    KEYWORDS.consumable, KEYWORDS.weapon, KEYWORDS.key, KEYWORDS.container, KEYWORDS.set
 
 local QUALITY = { poor = 0, common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5 }
 
