@@ -826,6 +826,9 @@ on from its page under Interface, or `/auro chat enable`.
   flat glyphs.
 - [ ] Change the message size from AuroChat's page and from the chat tab's
   Font Size menu: both work and the AuroUI font stays.
+- [ ] Tab text size (CHT-10): with Flat tabs and AuroUI font on, the tab
+  names change size from 8 to 16 at once; turn either off and the slider
+  greys out.
 - [ ] Timestamps, Class-colored names and Whispers on the page match
   Blizzard's own chat settings both ways.
 - [ ] Shift+wheel over chat jumps to the top or bottom.
@@ -924,6 +927,8 @@ on from its page under Interface, or `/auro plates enable`.
 - [ ] Blizzard's nameplate settings on the page change the game's own (check
   Interface options); they are locked in combat. Blizzard's aggro flare
   off: no flare above enemies' plates.
+- [ ] Keep plates on screen (PLT-13): on, a flying or tall enemy's plate
+  stops at the top edge of the screen; off, it leaves the screen.
 - [ ] `/auro plates disable` (out of combat): Blizzard's plates come back
   whole, at once, without a reload.
 - [ ] Taint: after a session with AuroPlates on (combat, a dungeon, a

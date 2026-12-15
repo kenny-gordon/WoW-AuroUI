@@ -271,7 +271,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | PLT-10 | Name-only idle enemies; NPC titles | Done | M13: name-only friendly plates and idle enemies (out of combat, not targeted; a hidden combat state keeps the bar), NPC titles from tooltip data cached by GUID. In-game check pending. |
 | PLT-11 | Client nameplate CVar settings | Done | M13: show enemies, friends, minions and minor enemies; stacking and its spacing; distance; distant shrinking; opacity behind walls; and Blizzard's aggro flare (a bit of `nameplateThreatDisplay`). Hidden when the client lacks one, locked in combat. In-game check pending. |
 | PLT-12 | Native widgets, PvP classification, soft-target and CC kept | Done | M13: auras (crowd control and loss of control included), widgets, the soft-target and behind-camera icons, PvP classification art and the aggro flare are never faded. In-game check pending. |
-| PLT-13 | Keep plates on screen (client setting) | — | December parity review (P8). Belongs in Blizzard settings with PLT-11. |
+| PLT-13 | Keep plates on screen (client setting) | Done | December parity review (P8): a toggle in Blizzard settings with PLT-11. On holds plates at the top edge with Blizzard's margins (`nameplateOtherTopInset`, `nameplateLargeTopInset`); off lets them leave the screen, as EverPlates. Hidden when the client lacks it, locked in combat. In-game check pending. |
 
 ## AuroBags (EverBags)
 
@@ -348,7 +348,7 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 | CHT-07 | Per-character chat history (100 lines) | Done | M11: read from the main window's buffer at logout or reload, added back once at login with a marker; restricted lines and Battle.net name tokens are never kept. No AddMessage hook. |
 | CHT-08 | Chat buttons on mouseover / always / hidden | Done | M11: mouseover drives docked windows' button columns (Blizzard fades undocked ones); hidden parks the menu, channel and voice buttons through the Cleaner (`chatButtons`). |
 | CHT-09 | Main chat message size | Done | M11: Blizzard's own size (`FCF_SetChatWindowFontSize`), saved by the game; the AuroUI font follows any size Blizzard's menu sets. |
-| CHT-10 | Tab text size | — | December parity review (P8). Tabs use the AuroUI font at a fixed size. |
+| CHT-10 | Tab text size | Done | December parity review (P8): 8 to 16, default 11, for flat tabs in the AuroUI font; needs Flat tabs and AuroUI font. In-game check pending. |
 
 ## AuroMeter (EverMeter)
 
