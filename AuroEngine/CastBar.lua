@@ -20,7 +20,7 @@ engine.CastBar = CastBar
 local isSecret, SafeString = engine.IsSecret, engine.SafeString
 local Media = engine.Media
 
-CastBar.defaults = { height = 16, showIcon = true, showTime = true, textStyle = "blizzard" }
+CastBar.defaults = { height = 16, showIcon = true, showTime = true, textStyle = "blizzard", showTarget = false }
 -- EverSuit's colors: blue casts and channels, grey when they cannot be
 -- interrupted, red when stopped; empowered stage marks in gold.
 CastBar.colors = {
@@ -94,6 +94,18 @@ end
 
 local function hideMarks(bar)
     for _, mark in ipairs(bar.marks) do mark:Hide() end
+end
+
+-- The cast's target under the bar (PLT-06): the unit's target when the cast
+-- starts. A restricted name still goes to the client as it is.
+local function setTarget(bar)
+    bar.target:SetText("")
+    if not option(bar, "showTarget") or type(UnitName) ~= "function" then return end
+    local ok, name = pcall(UnitName, bar.unit .. "target")
+    if not ok or not (isSecret(name) or knownString(name)) then return end
+    if not try(bar, "target", "cast target cannot be displayed", bar.target.SetText, bar.target, name) then
+        bar.target:SetText("")
+    end
 end
 
 local function setTime(bar, remaining)
@@ -220,6 +232,7 @@ local function showPreview(bar)
     bar.label:SetText(option(bar, "previewLabel") or "Cast bar")
     bar.icon:SetTexture(PREVIEW_ICON)
     bar.time:SetText(option(bar, "showTime") and "1.2" or "")
+    bar.target:SetText(option(bar, "showTarget") and "Target" or "")
     bar.shield:SetText("")
     bar:Show()
 end
@@ -236,6 +249,7 @@ local function showStopped(bar, text)
     paint(bar, CastBar.colors.stopped)
     bar.label:SetText(text)
     bar.time:SetText("")
+    bar.target:SetText("")
     bar.shield:SetText("")
     bar:Show()
     bar:SetScript("OnUpdate", tick)
@@ -317,6 +331,7 @@ function CastBar:Update(bar)
     state.fillsDown = cast.channel and not cast.empowered
     local textOK = try(bar, "label", "cast name cannot be displayed", bar.label.SetText, bar.label, labelOf(cast))
     if not textOK then bar.label:SetText("?") end
+    setTarget(bar)
     local iconOK, accepted = pcall(bar.icon.SetTexture, bar.icon, cast.texture)
     if not iconOK or (not isSecret(accepted) and accepted == false) then
         warn(bar, "icon", "cast icon cannot be displayed")
@@ -430,6 +445,10 @@ function CastBar:Create(owner, parent, unit)
     bar.label = overlay:CreateFontString(nil, "OVERLAY")
     bar.label:SetJustifyH("LEFT")
     bar.label:SetWordWrap(false)
+    -- Under the bar, on the right: the cast's target.
+    bar.target = overlay:CreateFontString(nil, "OVERLAY")
+    bar.target:SetJustifyH("RIGHT")
+    bar.target:SetWordWrap(false)
     bar:SetScript("OnEvent", onEvent)
     bar:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
     bar:Hide()
@@ -437,7 +456,7 @@ function CastBar:Create(owner, parent, unit)
     return bar
 end
 
--- cfg: height, showIcon, showTime, textStyle (UnitFrame.textStyles),
+-- cfg: height, showIcon, showTime, showTarget, textStyle (UnitFrame.textStyles),
 -- textSize (nil: fitted to the height), previewLabel.
 function CastBar:Configure(bar, cfg)
     local state = bar.auro
@@ -466,6 +485,13 @@ function CastBar:Configure(bar, cfg)
     bar.label:ClearAllPoints()
     bar.label:SetPoint("LEFT", bar.overlay, "LEFT", showIcon and iconSize + 2 * edge + 3 or 4, 0)
     bar.label:SetPoint("RIGHT", bar.shield, "LEFT", -2, 0)
+    local showTarget = option(bar, "showTarget")
+    engine.UnitFrame:SetTextStyle(bar.target, math.max(8, size - 1), style)
+    bar.target:ClearAllPoints()
+    bar.target:SetPoint("TOPRIGHT", bar.overlay, "BOTTOMRIGHT", -1, -1)
+    bar.target:SetPoint("TOPLEFT", bar.overlay, "BOTTOMLEFT", 1, -1)
+    bar.target:SetShown(showTarget)
+    if not showTarget then bar.target:SetText("") end
     if state.enabled then self:Update(bar) end
     return bar
 end

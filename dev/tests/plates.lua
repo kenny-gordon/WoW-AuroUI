@@ -657,6 +657,10 @@ assert(not engine.CastBar:IsEnabled(ogre.cast) and alpha("nameplate1", "CastBars
 set("showCast", true)
 set("castHeight", 20)
 assert(ogre.cast.height == 20, "cast bar height")
+assert(not ogre.cast.target.hidden, "the cast target name is on by default")
+set("castTarget", false)
+assert(ogre.cast.target.hidden, "the cast target name off")
+set("castTarget", true)
 noWrites("indicators")
 
 -- Units come and go; unit frames are pooled (PLT-12) ---------------------------------------------------------------

@@ -316,6 +316,26 @@ assert(bar.time.text == "")
 state.casts.target = nil
 fire(bar, "UNIT_SPELLCAST_STOP")
 
+-- The cast's target under the bar (PLT-06), restricted names included; off by default.
+assert(bar.target.hidden and bar.target.text == "")
+CastBar:Configure(bar, { height = 14, showTarget = true })
+assert(not bar.target.hidden and bar.target.points[1][1] == "TOPRIGHT")
+state.casts.target = { name = "Bolt", start = state.now * 1000, finish = state.now * 1000 + 2000, id = "c9" }
+fire(bar, "UNIT_SPELLCAST_START")
+assert(bar.target.text == "targettarget", "the unit's target")
+local unitName = env.UnitName
+env.UnitName = function() return secret end
+fire(bar, "UNIT_SPELLCAST_DELAYED")
+assert(bar.target.text == secret, "a restricted name goes to the client")
+env.UnitName = function() return nil end
+fire(bar, "UNIT_SPELLCAST_DELAYED")
+assert(bar.target.text == "", "no target, no name")
+env.UnitName = unitName
+state.casts.target = nil
+fire(bar, "UNIT_SPELLCAST_STOP")
+CastBar:Configure(bar, { height = 14, showIcon = false, showTime = false })
+assert(bar.target.hidden)
+
 -- A preview for the layout editor; the bar follows a new unit.
 CastBar:SetPreview(bar, true)
 assert(not bar.hidden and bar.label.text == "Cast bar" and bar.value == 0.6)

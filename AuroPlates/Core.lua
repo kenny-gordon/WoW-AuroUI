@@ -29,7 +29,8 @@ local CHOICES = { threatRole = ROLES, nameColor = NAME_COLORS, castStyle = CAST_
     numberStyle = engine.UnitFrame.numberStyles, textStyle = engine.UnitFrame.textStyles }
 
 -- EverPlates 0.4.1's defaults, without its display choice and its own aura
--- row (review decisions 1 and 2) or the cast target name (decision 3).
+-- row (review decisions 1 and 2). The cast target name (decision 3) came
+-- later, in the engine's cast bar.
 local defaults = {
     width = 110, height = 10, nameFontSize = 11, textStyle = "outline",
     threatColor = true, threatRole = "auto", offTankColor = true, tappedColor = true, healthGradient = false,
@@ -41,7 +42,7 @@ local defaults = {
     showLevelBadge = true, showQuestMarker = true, showRaidTarget = true,
     executePercent = 0, executeColor = false,
     healthFormat = "none", numberStyle = "short",
-    showCast = true, castStyle = "auro", castHeight = 14,
+    showCast = true, castStyle = "auro", castHeight = 14, castTarget = true,
     showPrediction = true, predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true,
     predictMaxLoss = true,
 }
@@ -315,8 +316,11 @@ local settings = {
     { type = "header", label = "Cast bars" },
     toggle("showCast", "Cast bars", "Casts and channels under each plate. Off hides Blizzard's too."),
     needs({ type = "select", key = "castStyle", label = "Cast bar style", choices = CAST_STYLES,
-      description = "AuroUI's matches the suite. Blizzard's shows the cast's target and empowered stages." },
+      description = "AuroUI's matches the suite. Blizzard's is the game's own cast bar." },
       function() return db.showCast end, "Turn on Cast bars first."),
+    needs({ type = "toggle", key = "castTarget", label = "Cast target name",
+      description = "The name of the unit's target under the AuroUI cast bar, as the cast starts." },
+      function() return db.showCast and db.castStyle == "auro" end, "Choose the AuroUI cast bar first."),
     needs({ type = "range", key = "castHeight", label = "Cast bar height", min = LIMITS.castHeight[1],
       max = LIMITS.castHeight[2], step = 1, description = "The AuroUI cast bar's height under the plate." },
       function() return db.showCast and db.castStyle == "auro" end, "Choose the AuroUI cast bar first."),

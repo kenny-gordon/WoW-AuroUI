@@ -451,7 +451,8 @@ local function configureCast(frame)
         return
     end
     if frame.cast then CastBar:SetUnit(frame.cast, frame.unit) else frame.cast = CastBar:Create(addonName, frame, frame.unit) end
-    CastBar:Configure(frame.cast, { height = db.castHeight, showIcon = true, showTime = true, textStyle = db.textStyle })
+    CastBar:Configure(frame.cast, { height = db.castHeight, showIcon = true, showTime = true,
+        showTarget = db.castTarget, textStyle = db.textStyle })
     CastBar:SetEnabled(frame.cast, true)
     local cast = frame.cast
     cast:ClearAllPoints()
