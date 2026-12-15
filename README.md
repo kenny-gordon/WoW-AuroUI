@@ -117,6 +117,9 @@ lua dev\tests\bags.lua
 lua dev\tests\plates.lua
 lua dev\tests\meter.lua
 lua dev\tests\alts.lua
+lua dev\tests\menus.lua
+lua dev\tests\docs.lua
+lua dev\tests\eol.lua
 lua dev\tests\lint.lua
 ```
 
@@ -126,6 +129,17 @@ out of combat, follows profile switches and leaks no globals. `lint.lua` needs
 `luac` on PATH; it compiles every file, refuses global writes, refuses direct
 `issecretvalue`/AuroClient use in module code, and refuses Blizzard UI templates
 and GameFont objects in the engine (secure templates are allowed).
+`docs.lua` checks that the slash commands, file names and `AuroEngine` names
+quoted in this README, `Docs/Parity.md` and `Docs/InGameChecks.md` exist in the
+code, and that this list names every suite. `eol.lua` checks that no tracked
+file mixes line endings and that all share the checkout's (CRLF on Windows),
+but the files `.gitattributes` keeps LF.
+
+To run every suite (`frames`, `bars`, `click` and `groups` also with `both`):
+
+```powershell
+bash dev/tools/run-tests.sh
+```
 
 Modules register with `AuroEngine:RegisterModule(name, options)`. Engine API 3
 is frozen: later engine versions add to it but do not change it. Set
@@ -222,8 +236,10 @@ out. A failing `AuroEngine:On` listener or addon-message handler is logged
 under its module. A new client build is noted at login. `/auro debug` keeps
 detailed entries (such as events this client lacks) until turned off.
 `/auro report` (or **Bug report** in the log window) builds one text with a
-check of every module (its state, its frames, and its own `selfTest(add)`
-checks), the client APIs AuroUI uses that this client lacks, and this
+check of the engine (addon versions match, the message channel opened, the
+readability presets hold valid sizes) and of every module (its state, its
+frames, and its own `selfTest(add)` checks, such as AuroBars noticing a micro
+menu, bag bar or totem bar taken back by another addon), the client APIs AuroUI uses that this client lacks, and this
 session's problems. Character and profile names are left out. Nothing is
 uploaded.
 
