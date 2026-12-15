@@ -9,21 +9,26 @@ each off until turned on:
 - **AuroFrames:** solo, party, raid, main tank, pet and boss frames, cast
   bars, auras, player buff boxes, class resources and raid tools.
 - **AuroTips:** flat tooltips with unit, item and ID details.
-- **AuroBars:** Blizzard's action buttons on AuroUI's bars, the micro menu,
-  bags and XP, reputation and honor bars.
+- **AuroBars:** Blizzard's action buttons on AuroUI's bars with per-bar
+  opacity and fading, the micro menu, bags, the shaman totem bar and XP,
+  reputation and honor bars.
 - **AuroClick:** click casting on AuroUI's, Blizzard's and other addons'
   unit frames.
 - **AuroMaps:** a square, flat minimap with zone text, coordinates, flat
   icons and click menus, and a drawer for addon buttons.
-- **AuroPanel:** an information bar on the top or bottom edge: zone,
+- **AuroPanel:** an information bar (bottom edge in Aurochs, top edge in
+  Classic and Modern) with an experience strip: zone,
   friends, guild, gold across characters, bags, durability, performance,
   time, menus and other addons' data feeds.
-- **AuroChat:** a flat look for Blizzard's chat windows, web links,
-  keyword highlights, a repeat filter, chat history and a copy box.
-- **AuroBags:** every bag in one window with search, filter tabs, junk
-  selling and sorting; the bank stays Blizzard's.
+- **AuroChat:** a flat look for Blizzard's chat windows with flat button
+  glyphs, web links, keyword highlights, a repeat filter, chat history, the
+  lines you typed kept over a reload, and a copy box.
+- **AuroBags:** every bag in one window with search (including equipment
+  sets), filter tabs, set markers, junk selling and sorting; the bank stays
+  Blizzard's.
 - **AuroPlates:** flat nameplates with role-aware threat colors, target
-  emphasis and name-only plates; Blizzard's auras stay.
+  emphasis, name-only plates, cast bars with the cast's target and a
+  priority aura row; Blizzard's auras stay.
 - **AuroMeter:** a damage, healing and threat meter over the client's own
   meter data, with past fights, spell breakdowns, death recaps and reports.
 - **AuroAlts:** gold, items, mail, currencies, professions, recipes and
@@ -224,7 +229,9 @@ uploaded.
 
 **Versions.** Every addon in a release carries the same TOC `## Version`. A
 mismatch (a partial update) is reported once at login; `/auro version` lists
-them.
+them. About 20 seconds after login AuroUI asks your guild and group which
+version they run and says once a session when a newer one is out;
+`/auro version notice` turns that message off or on.
 
 Modules can register a unique command and handler under `/auro`; commands are
 available only after their module has started successfully.
@@ -493,7 +500,8 @@ the shared `AUROUI` protocol-1 endpoint on demand; unregister the type with
 `canSend` callbacks. Consent is rechecked as each packet is sent, and removing
 the type or stopping its module cancels unsent work. The transport's `onError`,
 `onProgress`, `priority`, `deadline` and `single` options are also supported.
-Receipts and version queries are not yet exposed by this router. AuroComm's W1
+Receipts are not yet exposed by this router; version queries are used only
+by the engine's version notice. AuroComm's W1
 wire format is not compatible with EverSuit. No data is shared automatically.
 
 **Profiles.** New characters use the shared **Default** profile. Every profile
@@ -530,7 +538,7 @@ AuroFrames replaces Blizzard's player, target, focus, pet, target-of-target
 and focus-target frames. It is off by default: turn it on with
 `/auro frames enable` (or `/auro enable AuroFrames`); the choice is saved per
 profile, and turning it off gives Blizzard's frames back without a reload.
-The frames take Blizzard's sizes and sit around the action bars, measured from
+The player and target frames are 260 x 60 and sit around the action bars, measured from
 the bars' top so they follow it. Each frame has a **Frame type** (AuroUI,
 Blizzard, Both or Hidden), size, health text (missing health by default, seven
 other formats or a custom text such as `[cur] / [max] ([perc]%)`) and health
@@ -553,13 +561,10 @@ resurrection and phase icons, pet happiness, an aggro border and a mouseover
 highlight.
 Move the frames from **Layout** or with `/auro unlock`; `/auro frames reset`
 restores the positions, and `/auro frames values` hides or shows every number.
-Secure changes wait until combat ends. Until later milestones, the player's
-class resources and the target's auras hide with Blizzard's frames (choose
-**Both** to keep them); portraits, group frames and the standalone player cast
-bar are not implemented yet.
+Secure changes wait until combat ends. **Choose my own colors** sets the
+reaction and power colors; class colors stay Blizzard's.
 
-The early AuroBars preview shortens modifier prefixes and common mouse, keypad
-and navigation key names on native action-button hotkeys, including localized
-key names. Use `/auro bars enable` or `/auro bars disable` (off by default, saved per
-profile); it does not replace or reposition bars. Other action-bar functionality is not implemented yet.
-The preview can also be enabled or disabled from the `/auro` window.
+AuroBars puts Blizzard's action buttons on AuroUI's bars, with short hotkey
+names, per-bar opacity and fading, the micro menu, bags, status bars and, for
+shamans, the totem bar. Use `/auro bars enable` or `/auro bars disable` (off
+by default, saved per profile), or the `/auro` window.

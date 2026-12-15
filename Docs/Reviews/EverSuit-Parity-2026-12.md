@@ -35,7 +35,7 @@ Positions, the Classic and Modern layouts and Blizzard's art are covered in
 | EverFrames | AuroFrames | 3,304 / 4,777 | Close | HoT and DoT estimates, party spacing, a few per-frame toggles |
 | EverBars | AuroBars | 2,992 / 3,468 | Gaps | Flat micro buttons, totem bar, per-bar opacity, class-colored experience |
 | EverClick | AuroClick | 2,769 / 2,937 | Parity | None. Checked in game. |
-| EverPlates | AuroPlates | 1,507 / 1,650 | Gaps | Own aura row with priority highlight, cast target name, Keep plates on screen |
+| EverPlates | AuroPlates | 1,507 / 1,650 | Gaps | Own aura row with priority highlight, Keep plates on screen (cast target name done since) |
 | EverBags | AuroBags | 2,226 / 3,386 | Differs | The bank stays Blizzard's (decided) |
 | EverTips | AuroTips | 1,785 / 1,572 | Parity | None |
 | EverPanel | AuroPanel | 1,942 / 1,701 | Close | Bars along the panel (`progressEdge`), the zone warning, the strip level-up flash |
@@ -200,8 +200,8 @@ Missing:
 - **An own aura row with a priority highlight (PLT-07).** Blizzard's aura
   display always stays (M13 decision 1). This is the largest visible
   difference on plates.
-- **Cast target name (PLT-06).** Not built (M13 decision 3). The Blizzard cast
-  style shows it.
+- **Cast target name (PLT-06).** Not built (M13 decision 3). Built in the
+  later gap review: Cast target name, on by default.
 - **Keep plates on screen (new, PLT-13).** This is a Blizzard client setting
   that EverPlates exposes. It fits on the Blizzard settings section with the
   others.

@@ -541,8 +541,8 @@ Module order and notes:
     with the hidden-threat fallbacks, target, focus, size, opacity,
     mouseover, name-only plates and titles, level and quest markers,
     execute, the targeting-you outline, the engine's cast bar and
-    prediction, Blizzard's nameplate settings. Blizzard's auras stay and
-    the cast target name is not built. Review:
+    prediction, Blizzard's nameplate settings. Blizzard's auras stay; the
+    cast target name came in the December gap review. Review:
     [M13-AuroPlates.md](Reviews/M13-AuroPlates.md).
 - **M14 AuroMeter:** hooks nothing on Blizzard's meter; the engine Cleaner
   parks it and gives it back.

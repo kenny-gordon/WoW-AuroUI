@@ -125,6 +125,11 @@ Six files, about 1,700 lines:
    XP, Menu and Addons off (EverPanel's defaults). Addons comes on by itself
    when AuroMaps asks for it.
 
+Later changes: the layout presets now set the edge (bottom in Aurochs, top
+in Classic and Modern), and the experience strip is on by default in
+Aurochs, where AuroBars' status bars are off; Classic and Modern hide the
+strips and show AuroBars' bars instead. `progressEdge` stays deferred.
+
 ### Drop or defer
 
 - **`progressEdge`** (AuroBars' bars along the panel): deferred.

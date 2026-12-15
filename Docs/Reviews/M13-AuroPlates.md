@@ -136,9 +136,9 @@ colors) and `Core.lua` (settings, Blizzard's nameplate CVars, commands).
 2. **No display choice.** Turning AuroPlates off gives Blizzard's plates
    back live; EverPlates' Hidden display was the same as Blizzard's
    "show enemy plates" setting, which stays on the page.
-3. **The cast target's name is not built:** the engine's cast bar has no
-   target text, and adding it to AuroFrames' bars is a separate change.
-   Blizzard's cast bar remains a choice. (PLT-06 partial.)
+3. **The cast target's name was not built in M13.** The December gap review
+   added it to the engine's cast bar (`showTarget`); AuroPlates turns it on
+   with Cast target name. (PLT-06 done.)
 4. **The module is secure** (turning on or off waits for combat), as
    EverPlates was: Blizzard's nameplate CVars cannot change in combat.
 

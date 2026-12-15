@@ -41,7 +41,8 @@ That was deliberate: M1 and M2 made the window work, and M3 ports the look.
   - A three-step soft shadow under floating windows.
 - **Type scale:**
   - steps of 9, 11, 12, 13 and 16, named small, body, label, heading and title;
-  - Inter as the default font, plus seven more OFL fonts;
+  - Inter as the default font, plus seven more OFL fonts (since 2026-12-15
+    the default is Blizzard's Friz Quadrata; Inter stays a choice);
   - a font fallback when the client rejects a file on a cold start, with a
     retry.
 - **The window:**
@@ -84,7 +85,7 @@ templates.
   pressed controls sink to the panel color, and disabled controls turn muted.
 - Texture-drawn 1px borders, the soft shadow, and the Material Symbols icons
   with their license and SOURCES.
-- The type scale, Inter as the default, the OFL fonts with their licenses
+- The type scale, Inter as the default (Friz Quadrata since 2026-12-15), the OFL fonts with their licenses
   (D4), and the font fallback and retry.
 - Selects show < and > arrows; clicking the value opens the full list.
   Left/right-click cycling (today's select) goes.

@@ -252,12 +252,12 @@ frames to move, and `/auro unlock`.
 
 ## M5a: Solo unit frames
 
-`/reload`, then `/auro enable AuroFrames`. Until M5d, Blizzard's player frame
+`/reload`, then `/auro enable AuroFrames`. Blizzard's player frame
 is hidden with its class resources (combo points, runes, holy power) and the
 target frame with its auras; set a frame's type to **Both** to keep them.
 
 - [ ] Player, target, focus, pet, target of target and focus target frames
-  show at Blizzard's sizes: player and target either side of the screen
+  show (player and target 260 x 60): player and target either side of the screen
   centre just above the action bars, pet and target of target under them,
   focus above the target. Blizzard's frames are gone; no error appears.
 - [ ] The names use Blizzard's font with its soft shadow, not an outline.
@@ -598,7 +598,8 @@ added `AuroBars\Buttons.lua`: a new file, so restart the client once.
 New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
 `Progress.lua`): restart the client once.
 
-- [ ] Below the level cap: a purple experience bar above the action bars,
+- [ ] Below the level cap: a purple experience bar above the action bars (your
+  class color with **Class-colored experience**),
   rested experience lighter blue behind it. Watch a faction: a reputation
   bar above it, in its standing's color. Blizzard's own status bars are
   gone, and AuroFrames' bottom frames sit above AuroBars' bars.
@@ -747,7 +748,8 @@ on from its page under Interface, or `/auro panel enable`.
 - [ ] Turn AuroPanel on: a flat bar across the bottom of the screen (the
   Aurochs layout) with Zone, Friends, Guild, Gold, Bags, Durability,
   Performance and Time, and the experience strip above it; a hunter also
-  sees Ammo, a warlock Soul shards.
+  sees Ammo, a warlock Soul shards. In Classic and Modern the panel sits on
+  the top edge and the strips stay hidden (AuroBars' status bars show progress).
 - [ ] Reserved space: AuroBars' bars (if on) and every AuroUI frame anchored
   to the bottom edge sit above the bar and strip, not under them, 44 up as
   EverSuit's are. Chat stays where it is. Turn Reserve space off: they go
@@ -941,7 +943,8 @@ AuroMeter is a new addon folder: add a junction `AddOns\AuroMeter` to this
 repo's `AuroMeter` folder, then restart the client. It starts off: turn it
 on from its page under Combat, or `/auro meter enable`.
 
-- [ ] Turn AuroMeter on: the meter shows bottom left above the chat;
+- [ ] Turn AuroMeter on: the meter shows bottom left above the chat in Aurochs,
+  top left in Modern;
   Blizzard's meter windows disappear (after combat if you are fighting).
   Fight something: bars fill in class colors, your bar marked, values
   and per-second values update every second in combat.
@@ -1127,3 +1130,32 @@ Take a 1920x1080 screenshot of Blizzard's Modern (AuroUI off) and one of
   frame and above the chat's friends button. Nothing covers the chat in either.
 - [ ] `/reload` in Modern: everything above stays. No Lua errors, and
   `taint.log` has no new entries.
+## G: Gaps from the module review
+
+New files (`AuroEngine\Readability.lua`): restart the client once.
+
+- [ ] AuroBars: set a bar's **Opacity** to 50%: it shows half see-through;
+  with fading on it fades below that and comes back to 50%, not 100%.
+- [ ] **Class-colored experience** on AuroBars' status bars and on
+  AuroPanel's strip: the experience bar takes your class color; off gives
+  purple back. Level up: the strip flashes.
+- [ ] Appearance > Readability: pick Compact, read the preview note, press
+  **Apply preset** and confirm: the frames, bags, meter and bar text get
+  smaller. Comfortable (default) puts them back. Cancel changes nothing.
+- [ ] AuroBags: **Equipment set markers** on: items in an equipment set show
+  a marker bar; search `set`: only those items stay lit. Change a set: the
+  markers follow without reopening the bags.
+- [ ] AuroChat: **Keep what you typed** on: type a few lines, `/reload`,
+  press Up in the edit box: the lines come back (up to 50). Off: they don't.
+- [ ] AuroPlates: **Cast target name** on: a mob casting at you shows your
+  name under its cast bar; off hides it. No errors in instances.
+- [ ] Shaman: **Place Blizzard's totem bar** on: the totem bar sits in the
+  bar stack above the status bars and its buttons work, also after combat;
+  off gives it back to Blizzard. Other classes: no totem row, no gap.
+- [ ] AuroFrames > Colors: **Choose my own colors** on, change Hostile and
+  Mana: target a hostile mob and watch your mana bar: both change at once.
+  Class colors stay. Off: Blizzard's colors come back.
+- [ ] Version notice: in a guild or group with someone on a newer AuroUI,
+  about 20 seconds after login one line says a newer AuroUI is out, once a
+  session. `/auro version notice` turns it off (and on again); no message
+  while off.
