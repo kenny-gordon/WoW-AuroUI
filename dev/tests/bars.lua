@@ -858,6 +858,17 @@ assert(engine.Layout:SetUnlocked(false))
 -- Back to always shown: full opacity, nothing left running.
 set("bars.2.fade", "never")
 assert(bar2.alpha == 1 and bars:FadeState("2") == nil)
+-- A bar's own opacity (BAR-16): kept while shown, multiplied by fading, cleared at 100 %.
+set("bars.2.alpha", 60)
+assert(near(bar2.alpha, 0.6), "the bar's own opacity")
+set("bars.2.fade", "mouseover")
+set("bars.2.fadeAlpha", 50)
+tick(1.5)
+assert(near(bar2.alpha, 0.3), "fading works on top of it")
+set("bars.2.fade", "never")
+assert(near(bar2.alpha, 0.6))
+set("bars.2.alpha", 100)
+assert(bar2.alpha == 1)
 -- The status bars and the micro menu fade too.
 set("status.fade", "mouseover")
 set("micro.fade", "mouseover")

@@ -22,7 +22,7 @@ local EXTRA_SCHEMA = {
     bags = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
 }
 local BAR_LIMITS = { buttons = { 1, 12 }, rows = { 1, 12 }, size = { 0, 64 }, padding = { 0, 20 },
-    emptyAlpha = { -1, 100 } }
+    emptyAlpha = { -1, 100 }, alpha = { 0, 100 } }
 local FLAGS = { "shortHotkeys", "equippedBorder", "desaturate", "showHotkeys", "showMacroNames", "skinExtra" }
 local SCALE = { 0.5, 2 }
 
@@ -44,7 +44,7 @@ local function bar(overrides)
     local cfg = {
         enabled = true, buttons = 12, rows = 1, size = 0, padding = 4, scale = 1, growH = "RIGHT", growV = "DOWN",
         show = "always", showCondition = "", hideVehicle = false, flyout = "UP", moved = false, emptyAlpha = -1,
-        fade = "never", fadeAlpha = 0, fadeCondition = "",
+        fade = "never", fadeAlpha = 0, fadeCondition = "", alpha = 100,
         position = { point = "BOTTOM", x = 0, y = 24 },
     }
     for key, value in pairs(overrides or {}) do cfg[key] = value end
@@ -371,6 +371,8 @@ for _, spec in ipairs(bars.SPECS) do
           disabledReason = function() return barOff() and barReason or "Set Show to Custom condition first." end })
     add({ type = "toggle", key = "hideVehicle", label = "Hide in vehicles",
           description = "The bar hides while Blizzard's vehicle bar is up." })
+    add({ type = "range", key = "alpha", label = "Opacity", min = 0, max = 100, step = 5, format = percent,
+          description = "How visible the whole bar is. Fading works on top of this; the bar stays clickable." })
     addFade(add, function() return db.bars[key] end, barOff, barReason)
 end
 

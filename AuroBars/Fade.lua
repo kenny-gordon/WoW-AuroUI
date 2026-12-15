@@ -27,6 +27,7 @@ bars.FADE_MODES = {
 
 local POLL = 0.1
 local states = {}     -- key -> { alpha, hover, leaveAt }
+local dimmed = {}     -- key -> true while its own opacity is below 100%
 local hooked = setmetatable({}, { __mode = "k" })
 local driver = CreateFrame("Frame")
 local running = false
@@ -71,6 +72,13 @@ end
 
 local function frameOf(key) return bars:FrameOf(key) end
 
+-- A bar's own opacity (BAR-16); fading multiplies it.
+local function baseAlpha(key)
+    local cfg = bars:ConfigOf(key)
+    return math.max(0, math.min(SafeNumber(cfg and cfg.alpha, 100), 100)) / 100
+end
+bars.BaseAlpha = function(_, key) return baseAlpha(key) end
+
 local function step(key, state, elapsed)
     local frame = frameOf(key)
     if not frame then return false end
@@ -96,7 +104,7 @@ local function step(key, state, elapsed)
     end
     if alpha ~= state.alpha then
         state.alpha = alpha
-        frame:SetAlpha(alpha)
+        frame:SetAlpha(alpha * baseAlpha(key))
     end
     return alpha ~= target or state.hover
 end
@@ -173,19 +181,28 @@ function bars:ApplyFade()
         local cfg = self:ConfigOf(key)
         if not keep[key] or not cfg or cfg.fade == "never" then
             local frame = frameOf(key)
-            if frame then frame:SetAlpha(1) end
+            if frame then frame:SetAlpha(keep[key] and baseAlpha(key) or 1) end
             states[key] = nil
         end
     end
     for key in pairs(keep) do
         local cfg = self:ConfigOf(key)
+        local frame = frameOf(key)
         if cfg and cfg.fade ~= "never" then
-            if not states[key] then
-                states[key] = { alpha = 1 }
-                local frame = frameOf(key)
-                if frame then frame:SetAlpha(1) end
-            end
+            if not states[key] then states[key] = { alpha = 1 } end
+            if frame then frame:SetAlpha(states[key].alpha * baseAlpha(key)) end
             for _, target in ipairs(hoverTargets(key)) do hook(target, key) end
+        elseif frame then
+            frame:SetAlpha(baseAlpha(key))
+        end
+        dimmed[key] = baseAlpha(key) < 1 or nil
+    end
+    -- Released or hidden groups lose their own opacity.
+    for key in pairs(dimmed) do
+        if not keep[key] then
+            local frame = frameOf(key)
+            if frame then frame:SetAlpha(1) end
+            dimmed[key] = nil
         end
     end
     wake()
