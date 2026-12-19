@@ -405,3 +405,51 @@ branch is gone. One new commit is on `main`:
   (FRM-15) or AuroPlates, and needs its own review. Parsing English text
   breaks on other client languages, so a port would need a per-spell table
   instead. It is recorded as FRM-15b.
+
+## HoT and DoT estimates (FRM-15b) review (2026-12-15)
+
+**What EverSuit does (3f2814f).** `EverFrames/HotPrediction.lua` and
+`EverCore/DotPrediction.lua` watch your own casts (`UNIT_SPELLCAST_SENT` and
+`UNIT_SPELLCAST_SUCCEEDED`) of a fixed list of spells (Rejuvenation,
+Regrowth, Renew; Corruption, Immolate, Shadow Word: Pain and others), find
+the target by name, and read the amount from the spell description with
+English patterns ("X every N sec", "X over N sec"). Ticks are every 3
+seconds. Heals show after incoming heals, less heal absorbs; damage shows
+on the target and focus as a half-height bar eating back from the health's
+end. A 0.25 s `OnUpdate` repaints them, and estimates can be shared with the
+group by addon message. Off by default; Forever (16001) only.
+
+**Risks on Forever.**
+
+- **Restricted aura values.** With `C_Secrets.ShouldAurasBeSecret` on, aura
+  data (spell id, expiration) can be restricted in combat. A restricted
+  value must not be compared or calculated; the estimate cannot be made
+  from it, so it shows nothing rather than a guess.
+- **Spell text per locale.** Description patterns are English. Other client
+  languages give no match or a wrong one (number order, "sec"). Text can
+  also be empty until the spell is loaded.
+- **Base values only.** The description gives the spell's base amount:
+  healing and spell power bonuses, talents, crits, overheal, resists and
+  early removal are not counted. It is an estimate, labeled as one.
+- **CPU.** Parsing text and scanning auras on every update is costly on
+  raid frames. Text must be read once per spell id and cached; repaints
+  must be throttled.
+- **Cast tracking and sync.** Name-based target lookup is ambiguous (same
+  names, pets), and group sync takes unverified numbers from other players.
+
+**AuroUI's decision.** Built in AuroEngine (`UnitFrameEstimates.lua`), off
+by default per frame (Your heals over time; Your damage over time on the
+target, focus, their targets and bosses):
+
+- Effects come from the frame unit's own auras (`HELPFUL|PLAYER`,
+  `HARMFUL|PLAYER`), not cast tracking, so there is no name lookup and no
+  fixed spell list. Effects over 60 seconds are ignored.
+- A restricted aura, spell id or expiration is skipped; the maximum health
+  goes to the bar as it is, as the health prediction does.
+- The description is read and parsed once per spell id and cached; an empty
+  one is retried three times. Heals need "heal" in the text, damage
+  "damage". English clients (enUS, enGB) only; others show nothing and log
+  one warning.
+- Repaints at most every 0.5 s from one shared driver, and on aura changes
+  (marked, read on the next repaint); the driver stops with no frames on.
+- No group sharing.

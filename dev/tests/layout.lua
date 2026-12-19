@@ -275,6 +275,19 @@ assert(not Skin:Set("opacity", 0.2) and not Skin:Set("opacity", "1") and not Ski
 assert(Skin:Set("accent", "class"))
 assert(accent[1] == 0.25 and accent[2] == 0.78 and accent[3] == 0.92)
 assert(toolbar.title.textColor[1] == 0.25)
+-- Role accent: the assigned group role, else the specialization's; repaints when it changes.
+env.UnitGroupRolesAssigned = function() return "NONE" end
+env.GetSpecialization = function() return 2 end
+env.GetSpecializationRole = function() return "HEALER" end
+assert(Skin:Set("accent", "role"))
+assert(accent[1] == 0.45 and accent[2] == 0.85, "healer green")
+env.UnitGroupRolesAssigned = function() return "TANK" end
+fireAll("PLAYER_ROLES_ASSIGNED")
+assert(accent[1] == 0.35 and accent[3] == 1, "tank blue after the role changes")
+env.UnitGroupRolesAssigned, env.GetSpecialization, env.GetSpecializationRole = nil, nil, nil
+fireAll("PLAYER_ROLES_ASSIGNED")
+assert(accent[1] == 1 and accent[2] == 0.75, "gold without a role")
+assert(Skin:Set("accent", "class"))
 local calls = 0
 local remove = Skin:OnChange(function() calls = calls + 1 end)
 local removeBroken = Skin:OnChange(function() error("listener broke") end)

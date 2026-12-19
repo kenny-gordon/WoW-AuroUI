@@ -67,6 +67,8 @@ for _, info in ipairs(everyFrame) do
         -- player's raid group; quest bosses on target and focus.
         showPortrait = info.main == true, showCombatFeedback = true, showPrediction = true,
         predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true, predictMaxLoss = true,
+        -- FRM-15b: estimates from spell text, off as EverSuit's.
+        estimateHots = false, estimateDots = false,
         showLevel = info.main, showLeader = info.main, showPvP = info.main,
         showGroup = info.unit == "player", showQuestBoss = info.unit == "target" or info.unit == "focus",
         showThreat = false, showRole = false, showRoleIcon = false, showStateIcons = false,
@@ -555,7 +557,7 @@ for _, info in ipairs(everyFrame) do
     local function detail(key, label, description, applies, needs)
         if applies == false then return end
         frameSetting({ type = "toggle", key = key, label = label, description = description,
-            advanced = key:find("^predict") ~= nil,
+            advanced = key:find("^predict") ~= nil or key:find("^estimate") ~= nil,
             disabled = needs and off(needs[1]), disabledReason = needs and needs[2] })
     end
     local portrait = { "showPortrait", "Turn on Portrait first." }
@@ -586,6 +588,14 @@ for _, info in ipairs(everyFrame) do
         nil, prediction)
     detail("predictMaxLoss", "Lost maximum health", "The health bar narrows; the lost part shows dark red.",
         nil, prediction)
+    detail("estimateHots", "Your heals over time",
+        "An estimate of the healing your heals over time will still do, after incoming heals. Read from the "
+            .. "spell text, so English clients only, without healing bonuses; hidden when the game restricts "
+            .. "the aura.", info.kind ~= "boss")
+    detail("estimateDots", "Your damage over time",
+        "An estimate of the damage your damage over time will still do, along the bottom of the health bar. "
+            .. "Read from the spell text, so English clients only, without damage bonuses; hidden when the game "
+            .. "restricts the aura.", unit ~= "player" and unit ~= "pet" and (not group or info.kind == "boss"))
 end
 
 -- The sections after Unit frames, whose frames the loop above adds; Visibility last.

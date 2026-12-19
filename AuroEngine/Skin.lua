@@ -114,7 +114,8 @@ local accentChoices = {
     { value = "violet", label = "Violet" }, { value = "blue", label = "Blue" },
     { value = "cyan", label = "Cyan" }, { value = "teal", label = "Teal" },
     { value = "green", label = "Green" }, { value = "silver", label = "Silver" },
-    { value = "class", label = "Class color" }, { value = "custom", label = "Custom color" },
+    { value = "class", label = "Class color" }, { value = "role", label = "Role color" },
+    { value = "custom", label = "Custom color" },
 }
 Skin.accents = accents
 
@@ -154,6 +155,32 @@ local function classAccent()
     return accents.gold
 end
 
+-- The role accent: the group role when one is assigned, otherwise the
+-- specialization's. Blue for tanks, green for healers, red for damage.
+local ROLE_ACCENTS = { TANK = "blue", HEALER = "green", DAMAGER = "red" }
+local function readRole(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, role = pcall(fn, ...)
+    if ok and not engine.IsSecret(role) and type(role) == "string" and ROLE_ACCENTS[role] then return role end
+end
+
+local function playerRole()
+    local role = readRole(UnitGroupRolesAssigned, "player")
+    if role then return role end
+    if type(GetSpecialization) == "function" then
+        local ok, spec = pcall(GetSpecialization)
+        if ok and not engine.IsSecret(spec) and type(spec) == "number" then
+            return readRole(GetSpecializationRole, spec)
+        end
+    end
+end
+Skin.PlayerRole = playerRole
+
+local function roleAccent()
+    local role = playerRole()
+    return role and accents[ROLE_ACCENTS[role]] or accents.gold
+end
+
 local function fill(roles, owner)
     local palette = palettes[Appearance:Get(owner, "palette")]
     local opacity = Appearance:Get(owner, "opacity")
@@ -164,8 +191,8 @@ local function fill(roles, owner)
     local window = palette.window
     roles.opaque[1], roles.opaque[2], roles.opaque[3] = window[1], window[2], window[3]
     local name = Appearance:Get(owner, "accent")
-    local accent = name == "class" and classAccent() or name == "custom" and Appearance:Get(owner, "accentColor")
-        or accents[name]
+    local accent = name == "class" and classAccent() or name == "role" and roleAccent()
+        or name == "custom" and Appearance:Get(owner, "accentColor") or accents[name]
     local target = roles.accent
     target[1], target[2], target[3], target[4] = accent[1], accent[2], accent[3], 1
     local border = Appearance:Get(owner, "borderColor")
@@ -456,3 +483,16 @@ function Skin:Apply()
     if engine.Media then engine.Media:Apply() end
     engine:Fire("SkinChanged")
 end
+
+-- Repaints when the player's role changes and a role accent is in use.
+local lastRole
+local roleWatch = CreateFrame("Frame")
+for _, event in ipairs({ "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE" }) do
+    pcall(roleWatch.RegisterEvent, roleWatch, event)
+end
+roleWatch:SetScript("OnEvent", function()
+    local role = playerRole()
+    if role == lastRole then return end
+    lastRole = role
+    if engine.settings and (Appearance:Get(nil, "accent") == "role" or customActive) then Skin:Apply() end
+end)

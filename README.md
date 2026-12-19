@@ -520,8 +520,9 @@ surfaces repaint in place when the palette, accent or surface opacity changes,
 including in combat; geometry never changes. Read live colors from
 `Skin.colors` and use `Skin:OnChange(fn)` for anything a module paints itself
 (it returns a function that removes the listener). The Appearance page offers
-ten palettes (Charcoal by default), ten accents plus Class color (Gold by
-default) and surface opacity from 35%. An invalid saved choice shows the
+ten palettes (Charcoal by default), ten accents plus Class color and Role
+color (blue for tanks, green for healers, red for damage; Gold by default)
+and surface opacity from 35%. An invalid saved choice shows the
 default without overwriting the saved value. The palettes come from EverSuit.
 Its Scale section is Blizzard's UI scale (on or off, one percent at a time,
 64% to 100%, not in combat): AuroUI sizes are UI units, so that one scale

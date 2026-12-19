@@ -380,6 +380,26 @@ frame.page.scroll.Width = scrollWidth
 example.options.settings = settings
 engine:RefreshOptions()
 
+-- Custom rows: the module builds its control once; height and refresh follow the setting.
+local built, refreshed = 0, nil
+example.options.settings = {
+    { type = "custom", label = "Picker", description = "Pick one.", height = function() return 50 end,
+        build = function(row)
+            built = built + 1
+            return env.CreateFrame("Frame", nil, row)
+        end,
+        refresh = function(control, enabled) refreshed = { control, enabled } end },
+}
+engine:ValidateSettings(example.options.settings)
+engine:RefreshOptions()
+rows = frame.page.rows
+assert(#rows == 1 and rows[1].kind == "custom" and rows[1].label.text == "Picker" and built == 1)
+assert(refreshed[1] == rows[1].control and rows[1].controlHeight == 70)
+engine:RefreshOptions()
+assert(built == 1, "a custom control is built once per setting")
+example.options.settings = settings
+engine:RefreshOptions()
+
 -- Footer: saved changes, reload needed, work waiting for combat.
 engine:SetOptionsStatus(nil)
 assert(frame.status.text == "Changes are saved as you make them." and not frame.reload:IsShown())

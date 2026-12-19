@@ -9,7 +9,11 @@
 -- (a string; optional maxLetters and validate(text) -> ok, reason) and button.
 -- For the page's organisation: subheader (groups controls inside a section)
 -- and note (a paragraph: text is a string or a function returning one; its
--- label only names it). Docs/Reviews/Menus-Review-2026-12.md has the rules
+-- label only names it). For a control the types don't cover: custom, with
+-- build(row) -> frame (made once per setting and placed under the label),
+-- height (pixels, or a function returning them; default 24) and an optional
+-- refresh(control, enabled, setting) run on every refresh. The control saves
+-- its own values. Docs/Reviews/Menus-Review-2026-12.md has the rules
 -- for naming and ordering sections.
 -- advanced, disabled, disabledReason and hidden (a boolean or function; hidden
 -- settings are left off the page except while searching) are accepted for the
@@ -79,6 +83,12 @@ function engine:ValidateSettings(settings)
         elseif kind == "note" then
             assert(type(setting.text) == "string" or type(setting.text) == "function",
                 "AuroEngine: notes require text.")
+        elseif kind == "custom" then
+            assert(type(setting.build) == "function", "AuroEngine: custom settings require a build function.")
+            assert(optional(setting.refresh, "function"), "AuroEngine: custom refresh must be a function.")
+            assert(setting.height == nil or type(setting.height) == "function"
+                or (type(setting.height) == "number" and setting.height > 0),
+                "AuroEngine: custom height must be a positive number or a function.")
         else
             assert(kind == "header" or kind == "subheader", "AuroEngine: unknown setting type.")
         end

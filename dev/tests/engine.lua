@@ -232,6 +232,11 @@ state.combat = false
 -- Settings window rows for profiles.
 local rows = engine:BuildProfileSettings()
 engine:ValidateSettings(rows)
+engine:ValidateSettings({ { type = "custom", label = "Picker", build = function() end, height = 40 } })
+assert(not pcall(engine.ValidateSettings, engine, { { type = "custom", label = "Picker" } }),
+    "a custom setting needs a build function")
+assert(not pcall(engine.ValidateSettings, engine,
+    { { type = "custom", label = "Picker", build = function() end, height = 0 } }))
 assert(rows[2].type == "select" and rows[2].get() == "Default")
 rows[2].set("Backup")
 assert(engine.profileName == "Backup")

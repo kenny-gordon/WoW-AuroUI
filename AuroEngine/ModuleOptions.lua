@@ -21,7 +21,7 @@ local UI, Skin = engine.UI, engine.Skin
 
 local ROW_GAP, DESCRIPTION_GAP = 14, 4
 local COLUMN_MIN, COLUMN_GAP = 260, 28
-local FULL_WIDTH = { header = true, subheader = true, note = true, text = true }
+local FULL_WIDTH = { header = true, subheader = true, note = true, text = true, custom = true }
 
 function engine:GetSettingChoices(setting)
     local choices = setting.choices
@@ -220,6 +220,13 @@ local function createRow(parent, kind)
         row.plain:SetPoint("TOPLEFT")
         row.confirm:SetPoint("TOPLEFT")
         row.controlHeight = 24
+    elseif kind == "custom" then
+        -- The module builds the control; the row keeps one per setting.
+        row.label = UI.Text(row, "", "label")
+        row.label:SetPoint("TOPLEFT")
+        row.label:SetPoint("RIGHT")
+        row.customs = {}
+        row.controlHeight = 20
     end
     local holder = row.slider or row.select or (kind == "toggle" and row.control)
     if holder then
@@ -289,6 +296,25 @@ local function bindRow(row, module, setting)
             row.plain:SetText(setting.label)
         end
         row.control:SetEnabled(enabled)
+    elseif row.kind == "custom" then
+        row.label:SetText(setting.label)
+        Skin:Text(row.label, enabled and "text" or "muted")
+        if rebound then
+            for _, control in pairs(row.customs) do control:Hide() end
+            local control = row.customs[key]
+            if not control then
+                control = setting.build(row)
+                control:ClearAllPoints()
+                control:SetPoint("TOPLEFT", 0, -20)
+                control:SetPoint("RIGHT")
+                row.customs[key] = control
+            end
+            row.control = control
+            control:Show()
+        end
+        row.controlHeight = 20 + (value(setting.height) or 24)
+        row.description:SetPoint("TOPLEFT", 0, -(row.controlHeight + DESCRIPTION_GAP))
+        if setting.refresh then setting.refresh(row.control, enabled, setting) end
     end
     local description = setting.description or ""
     if isDisabled(setting) and not locked then

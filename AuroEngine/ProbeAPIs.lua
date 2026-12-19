@@ -5,8 +5,9 @@ engine.UsedAPIs = {
     AuroEngine = {
         "C_AddOns.GetAddOnMetadata", "C_AddOns.IsAddOnLoaded", "C_CurveUtil.CreateColorCurve",
         "C_IncomingSummon.IncomingSummonStatus", "C_PartyInfo.GetLootMethod", "C_PlayerInfo.ShouldDisplaySurname",
-        "C_Reputation.GetWatchedFactionData", "C_Timer.After", "C_Timer.NewTicker", "C_Timer.NewTimer",
-        "C_UIFileAsset.IsKnownFile", "C_UnitAuras.AddPrivateAuraAnchor", "C_UnitAuras.RemovePrivateAuraAnchor",
+        "C_Reputation.GetWatchedFactionData", "C_Spell.GetSpellDescription", "C_Timer.After", "C_Timer.NewTicker",
+        "C_Timer.NewTimer", "C_UIFileAsset.IsKnownFile", "C_UnitAuras.AddPrivateAuraAnchor",
+        "C_UnitAuras.GetAuraDataByIndex", "C_UnitAuras.RemovePrivateAuraAnchor",
     },
     AuroBags = {
         "C_Container.GetContainerItemCooldown", "C_Container.SetItemSearch",

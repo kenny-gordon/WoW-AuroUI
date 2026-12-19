@@ -55,6 +55,7 @@ Diagnostics.lua
 UnitFrame.lua
 UnitFrameDetails.lua
 UnitFramePrediction.lua
+UnitFrameEstimates.lua
 CastBar.lua
 Auras.lua
 UnitFrameAuras.lua

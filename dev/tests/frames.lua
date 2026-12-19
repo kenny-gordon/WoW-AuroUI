@@ -990,6 +990,80 @@ assert(engine:SetOption("AuroFrames", "units.player.showCombatFeedback", false) 
 assert(engine:SetOption("AuroFrames", "units.target.showGroup", true) == nil, "raid group is the player's only")
 set("units.player.showPortrait", true)
 
+-- HoT and DoT estimates (FRM-15b): off by default; your own effects from the
+-- unit's auras, amounts from the spell text read once per spell id; restricted
+-- values and other client languages show nothing.
+local driver = UnitFrame.Estimates.driver
+assert(not player.estimates and not target.estimates and driver.scripts.OnUpdate == nil,
+    "estimates are off by default")
+assert(profile().units.player.estimateHots == nil or profile().units.player.estimateHots == false)
+state.auras, state.described = { player = {}, target = {} }, {}
+local texts = { [139] = "Heals the target for 32 over 12 sec.",
+    [774] = "Heals the target for 10 every 3 sec for 12 sec.",
+    [589] = "A word of darkness that causes 36 Shadow damage over 18 sec.",
+    [1459] = "Increases the target's Intellect by 3 for 30 min." }
+env.C_Spell = env.C_Spell or {}
+env.C_Spell.GetSpellDescription = function(id)
+    state.described[id] = (state.described[id] or 0) + 1
+    return texts[id]
+end
+env.C_UnitAuras = { GetAuraDataByIndex = function(unit, index, filter)
+    local found = 0
+    for _, aura in ipairs(state.auras[unit] or {}) do
+        if filter:find(aura.harmful and "HARMFUL" or "HELPFUL", 1, true) then
+            found = found + 1
+            if found == index then return aura.data end
+        end
+    end
+end }
+local function tick(frame, unit)
+    frame.scripts.OnEvent(frame, "UNIT_AURA", unit)
+    driver.scripts.OnUpdate(driver, 1)
+end
+local started = state.now
+set("units.player.estimateHots", true)
+local hots = player.estimates.hots
+assert(driver.scripts.OnUpdate and hots.hidden, "nothing to estimate yet")
+state.auras.player = { { data = { spellId = 139, expirationTime = started + 12 } },
+    { data = { spellId = 1459, expirationTime = started + 1800 } } }
+tick(player, "player")
+assert(not hots.hidden and hots.value == 32 and hots.maximum == 100, "32 over 12 sec, all to come")
+state.now = started + 4
+driver.scripts.OnUpdate(driver, 1)
+assert(hots.value == 24, "three of four ticks left")
+state.auras.player[2] = { data = { spellId = 774, expirationTime = state.now + 12 } }
+tick(player, "player")
+assert(hots.value == 64 and state.described[139] == 1 and state.described[774] == 1,
+    "every form adds up; each spell's text is read once")
+assert(player.estimates.dots.hidden, "damage over time stays off")
+state.auras.player[1].data = { spellId = secret, expirationTime = started + 12 }
+state.auras.player[2].data = { spellId = 774, expirationTime = secret }
+tick(player, "player")
+assert(hots.hidden, "restricted spell ids and times are skipped")
+state.auras.player = { { data = secret } }
+tick(player, "player")
+assert(hots.hidden and #state.errors == 0, "a restricted aura is skipped")
+state.auras.player = { { data = { spellId = 139, expirationTime = state.now + 12 } } }
+env.GetLocale = function() return "deDE" end
+tick(player, "player")
+assert(hots.hidden, "other client languages show nothing")
+env.GetLocale = function() return "enUS" end
+tick(player, "player")
+assert(not hots.hidden and hots.value == 32)
+assert(engine:SetOption("AuroFrames", "units.player.estimateDots", true) == nil, "no damage over time on yourself")
+set("units.target.estimateDots", true)
+state.auras.target = { { harmful = true, data = { spellId = 589, expirationTime = state.now + 18 } },
+    { data = { spellId = 139, expirationTime = state.now + 12 } } }
+tick(target, "target")
+local dots = target.estimates.dots
+assert(not dots.hidden and dots.value == 36 and dots.height == target.auro.healthHeight / 2)
+assert(target.estimates.hots.hidden, "heals over time stay off on the target")
+set("units.player.estimateHots", false)
+set("units.target.estimateDots", false)
+assert(hots.hidden and dots.hidden and driver.scripts.OnUpdate == nil)
+state.now, state.auras = started, nil
+env.C_UnitAuras, env.C_Spell.GetSpellDescription = nil, nil
+
 -- Unavailable units clear every part.
 state.exists.focus = false
 focus.scripts.OnEvent(focus, "PLAYER_FOCUS_CHANGED")

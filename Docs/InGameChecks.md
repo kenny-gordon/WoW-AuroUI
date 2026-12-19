@@ -145,6 +145,8 @@ New libraries and textures: **restart the game client**.
 - [ ] Accent > Custom color, then **Custom accent color**: AuroUI's own color
   picker opens (no Blizzard picker). Hue, saturation, brightness, hex and the
   swatches preview live; Cancel and Escape restore; OK keeps it.
+- [ ] Accent > Role color: blue as a tank, green as a healer, red as damage.
+  Change specialization (or your group role): the accent repaints at once.
 - [ ] **Border color** changes every AuroUI border, including unit frames.
 - [ ] Turn on AuroFrames (`/auro enable AuroFrames`). **Bar texture** (try
   Auro Gloss) restyles its health, power and cast bars live. Its text keeps
@@ -393,6 +395,14 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   one): the frame has a border in its color, in combat too. An enemy's
   frame has none.
 - [ ] Enter a vehicle: the player frame's auras are the vehicle's.
+- [ ] FRM-15b (English client): turn on **Your heals over time** on the
+  player frame and cast a heal over time on yourself: a lighter strip after
+  incoming heals shows what it will still heal, shrinking with each tick.
+  Turn on **Your damage over time** on the target and put a damage over time
+  on an enemy: a strip along the bottom of the health bar shows what it will
+  still do. Both disappear when the effect ends, and show nothing in combat
+  if the game restricts the aura. Nothing in BugSack; `/auro cpu` shows no
+  jump with raid frames on.
 
 ### Class resources
 
