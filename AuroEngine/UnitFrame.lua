@@ -813,6 +813,21 @@ local function registerUnit(frame, event, unit)
     end
 end
 
+-- Group tokens shift when someone joins or leaves: raid3 leaving makes the
+-- next member raid3. A header's button keeps its token then, so no unit
+-- change reaches it; the roster event redraws it, in combat too, as
+-- Blizzard's raid frames do. Pet tokens also follow their owner's pet.
+local function groupToken(unit)
+    return unit:match("^party%d+$") ~= nil or unit:match("^raid%d+$") ~= nil
+        or unit:match("^partypet%d+$") ~= nil or unit:match("^raidpet%d+$") ~= nil
+end
+local function petOwner(unit)
+    local kind, index = unit:match("^(%a+)pet(%d+)$")
+    if kind == "party" or kind == "raid" then return kind .. index end
+    if unit == "pet" then return "player" end
+end
+local ROSTER = { GROUP_ROSTER_UPDATE = true, UNIT_PET = true }
+
 -- Tokens without events of their own ("targettarget") are polled while shown, as Blizzard's are.
 local function polled(unit)
     return unit:find("target$") ~= nil and unit ~= "target"
@@ -845,8 +860,13 @@ local function registerEvents(frame)
         registerUnit(frame, "UNIT_TARGET", base)
         core.UNIT_TARGET = true
     end
-    if unit == "pet" then
-        registerUnit(frame, "UNIT_PET", "player")
+    if groupToken(unit) then
+        frame:RegisterEvent("GROUP_ROSTER_UPDATE")
+        core.GROUP_ROSTER_UPDATE = true
+    end
+    local owner = petOwner(unit)
+    if owner then
+        registerUnit(frame, "UNIT_PET", owner)
         core.UNIT_PET = true
     end
     -- Parts' events; one the client does not have is skipped quietly.
@@ -866,6 +886,13 @@ end
 
 local function onEvent(frame, event, unit, ...)
     local handlers = partEvents[event]
+    -- The member behind a group token changed: redraw all of it. A hidden
+    -- cell redraws when it shows.
+    if ROSTER[event] and frame.auro.coreEvents and frame.auro.coreEvents[event] then
+        if handlers then runParts(frame, handlers, event, unit, ...) end
+        if frame:IsShown() then UnitFrame:Update(frame) end
+        return
+    end
     if event == "RAID_TARGET_UPDATE" then
         UnitFrame:UpdateRaidTarget(frame)
         if handlers then runParts(frame, handlers, event, unit, ...) end

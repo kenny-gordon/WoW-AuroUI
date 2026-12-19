@@ -451,6 +451,9 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   others' health fills the frame. Change a role: the bar follows.
 - [ ] Someone joins, leaves or changes group in combat: the frames follow
   at once, with no error and no "blocked action" message.
+- [ ] Someone in the middle of a group leaves in combat: every frame after
+  theirs shows its new member at once (name, class color, health and auras),
+  not the one who left. The same in a party, and for pets.
 - [ ] Set **Arrange** to columns and **Sort** to By role, then By name and
   back to Groups together: the frames follow each time.
 - [ ] `/auro unlock`: forty sample members show; move the raid, then lock.

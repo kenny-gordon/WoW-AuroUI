@@ -130,6 +130,30 @@ setUnit(cell, "raid5")
 assert(cell.unit == "raid5" and cell.events.UNIT_HEALTH == "raid5")
 state.combat = false
 setUnit(cell, "raid3")
+-- Someone leaves in combat: the next member becomes raid3. The header sets
+-- the same token again, so only the roster event can redraw the cell.
+local members = { raid3 = "Aldric", raid4 = "Brenna" }
+local unitName, getUnitName = env.UnitName, env.GetUnitName
+env.UnitName = function(unit) return members[unit] or unit end
+env.GetUnitName = env.UnitName
+UnitFrame:Update(cell)
+assert(cell.nameText.text == "Aldric", tostring(cell.nameText.text))
+assert(cell.events.GROUP_ROSTER_UPDATE, "a group cell follows the roster")
+state.combat = true
+members.raid3, members.raid4 = "Brenna", nil
+setUnit(cell, "raid3")
+cell.scripts.OnEvent(cell, "GROUP_ROSTER_UPDATE")
+assert(cell.nameText.text == "Brenna", "the cell kept the member who left: " .. tostring(cell.nameText.text))
+-- A hidden cell waits for its OnShow.
+client.lockdown:AsBlizzard(function() cell:Hide() end)
+members.raid3 = "Corin"
+cell.scripts.OnEvent(cell, "GROUP_ROSTER_UPDATE")
+assert(cell.nameText.text == "Brenna", "a hidden cell redrew")
+client.lockdown:AsBlizzard(function() cell:Show() end)
+assert(cell.nameText.text == "Corin", "the cell did not redraw when shown")
+state.combat = false
+env.UnitName, env.GetUnitName = unitName, getUnitName
+UnitFrame:Update(cell)
 
 -- Auras inside the cell: debuffs from the left, buffs from the right --------------------------------
 
