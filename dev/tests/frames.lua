@@ -337,6 +337,19 @@ assert(target.valueText.textColor[4] == 0, "full restricted health fades")
 state.curveFraction = 0.5
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.valueText.textColor[4] == 1)
+-- The client cannot measure restricted text, so a long name beside it still
+-- shrinks to fit room kept for a short value, instead of being cut.
+local stringWidth = client.methods.GetStringWidth
+client.methods.GetStringWidth = function(self)
+    if type(self.text) == "string" and self.text:find("^secret:") then return secret end
+    return stringWidth(self)
+end
+state.names.target = string.rep("W", 60)
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+assert(target.auro.nameSize and target.auro.nameSize < target.auro.textSize, "the long name kept its size")
+state.names.target = nil
+client.methods.GetStringWidth = stringWidth
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
 assert(format("currentMax", "target") == "secret:%d / %d")
 assert(format("custom", "target") == "secret:%d / %d")
 state.health.target = nil

@@ -665,9 +665,19 @@ function UnitFrame:UpdatePower(frame)
     setValueText(frame, frame.powerText, true)
 end
 
+-- The room the value text takes beside the name. Restricted text (Forever's
+-- health) cannot be measured, and the client fades it at full health, so
+-- the name keeps room for a short value ("-9.9k") instead of giving up.
+local VALUE_ROOM = 2.8   -- in text sizes
+local function valueWidth(frame, size)
+    local ok, width = pcall(frame.valueText.GetStringWidth, frame.valueText)
+    if ok and known(width, "number") then return width end
+    return math.ceil(size * VALUE_ROOM)
+end
+
 -- A long name shrinks toward Smallest text before the client cuts it (with
 -- Fit text on). Font widths scale with size, so one measure is enough; a
--- restricted name or value cannot be measured and keeps its size.
+-- restricted name cannot be measured and keeps its size.
 local function fitName(frame)
     local state, text = frame.auro, frame.nameText
     local size = state.textSize
@@ -676,11 +686,7 @@ local function fitName(frame)
     local ok, width = pcall(text.GetStringWidth, text)
     if not (ok and known(width, "number")) then return end
     local room = state.healthWidth - 4 - (state.valueInset or 4)
-    if state.valueShown then
-        local valueOK, valueWidth = pcall(frame.valueText.GetStringWidth, frame.valueText)
-        if not (valueOK and known(valueWidth, "number")) then return end
-        room = room - valueWidth - 4
-    end
+    if state.valueShown then room = room - valueWidth(frame, size) - 4 end
     local natural = width * size / (state.nameSize or size)
     if natural > room and natural > 0 then
         local minimum = math.max(6, math.min(18, option(frame, "minTextSize")))
