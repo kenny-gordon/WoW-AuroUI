@@ -162,8 +162,8 @@ function frames:UpdateClassResources()
     -- The bars' side of the frame, beside the portrait.
     local left = math.max(0, (tonumber(state.barLeft) or edge) - edge)
     local right = math.max(0, (tonumber(state.barRight) or edge) - edge)
-    -- Druid mana while shapeshifted, over the bottom of the power bar (the
-    -- overlay oUF layouts use), so the frame keeps its shape; the power still
+    -- Druid mana while shapeshifted, over the bottom of the power bar (an
+    -- overlay, the user's choice), so the frame keeps its shape; the power still
     -- reads from the bar's top part, which fills the same width.
     local mana = holder.mana
     local current = powerType()
