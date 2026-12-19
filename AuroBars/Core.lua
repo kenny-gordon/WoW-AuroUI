@@ -74,10 +74,11 @@ local defaults = {
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
     -- Looks (BAR-09, EverBars'): game icons and flat bag squares in even rows
     -- of bar 1's button size and spacing (menuMatch), else menuSize and
-    -- menuSpacing.
-    micro = { enabled = true, look = "icons", scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+    -- menuSpacing. Faded to nothing until the pointer is over them (BAR-07),
+    -- as in Classic and Modern; they stay clickable.
+    micro = { enabled = true, look = "icons", scale = 1, backdrop = false, fade = "mouseover", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 66 } },
-    bags = { enabled = true, look = "flat", scale = 0.6, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+    bags = { enabled = true, look = "flat", scale = 0.6, backdrop = false, fade = "mouseover", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 22 } },
     -- The shaman totem bar (BAR-15), in the bottom stack above the pet bar.
     totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",

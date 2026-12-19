@@ -625,4 +625,6 @@ reaction and power colors; class colors stay Blizzard's.
 AuroBars puts Blizzard's action buttons on AuroUI's bars, with short hotkey
 names, per-bar opacity and fading, the micro menu, bags, status bars and, for
 shamans, the totem bar. Use `/auro bars enable` or `/auro bars disable` (off
-by default, saved per profile), or the `/auro` window.
+by default, saved per profile), or the `/auro` window. The micro menu and bag
+bar fade out until the pointer is over them, in every layout; their Fade
+settings change that.

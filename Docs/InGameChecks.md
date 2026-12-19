@@ -1207,6 +1207,27 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   Blizzard's places.
 - [ ] Switch talent group and character profile: each keeps its own looks.
 
+## M2: Micro menu and bag bar fade by default (2026-12-19)
+
+- [ ] Aurochs, with AuroBars on and no changes to the menus: the micro menu
+  and bag bar are not visible at the bottom right. Point at where the icons
+  are: both fade in within a moment. Move away: they fade out after half a
+  second. When they show, check they do not cover the target frame or bars
+  1 to 3 (the bags sit in the corner, the micro menu 13 above them), at
+  1920x1080 and at your own resolution.
+- [ ] With the micro menu faded, click a game icon: its window opens. Click
+  a bag with the bag bar faded: it opens the bag.
+- [ ] Action Bars > Micro menu: **Fade** reads On mouseover and **Faded
+  opacity** 0. Set Always shown: the micro menu stays visible. Do the same
+  for the bag bar.
+- [ ] Blizzard Classic and Modern: the micro menu and bag bar fade the same
+  way on a new profile. Switching layout keeps each menu's Fade setting.
+- [ ] `/auro unlock` shows both menus at once; locking them lets them fade
+  again. Enter a vehicle and leave it: no Lua error, the micro menu comes back.
+- [ ] A profile saved before this change keeps its own Fade (Always shown).
+  Choosing On mouseover in Action Bars > Micro menu and Bag bar gives the
+  new behaviour.
+
 ## B: Boxes (2026-12-19)
 
 Needs a client restart (a new engine file).

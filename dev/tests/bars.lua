@@ -1020,6 +1020,24 @@ set("bars.2.fade", "never")
 assert(near(bar2.alpha, 0.6))
 set("bars.2.alpha", 100)
 assert(bar2.alpha == 1)
+-- Aurochs' default: the micro menu and bag bar fade to nothing until the pointer is over them,
+-- as in Classic and Modern. Clicks still reach them; the bag bar shows on its own.
+assert(bars.db.micro.fade == "mouseover" and bars.db.bags.fade == "mouseover", "faded by default")
+assert(bars.defaultSettings.micro.fadeAlpha == 0 and bars.defaultSettings.bags.fadeAlpha == 0)
+tick(1.5)
+assert(near(micro.alpha, 0) and near(bagHolder.alpha, 0), "hidden until the pointer is over them")
+-- The bag bar's buttons report the pointer (the fade hooks them when it is laid).
+bagsBar.GetChildren = function() return backpack end
+bars:ApplyFade()
+bagHolder.mouseOver = true
+backpack.scripts.OnEnter(backpack)
+tick(0.3)
+assert(bagHolder.alpha == 1 and near(micro.alpha, 0), "the bag bar shows alone")
+bagHolder.mouseOver = false
+tick(1.5)
+assert(near(bagHolder.alpha, 0), "and fades again")
+set("bags.fade", "never")
+assert(bagHolder.alpha == 1 and near(micro.alpha, 0), "the micro menu stays faded when only the bags are set back")
 -- The status bars and the micro menu fade too.
 set("status.fade", "mouseover")
 set("micro.fade", "mouseover")
