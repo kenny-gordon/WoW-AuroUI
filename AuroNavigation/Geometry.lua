@@ -69,22 +69,47 @@ function Geo.MapPosition(instance, wx, wy, mapID)
     return vectorXY(position)
 end
 
--- The player's world position: instance, wx, wy; or nil. Taken from the
--- player's map position through the same call as a waypoint's, because
--- UnitPosition's instance can differ from GetWorldPosFromMapPos's for the
--- same place (HereBeDragons keeps overrides for it), which made every
--- waypoint look as if it were on another continent. UnitPosition only
--- where the map gives no position (instances).
-function Geo.PlayerWorld()
-    local mapID, x, y = Geo.PlayerMap()
-    if x then
-        local instance, wx, wy = Geo.World(mapID, x, y)
-        if instance then return instance, wx, wy end
-    end
+-- UnitPosition's instance ids can differ from the map calls' for the same
+-- place (HereBeDragons keeps overrides for it). Every instance id here is
+-- the map calls'; UnitPosition's are translated: as learned where both
+-- answer, else as the player's map gives it.
+local mapInstanceOf = {}
+Geo.mapInstanceOf = mapInstanceOf
+
+local function unitPosition()
     local ok, wx, wy, _, instance = call(UnitPosition, "player")
     wx, wy, instance = ok and SafeNumber(wx) or nil, ok and SafeNumber(wy) or nil, ok and SafeNumber(instance) or nil
     if wx and wy and instance then return instance, wx, wy end
-    return nil
+end
+
+-- The map calls' instance id for one of UnitPosition's (or FarstriderLib's).
+function Geo.MapInstance(instance, mapID)
+    if mapInstanceOf[instance] then return mapInstanceOf[instance] end
+    local mapInstance = mapID and Geo.World(mapID, 0.5, 0.5)
+    return mapInstance or instance
+end
+
+-- The player's world position: instance, wx, wy; or nil. From the player's
+-- map position through the same call as a waypoint's; UnitPosition only
+-- where the map gives no position (instances), with its id translated.
+function Geo.PlayerWorld()
+    local mapID, x, y = Geo.PlayerMap()
+    local unitInstance, ux, uy = unitPosition()
+    if x then
+        local instance, wx, wy = Geo.World(mapID, x, y)
+        if instance then
+            if unitInstance and unitInstance ~= instance and mapInstanceOf[unitInstance] ~= instance then
+                mapInstanceOf[unitInstance] = instance
+                if nav.handle then
+                    nav.handle:Log("debug", "position.instance", string.format(
+                        "UnitPosition gives instance %d where the map gives %d (map %d).", unitInstance, instance, mapID))
+                end
+            end
+            return instance, wx, wy
+        end
+    end
+    if not unitInstance then return nil end
+    return Geo.MapInstance(unitInstance, mapID), ux, uy
 end
 
 function Geo.Facing()

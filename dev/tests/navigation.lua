@@ -68,6 +68,13 @@ env.C_Map = {
         return map.instance, vector(map.north - position.y * map.size, map.west - position.x * map.size)
     end,
     GetMapPosFromWorldPos = function(instance, position, mapID)
+        if not mapID then -- the smallest zone holding the point, as the client picks
+            for _, id in ipairs({ 1455, 1453, 1429, 1411 }) do
+                local zone = MAPS[id]
+                local zx, zy = (zone.west - position.y) / zone.size, (zone.north - position.x) / zone.size
+                if zone.instance == instance and zx >= 0 and zx <= 1 and zy >= 0 and zy <= 1 then mapID = id break end
+            end
+        end
         local map = MAPS[mapID]
         if not map or map.instance ~= instance then return nil end
         return mapID, vector((map.west - position.y) / map.size, (map.north - position.x) / map.size)
@@ -429,7 +436,29 @@ local px, py = west0:GetXY()
 env.UnitPosition = function() return px, py, 0, 870 end
 tick()
 assert(near(nav:Distance(north), 100, 0.1) and arrow.state.mode == "point", "UnitPosition's instance is not trusted")
+assert(Geo.mapInstanceOf[870] == 0, "the two ids are learned")
+-- Where the map gives no position (instances), UnitPosition stands in with
+-- its id translated: as learned, else as the player's map gives it.
+local realPosition = env.C_Map.GetPlayerMapPosition
+env.C_Map.GetPlayerMapPosition = function() return nil end
+assert(near(nav:Distance(north), 100, 0.1), "UnitPosition with the learned id")
+Geo.mapInstanceOf[870] = nil
+assert(near(nav:Distance(north), 100, 0.1), "UnitPosition with the player's map's id")
+-- No position at all: the arrow says so, not "another continent".
 env.UnitPosition = nil
+tick()
+assert(arrow.state.mode == "far" and arrow.state.hint == "Your position is not known here", "position unknown")
+env.C_Map.GetPlayerMapPosition = realPosition
+local durotar = TomTom:AddWaypoint(1411, 0.5, 0.5, { title = "Durotar" })
+tick()
+assert(arrow.state.hint == "On another continent; no straight line to point", "another continent")
+TomTom:RemoveWaypoint(durotar)
+nav:SetArrow(north)
+-- Route steps in world coordinates use UnitPosition's ids too.
+Geo.mapInstanceOf[870] = 0
+local stepMap, stepX, stepY = Route.Location({ mapId = 870, isUI = false, pos = { x = -100, y = 0 } })
+assert(stepMap == 1429 and near(stepX, 0.5) and near(stepY, 0.55), "a world step on the map")
+Geo.mapInstanceOf[870] = nil
 -- A copy saved before a reload removes it, as with TomTom (Questie's toggle).
 assert(TomTom:RemoveWaypoint({ 1429, 0.5, 0.45, title = "North" }) and not nav:IsValid(north), "removed by key")
 

@@ -83,6 +83,11 @@ waypoint, and the same call on the player's map position for the player;
 `UnitPosition` only where the map gives none (instances). On Forever
 `UnitPosition` can report another instance id than `GetWorldPosFromMapPos`
 for the same place, which made every waypoint look like another continent.
+Every instance id in AuroNavigation is the map calls'; `UnitPosition`'s (and
+FarstriderLib's world-coordinate steps) are translated, as HereBeDragons
+does: by the pairs seen where both answer (logged once at debug), else by the
+player's map. With no position at all the arrow says so rather than
+"another continent".
 Removing goes by key, as in TomTom, so a copy an addon saved before a reload
 (Questie's toggle) still removes the waypoint.
 Everything goes through `engine.IsSecret` and `pcall`. Another continent

@@ -86,8 +86,9 @@ function nav:ArrowState(now)
         end
     end
     if not distance then
-        return { mode = hint and "step" or "far", title = title,
-            hint = hint or "On another continent; no straight line to point" }
+        local where = Geo.PlayerWorld() and "On another continent; no straight line to point"
+            or "Your position is not known here"
+        return { mode = hint and "step" or "far", title = title, hint = hint or where }
     end
     local turn = Geo.Turn(direction, Geo.Facing())
     if not turn then return { mode = "far", distance = text, title = title, hint = hint } end

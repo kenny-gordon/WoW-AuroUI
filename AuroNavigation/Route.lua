@@ -44,7 +44,8 @@ function Route.Location(location)
         if not map or type(map.GetMapPosFromWorldPos) ~= "function" or type(CreateVector2D) ~= "function" then
             return nil
         end
-        local ok, uiMapID, position2 = pcall(map.GetMapPosFromWorldPos, mapID, CreateVector2D(x, y))
+        local ok, uiMapID, position2 = pcall(map.GetMapPosFromWorldPos, Geo.MapInstance(mapID),
+            CreateVector2D(x, y))
         if not ok or not SafeNumber(uiMapID) or not position2 then return nil end
         local okXY, mx, my = pcall(position2.GetXY, position2)
         if not okXY then return nil end
