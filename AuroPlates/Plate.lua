@@ -3,10 +3,12 @@
 -- found through a weak table; it keeps UIParent's scale, so its 1px border
 -- stays sharp on plates Blizzard shrinks with distance, and it resizes rather
 -- than scales. Built from the engine's unit-frame helpers (colors, value
--- text, raid markers, health prediction) and its cast bar.
+-- text, raid markers, health prediction), its cast bar and its client-drawn
+-- auras.
 local addonName, plates = ...
 local engine = AuroEngine
 local UnitFrame, CastBar, Skin, Media, Pixel = engine.UnitFrame, engine.CastBar, engine.Skin, engine.Media, engine.Pixel
+local Auras = engine.Auras
 local isSecret, SafeNumber, SafeString = engine.IsSecret, engine.SafeNumber, engine.SafeString
 
 plates.overlays = setmetatable({}, { __mode = "k" }) -- base plate -> overlay
@@ -460,6 +462,163 @@ local function configureCast(frame)
     cast:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -px(CAST_GAP, frame))
 end
 
+-- Auras (PLT-07): Blizzard's, or AuroUI's row above the name ----------------------------------------------
+-- The client finds, sorts and times the auras in its AuraContainer (the
+-- engine's Auras), in combat too; AuroPlates reads no aura data. The
+-- priority highlight is the client's own filters: debuffs your group can
+-- dispel and enemy buffs you can purge or steal come first, in the accent
+-- border. A container cannot be destroyed or lose groups, so each overlay
+-- keeps one per set of groups and hides the others.
+
+local AURA_GAP = 1
+local DEBUFFS = "HARMFUL|INCLUDE_NAME_PLATE_ONLY"
+local DISPELLABLE = "HARMFUL|RAID|INCLUDE_NAME_PLATE_ONLY"
+local STEALABLE = "HELPFUL|RAID_PLAYER_DISPELLABLE"
+
+local function whole(value) return math.floor(SafeNumber(value, 0) + 0.5) end
+
+-- The row's groups: { key, filter, count, border }, border "accent",
+-- "dispel" (the debuff type) or nil (the skin's). plain: without the "!RAID"
+-- negation, for a client that refuses it.
+local function auraGroups(plain)
+    local db = plates.db
+    local debuffs, buffs = whole(db.auraDebuffs), whole(db.auraBuffs)
+    local mine = db.auraOnlyMine and DEBUFFS .. "|PLAYER" or DEBUFFS
+    local all
+    if db.auraPriority then
+        all = { { "dispel", DISPELLABLE, debuffs, "accent" }, { "steal", STEALABLE, buffs, "accent" },
+            { "debuffs", plain and mine or mine .. "|!RAID", debuffs, "dispel" } }
+    else
+        all = { { "debuffs", mine, debuffs, "dispel" }, { "buffs", STEALABLE, buffs } }
+    end
+    local groups = {}
+    for _, group in ipairs(all) do
+        if group[3] > 0 then groups[#groups + 1] = group end
+    end
+    return groups
+end
+
+local function auraSignature(groups)
+    local parts = {}
+    for _, group in ipairs(groups) do
+        parts[#parts + 1] = group[1] .. "=" .. group[2] .. "/" .. string.format("%d", group[3])
+    end
+    return table.concat(parts, ":")
+end
+
+-- Painted once, as the client creates each button (Auras' rule).
+local function auraInitializer(frame, border)
+    return function(button)
+        frame.auraButtons[#frame.auraButtons + 1] = button
+        local color
+        if border == "accent" then
+            local accent = Skin:GetColors(addonName).accent
+            color = { accent[1], accent[2], accent[3], accent[4] or 1 }
+        elseif border == "dispel" then
+            color = Auras.UNTYPED
+        end
+        Auras:StyleButton(button, { owner = addonName, border = color, dispel = border == "dispel",
+            size = whole(plates.db.auraSize), showTime = false, showStacks = true, sweep = true })
+    end
+end
+
+-- One container with groups, or false. quiet: a refusal is not reported.
+local function buildAuras(frame, groups, quiet)
+    local container = Auras:CreateContainer(addonName, frame.auraRow, nil)
+    if not container then return false end
+    local keys = {}
+    local function add()
+        for _, group in ipairs(groups) do
+            container:AddAuraGroup(group[1], group[2],
+                { maxFrameCount = group[3], initializeFrame = auraInitializer(frame, group[4]) })
+            keys[#keys + 1] = group[1]
+        end
+    end
+    local ok
+    if quiet then
+        ok = pcall(add)
+    else
+        ok = Auras:Try(addonName, "row", "the nameplate aura row could not be set up; Blizzard's auras stay", add)
+    end
+    if not ok then
+        container:Hide()
+        return false
+    end
+    container.auroGroups = keys
+    return container
+end
+
+-- The row's place above the name and the container's flow; again only when
+-- the plate's width changes (target size).
+local function placeAuras(frame)
+    local container, row = frame.auraSet, frame.auraRow
+    if not container then
+        if row then row:Hide() end
+        return
+    end
+    local size, width = whole(plates.db.auraSize), frame.width or plates.db.width
+    if frame.auraPlaced ~= width .. ":" .. size then
+        frame.auraPlaced = width .. ":" .. size
+        row:ClearAllPoints()
+        row:SetPoint("BOTTOM", frame.nameText, "TOP", 0, px(2, frame))
+        row:SetSize(width, size)
+        Auras:Try(addonName, "rowLayout", "the nameplate aura row could not be laid out", function()
+            container:ClearAllPoints()
+            container:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+            container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
+            local flow = AnchorUtil.FlowDirection
+            container:SetFlowLayoutGrowthDirection(flow.Right, flow.Up or flow.Down)
+            container:SetFlowLayoutMaximumLineSize(width)
+            local spacing = px(AURA_GAP, frame)
+            local layout = { elementSpacing = spacing, lineSpacing = spacing, elementWidth = size, elementHeight = size }
+            for _, key in ipairs(container.auroGroups) do container:SetAuraGroupLayout(key, layout) end
+        end)
+    end
+    row:SetShown(not frame.nameOnly)
+end
+
+local function hideAuras(frame)
+    local container = frame.auraSet
+    if container then
+        container:Hide()
+        if pcall(container.SetUnit, container, nil) then container.auroUnit = nil end
+    end
+    frame.auraSet, frame.auraPlaced = nil, nil
+    if frame.auraRow then frame.auraRow:Hide() end
+end
+
+-- Builds or picks the row's container for the settings, or hides the row
+-- (Blizzard's auras then stay; Native.lua fades them only while it shows).
+local function configureAuras(frame)
+    local db = plates.db
+    if not (frame.active and db.auraStyle == "auro" and Auras:ContainersSupported()) then return hideAuras(frame) end
+    local groups = auraGroups()
+    if #groups == 0 then return hideAuras(frame) end
+    if not frame.auraRow then
+        local row = CreateFrame("Frame", nil, frame)
+        row:SetFrameLevel(frame.top:GetFrameLevel() + 1)
+        frame.auraRow, frame.auraContainers, frame.auraButtons = row, {}, {}
+    end
+    local key = auraSignature(groups)
+    local container = frame.auraContainers[key]
+    if container == nil then
+        container = buildAuras(frame, groups, db.auraPriority)
+        if not container and db.auraPriority then container = buildAuras(frame, auraGroups(true)) end
+        frame.auraContainers[key] = container
+    end
+    if frame.auraSet and frame.auraSet ~= container then hideAuras(frame) end
+    if not container then return end
+    if frame.auraSet ~= container then frame.auraSet, frame.auraPlaced = container, nil end
+    if container.auroUnit ~= frame.unit and pcall(container.SetUnit, container, frame.unit) then
+        container.auroUnit = frame.unit
+    end
+    container:Show()
+    local size = whole(db.auraSize)
+    for _, button in ipairs(frame.auraButtons) do Auras:SizeButton(button, size, false, true) end
+    frame.auraPlaced = nil
+    placeAuras(frame)
+end
+
 -- Updates -----------------------------------------------------------------------------------------------
 
 -- Everything, for a new unit, a changed unit or changed settings.
@@ -473,6 +632,7 @@ function plates:Update(frame)
     updateLevel(frame)
     updateTitle(frame)
     arrange(frame)
+    placeAuras(frame)
     updateColor(frame)
     updateHealth(frame, true)
     self:UpdateQuest(frame)
@@ -575,6 +735,7 @@ function plates:Detach(unit)
     frame.active = false
     self:RestoreBlizzard(frame)
     if frame.cast then CastBar:SetEnabled(frame.cast, false) end
+    hideAuras(frame)
     UnitFrame:ClearPrediction(frame)
     frame.hover:Hide()
     if self.mouseover == frame then self.mouseover = nil end
@@ -628,6 +789,7 @@ function plates:Attach(unit, retry)
     frame:SetPoint("CENTER", anchor, "CENTER", 0, 0)
     frame:Show()
     configureCast(frame)
+    configureAuras(frame)
     self:Update(frame)
 end
 
@@ -665,6 +827,7 @@ function plates:Restyle()
     self.version = (self.version or 0) + 1
     for _, frame in pairs(self.byUnit) do
         configureCast(frame)
+        configureAuras(frame)
         self:Update(frame)
     end
     self:UpdateMouseover()

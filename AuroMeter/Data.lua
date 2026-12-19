@@ -66,11 +66,22 @@ function meter:ModeById(id)
     end
 end
 
+-- Window methods (here and in Window.lua): self is a window, the main one
+-- (meter itself) or meter.second. A window keeps its own state (frame, rows,
+-- offset, history, info) and names its own saved keys in self.keys; the
+-- shared look is meter.db. See the second window in Window.lua.
+
+-- One of the window's own settings: mode, segment or position.
+function meter:Setting(name)
+    local db = meter.db
+    return db and db[self.keys[name]]
+end
+
 -- The saved display, or the first one this client has.
 function meter:Mode()
-    local mode = self:ModeById(self.db and self.db.mode)
-    if mode and self:IsModeAvailable(mode) then return mode end
-    return self:AvailableModes()[1] or self.modes[1]
+    local mode = meter:ModeById(self:Setting("mode"))
+    if mode and meter:IsModeAvailable(mode) then return mode end
+    return meter:AvailableModes()[1] or meter.modes[1]
 end
 
 -- A display id, or the start of an id or label ("heal", "damage t").
@@ -254,20 +265,20 @@ end
 function meter:SegmentLabel()
     local history = self.history
     if history then return history.name or ("Fight " .. history.id) end
-    return (self.SEGMENTS[self.db.segment] or self.SEGMENTS.current).label
+    return (meter.SEGMENTS[self:Setting("segment")] or meter.SEGMENTS.current).label
 end
 
 local function callSession(self, mode)
-    local meterApi, meterType = api(), self:ModeType(mode)
+    local meterApi, meterType = api(), meter:ModeType(mode)
     if self.history then return pcall(meterApi.GetCombatSessionFromID, self.history.id, meterType) end
-    return pcall(meterApi.GetCombatSessionFromType, self:SessionType(self.db.segment), meterType)
+    return pcall(meterApi.GetCombatSessionFromType, meter:SessionType(self:Setting("segment")), meterType)
 end
 
 local function duration(self, session)
     if self.history then return SafeNumber(session.durationSeconds) or self.history.duration end
     local meterApi = api()
     if type(meterApi.GetSessionDurationSeconds) == "function" then
-        local ok, seconds = pcall(meterApi.GetSessionDurationSeconds, self:SessionType(self.db.segment))
+        local ok, seconds = pcall(meterApi.GetSessionDurationSeconds, meter:SessionType(self:Setting("segment")))
         if ok and SafeNumber(seconds) then return seconds end
     end
     return SafeNumber(session.durationSeconds)
@@ -276,7 +287,7 @@ end
 -- Returns entries, or nil and a reason; and info: the bar maximum, the
 -- session total and its duration (the first two may be restricted).
 function meter:ReadMeter(mode)
-    local ok, reason = self:IsAvailable()
+    local ok, reason = meter:IsAvailable()
     if not ok then return nil, reason end
     local called, session = callSession(self, mode)
     if not called then return nil, "Could not read the meter." end
@@ -338,15 +349,16 @@ function meter:ReadBreakdown(mode, entry, limit)
     if mode.threat or not entry or type(meterApi) ~= "table" then return nil end
     -- A source without a readable GUID or creature ID: restricted in combat.
     if not (entry.guid or entry.creatureID) then return nil, true end
-    local meterType, ok, source = self:ModeType(mode), false, nil
+    local meterType, ok, source = meter:ModeType(mode), false, nil
     if self.history then
         if type(meterApi.GetCombatSessionSourceFromID) ~= "function" then return nil end
         ok, source = pcall(meterApi.GetCombatSessionSourceFromID, self.history.id, meterType, entry.guid,
             entry.creatureID)
     else
         if type(meterApi.GetCombatSessionSourceFromType) ~= "function" then return nil end
-        ok, source = pcall(meterApi.GetCombatSessionSourceFromType, self:SessionType(self.db.segment), meterType,
-            entry.guid, entry.creatureID)
+        local sessionType = meter:SessionType(self:Setting("segment"))
+        ok, source = pcall(meterApi.GetCombatSessionSourceFromType, sessionType, meterType, entry.guid,
+            entry.creatureID)
     end
     if not ok or type(source) ~= "table" then return nil, true end
     if not CanAccessTable(source) then return nil, true end
@@ -513,6 +525,6 @@ end
 
 function meter:Read(mode)
     mode = mode or self:Mode()
-    if mode.threat then return self:ReadThreat() end
+    if mode.threat then return meter:ReadThreat() end
     return self:ReadMeter(mode)
 end

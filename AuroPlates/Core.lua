@@ -14,23 +14,26 @@ local LIMITS = {
     targetScale = { 1, 1.5, 0.05 }, nonTargetAlpha = { 0.2, 1, 0.05 }, executePercent = { 0, 50, 1 },
     friendlyScale = { 0.75, 1.5, 0.05 }, enemyScale = { 0.75, 1.5, 0.05 }, eliteScale = { 0.75, 1.5, 0.05 },
     bossScale = { 0.75, 1.5, 0.05 }, petScale = { 0.75, 1.5, 0.05 },
+    auraDebuffs = { 0, 10, 1 }, auraBuffs = { 0, 6, 1 }, auraSize = { 10, 30, 1 },
 }
 
 local ROLES = { { value = "auto", label = "Automatic" }, { value = "tank", label = "Tank" },
     { value = "damage", label = "Damage or healer" } }
 local NAME_COLORS = { { value = "white", label = "White" }, { value = "unit", label = "Class or reaction" } }
 local CAST_STYLES = { { value = "auro", label = "AuroUI" }, { value = "blizzard", label = "Blizzard" } }
+local AURA_STYLES = { { value = "blizzard", label = "Blizzard" }, { value = "auro", label = "AuroUI" } }
 -- The engine's health text formats, without custom text.
 local FORMATS = {}
 for _, choice in ipairs(engine.UnitFrame.formats) do
     if choice.value ~= "custom" then FORMATS[#FORMATS + 1] = choice end
 end
 local CHOICES = { threatRole = ROLES, nameColor = NAME_COLORS, castStyle = CAST_STYLES, healthFormat = FORMATS,
-    numberStyle = engine.UnitFrame.numberStyles, textStyle = engine.UnitFrame.textStyles }
+    numberStyle = engine.UnitFrame.numberStyles, textStyle = engine.UnitFrame.textStyles, auraStyle = AURA_STYLES }
 
--- EverPlates 0.4.1's defaults, without its display choice and its own aura
--- row (review decisions 1 and 2). The cast target name (decision 3) came
--- later, in the engine's cast bar.
+-- EverPlates 0.4.1's defaults, without its display choice (review decision
+-- 2). The cast target name (decision 3) came later, in the engine's cast bar;
+-- its own aura row (decision 1, reversed) came later as a choice, off by
+-- default: Blizzard's auras stay unless the player picks AuroUI's.
 local defaults = {
     width = 110, height = 10, nameFontSize = 11, textStyle = "outline",
     threatColor = true, threatRole = "auto", offTankColor = true, tappedColor = true, healthGradient = false,
@@ -43,6 +46,7 @@ local defaults = {
     executePercent = 0, executeColor = false,
     healthFormat = "none", numberStyle = "short",
     showCast = true, castStyle = "auro", castHeight = 14, castTarget = true,
+    auraStyle = "blizzard", auraPriority = true, auraOnlyMine = true, auraDebuffs = 4, auraBuffs = 2, auraSize = 18,
     showPrediction = true, predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true,
     predictMaxLoss = true,
 }
@@ -281,7 +285,7 @@ local COLOR_DESCRIPTIONS = {
 local settings = {
     { type = "header", label = "General" },
     toggle("friendlyNameOnly", "Name-only friendly plates",
-        "Friendly plates show only the name; Blizzard's auras stay."),
+        "Friendly plates show only the name. Auras stay as Blizzard shows them there."),
     toggle("idleEnemyNameOnly", "Name-only idle enemies",
         "Enemy NPCs out of combat and not your target show only their name, in their reaction color. "
         .. "The bar returns when they fight or you target them."),
@@ -322,6 +326,28 @@ local settings = {
     needs({ type = "range", key = "castHeight", label = "Cast bar height", min = LIMITS.castHeight[1],
       max = LIMITS.castHeight[2], step = 1, description = "The AuroUI cast bar's height under the plate." },
       function() return db.showCast and db.castStyle == "auro" end, "Choose the AuroUI cast bar first."),
+
+    { type = "header", label = "Auras" },
+    choose("auraStyle", "Aura display",
+        "Blizzard's is the game's own aura display. AuroUI's is a row of icons above the name; the game picks "
+        .. "and times the auras, in combat too. Crowd control and loss of control stay Blizzard's either way."),
+    needs({ type = "toggle", key = "auraPriority", label = "Highlight priority auras",
+      description = "Debuffs your group can dispel and enemy buffs you can purge or steal come first, with an "
+          .. "accent border." },
+      function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
+    needs({ type = "toggle", key = "auraOnlyMine", label = "Only your debuffs",
+      description = "Shows only the debuffs you and your pet cast, as Blizzard's does on enemies." },
+      function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
+    needs({ type = "range", key = "auraDebuffs", label = "Debuff icons", min = LIMITS.auraDebuffs[1],
+      max = LIMITS.auraDebuffs[2], step = 1, description = "The most debuffs shown. 0 shows none." },
+      function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
+    needs({ type = "range", key = "auraBuffs", label = "Buff icons", min = LIMITS.auraBuffs[1],
+      max = LIMITS.auraBuffs[2], step = 1,
+      description = "The most buffs shown: those you or your group can dispel, purge or steal. 0 shows none." },
+      function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
+    needs({ type = "range", key = "auraSize", label = "Aura icon size", min = LIMITS.auraSize[1],
+      max = LIMITS.auraSize[2], step = 1, description = "The size of each aura icon." },
+      function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
 
     { type = "header", label = "Text" },
     range("nameFontSize", "Name size", "The size of the name above the bar."),
@@ -461,8 +487,8 @@ handle = engine:RegisterModule(addonName, {
     description = "Flat plates with role-aware threat colors, target emphasis and name-only plates.",
     settings = settings,
     conflicts = { "ElvUI", "Plater", "Kui_Nameplates", "TidyPlates_ThreatPlates", "Platynator" },
-    about = "Flat nameplates with role-aware threat colors. Blizzard's auras, widgets and icons stay; "
-        .. "turning it off gives Blizzard's plates back.",
+    about = "Flat nameplates with role-aware threat colors. Blizzard's auras (or an optional AuroUI aura row), "
+        .. "widgets and icons stay; turning it off gives Blizzard's plates back.",
     controls = {
         { label = function() return "Refresh plates" end, action = refresh,
           description = "Draws every visible nameplate again. Also /auro plates refresh." },

@@ -134,7 +134,9 @@ Confirmed by the user on 2026-12-19: keep these decisions as built.
 1. **Auras stay Blizzard's.** Forever hides aura data in combat and
    Blizzard's nameplate list is already client-drawn and curated;
    EverPlates' own row was off by default. The priority highlight goes
-   with it. (PLT-07 partial.)
+   with it. **Reversed later at the user's request:** AuroPlates' own row
+   and the priority highlight are an option, with Blizzard's display still
+   the default (see As built). (PLT-07 done.)
 2. **No display choice.** Turning AuroPlates off gives Blizzard's plates
    back live; EverPlates' Hidden display was the same as Blizzard's
    "show enemy plates" setting, which stays on the page.
@@ -146,7 +148,6 @@ Confirmed by the user on 2026-12-19: keep these decisions as built.
 
 ### Drop or defer
 
-- AuroPlates' own aura row and priority highlight (decision 1).
 - The cast target name (decision 3).
 
 ## Build order
@@ -185,9 +186,22 @@ prediction, CVars, settings, tests and docs. Rows PLT-01 to PLT-12.
   and routed to the overlay of the unit token; nothing else listens.
   Target and focus changes redo every overlay; the mouseover ticker runs
   only while a highlight shows.
-- **Not built:** AuroPlates' own aura row and priority highlight (decision
-  1), the display choice (decision 2), the cast target name (decision 3),
-  EverPlates' status text on the bar (dead, offline, AFK) and custom
+- **Auras (PLT-07, decision 1 reversed):** Aura display chooses
+  Blizzard's (the default) or AuroPlates' row above the name, drawn by the
+  engine's client `AuraContainer` (`Auras:CreateContainer`,
+  `StyleButton`), so the client finds, sorts and times auras in combat and
+  AuroPlates reads no aura data. The priority highlight is the client's own
+  filters rather than EverPlates' reads of aura fields: debuffs your group
+  can dispel (`HARMFUL|RAID`) and buffs you can purge or steal
+  (`HELPFUL|RAID_PLAYER_DISPELLABLE`) come first in accent borders, then
+  the other debuffs (`|!RAID`) with debuff-type borders. A client that
+  refuses the negation gets the groups without it; one that refuses the row
+  keeps Blizzard's. Only Blizzard's `DebuffListFrame` and `BuffListFrame`
+  fade, only while the row shows (not on name-only plates); crowd control
+  and loss of control stay. Containers cannot be destroyed, so each
+  overlay keeps one per set of groups and hides the others.
+- **Not built:** the display choice (decision 2), the cast target name
+  (decision 3), EverPlates' status text on the bar (dead, offline, AFK) and custom
   health text.
 - **Tests:** `dev/tests/plates.lua` (overlays and skipped plates, fading
   and giving back with Blizzard's old alpha, colors and every threat

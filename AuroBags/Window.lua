@@ -556,6 +556,8 @@ function bags:Rebuild()
     self:UpdateHeader()
     self:Layout()
     self:UpdateFooter()
+    -- The bank view (Bank.lua) follows the same contents, tab and order.
+    self:RebuildBank()
 end
 
 -- Redraws the shown slots where they are.
@@ -564,6 +566,7 @@ function bags:UpdateSlots()
     if not window then return end
     for _, button in ipairs(window.slots) do self:UpdateSlot(button) end
     self:UpdateHeader()
+    self:UpdateBankSlots()
 end
 
 function bags:UpdateCooldowns()
@@ -575,6 +578,7 @@ function bags:UpdateBagSlot(bag, slot)
     local window = self.window
     local button = window and window.pool[bag] and window.pool[bag][slot]
     if button and button:IsShown() then self:UpdateSlot(button) end
+    self:UpdateBankSlot(bag, slot)
 end
 
 -- Sizes and fonts changed.
@@ -586,6 +590,7 @@ function bags:Restyle()
     end
     eachPooled(function(button) self:StyleSlot(button) end)
     self:Rebuild()
+    self:RestyleBank()
 end
 
 -- Bag contents changed. The grid is kept built out of combat even while

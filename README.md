@@ -20,18 +20,20 @@ each off until turned on:
 - **AuroPanel:** an information bar (bottom edge in Aurochs, top edge in
   Classic and Modern) with an experience strip: zone,
   friends, guild, gold across characters, bags, durability, performance,
-  time, menus and other addons' data feeds.
+  time, menus and other addons' data feeds; AuroBars' status bars can run
+  along it.
 - **AuroChat:** a flat look for Blizzard's chat windows with flat button
   glyphs, web links, keyword highlights, a repeat filter, chat history, the
   lines you typed kept over a reload, and a copy box.
 - **AuroBags:** every bag in one window with search (including equipment
-  sets), filter tabs, set markers, junk selling and sorting; the bank stays
-  Blizzard's.
+  sets), filter tabs, set markers, junk selling and sorting, and an optional
+  bank view beside Blizzard's bank with Deposit, Take and Restock.
 - **AuroPlates:** flat nameplates with role-aware threat colors, target
-  emphasis, name-only plates, cast bars with the cast's target and a
-  priority aura row; Blizzard's auras stay.
+  emphasis, name-only plates, cast bars with the cast's target, and
+  Blizzard's auras or an AuroUI aura row with a priority highlight.
 - **AuroMeter:** a damage, healing and threat meter over the client's own
-  meter data, with past fights, spell breakdowns, death recaps and reports.
+  meter data, with past fights, spell breakdowns, death recaps, reports and
+  an optional second window.
 - **AuroAlts:** gold, items, mail, currencies, professions, recipes and
   lockouts across your characters, with item tooltips that say who holds,
   crafts or can learn what.

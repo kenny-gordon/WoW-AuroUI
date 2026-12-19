@@ -13,12 +13,14 @@ local LIMITS = { slotSize = { 24, 48 }, spacing = { 0, 8 }, perRow = { 6, 24 }, 
 
 local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label = "By type" } }
 
--- EverBags 0.4.1's defaults, without its bank and Hide Blizzard bags keys
--- (review decisions 1 and 2).
+-- EverBags 0.4.1's defaults, without its Hide Blizzard bags key (review
+-- decision 2). The bank view and restock (decision 1, reversed by the user on
+-- 2026-12-19) are off by default: Blizzard's bank is then exactly as before.
 local defaults = {
     compact = true, collapseEmpty = false, order = "bag", tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
-    autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false,
+    autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
+    restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
     position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -98, y = 24 },
 }
@@ -43,6 +45,18 @@ local function copy(value)
     local result = {}
     for key, inner in pairs(value) do result[key] = copy(inner) end
     return result
+end
+
+-- The restock list: item ID -> a whole count above 0, per character.
+local function repairRestock(store)
+    local char = type(store) == "table" and store.char
+    if type(char) ~= "table" then return end
+    if type(char.restock) ~= "table" then char.restock = {} return end
+    for key, value in pairs(char.restock) do
+        if type(key) ~= "number" or key < 1 or key % 1 ~= 0 or type(value) ~= "number" or value < 1 or value % 1 ~= 0 then
+            char.restock[key] = nil
+        end
+    end
 end
 
 -- Keeps the entries of an item ID set that are true.
@@ -181,8 +195,35 @@ local function onCommand(rest)
         if active() then bags:ToggleJunkProtection(argument) end
     elseif command == "reset" then
         resetPosition()
+    elseif command == "deposit" then
+        if active() then bags:MoveShown("in") end
+    elseif command == "withdraw" or command == "take" then
+        if active() then bags:MoveShown("out") end
+    elseif command == "restock" then
+        local first, count = argument:match("^(.-)%s+(%d+)$")
+        if argument == "" then
+            if active() then bags:Restock() end
+        elseif argument:lower() == "list" then
+            local lines = bags:RestockLines()
+            if #lines == 0 then return say("the restock list is empty.") end
+            say("restock list: " .. table.concat(lines, ", ") .. ".")
+        elseif argument:lower() == "clear" then
+            bags:ClearRestock()
+            say("the restock list is cleared.")
+        elseif first then
+            local id = itemOf(first)
+            local kept = bags:SetRestock(id, count)
+            if kept then
+                say(string.format("restock %s to %d.", bags.ItemLabel(id), kept))
+            elseif kept == nil and id and tonumber(count) == 0 then
+                say(string.format("%s is off the restock list.", bags.ItemLabel(id)))
+            end
+        else
+            say("use /auro bags restock [<item ID or link> <count> | list | clear].")
+        end
     else
-        say("use /auro bags [toggle], sort, selljunk, junk <item>, protect <item ID>, reset, enable or disable.")
+        say("use /auro bags [toggle], sort, selljunk, junk <item>, protect <item ID>, deposit, withdraw, "
+            .. "restock, reset, enable or disable.")
     end
 end
 
@@ -250,6 +291,19 @@ local settings = {
       description = "Blizzard's cleanup fills your bags from the last slot instead of the first.",
       disabled = function() return not bags:CanReverseSort() end,
       disabledReason = "This client cannot change the sort direction." }),
+    { type = "header", label = "Bank" },
+    setting({ type = "toggle", key = "bankView", label = "Bank view",
+      description = "Every purchased tab of the bank Blizzard's bank shows, in one AuroUI window beside it, with "
+          .. "Deposit and Take for the items your search or tab shows. Buying tabs stays in Blizzard's bank.",
+      apply = function() if bags.active then bags:ApplyBank() end end }),
+    setting({ type = "toggle", key = "restock", label = "Restock when the bank opens",
+      description = "Takes items from the bank until your bags hold the counts on this character's restock "
+          .. "list. Set them with /auro bags restock <item> <count>.", apply = function() end }),
+    { type = "button", label = "Clear the restock list", confirm = true,
+      description = "Forgets this character's restock counts. /auro bags restock list shows them.",
+      disabled = function() return bags:RestockCount() == 0 end,
+      disabledReason = "the restock list is empty",
+      action = function() bags:ClearRestock() end },
     { type = "header", label = "Size and layout" },
     range("slotSize", "Slot size", 1, "The width and height of each item slot."),
     range("spacing", "Spacing", 1, "The gap between slots."),
@@ -303,6 +357,7 @@ local function registerEvents()
     for _, event in ipairs(OPENERS) do
         handle:RegisterEvent(event, function()
             if event == "MERCHANT_SHOW" then bags.atMerchant = true end
+            if event == "BANKFRAME_OPENED" then bags:BankOpened() end
             if not bags.active then return end
             handle:Coalesce("open", function() bags:Open() end, 0)
             if event == "MERCHANT_SHOW" then
@@ -311,6 +366,7 @@ local function registerEvents()
             end
         end)
     end
+    handle:RegisterEvent("BANKFRAME_CLOSED", function() bags:BankClosed() end)
     handle:RegisterEvent("MERCHANT_CLOSED", function()
         bags.atMerchant = false
         if bags.active and bags.window then bags:UpdateHeader() end
@@ -325,6 +381,7 @@ local function registerEvents()
             end
         end
         bags:PlaceWindow()
+        bags:BankAfterCombat()
     end)
 end
 
@@ -336,9 +393,10 @@ handle = engine:RegisterModule(addonName, {
     appearance = true,
     secure = true,
     defaults = defaults,
+    charDefaults = { restock = {} },
     category = "Interface",
     command = "bags",
-    description = "One window with search, filter tabs, junk selling and sorting.",
+    description = "One window with search, filter tabs, junk selling, sorting and a bank view.",
     settings = settings,
     readability = {
         compact = { slotSize = 32 }, comfortable = { slotSize = 36 },
@@ -346,7 +404,8 @@ handle = engine:RegisterModule(addonName, {
     },
     conflicts = { "ElvUI", "Bagnon", "AdiBags", "ArkInventory", "BetterBags", "Baganator", "Combuctor", "OneBag3" },
     about = "All your bags in one window with search, tabs, junk selling and sorting. "
-        .. "Blizzard's bag frames are hidden while it is on; the bank stays Blizzard's.",
+        .. "Blizzard's bag frames are hidden while it is on. The bank view and restock are optional; buying bank "
+        .. "tabs stays in Blizzard's bank.",
     selfTest = function(add)
         if bags.window then add("pass", "The bag window is built.")
         else add("fail", "The bag window was not built.") end
@@ -356,10 +415,11 @@ handle = engine:RegisterModule(addonName, {
         { label = function() return "Sort" end, action = function() if active() then bags:Sort() end end,
           description = "Blizzard's bag cleanup. Also /auro bags sort." },
     },
-    setup = function(saved)
+    setup = function(saved, store)
         repair(saved)
+        repairRestock(store)
         db = saved
-        bags.db, bags.handle = saved, handle
+        bags.db, bags.handle, bags.store = saved, handle, store
         bags.activeTab = "all"
         engine.Layout:Register(addonName, "window", {
             label = "Bags",
@@ -378,8 +438,8 @@ handle = engine:RegisterModule(addonName, {
         })
     end,
     onEnable = function()
-        -- Merchant events are not heard while off.
-        bags.atMerchant = false
+        -- Merchant and bank events are not heard while off.
+        bags.atMerchant, bags.bankOpen = false, false
         registerEvents()
         handle:HideBlizzard("containerFrames")
         handle:Publish("bagToggle", toggle)
@@ -387,6 +447,8 @@ handle = engine:RegisterModule(addonName, {
     end,
     onDisable = function()
         bags.atMerchant = false
+        bags:StopMoves()
+        bags:HideBankView()
         bags:Apply(false)
     end,
     onProfile = function(saved)
@@ -394,7 +456,10 @@ handle = engine:RegisterModule(addonName, {
         db = saved
         bags.db = saved
         bags.activeTab = "all"
-        if bags.active then bags:Apply() end
+        if bags.active then
+            bags:Apply()
+            bags:ApplyBank()
+        end
     end,
     onCommand = onCommand,
 })

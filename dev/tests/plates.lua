@@ -188,6 +188,29 @@ env.UnitHealthPercent = function(token, _, curve)
 end
 
 local created = client.install(env)
+-- The client's aura container (as in auras.lua).
+state.containers = {}
+local createFrame = env.CreateFrame
+env.CreateFrame = function(kind, name, parent, template)
+    local frame = createFrame(kind, name, parent, template)
+    if kind ~= "AuraContainer" then return frame end
+    frame.groups, frame.layouts = {}, {}
+    function frame:SetUnit(token) self.auraUnit = token end
+    function frame:AddAuraGroup(key, filter, opts)
+        if state.refuseFilter and filter:find(state.refuseFilter, 1, true) then error("bad filter") end
+        self.groups[key] = { filter = filter, opts = opts }
+    end
+    function frame:SetFlowLayoutAnchorPoint(point) self.flowAnchor = point end
+    function frame:SetFlowLayoutGrowthDirection(a, b) self.growth = { a, b } end
+    function frame:SetFlowLayoutMaximumLineSize(size) self.lineSize = size end
+    function frame:SetAuraGroupLayout(key, layout) self.layouts[key] = layout end
+    state.containers[#state.containers + 1] = frame
+    return frame
+end
+env.AuraContainerSortMethod = { Expiration = "expiration", Name = "name", AuraInstanceIDOnly = "id" }
+env.AuraContainerSortDirection = { Normal = "normal", Reverse = "reverse" }
+env.AnchorUtil = { FlowDirection = { Left = "left", Right = "right", Down = "down", Up = "up" } }
+env.Enum.CustomAuraButtonDispelTypeTextureStyle = { PreserveAsset = 1 }
 local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 env.LibStub = function(name, silent)
     if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
@@ -242,6 +265,7 @@ end
 
 local PARTS = { "HealthBarsContainer", "name", "LevelFrame", "PlayerLevelDiffFrame", "RaidTargetFrame",
     "ClassificationFrame", "CastBarsContainer", "AurasFrame", "WidgetContainer", "SoftTargetFrame" }
+local AURA_LISTS = { "DebuffListFrame", "BuffListFrame", "CrowdControlListFrame", "LossOfControlFrame" }
 local function unitFrame(label)
     local frame = client.widget("Button", nil, nil)
     for _, key in ipairs(PARTS) do
@@ -253,6 +277,9 @@ local function unitFrame(label)
         return state.pvp[token] == true
     end)
     rawset(frame, "setToken", function(value) token = value end)
+    for _, key in ipairs(AURA_LISTS) do
+        rawset(frame.AurasFrame, key, guard(client.widget("Frame", nil, frame.AurasFrame), label .. ".AurasFrame." .. key))
+    end
     for _, key in ipairs(PARTS) do guard(frame[key], label .. "." .. key) end
     return guard(frame, label)
 end
@@ -663,6 +690,93 @@ assert(ogre.cast.target.hidden, "the cast target name off")
 set("castTarget", true)
 noWrites("indicators")
 
+-- Auras (PLT-07): Blizzard's by default, or AuroUI's row ------------------------------------------------------
+
+-- The client creating a button in a container's group.
+local function spawn(container, key)
+    local button = client.widget("Button")
+    button.registered = {}
+    function button:SetIcon(region) self.registered.icon = region end
+    function button:SetApplicationCount(region) self.registered.count = region end
+    function button:SetDurationText(region) self.registered.time = region end
+    function button:SetDurationCooldown(cooldown) self.registered.sweep = cooldown end
+    function button:AddDispelTypeTexture(texture, info)
+        self.dispel = self.dispel or {}
+        self.dispel[#self.dispel + 1] = { texture, info }
+    end
+    container.groups[key].opts.initializeFrame(button)
+    return button
+end
+local function list(token, key) return part(token, "AurasFrame")[key] end
+
+assert(plates.db.auraStyle == "blizzard" and #state.containers == 0 and not ogre.auraRow, "Blizzard's auras by default")
+for _, key in ipairs(AURA_LISTS) do assert(list("nameplate1", key):GetAlpha() == 1, key .. " Blizzard's") end
+assert(setting("Highlight priority auras").disabled(), "the row's settings wait for the AuroUI display")
+set("auraStyle", "auro")
+assert(not setting("Highlight priority auras").disabled())
+local row = ogre.auraSet
+assert(row and row.auraUnit == "nameplate1" and not row.hidden and not ogre.auraRow.hidden, "AuroUI's row")
+assert(row.groups.dispel.filter == "HARMFUL|RAID|INCLUDE_NAME_PLATE_ONLY" and row.groups.dispel.opts.maxFrameCount == 4,
+    "dispellable debuffs first")
+assert(row.groups.steal.filter == "HELPFUL|RAID_PLAYER_DISPELLABLE" and row.groups.steal.opts.maxFrameCount == 2,
+    "then buffs you can purge or steal")
+assert(row.groups.debuffs.filter == "HARMFUL|INCLUDE_NAME_PLATE_ONLY|PLAYER|!RAID", "then your other debuffs")
+assert(ogre.auraRow.points[1][1] == "BOTTOM" and ogre.auraRow.points[1][2] == ogre.nameText, "above the name")
+assert(row.flowAnchor == "BOTTOMLEFT" and row.growth[1] == "right" and row.growth[2] == "up"
+    and close(row.lineSize, ogre.width) and row.layouts.debuffs.elementWidth == 18, "laid out along the plate")
+assert(list("nameplate1", "DebuffListFrame"):GetAlpha() == 0 and list("nameplate1", "BuffListFrame"):GetAlpha() == 0,
+    "Blizzard's buffs and debuffs give way")
+assert(list("nameplate1", "CrowdControlListFrame"):GetAlpha() == 1 and list("nameplate1", "LossOfControlFrame"):GetAlpha() == 1
+    and alpha("nameplate1", "AurasFrame") == 1, "crowd control and loss of control stay")
+-- The priority highlight: the accent border; other debuffs their type.
+local accent = engine.Skin:GetColors("AuroPlates").accent
+local priority = spawn(row, "dispel")
+local edge = priority.auro.edges[1].colorTexture
+assert(edge[1] == accent[1] and edge[2] == accent[2] and edge[3] == accent[3], "priority auras in the accent")
+assert(not priority.dispel and priority.registered.icon and priority.registered.sweep, "drawn by the client")
+local debuff = spawn(row, "debuffs")
+assert(debuff.dispel and #debuff.dispel == 4, "other debuffs show their type")
+assert(#state.errors == 0, state.errors[1])
+-- Settings: a new set of groups gets its own container; the old one hides.
+set("auraPriority", false)
+local plain = ogre.auraSet
+assert(plain ~= row and row.hidden and not plain.hidden, "a container per set of groups")
+assert(plain.groups.debuffs.filter == "HARMFUL|INCLUDE_NAME_PLATE_ONLY|PLAYER" and plain.groups.buffs
+    and not plain.groups.dispel, "no priority groups")
+set("auraOnlyMine", false)
+assert(ogre.auraSet.groups.debuffs.filter == "HARMFUL|INCLUDE_NAME_PLATE_ONLY", "everyone's debuffs")
+set("auraOnlyMine", true)
+assert(ogre.auraSet == plain, "containers are reused")
+set("auraSize", 24)
+assert(debuff.width == 24 and plain.layouts.debuffs.elementWidth == 24, "icon size")
+set("auraSize", 18)
+set("auraPriority", true)
+assert(ogre.auraSet == row and not row.hidden and plain.hidden)
+-- Name-only plates hide the row and keep Blizzard's.
+set("friendlyNameOnly", true)
+assert(priest.nameOnly and priest.auraRow.hidden and list("nameplate2", "DebuffListFrame"):GetAlpha() == 1,
+    "name-only plates keep Blizzard's auras")
+set("friendlyNameOnly", false)
+assert(not priest.auraRow.hidden and list("nameplate2", "DebuffListFrame"):GetAlpha() == 0)
+-- A client refusing "!RAID" gets the groups without it.
+state.refuseFilter = "!RAID"
+set("auraDebuffs", 3)
+assert(ogre.auraSet.groups.debuffs.filter == "HARMFUL|INCLUDE_NAME_PLATE_ONLY|PLAYER", "the plain fallback")
+state.refuseFilter = "HARMFUL"
+set("auraDebuffs", 5)
+assert(not ogre.auraSet and ogre.auraRow.hidden and list("nameplate1", "DebuffListFrame"):GetAlpha() == 1,
+    "a refused row keeps Blizzard's auras")
+state.refuseFilter = nil
+set("auraDebuffs", 4)
+assert(ogre.auraSet == row)
+-- Back to Blizzard's.
+set("auraStyle", "blizzard")
+assert(not ogre.auraSet and ogre.auraRow.hidden and row.hidden, "AuroUI's row hidden")
+for _, key in ipairs(AURA_LISTS) do assert(list("nameplate1", key):GetAlpha() == 1, key .. " given back") end
+set("auraStyle", "auro")
+assert(ogre.auraSet == row and list("nameplate1", "BuffListFrame"):GetAlpha() == 0)
+noWrites("auras")
+
 -- Units come and go; unit frames are pooled (PLT-12) ---------------------------------------------------------------
 
 state.alias.mouseover = "nameplate1"
@@ -841,6 +955,12 @@ for token in pairs(state.plates) do
         assert(alpha(token, key) == (token == "nameplate1" and key == "name" and 0.7 or 1),
             token .. "." .. key .. " given back")
     end
+    for _, key in ipairs(AURA_LISTS) do
+        assert(list(token, key):GetAlpha() == 1, token .. "." .. key .. " given back")
+    end
+end
+for _, frame in pairs(plates.overlays) do
+    assert(not frame.auraSet and (not frame.auraRow or frame.auraRow.hidden), "every aura row hidden")
 end
 for _, frame in pairs(plates.overlays) do assert(frame.hidden and not frame.active, "every overlay hidden") end
 assert(next(plates.recorded) == nil, "nothing left recorded")
@@ -848,5 +968,5 @@ fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 assert(next(plates.byUnit) == nil, "silent while off")
 noWrites("off")
 assert(#state.errors == 0, state.errors[1])
-print("AuroPlates: overlays, Blizzard's parts, colors and threat, target, name-only, level, execute, casts, "
+print("AuroPlates: overlays, Blizzard's parts, colors and threat, target, name-only, level, execute, casts, auras, "
     .. "pooling, settings, commands, repair and turning off passed")

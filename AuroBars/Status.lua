@@ -28,6 +28,10 @@ bars.STATUS_FORMATS = {
     { value = "percent", label = "24.7%" },
     { value = "remaining", label = "3,766 to go" },
 }
+bars.STATUS_PLACEMENT = {
+    { value = "bars", label = "Above the action bars" },
+    { value = "panel", label = "Along AuroPanel" },
+}
 
 -- Blizzard's size in Classic and Modern (Blizzard_StatusTrackingBar, Camelot
 -- constants): rows 1192 wide and 17 high, stacked so their borders meet,
@@ -37,6 +41,7 @@ local LOOK = { width = 1192, height = 17, spacing = -1 }
 bars.BLIZZARD_STATUS = LOOK
 
 local holder, rows = nil, {}
+local provider, providerKinds
 local readings = {}
 local hovered = false
 
@@ -44,6 +49,16 @@ local function config() return bars.db.status end
 local function blizzardLook() return engine.Layout:IsBlizzard() end
 local function statusOn() return config().enabled or blizzardLook() end
 bars.StatusOn = function() return statusOn() end
+
+-- PNL-09: in Aurochs the bars can run along AuroPanel's inner edge instead,
+-- as EverBars' do. AuroBars publishes progressEdge; AuroPanel calls its
+-- LayoutEdge in place of its own strips and counts the height in its inset.
+local function onPanel()
+    if blizzardLook() or not bars.active or bars.released then return false end
+    local cfg = config()
+    return cfg.enabled and cfg.placement == "panel" and engine.Layout:GetShared("panelEdge") ~= nil
+end
+bars.StatusOnPanel = function() return onPanel() end
 
 local function read(kind)
     if kind == "xp" then return Progress:XP() end
@@ -149,6 +164,10 @@ end
 
 local function draw()
     if not holder then return end
+    if onPanel() then
+        for _, kind in ipairs(visible()) do if rows[kind] then fill(rows[kind]) end end
+        return
+    end
     local cfg = config()
     local blizzard = blizzardLook()
     local width, height = bars:StatusSize()
@@ -160,6 +179,7 @@ local function draw()
     for _, kind in ipairs(visible()) do
         local row = rows[kind] or newRow(kind)
         local px = engine.Pixel:Px(1, row.frame)
+        row.frame:SetParent(holder)
         row.frame:ClearAllPoints()
         row.frame:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, y)
         row.frame:SetSize(width, rowHeight)
@@ -170,6 +190,51 @@ local function draw()
     end
 end
 bars.DrawStatus = function() draw() end
+
+-- Lays the rows along the panel frame, nearest the panel first, outward from
+-- its inner edge (below a top panel, above a bottom one). Returns their height.
+local function layoutEdge(_, frame, edge, offset)
+    for _, row in pairs(rows) do row.frame:Hide() end
+    if not onPanel() then return 0 end
+    local height, used = config().height, 0
+    offset = offset or 0
+    local top = edge == "TOP"
+    for _, kind in ipairs(visible()) do
+        local row = rows[kind] or newRow(kind)
+        local px = engine.Pixel:Px(1, frame)
+        row.frame:SetParent(frame)
+        row.frame:ClearAllPoints()
+        if top then
+            row.frame:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(offset + used))
+            row.frame:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -(offset + used))
+        else
+            row.frame:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, offset + used)
+            row.frame:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, offset + used)
+        end
+        row.frame:SetHeight(height)
+        for _, bar in ipairs({ row.rested, row.quest, row.bar }) do inner(bar, row.frame, px) end
+        row.frame:Show()
+        fill(row)
+        used = used + height
+    end
+    return used
+end
+
+-- One provider per set of rows: a new table when the set changes, so the
+-- shared value changes and AuroPanel lays its edge out again.
+local function publishProvider()
+    if not bars.handle then return end
+    local value
+    if onPanel() then
+        local kinds = table.concat(visible(), ",")
+        if not provider or providerKinds ~= kinds then
+            provider, providerKinds = { replaces = true, LayoutEdge = layoutEdge }, kinds
+        end
+        value = provider
+    end
+    bars.handle:Publish("progressEdge", value)
+end
+bars.PublishStatusEdge = function() publishProvider() end
 bars.StatusRows = function() return rows end
 
 local function ensureHolder()
@@ -194,7 +259,8 @@ function bars:StatusHover(on, frame, row)
     end
     local data = row and readings[row.kind]
     if not data then return end
-    GameTooltip:SetOwner(frame, "ANCHOR_TOP")
+    local below = onPanel() and engine.Layout:GetShared("panelEdge") == "TOP"
+    GameTooltip:SetOwner(frame, below and "ANCHOR_BOTTOM" or "ANCHOR_TOP")
     GameTooltip:ClearLines()
     if row.kind == "xp" then
         GameTooltip:AddLine("Level " .. data.level, 1, 1, 1)
@@ -260,13 +326,17 @@ bars:RegisterExtra("status", {
     config = config,
     size = function() return bars:StatusSize() end,
     shown = function()
-        if not statusOn() then return false end
+        if not statusOn() or onPanel() then return false end
         refresh()
         return #visible() > 0
     end,
     apply = function(own)
         -- Blizzard's bars come back whenever AuroBars' are not on screen.
-        if own then
+        if onPanel() then
+            refresh()
+            bars.handle:HideBlizzard("status")
+            holder:Hide()
+        elseif own then
             bars.handle:HideBlizzard("status")
             draw()
             holder:Show()
@@ -274,5 +344,6 @@ bars:RegisterExtra("status", {
             if bars.handle then bars.handle:RestoreBlizzard("status") end
             holder:Hide()
         end
+        publishProvider()
     end,
 })

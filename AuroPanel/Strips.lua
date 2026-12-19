@@ -73,11 +73,21 @@ local function fill(strip)
     strip.text:SetText(text(kind, data))
 end
 
+-- PNL-09: AuroBars' status bars placed along the panel (progressEdge). Its
+-- provider replaces these strips; AuroBars hides Blizzard's bars itself.
+function panel:EdgeProvider()
+    local provider = engine.Layout:GetShared("progressEdge")
+    if type(provider) == "table" and type(provider.LayoutEdge) == "function" and provider.replaces then
+        return provider
+    end
+end
+
 -- The strips that show now, nearest the panel first. None in Classic and
 -- Modern: AuroBars' status bars sit in Blizzard's place above bar 1 there.
+-- None either while AuroBars' bars run along the panel.
 function panel:VisibleStrips()
     local shown = {}
-    if not (self.db and self.active) or engine.Layout:IsBlizzard() then return shown end
+    if not (self.db and self.active) or engine.Layout:IsBlizzard() or self:EdgeProvider() then return shown end
     for _, kind in ipairs(KINDS) do
         if self.db[SETTING[kind]] and readings[kind] then shown[#shown + 1] = kind end
     end
@@ -111,6 +121,16 @@ end
 -- Places the strips outward from the panel's inner edge; returns their height.
 function panel:LayoutStrips()
     for _, strip in pairs(strips) do strip.frame:Hide() end
+    local provider = not engine.Layout:IsBlizzard() and self:EdgeProvider()
+    if provider then
+        blizzardStatus(false)
+        local ok, used = pcall(provider.LayoutEdge, provider, self.frame, self:Edge(), 0)
+        if not ok then
+            self:Report({ id = "progressEdge", label = "AuroBars' status bars" }, "layout", used)
+            return 0
+        end
+        return math.max(0, engine.SafeNumber(used, 0))
+    end
     local shown = self:VisibleStrips()
     blizzardStatus(#shown > 0)
     if #shown == 0 then return 0 end

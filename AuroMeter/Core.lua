@@ -1,6 +1,7 @@
 -- AuroMeter: settings, repair, visibility, events, commands and module
 -- registration (/auro meter). Data.lua reads the client, Window.lua draws
--- the meter, Breakdown.lua the spell panel, Report.lua posts to chat.
+-- the meter (and the optional second window), Breakdown.lua the spell panel,
+-- Report.lua posts to chat.
 -- Review: Docs/Reviews/M14-AuroMeter.md.
 local addonName, meter = ...
 local engine = AuroEngine
@@ -28,6 +29,9 @@ local defaults = {
     showRank = true, perSecond = true, showPercent = false, showIcons = true, pinPlayer = true,
     threatWarning = 90, reportLines = 5, reportChannel = "auto",
     position = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -4 },
+    -- The second window (EverMeter's Second.lua): off, Healing, its own spot.
+    second = false, secondMode = "healing", secondSegment = "current",
+    secondPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -94 },
 }
 meter.defaults = defaults
 
@@ -39,6 +43,14 @@ local positions = {
     aurochs = defaults.position,
     classic = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -605 },
     modern = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 5, y = -5 },
+}
+
+-- The second window's spot: under the meter in Aurochs and Modern (the
+-- default window is 86 high), beside it in Classic, where the chat is below.
+local secondPositions = {
+    aurochs = defaults.secondPosition,
+    classic = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 388, y = -605 },
+    modern = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 5, y = -95 },
 }
 
 local function say(text) print("AuroMeter: " .. text) end
@@ -79,9 +91,12 @@ local function repair(saved)
     end
     if not meter:ModeById(saved.mode) then restore("mode") end
     if not meter.SEGMENTS[saved.segment] then restore("segment") end
+    if not meter:ModeById(saved.secondMode) then restore("secondMode") end
+    if not meter.SEGMENTS[saved.secondSegment] then restore("secondSegment") end
     if not oneOf(meter.VISIBILITY, saved.visibility) then restore("visibility") end
     if not oneOf(meter.CHANNELS, saved.reportChannel) then restore("reportChannel") end
     if not engine.Layout:IsValidPosition(saved.position) then restore("position") end
+    if not engine.Layout:IsValidPosition(saved.secondPosition) then restore("secondPosition") end
     if #fixed > 0 then
         engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
             .. table.concat(fixed, ", ") .. ".")
@@ -110,13 +125,18 @@ function meter:ShouldShow()
     return true
 end
 
+-- The second window shows when the meter does and it is turned on.
 function meter:UpdateVisibility()
     local frame = self.frame
     if not frame then return end
     local show = self:ShouldShow()
-    if show == frame:IsShown() then return end
-    frame:SetShown(show)
-    if show then self:Refresh() end
+    for _, window in ipairs({ meter, meter.second }) do
+        local shown = show and (window == meter or db.second == true)
+        if window.frame and shown ~= window.frame:IsShown() then
+            window.frame:SetShown(shown)
+            if shown then window:Refresh() end
+        end
+    end
 end
 
 -- Applying --------------------------------------------------------------------------------------
@@ -129,6 +149,23 @@ local function applyNative()
     end
 end
 
+-- Built the first time it is turned on; hidden (its frame kept) when off.
+local function applySecond(show)
+    local second = meter.second
+    if not db.second then
+        if second.frame then second.frame:Hide() end
+        return
+    end
+    second:CreateWindow()
+    second:Layout()
+    second:PlaceWindow()
+    second.frame:SetShown(show)
+    if show then
+        second:Refresh()
+        second:Tick()
+    end
+end
+
 -- Turns the meter on or off; with no argument, applies changed settings.
 function meter:Apply(on)
     if on ~= nil then self.active = on and true or false end
@@ -136,6 +173,7 @@ function meter:Apply(on)
         self:SetUnlocked(false)
         self:HideBreakdown()
         if self.frame then self.frame:Hide() end
+        if self.second.frame then self.second.frame:Hide() end
         self.linger = nil
         return
     end
@@ -149,6 +187,7 @@ function meter:Apply(on)
         self:Refresh()
         self:Tick()
     end
+    applySecond(show)
 end
 
 local function apply() if meter.active then meter:Apply() end end
@@ -178,6 +217,7 @@ local function reset()
     end
     if not pcall(meterApi.ResetAllCombatSessions) then return say("could not reset the meter.") end
     meter.history, meter.offset = nil, 0
+    meter.second.history, meter.second.offset = nil, 0
     say("meter data reset.")
     meter:QueueRefresh()
 end
@@ -222,8 +262,16 @@ end
 
 local function resetPosition()
     db.position = copy(engine.Layout:ResolveDefault(positions))
+    db.secondPosition = copy(engine.Layout:ResolveDefault(secondPositions))
     meter:PlaceWindow()
+    meter.second:PlaceWindow()
     say("the meter is back in its default spot.")
+end
+
+local function secondCommand()
+    local ok, problem = engine:SetOption(addonName, "second", not db.second)
+    if not ok then return say(problem) end
+    say(db.second and "second window on." or "second window off.")
 end
 
 local function onCommand(rest)
@@ -245,9 +293,11 @@ local function onCommand(rest)
         if active() then setUnlocked(command == "unlock") end
     elseif command == "position" then
         resetPosition()
+    elseif command == "second" then
+        if active() then secondCommand() end
     else
         say("use /auro meter [toggle], mode <display>, segment [current|overall|next|previous], reset, "
-            .. "report [count] [channel], unlock, lock, position, enable or disable.")
+            .. "report [count] [channel], unlock, lock, position, second, enable or disable.")
     end
 end
 
@@ -286,6 +336,23 @@ local settings = {
           if meter.active then meter.Changed() end
       end,
       description = "Click the segment in the header to browse past fights too." }),
+    { type = "header", label = "Second window" },
+    setting({ type = "toggle", key = "second", label = "Show a second window",
+      description = "A second meter with its own display and segment, such as healing beside damage. "
+          .. "It shows with the meter, looks the same and has its own spot in the layout editor." }),
+    setting({ type = "select", key = "secondMode", label = "Second display", choices = modeChoices,
+      disabled = function() return not db.second end, disabledReason = "turn on the second window first.",
+      apply = function()
+          if meter.active then meter:HideBreakdown(meter.second); meter.Changed(meter.second) end
+      end,
+      description = "Click or wheel the second window's header to switch." }),
+    setting({ type = "select", key = "secondSegment", label = "Second segment", choices = SEGMENT_CHOICES,
+      disabled = function() return not db.second end, disabledReason = "turn on the second window first.",
+      apply = function()
+          meter.second.history = nil
+          if meter.active then meter.Changed(meter.second) end
+      end,
+      description = "Click the segment in its header to browse past fights too." }),
     { type = "header", label = "Bars" },
     setting({ type = "toggle", key = "perSecond", label = "Per-second values",
       description = "Adds DPS or HPS after the total. Not for counts such as interrupts." }),
@@ -320,21 +387,31 @@ local settings = {
 
 -- Module ----------------------------------------------------------------------------------------
 
+-- Whether the meter, or the second window while it is on, shows threat
+-- (true) or a meter display (false).
+local function showing(threat)
+    if (meter:Mode().threat == true) == threat then return true end
+    return db.second == true and (meter.second:Mode().threat == true) == threat
+end
+
 local function registerEvents()
     for _, event in ipairs({ "DAMAGE_METER_COMBAT_SESSION_UPDATED", "DAMAGE_METER_CURRENT_SESSION_UPDATED",
         "DAMAGE_METER_RESET" }) do
         handle:RegisterEvent(event, function()
-            if event == "DAMAGE_METER_RESET" then meter.history, meter.offset = nil, 0 end
-            if not meter:Mode().threat then meter:QueueRefresh() end
+            if event == "DAMAGE_METER_RESET" then
+                meter.history, meter.offset = nil, 0
+                meter.second.history, meter.second.offset = nil, 0
+            end
+            if showing(false) then meter:QueueRefresh() end
         end)
     end
     for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE" }) do
         handle:RegisterEvent(event, function()
-            if meter:Mode().threat then meter:QueueRefresh() end
+            if showing(true) then meter:QueueRefresh() end
         end)
     end
     handle:RegisterUnitEvent("UNIT_TARGET", { "target" }, function()
-        if meter:Mode().threat then meter:QueueRefresh() end
+        if showing(true) then meter:QueueRefresh() end
     end)
     for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
         handle:RegisterEvent(event, function()
@@ -346,6 +423,7 @@ local function registerEvents()
         meter.inCombat, meter.linger = true, nil
         meter:UpdateVisibility()
         meter:Tick()
+        if meter.second.frame then meter.second:Tick() end
     end)
     handle:RegisterEvent("PLAYER_REGEN_ENABLED", function()
         meter.inCombat = nil
@@ -361,7 +439,11 @@ local function registerEvents()
     end)
 end
 
-engine:On("MediaChanged", function() if meter.active then meter:Layout() end end)
+engine:On("MediaChanged", function()
+    if not meter.active then return end
+    meter:Layout()
+    if meter.second.frame then meter.second:Layout() end
+end)
 
 handle = engine:RegisterModule(addonName, {
     title = "Damage Meter",
@@ -405,10 +487,19 @@ handle = engine:RegisterModule(addonName, {
             isActive = function() return meter.active == true end,
             apply = function() meter:PlaceWindow() end,
         })
+        engine.Layout:Register(addonName, "second", {
+            label = "Meter (second window)",
+            default = secondPositions,
+            get = function() return db.secondPosition end,
+            size = function() return db.width, meter.WindowHeight(db) end,
+            isActive = function() return meter.active == true and db.second == true end,
+            apply = function() meter.second:PlaceWindow() end,
+        })
     end,
     onEnable = function()
         meter.inCombat = meter.InCombat() or nil
         meter.history, meter.offset, meter.hidden = nil, 0, nil
+        meter.second.history, meter.second.offset = nil, 0
         registerEvents()
         meter:Apply(true)
     end,
@@ -420,6 +511,7 @@ handle = engine:RegisterModule(addonName, {
         db = saved
         meter.db = saved
         meter.history, meter.offset = nil, 0
+        meter.second.history, meter.second.offset = nil, 0
         if meter.active then meter:Apply() end
     end,
     onCommand = onCommand,

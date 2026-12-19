@@ -3,7 +3,8 @@
 -- the Deaths display it is a death recap: the last hits, newest first, with
 -- the health left after each, and a button for Blizzard's own recap. It
 -- follows display and segment changes, and says when the client restricts
--- what it would show instead of guessing.
+-- what it would show instead of guessing. There is one panel: it belongs to
+-- the window whose bar opened it (meter.breakdownOwner) and sits beside it.
 local addonName, meter = ...
 local engine = AuroEngine
 local UI, Skin, Media, Pixel = engine.UI, engine.Skin, engine.Media, engine.Pixel
@@ -69,9 +70,9 @@ local function placeRow(panel, bar, i, top)
     bar:Show()
 end
 
--- Beside the meter, on whichever side has room.
+-- Beside the owning window, on whichever side has room.
 local function place(panel)
-    local frame = meter.frame
+    local frame = (meter.breakdownOwner or meter).frame
     panel:ClearAllPoints()
     local right = engine.SafeNumber(frame:GetRight(), nil)
     local room = right and engine.SafeNumber(UIParent:GetWidth(), 0) - right or math.huge
@@ -87,8 +88,8 @@ local function displayName(entry)
     return meter.StripRealm(entry.name)
 end
 
-local function fillSpells(panel, mode, entry, top)
-    local spells, restricted, total = meter:ReadBreakdown(mode, entry, LIMIT)
+local function fillSpells(panel, window, mode, entry, top)
+    local spells, restricted, total = window:ReadBreakdown(mode, entry, LIMIT)
     spells = spells or {}
     local base = total and total > 0 and total or nil
     if not base then
@@ -151,11 +152,15 @@ local function fillRecap(panel, entry, top)
     return shown, note
 end
 
-function meter:RefreshBreakdown()
-    local panel, entry = self.breakdown, self.breakdownEntry
+-- window: the window that changed (default the main one); only its owner's
+-- changes reach the panel.
+function meter:RefreshBreakdown(window)
+    local owner = meter.breakdownOwner or meter
+    if (window or meter) ~= owner then return end
+    local panel, entry = meter.breakdown, meter.breakdownEntry
     if not (panel and panel:IsShown() and entry) then return end
-    local mode = self:Mode()
-    if mode.threat then return self:HideBreakdown() end
+    local mode = owner:Mode()
+    if mode.threat then return meter:HideBreakdown(owner) end
     local top, count, note = HEADER, 0, nil
     local deaths = mode.id == "deaths"
     if deaths then
@@ -163,7 +168,7 @@ function meter:RefreshBreakdown()
         if IsSecret(entry.name) then panel.title:SetText("Death recap")
         else panel.title:SetText(meter.StripRealm(entry.name) .. ": death recap") end
     else
-        count, note = fillSpells(panel, mode, entry, top)
+        count, note = fillSpells(panel, owner, mode, entry, top)
         if not pcall(panel.title.SetText, panel.title, displayName(entry)) then panel.title:SetText("?") end
     end
     for i = count + 1, #panel.rows do panel.rows[i]:Hide() end
@@ -197,21 +202,26 @@ local function sameSource(a, b, row)
     return a.row ~= nil and a.row == row
 end
 
-function meter:ToggleBreakdown(entry, rowIndex)
-    if not entry or self:Mode().threat then return end
-    local panel = self.breakdown or build()
-    local current = self.breakdownEntry
-    if panel:IsShown() and sameSource(current, entry, rowIndex)
-        and (self:Mode().id ~= "deaths" or current.deathRecapID == entry.deathRecapID) then
-        return self:HideBreakdown()
+-- window: the window whose bar was clicked (default the main one).
+function meter:ToggleBreakdown(entry, rowIndex, window)
+    window = window or meter
+    if not entry or window:Mode().threat then return end
+    local panel = meter.breakdown or build()
+    local current = meter.breakdownEntry
+    if panel:IsShown() and meter.breakdownOwner == window and sameSource(current, entry, rowIndex)
+        and (window:Mode().id ~= "deaths" or current.deathRecapID == entry.deathRecapID) then
+        return meter:HideBreakdown(window)
     end
-    self.breakdownEntry = { guid = entry.guid, creatureID = entry.creatureID, name = entry.name, class = entry.class,
+    meter.breakdownOwner = window
+    meter.breakdownEntry = { guid = entry.guid, creatureID = entry.creatureID, name = entry.name, class = entry.class,
         deathRecapID = entry.deathRecapID, row = rowIndex }
     panel:Show()
-    self:RefreshBreakdown()
+    meter:RefreshBreakdown(window)
 end
 
-function meter:HideBreakdown()
-    self.breakdownEntry = nil
-    if self.breakdown then self.breakdown:Hide() end
+-- window: close it only if that window owns it; none closes it whoever does.
+function meter:HideBreakdown(window)
+    if window and window ~= (meter.breakdownOwner or meter) then return end
+    meter.breakdownEntry, meter.breakdownOwner = nil, nil
+    if meter.breakdown then meter.breakdown:Hide() end
 end

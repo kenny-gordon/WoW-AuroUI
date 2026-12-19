@@ -3,6 +3,11 @@
 -- label on its right), over class-colored bars. Hover a bar for its top
 -- spells, click it for all of them (Breakdown.lua); the wheel scrolls.
 -- Unlocked, the header drags the window and a grip resizes it.
+--
+-- The second window (meter.second, at the end) is a second instance of the
+-- same window: its own display, segment, position, rows and state, with the
+-- main window's look and size. The methods below take the window as self;
+-- meter is the main window and the module.
 local addonName, meter = ...
 local engine = AuroEngine
 local UI, Skin, Media, Pixel = engine.UI, engine.Skin, engine.Media, engine.Pixel
@@ -41,12 +46,13 @@ function meter.WindowHeight(db) return HEADER + db.rows * rowStep(db) + 1 end
 local function showTooltip(row)
     if not row.entry then return end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-    meter:FillTooltip(GameTooltip, row.entry)
+    row.window:FillTooltip(GameTooltip, row.entry)
     GameTooltip:Show()
 end
 
-local function createRow(parent)
+local function createRow(parent, window)
     local row = Media:CreateStatusBar(parent)
+    row.window = window
     row:SetMinMaxValues(0, 1)
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
@@ -69,16 +75,16 @@ local function createRow(parent)
     row:EnableMouseWheel(true)
     row:SetScript("OnEnter", showTooltip)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    row:SetScript("OnMouseWheel", function(_, delta) meter:Scroll(-delta) end)
+    row:SetScript("OnMouseWheel", function(_, delta) window:Scroll(-delta) end)
     row:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" and self.entry then meter:ToggleBreakdown(self.entry, self.index) end
+        if button == "LeftButton" and self.entry then meter:ToggleBreakdown(self.entry, self.index, window) end
     end)
     return row
 end
 
 -- Sizes, fonts and the background opacity.
 function meter:Layout()
-    local frame, db = self.frame, self.db
+    local frame, db = self.frame, meter.db
     if not frame then return end
     local px, step = Px(1), rowStep(db)
     frame:SetSize(db.width, meter.WindowHeight(db))
@@ -86,7 +92,7 @@ function meter:Layout()
     for i = 1, math.max(db.rows, #self.rows) do
         local row = self.rows[i]
         if i <= db.rows then
-            row = row or createRow(frame)
+            row = row or createRow(frame, self)
             row.index = i
             self.rows[i] = row
             row:ClearAllPoints()
@@ -136,12 +142,12 @@ end
 -- The rows show entries offset + 1 to offset + rows. With "Always show
 -- yourself", your entry takes the last row when it is not in view.
 function meter:VisibleEntries(entries)
-    local rows = self.db.rows
+    local rows = meter.db.rows
     local offset = math.min(self.offset or 0, math.max(0, #entries - rows))
     self.offset = offset
     local shown = {}
     for i = 1, rows do shown[i] = entries[offset + i] end
-    if self.db.pinPlayer then
+    if meter.db.pinPlayer then
         for i, entry in ipairs(entries) do
             if entry.isPlayer then
                 if i <= offset or i > offset + rows then shown[rows] = entry end
@@ -158,7 +164,7 @@ function meter:UpdateRow(row, entry, mode, info, maximum)
     for key in pairs(snapshot) do snapshot[key] = nil end
     for key, value in pairs(entry) do snapshot[key] = value end
     row.entry = snapshot
-    local db, roles = self.db, colors()
+    local db, roles = meter.db, colors()
     local r, g, b = meter.ClassColor(entry.class)
     row:SetStatusBarColor(r, g, b, 1)
     Media:SetBarBackground(row.bg, r * 0.2, g * 0.2, b * 0.2, 1)
@@ -185,14 +191,14 @@ function meter:UpdateRow(row, entry, mode, info, maximum)
     Media:SetBarTextColor(row.left, r, g, b, text[1], text[2], text[3])
     local shade = value or text
     Media:SetBarTextColor(row.right, r, g, b, shade[1], shade[2], shade[3], value ~= nil)
-    self:SetAmountText(row.right, entry, mode, info)
+    meter:SetAmountText(row.right, entry, mode, info)
     row.warning = value == THREAT_COLORS[3] and entry.isPlayer or nil
 end
 
 function meter:Refresh()
     local frame = self.frame
     if not frame or not frame:IsShown() then return end
-    if self.history and not self:HasHistory(self.history.id) then self.history = nil end
+    if self.history and not meter:HasHistory(self.history.id) then self.history = nil end
     local mode = self:Mode()
     self.title:SetText(mode.label)
     local entries, reason, info = self:Read(mode)
@@ -211,7 +217,7 @@ function meter:Refresh()
     if not IsSecret(maximum) and (SafeNumber(maximum) or 0) <= 0 then maximum = 1 end
     local shown = self:VisibleEntries(entries)
     for i, row in ipairs(self.rows) do
-        local entry = i <= self.db.rows and shown[i] or nil
+        local entry = i <= meter.db.rows and shown[i] or nil
         row:SetShown(entry ~= nil)
         if entry then
             self:UpdateRow(row, entry, mode, info, maximum)
@@ -221,27 +227,34 @@ function meter:Refresh()
         end
     end
     self.listSize = #entries
-    self:RefreshBreakdown()
+    meter:RefreshBreakdown(self)
+end
+
+-- Both windows; a window that is not built or not shown skips its refresh.
+function meter:RefreshAll()
+    meter:Refresh()
+    if meter.second.frame then meter.second:Refresh() end
 end
 
 -- A burst of meter or threat events becomes one refresh.
 function meter:QueueRefresh()
-    if not self.frame then return end
-    self.handle:Coalesce("refresh", function() meter:Refresh() end, 0.2)
+    if not meter.frame then return end
+    meter.handle:Coalesce("refresh", function() meter:RefreshAll() end, 0.2)
 end
 
 -- Per-second values and durations change between meter events: while in
 -- combat and shown, the meter refreshes every second.
 function meter:Tick()
     if self:Mode().threat or not (self.frame and self.frame:IsShown()) or not inCombat() then return end
-    self.handle:Ticker("combat", 1, function()
-        if not (meter.active and inCombat() and meter.frame:IsShown()) or meter:Mode().threat then return false end
-        meter:Refresh()
+    local window = self
+    meter.handle:Ticker(self.tickKey, 1, function()
+        if not (meter.active and inCombat() and window.frame:IsShown()) or window:Mode().threat then return false end
+        window:Refresh()
     end)
 end
 
 function meter:Scroll(step)
-    local maxOffset = math.max(0, (self.listSize or 0) - self.db.rows)
+    local maxOffset = math.max(0, (self.listSize or 0) - meter.db.rows)
     local offset = math.max(0, math.min(maxOffset, (self.offset or 0) + step))
     if offset == (self.offset or 0) then return end
     self.offset = offset
@@ -301,24 +314,25 @@ end
 
 -- Display and segment (MTR-03) -------------------------------------------------------------------
 
-local function changed()
-    meter.offset = 0
-    meter:Refresh()
-    meter:Tick()
+local function changed(window)
+    window = window or meter
+    window.offset = 0
+    window:Refresh()
+    window:Tick()
 end
 meter.Changed = changed
 
 function meter:SetMode(id)
-    local mode = self:ModeById(id)
-    if not (mode and self:IsModeAvailable(mode)) then return false end
-    self.db.mode = id
-    if mode.threat then self:HideBreakdown() end
-    changed()
+    local mode = meter:ModeById(id)
+    if not (mode and meter:IsModeAvailable(mode)) then return false end
+    meter.db[self.keys.mode] = id
+    if mode.threat then meter:HideBreakdown(self) end
+    changed(self)
     return true
 end
 
 function meter:CycleMode(step)
-    local available, current, index = self:AvailableModes(), self:Mode(), 1
+    local available, current, index = meter:AvailableModes(), self:Mode(), 1
     if #available == 0 then return end
     for i, mode in ipairs(available) do
         if mode == current then index = i end
@@ -328,23 +342,23 @@ end
 
 function meter:SetSegment(key)
     self.history = nil
-    self.db.segment = self.SEGMENTS[key] and key or "current"
-    changed()
+    meter.db[self.keys.segment] = meter.SEGMENTS[key] and key or "current"
+    changed(self)
 end
 
 function meter:SetHistory(session)
     self.history = session
-    changed()
+    changed(self)
 end
 
 -- Current, Overall, then past fights newest first, and round again.
 function meter:StepSegment(step)
     local ring = { "current", "overall" }
-    for _, session in ipairs(self:GetHistory()) do ring[#ring + 1] = session end
-    local index = 1
+    for _, session in ipairs(meter:GetHistory()) do ring[#ring + 1] = session end
+    local index, segment = 1, self:Setting("segment")
     for i, item in ipairs(ring) do
         if (self.history and type(item) == "table" and item.id == self.history.id)
-            or (not self.history and item == self.db.segment) then
+            or (not self.history and item == segment) then
             index = i
         end
     end
@@ -355,7 +369,7 @@ end
 -- Position and size (MTR-05) ---------------------------------------------------------------------
 
 function meter:PlaceWindow()
-    if self.frame then engine.Layout:Place(self.frame, self.db.position) end
+    if self.frame then engine.Layout:Place(self.frame, self:Setting("position")) end
 end
 
 -- Keeps the window's spot in its own anchor (BOTTOMLEFT by default).
@@ -365,14 +379,15 @@ function meter:SavePosition()
     local px, py = UIParent:GetCenter()
     if not (x and y and px and py) then return end
     local scale = (frame:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
-    local position = self.db.position
+    local position = self:Setting("position")
     position.x, position.y = engine.Layout:OffsetsFor(position, x * scale - px, y * scale - py,
         measure(frame:GetWidth()) * scale, measure(frame:GetHeight()) * scale)
     self:PlaceWindow()
-    engine:Fire("LayoutChanged", addonName, "window")
+    engine:Fire("LayoutChanged", addonName, self.layoutKey)
 end
 
--- After a resize: the width, and as many whole bars as fit.
+-- After a resize of the main window: the width, and as many whole bars as
+-- fit. The second window shares them.
 function meter:FinishSizing()
     local frame, db = self.frame, self.db
     local width = math.floor(measure(frame:GetWidth()) + 0.5)
@@ -382,33 +397,46 @@ function meter:FinishSizing()
     self:Layout()
     self:SavePosition()
     self:Refresh()
+    local second = meter.second
+    if second.frame then
+        second:Layout()
+        second:Refresh()
+    end
 end
 
+-- Unlocking is the module's: it moves both windows; only the main one resizes.
 function meter:SetUnlocked(on)
-    self.unlocked = on and true or nil
-    if self.dragging then
-        self.dragging = nil
-        self.frame:StopMovingOrSizing()
-        self:SavePosition()
+    meter.unlocked = on and true or nil
+    for _, window in ipairs({ meter, meter.second }) do
+        if window.dragging then
+            window.dragging = nil
+            window.frame:StopMovingOrSizing()
+            window:SavePosition()
+        end
     end
-    if self.grip then self.grip:SetShown(self.unlocked == true) end
+    if meter.grip then meter.grip:SetShown(meter.unlocked == true) end
 end
 
 -- The window -------------------------------------------------------------------------------------
 
-local function headerHelp()
-    return "Click or wheel: change the display (right-click goes back).\nShift-click: report to chat."
-        .. (meter.unlocked and "\nDrag: move the meter." or "")
+local function headerHelp(window)
+    return function()
+        return "Click or wheel: change the display (right-click goes back).\nShift-click: report to chat."
+            .. (meter.unlocked and ("\nDrag: move the " .. window.label .. ".") or "")
+    end
 end
 
-local function segmentHelp()
-    if meter:Mode().threat then return "Threat on your target, or on your target's target." end
-    return "Click or wheel: Current, Overall and past fights (right-click goes back)."
+local function segmentHelp(window)
+    return function()
+        if window:Mode().threat then return "Threat on your target, or on your target's target." end
+        return "Click or wheel: Current, Overall and past fights (right-click goes back)."
+    end
 end
 
 function meter:CreateWindow()
     if self.frame then return self.frame end
-    local frame = CreateFrame("Frame", "AuroMeterFrame", UIParent)
+    local window = self
+    local frame = CreateFrame("Frame", self.frameName, UIParent)
     self.frame, self.rows = frame, {}
     engine.Appearance:SetOwner(frame, addonName)
     frame:SetFrameStrata("MEDIUM")
@@ -416,9 +444,9 @@ function meter:CreateWindow()
     frame:SetMovable(true)
     frame:SetResizable(true)
     frame:EnableMouseWheel(true)
-    frame:SetScript("OnMouseWheel", function(_, delta) meter:Scroll(-delta) end)
-    frame:SetScript("OnShow", function() meter:Tick() end)
-    frame:SetScript("OnHide", function() meter:HideBreakdown() end)
+    frame:SetScript("OnMouseWheel", function(_, delta) window:Scroll(-delta) end)
+    frame:SetScript("OnShow", function() window:Tick() end)
+    frame:SetScript("OnHide", function() meter:HideBreakdown(window) end)
     frame:Hide()
     Skin:Flat(frame, "window", "border")
 
@@ -431,22 +459,22 @@ function meter:CreateWindow()
     header:EnableMouseWheel(true)
     Skin:Flat(header, "panel", "border")
     header:SetScript("OnClick", function(_, button)
-        if button == "LeftButton" and IsShiftKeyDown() then return meter:Report("") end
-        meter:CycleMode(button == "RightButton" and -1 or 1)
+        if button == "LeftButton" and IsShiftKeyDown() then return meter:Report("", window) end
+        window:CycleMode(button == "RightButton" and -1 or 1)
     end)
-    header:SetScript("OnMouseWheel", function(_, delta) meter:CycleMode(delta > 0 and -1 or 1) end)
+    header:SetScript("OnMouseWheel", function(_, delta) window:CycleMode(delta > 0 and -1 or 1) end)
     header:SetScript("OnDragStart", function()
         if not meter.unlocked then return end
         frame:StartMoving()
-        meter.dragging = true
+        window.dragging = true
     end)
     header:SetScript("OnDragStop", function()
-        if not meter.dragging then return end
-        meter.dragging = nil
+        if not window.dragging then return end
+        window.dragging = nil
         frame:StopMovingOrSizing()
-        meter:SavePosition()
+        window:SavePosition()
     end)
-    UI.Tooltip(header, "AuroMeter", headerHelp)
+    UI.Tooltip(header, self.headerTitle, headerHelp(window))
     self.header = header
 
     local segment = CreateFrame("Button", nil, header)
@@ -455,35 +483,58 @@ function meter:CreateWindow()
     segment:SetWidth(SEGMENT_WIDTH)
     segment:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     segment:EnableMouseWheel(true)
-    segment.text = UI.Text(segment, "", self.db.fontSize, "muted")
+    segment.text = UI.Text(segment, "", meter.db.fontSize, "muted")
     segment.text:SetPoint("RIGHT", segment, "RIGHT", -PAD, 0)
     segment.text:SetPoint("LEFT", segment, "LEFT", 4, 0)
     segment.text:SetWordWrap(false)
     segment.text:SetJustifyH("RIGHT")
     segment:SetScript("OnClick", function(_, button)
-        if not meter:Mode().threat then meter:StepSegment(button == "RightButton" and -1 or 1) end
+        if not window:Mode().threat then window:StepSegment(button == "RightButton" and -1 or 1) end
     end)
     segment:SetScript("OnMouseWheel", function(_, delta)
-        if not meter:Mode().threat then meter:StepSegment(delta > 0 and -1 or 1) end
+        if not window:Mode().threat then window:StepSegment(delta > 0 and -1 or 1) end
     end)
-    UI.Tooltip(segment, "Segment", segmentHelp)
+    UI.Tooltip(segment, "Segment", segmentHelp(window))
     self.segment = segment
 
-    self.title = UI.Text(header, "", self.db.fontSize, "accent")
+    self.title = UI.Text(header, "", meter.db.fontSize, "accent")
     self.title:SetPoint("LEFT", header, "LEFT", PAD, 0)
     self.title:SetPoint("RIGHT", segment, "LEFT", -PAD, 0)
     self.title:SetWordWrap(false)
 
-    self.empty = UI.Text(frame, "", self.db.fontSize, "muted")
+    self.empty = UI.Text(frame, "", meter.db.fontSize, "muted")
     self.empty:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(HEADER + PAD))
     self.empty:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     self.empty:SetWordWrap(true)
 
-    local grip = UI.ResizeGrip(frame, function() meter:FinishSizing() end)
-    grip:SetFrameLevel(frame:GetFrameLevel() + 10)
-    grip:Hide()
-    UI.Tooltip(grip, "Resize", "Drag to change the width and the number of bars.")
-    self.grip = grip
+    if self == meter then
+        local grip = UI.ResizeGrip(frame, function() meter:FinishSizing() end)
+        grip:SetFrameLevel(frame:GetFrameLevel() + 10)
+        grip:SetShown(meter.unlocked == true)
+        UI.Tooltip(grip, "Resize", "Drag to change the width and the number of bars of both windows.")
+        self.grip = grip
+    end
     self:Layout()
     return frame
+end
+
+-- The windows ------------------------------------------------------------------------------------
+-- keys: the window's own saved settings in meter.db. The second window gets
+-- the window methods themselves, not a fallback to the main window's state:
+-- everything it reads is its own or meter's, by name.
+
+meter.keys = { mode = "mode", segment = "segment", position = "position" }
+meter.frameName, meter.headerTitle, meter.label, meter.layoutKey, meter.tickKey =
+    "AuroMeterFrame", "AuroMeter", "meter", "window", "combat"
+
+meter.second = {
+    isSecond = true, rows = {}, offset = 0,
+    keys = { mode = "secondMode", segment = "secondSegment", position = "secondPosition" },
+    frameName = "AuroMeterSecondFrame", headerTitle = "AuroMeter: second window", label = "second window",
+    layoutKey = "second", tickKey = "combatSecond",
+}
+for _, name in ipairs({ "Setting", "Mode", "SegmentLabel", "ReadMeter", "ReadBreakdown", "Read", "Layout",
+    "VisibleEntries", "UpdateRow", "Refresh", "Tick", "Scroll", "FillTooltip", "SetMode", "CycleMode", "SetSegment",
+    "SetHistory", "StepSegment", "PlaceWindow", "SavePosition", "CreateWindow" }) do
+    meter.second[name] = meter[name]
 end

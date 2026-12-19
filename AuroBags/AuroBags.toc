@@ -12,4 +12,6 @@ Slot.lua
 Filters.lua
 Window.lua
 Actions.lua
+Bank.lua
+Transfer.lua
 Core.lua

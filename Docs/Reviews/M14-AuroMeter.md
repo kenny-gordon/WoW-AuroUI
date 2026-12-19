@@ -116,13 +116,13 @@ EverMeter is eight files, about 1,980 lines:
    - They come back working when AuroMeter turns off or *Hide Blizzard's meter* is turned off.
    - The group is not a unit group, so it stays hidden while Edit Mode is open.
 2. **Fallbacks for Deaths and Enemy damage taken** (9 and 10), from the documentation.
-3. **The second window does not read through a proxy.** It is not built (see below), so the meter keeps no fallback metatable.
+3. **The second window does not read through a proxy.** It is a second instance of the window (see "The second window" under As built), so the meter keeps no fallback metatable.
 
 ### Decided here (would have been questions)
 
-Confirmed by the user on 2026-12-19: keep these decisions as built.
+Confirmed by the user on 2026-12-19: keep these decisions as built. Decision 1 was later reversed the same day (the user asked to finish the deferred work).
 
-1. **One window. The second window is deferred.** It is not in the parity rows. EverMeter built it on a metatable proxy over the main window's state. A second instance of the window can come later.
+1. **The second window, built later as a second instance.** It was deferred at first. EverMeter built it on a metatable proxy over the main window's state; AuroMeter now builds a second instance of the window instead (see As built). It is off by default.
 2. **Moving.**
    - The layout editor moves the window, like every AuroUI frame.
    - `/auro meter unlock` lets the header be dragged and shows the resize grip, as in EverMeter; `lock` ends it.
@@ -133,7 +133,7 @@ Confirmed by the user on 2026-12-19: keep these decisions as built.
 
 ### Drop or defer
 
-- **Deferred:** the second window.
+- **Deferred, then built:** the second window (see As built).
 - **Dropped:** EverSuit's layout presets, density presets and edit-mode handling. They belong to EverSuit's layout system, and AuroUI's layout editor replaces them.
 
 ## Build order
@@ -148,12 +148,12 @@ Confirmed by the user on 2026-12-19: keep these decisions as built.
 
 ## As built
 
-Five files, about 1,780 lines, plus one engine group:
+Five files, about 1,970 lines with the second window, plus one engine group:
 
 | File | What it holds |
 |---|---|
 | `Data.lua` | Displays, segments, formatting, and the meter, breakdown, death recap and threat readers |
-| `Window.lua` | The window, rows, tooltips, switching, scrolling, moving and resizing |
+| `Window.lua` | The window, rows, tooltips, switching, scrolling, moving and resizing, and the second window |
 | `Breakdown.lua` | The spell panel and the death recap |
 | `Report.lua` | Report parsing, channels and sending |
 | `Core.lua` | Repair, visibility, events, commands, settings and the module |
@@ -166,6 +166,15 @@ Five files, about 1,780 lines, plus one engine group:
 - **Unlocking** is session state. It keeps the meter shown whatever the Show setting says, and turning the module off ends it.
 - **The breakdown panel's position.** It is anchored beside the meter on the side with room, and closes with the meter.
 - **Saved variables.** Settings are saved in the profile (`AuroMeter` in `AuroEngineDB`). The browsed past fight, the scroll offset and the session hide are not saved.
+- **The second window.** *Show a second window* (`second`, off) builds `meter.second`, a second instance of the window (`AuroMeterSecondFrame`).
+  - The window methods take the window as `self`. Each window keeps its own frame, rows, offset, browsed fight and info, and names its saved settings in `self.keys`: `secondMode` (Healing), `secondSegment` and `secondPosition`.
+  - The window methods are copied onto `meter.second` by name. There is no metatable, so nothing falls back to the main window's state.
+  - It shares the meter's look and size: bars, width, fonts, background and the other bar settings. Only the main window has the resize grip; resizing it resizes both.
+  - It shows when the meter shows (the same Show rule, toggle and unlock), and only while it is on.
+  - It has its own layout entry, `AuroMeter:second` ("Meter (second window)"). Aurochs and Modern put it under the meter; Classic puts it beside the meter, as the chat is below. `/auro meter unlock` drags it by its header, and `/auro meter position` resets both windows.
+  - The one breakdown panel belongs to the window whose bar opened it and sits beside that window. The other window's changes leave it alone.
+  - Shift-clicking its header reports its display and segment. `/auro meter second` turns it on or off.
+  - Restricted values are handled exactly as in the main window: the same readers and rows.
 
 ### Tests
 
@@ -182,7 +191,8 @@ Five files, about 1,780 lines, plus one engine group:
   - visibility, including a stale linger timer;
   - unlocking, moving and resizing;
   - Blizzard's meter, given back and waiting for combat, with the frame guarded against field writes;
-  - repair, profiles, and turning off and on.
+  - repair, profiles, and turning off and on;
+  - the second window: off by default, its own display, bars, segment and past fight, the shared size, the breakdown's owner, shift-click reports, restricted values, visibility with the meter, dragging, each layout's spot clear of the meter, repair, the command, and turning it off.
 - `runtime.lua meter` checks the module contract.
 - 24 mutations of the logic were all caught.
 

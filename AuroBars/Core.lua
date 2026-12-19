@@ -67,7 +67,7 @@ local defaults = {
     status = {
         enabled = false, xp = true, reputation = true, honor = true, rested = true, questXP = true,
         classColor = false,
-        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both",
+        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both", placement = "bars",
         fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
         position = { point = "BOTTOM", x = 0, y = 24 },
     },
@@ -179,6 +179,9 @@ local function repair(saved)
         if key == "status" then
             if not isChoice(bars.STATUS_TEXT, cfg.text) then reset(cfg, "text", base.text, "status.text") end
             if not isChoice(bars.STATUS_FORMATS, cfg.format) then reset(cfg, "format", base.format, "status.format") end
+            if not isChoice(bars.STATUS_PLACEMENT, cfg.placement) then
+                reset(cfg, "placement", base.placement, "status.placement")
+            end
         end
         repairFade(cfg, base, key .. ".")
         if not engine.Layout:IsValidPosition(cfg.position) then
@@ -424,6 +427,9 @@ addStatus({ type = "toggle", key = "autoWatch", label = "Follow your latest repu
     description = "Switches the watched faction as you gain reputation." })
 addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)",
     description = "Honor toward your next rank once experience is finished." })
+addStatus({ type = "select", key = "placement", label = "Place", choices = bars.STATUS_PLACEMENT,
+    description = "Along AuroPanel: thin strips on the panel's inner edge in place of its own progress strips, "
+        .. "when AuroPanel is on. Aurochs only; Classic and Modern keep Blizzard's place." })
 settings[#settings + 1] = { type = "subheader", label = "Text and size" }
 addStatus({ type = "select", key = "text", label = "Text", choices = bars.STATUS_TEXT,
     description = "When the numbers show on the bars." })
@@ -679,6 +685,10 @@ engine:On("EditModeChanged", function()
 end)
 -- The layout editor shows faded bars fully.
 engine:On("LayoutUnlocked", function() bars:RefreshFade() end)
+-- AuroPanel turning on or off moves status bars placed along it (PNL-09).
+engine:On("LayoutShared", function(name)
+    if name == "panelEdge" and bars.active and db and db.status.placement == "panel" then bars:Queue() end
+end)
 -- Another layout: Classic and Modern use Blizzard's bar shapes, Aurochs brings the player's back.
 engine:On("LayoutPresetChanged", function()
     if bars.active then bars:Apply() end

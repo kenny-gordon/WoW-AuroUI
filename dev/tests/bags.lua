@@ -124,8 +124,8 @@ env.C_Container = {
     end,
     SortBags = function() state.sorted = state.sorted + 1 end,
     SetSortBagsRightToLeft = function(value) state.rightToLeft = value end,
-    UseContainerItem = function(id, slot)
-        state.used[#state.used + 1] = id .. ":" .. slot
+    UseContainerItem = function(id, slot, _, bankType)
+        state.used[#state.used + 1] = id .. ":" .. slot .. (bankType and ("@" .. bankType) or "")
         if state.refuseSale then return end
         bag(id).slots[slot] = nil
     end,
@@ -253,7 +253,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Model", "Slot", "Filters", "Window", "Actions", "Core" }) do
+for _, file in ipairs({ "Model", "Slot", "Filters", "Window", "Actions", "Bank", "Transfer", "Core" }) do
     load("AuroBags/" .. file .. ".lua", "AuroBags", bags)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -681,6 +681,88 @@ assert(#damaged.customTabs == 1 and damaged.customTabs[1].query == "cloth")
 assert(damaged.position.point == "BOTTOMRIGHT", "position restored")
 assert(#fixed >= 10, "every fix is reported")
 
+-- The bank view (BAG-09), moving shown items (BAG-10) and restock (BAG-11) -------------------------
+-- Character bank tabs 6 and 7, the warband bank's tab 15; Blizzard's bank shows one type.
+
+state.bags[6] = { size = 8, family = 0, slots = { [1] = item(400, 20), [2] = item(200, 3) } }
+state.bags[7] = { size = 8, family = 0, slots = { [1] = item(600, 5) } }
+state.bags[15] = { size = 8, family = 0, slots = { [1] = item(700) } }
+local bankType = 0
+local bankFrame = guard(client.widget("Frame", "BankFrame", UIParent), "BankFrame")
+env.BankFrame = bankFrame
+rawset(bankFrame, "GetActiveBankType", function() return bankType end)
+env.C_Bank = {
+    CanViewBank = function() return true end,
+    FetchPurchasedBankTabIDs = function(kind) return kind == 0 and { 6, 7 } or { 15 } end,
+    IsItemAllowedInBankType = function() return true end,
+}
+env.ItemLocation = { CreateFromBagAndSlot = function(_, b, s) return { b, s } end }
+local function bankView() return env.AuroBagsBankFrame end
+local function bankShown() return bankView() ~= nil and bankView():IsShown() end
+
+assert(bags.db.bankView == false and bags.db.restock == false, "off by default")
+fire("BANKFRAME_OPENED")
+assert(not bankShown(), "off: Blizzard's bank alone, as before")
+set("bankView", true)
+assert(bankShown() and bankView().title:GetText() == "Bank", "the view beside Blizzard's bank")
+assert(bankView().points[1][2] == bankFrame, "anchored to Blizzard's bank, which is only read")
+assert(bankView().slotCount == 16 and bankView().free:GetText() == "13/16 free", "every purchased tab")
+bankType = 2
+bankView().scripts.OnUpdate(bankView(), 1)
+assert(bankView().title:GetText() == "Warband bank" and bankView().slotCount == 8, "follows the bank shown")
+bankType = 0
+bankView().scripts.OnUpdate(bankView(), 1)
+assert(bankView().slotCount == 16)
+
+-- Deposit and Take move only what the search or tab shows, one item a step, never in combat.
+state.output, state.used = {}, {}
+command("deposit")
+assert(hasOutput("search or pick a tab first") and #state.used == 0, "nothing chosen, nothing moves")
+bags:SetSearch("linen")
+command("deposit")
+for _, used in ipairs(state.used) do
+    local id, slot = used:match("^(%-?%d+):(%d+)@0$")
+    assert(id and env.C_Container.GetContainerItemInfo(tonumber(id), tonumber(slot)) == nil, "into this bank: " .. used)
+end
+assert(#state.used == 2 and hasOutput("moved 2 items to the bank"), "both Linen Cloth stacks the search shows")
+state.combat = true
+command("withdraw")
+assert(hasOutput("items can be moved after combat"))
+state.combat = false
+bags:SetSearch("peace")
+state.used = {}
+command("withdraw")
+assert(#state.used == 1 and state.used[1] == "7:1" and hasOutput("took 1 item from the bank"), "from the bank only")
+bags:SetSearch("")
+
+-- Restock: per character, whole stacks smallest first.
+command("restock 200 8")
+assert(bags.store.char.restock[200] == 8 and hasOutput("restock Healing Potion to 8"))
+command("restock list")
+assert(hasOutput("Healing Potion (200) x8"))
+state.used = {}
+command("restock")
+assert(state.used[1] == "6:2" and hasOutput("restocked from 1 bank stack"), "the 3 potions make up the 8")
+command("restock 200 0")
+assert(bags.store.char.restock[200] == nil)
+command("restock 300 2")
+command("restock clear")
+assert(bags:RestockCount() == 0 and hasOutput("the restock list is cleared"))
+
+-- Closing the bank or turning the view off hides it; Blizzard's bank is never touched.
+fire("BANKFRAME_CLOSED")
+assert(not bankShown())
+command("deposit")
+assert(hasOutput("open the bank to move items"))
+fire("BANKFRAME_OPENED")
+assert(bankShown())
+set("bankView", false)
+assert(not bankShown())
+fire("BANKFRAME_CLOSED")
+for _, id in ipairs({ 6, 7, 15 }) do state.bags[id] = nil end
+noWrites("bank")
+assert(#state.errors == 0, state.errors[1])
+
 -- Off ---------------------------------------------------------------------------------------------
 
 assert(engine:SetModuleEnabled("AuroBags", false))
@@ -695,4 +777,4 @@ command("sort")
 assert(hasOutput("turn AuroBags on first"))
 noWrites("off")
 assert(#state.errors == 0, state.errors[1])
-print("AuroBags: window, open state, search, tabs, layouts, junk, sorting, combat and repair passed")
+print("AuroBags: window, open state, search, tabs, layouts, junk, sorting, combat, the bank view, moving, restock and repair passed")

@@ -121,7 +121,10 @@ Confirmed by the user on 2026-12-19: keep these decisions as built.
 2. **Strips off by default.** AuroBars shows XP, reputation and honor above
    the action bars by default; two copies would be noise. AuroPanel's
    strips use the engine's readers. Handing AuroBars' bars to the panel's
-   edge (`progressEdge`) is deferred.
+   edge (`progressEdge`) was deferred. **Built later at the user's request
+   (2026-12-19):** AuroBars > Status bars > Place > Along AuroPanel hands
+   its rows to the panel's inner edge in Aurochs; the panel's strip settings
+   wait while it does, and its height counts in the reserved space (PNL-09).
 3. **Readouts on by default:** zone, friends, guild, gold, bags,
    durability, ammo and shards (where they apply), performance, time;
    XP, Menu and Addons off (EverPanel's defaults). Addons comes on by itself

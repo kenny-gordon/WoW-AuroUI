@@ -136,6 +136,16 @@ Confirmed by the user on 2026-12-19: keep these decisions as built.
    would have to reproduce them without tainting the purchase EverSuit
    already broke once. The bag window opens beside it, and right-click still
    deposits into the shown tab type. (BAG-09, BAG-10 and BAG-11 deferred.)
+   **Reversed later at the user's request (2026-12-19), without replacing
+   Blizzard's bank:** an optional bank view (`Bank.lua`, off by default)
+   sits beside Blizzard's bank and shows every purchased tab of the bank
+   type it shows, on the same item button template. Deposit and Take move
+   the items the bag search or tab shows, one per step, out of combat and
+   only while no merchant, mail, trade or auction window is open; Restock
+   takes stacks until the bags hold this character's counts
+   (`Transfer.lua`, `/auro bags deposit`, `withdraw`, `restock`).
+   Buying tabs and tab settings stay in Blizzard's bank, which AuroBags
+   never opens, closes, moves or writes to.
 2. **Blizzard's bags are always hidden while AuroBags is on;** turning it off
    gives them back live (the Cleaner restores them), so EverBags'
    *Hide Blizzard bags* toggle and its reload note go.

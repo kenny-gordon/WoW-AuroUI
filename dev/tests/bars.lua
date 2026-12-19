@@ -769,6 +769,26 @@ assert(#shownStatus == 2 and shownStatus[1] == "reputation" and shownStatus[2] =
 state.level = 20
 fire("PLAYER_LEVEL_UP")
 regen()
+-- PNL-09: placed along AuroPanel, the rows leave the stack and AuroPanel lays them out.
+set("status.placement", "panel")
+assert(engine.Layout:GetShared("progressEdge") == nil and status:IsShown(), "no panel: above the bars still")
+engine.Layout:Publish("AuroPanel", "panelEdge", "BOTTOM")
+regen()
+local edge = engine.Layout:GetShared("progressEdge")
+assert(type(edge) == "table" and edge.replaces and not status:IsShown(), "handed to the panel")
+assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30), "no room taken above the bars")
+assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"), "Blizzard's stay hidden")
+local panelFrame = client.widget("Frame", nil, env.UIParent)
+assert(edge:LayoutEdge(panelFrame, "BOTTOM", 0) == 10 + 10, "two rows, nearest the panel first")
+local edgeRow = bars.StatusRows().xp.frame
+assert(edgeRow:GetParent() == panelFrame and edgeRow.points[1][1] == "BOTTOMLEFT" and edgeRow.points[1][5] == 0)
+assert(bars.StatusRows().reputation.frame.points[1][5] == 10)
+assert(edge:LayoutEdge(panelFrame, "TOP", 0) == 20 and edgeRow.points[1][1] == "TOPLEFT", "below a top panel")
+engine.Layout:Publish("AuroPanel", "panelEdge", nil)
+regen()
+assert(engine.Layout:GetShared("progressEdge") == nil and status:IsShown(), "the panel off: back above the bars")
+assert(edgeRow:GetParent() == status)
+set("status.placement", "bars")
 
 -- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
 -- bag bar at 0.6 at the bottom right, the micro menu 13 above it. Placement is

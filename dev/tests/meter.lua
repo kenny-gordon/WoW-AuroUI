@@ -5,7 +5,7 @@
 -- spells, the breakdown panel and death recap, reports (parsing, channels,
 -- restricted values), visibility rules with the combat linger, unlock and
 -- resize, Blizzard's meter hidden through the Cleaner (and given back, in
--- combat only afterwards), commands, repair and profiles.
+-- combat only afterwards), commands, repair, profiles and the second window.
 --
 -- Blizzard's meter frame is guarded: a field written onto it fails the test.
 -- Usage: lua dev/tests/meter.lua
@@ -759,6 +759,119 @@ assert(engine:SetProfile("Default"))
 runTimers()
 assert(meter.active and meter.db.mode == "healing" and meter.title.text == "Healing done", "back to the first profile")
 
+-- The second window (MTR-01) --------------------------------------------------------------------------------
+-- A second instance of the window: its own display, segment, spot and rows,
+-- the meter's look and visibility.
+
+local second, db = meter.second, meter.db
+local secondEntry = engine.Layout:GetEntry("AuroMeter:second")
+assert(secondEntry and not secondEntry.spec.isActive(), "the layout editor knows the second window")
+assert(db.second == false and second.frame == nil, "off by default, nothing built")
+assert(not engine:SetOption("AuroMeter", "secondMode", "damage"), "its display waits for it to be on")
+set("mode", "damage")
+set("second", true)
+assert(second.frame and second.frame ~= meter.frame and second.frame:IsShown() and secondEntry.spec.isActive(),
+    "turned on, a second window shows")
+assert(second.title.text == "Healing done" and meter.title.text == "Damage done", "its own display: Healing")
+assert(second.rows[1].left.text == "1. Ally Priest" and rowText(1) == "1. Test Character", "its own bars")
+assert(second.frame.width == meter.frame.width and second.frame.height == meter.frame.height and not second.grip,
+    "the meter's size, no grip of its own")
+second.header.scripts.OnClick(second.header, "LeftButton")
+assert(db.secondMode ~= "healing" and db.mode == "damage" and meter.title.text == "Damage done",
+    "its header changes only its display")
+set("secondMode", "healing")
+assert(second.title.text == "Healing done")
+second.segment.scripts.OnClick(second.segment, "LeftButton")
+assert(db.secondSegment == "overall" and db.segment == "current" and second.segment.text.text:find("^Overall"),
+    "its own segment: " .. tostring(second.segment.text.text))
+second.segment.scripts.OnClick(second.segment, "LeftButton")
+assert(second.history and second.history.id == 8 and meter.history == nil, "its own past fight")
+set("secondSegment", "current")
+assert(second.history == nil and second.segment.text.text:find("^Current"), "back to the current fight")
+
+-- The breakdown belongs to the window that opened it.
+second.rows[1].scripts.OnMouseUp(second.rows[1], "LeftButton")
+assert(meter.breakdown:IsShown() and meter.breakdownOwner == second and panel.mode == "healing",
+    "a second-window bar opens the breakdown for its display")
+meter:Refresh()
+meter:SetMode("threat")
+assert(meter.breakdown:IsShown() and panel.mode == "healing", "the meter's changes leave it alone")
+meter:SetMode("damage")
+second:SetMode("threat")
+assert(not meter.breakdown:IsShown() and not meter.breakdownOwner, "its own threat display closes it")
+second:SetMode("healing")
+
+-- Reports: shift-click reports its display.
+state.output, state.shift = {}, true
+second.header.scripts.OnClick(second.header, "LeftButton")
+state.shift = false
+assert(hasOutput("AuroMeter: Healing done (Current, 1:35)") and hasOutput("1. Ally Priest"), "shift-click reports it")
+
+-- Restricted values: handed over untouched, as in the meter.
+state.sessions[1][2] = restricted
+second:Refresh()
+assert(#state.errors == 0, "no errors on restricted values: " .. tostring(state.errors[1]))
+assert(second.rows[1].value == secret and second.rows[1].right.text == "secret:%s (%.0f)", "restricted bars")
+state.sessions[1][2] = session({ source("Ally Priest", 800000, 8421, "PRIEST") }, 800000)
+second:Refresh()
+
+-- Visibility follows the meter.
+set("visibility", "combat")
+assert(not meter.frame:IsShown() and not second.frame:IsShown(), "both wait for combat")
+state.combat = true
+fire("PLAYER_REGEN_DISABLED")
+assert(meter.frame:IsShown() and second.frame:IsShown(), "both show in combat")
+calls = #state.calls
+tick()
+assert(#state.calls >= calls + 2, "both tick in combat")
+state.combat = false
+fire("PLAYER_REGEN_ENABLED")
+runTimers()
+assert(not meter.frame:IsShown() and not second.frame:IsShown(), "both hide after the linger")
+set("visibility", "always")
+assert(second.frame:IsShown())
+command("toggle")
+assert(not meter.frame:IsShown() and not second.frame:IsShown(), "toggle hides both")
+command("toggle")
+assert(meter.frame:IsShown() and second.frame:IsShown(), "and shows both")
+
+-- Its own spot: dragged while unlocked, placed by each layout clear of the meter.
+command("unlock")
+second.frame.centerX, second.frame.centerY = 500, 300
+local mainX = db.position.x
+second.header.scripts.OnDragStart(second.header)
+assert(second.frame.moving, "its header drags while unlocked")
+second.header.scripts.OnDragStop(second.header)
+assert(db.secondPosition.x ~= 4 and db.position.x == mainX, "its spot is saved apart from the meter's")
+command("lock")
+command("position")
+assert(db.secondPosition.x == 4 and db.secondPosition.y == -94, "position resets it too")
+local function clear(a, b)
+    local w, h = meter.defaults.width, meter.WindowHeight(meter.defaults)
+    return a.x + w <= b.x or b.x + w <= a.x or a.y - h >= b.y or b.y - h >= a.y
+end
+for name, spot in pairs({ aurochs = { 4, -94 }, classic = { 388, -605 }, modern = { 5, -95 } }) do
+    assert(engine.Layout:ApplyLayout(name))
+    assert(db.secondPosition.x == spot[1] and db.secondPosition.y == spot[2], name .. ": its spot")
+    assert(clear(db.position, db.secondPosition), name .. ": clear of the meter at the default size")
+end
+assert(engine.Layout:ApplyLayout("aurochs"))
+
+-- Repair, the command, and off.
+local damaged = { second = "yes", secondMode = "nope", secondSegment = 3, secondPosition = { x = "left" } }
+meter:Repair(damaged)
+assert(damaged.second == false and damaged.secondMode == "healing" and damaged.secondSegment == "current"
+    and damaged.secondPosition.y == -94, "repair restores the second window's settings")
+command("second")
+assert(db.second == false and not second.frame:IsShown() and not secondEntry.spec.isActive()
+    and hasOutput("second window off"), "/auro meter second turns it off")
+command("second")
+assert(db.second == true and second.frame:IsShown(), "and on")
+second.rows[1].scripts.OnMouseUp(second.rows[1], "LeftButton")
+set("second", false)
+assert(not second.frame:IsShown() and not meter.breakdown:IsShown(), "off: hidden, its breakdown closed")
+assert(meter.frame:IsShown() and meter.title.text == "Damage done", "the meter carries on")
+
 -- Off -------------------------------------------------------------------------------------------------------
 
 command("disable")
@@ -776,4 +889,4 @@ noWrites("end")
 assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))
 
 print("AuroMeter: displays, restricted values, segments, threat, breakdown, recap, reports, visibility, "
-    .. "moving, Blizzard's meter, repair and profiles passed")
+    .. "moving, Blizzard's meter, repair, profiles and the second window passed")

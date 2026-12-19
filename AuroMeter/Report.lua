@@ -102,9 +102,11 @@ function meter.ParseReport(rest)
 end
 
 -- The heading and up to count lines, from readable values only.
-function meter:BuildReport(count)
-    local mode = self:Mode()
-    local entries, reason, info = self:Read(mode)
+-- window: which window's display and segment (default the main one).
+function meter:BuildReport(count, window)
+    window = window or meter
+    local mode = window:Mode()
+    local entries, reason, info = window:Read(mode)
     if not entries or #entries == 0 then return nil, reason or "Nothing to report." end
     info = info or {}
     local heading = "AuroMeter: " .. mode.label
@@ -112,7 +114,7 @@ function meter:BuildReport(count)
         if info.target then heading = heading .. " on " .. info.target end
     else
         local time = meter.FormatTime(info.duration)
-        heading = heading .. " (" .. self:SegmentLabel() .. (time and (", " .. time) or "") .. ")"
+        heading = heading .. " (" .. window:SegmentLabel() .. (time and (", " .. time) or "") .. ")"
     end
     local lines = { heading }
     for i = 1, math.min(count, #entries) do
@@ -124,13 +126,13 @@ function meter:BuildReport(count)
     return lines
 end
 
-function meter:Report(rest)
+function meter:Report(rest, window)
     local count, channel, target, problem = meter.ParseReport(rest)
     if problem then return meter.Say(problem) end
     count = math.max(1, math.min(meter.MAX_REPORT_LINES, math.floor(count or self.db.reportLines)))
     local chatType, why = self:ResolveChannel(channel)
     if not chatType then return meter.Say(why) end
-    local lines, reason = self:BuildReport(count)
+    local lines, reason = self:BuildReport(count, window)
     if not lines then return meter.Say(reason) end
     if chatType == "self" then
         for _, text in ipairs(lines) do print(text) end

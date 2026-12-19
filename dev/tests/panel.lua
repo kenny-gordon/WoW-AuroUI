@@ -622,8 +622,26 @@ fire("PLAYER_LEVEL_UP")
 assert(strip.hidden and Layout:GetInset("TOP") == 24, "no XP strip at the level cap")
 state.level = 10
 fire("PLAYER_XP_UPDATE")
+-- PNL-09: AuroBars' status bars along the panel replace the strips and count in the space.
+local edgeCalls = {}
+Layout:Publish("AuroBars", "progressEdge", { replaces = true, LayoutEdge = function(_, frame, edge, offset)
+    edgeCalls[#edgeCalls + 1] = { frame = frame, edge = edge, offset = offset }
+    return 12
+end })
+runTimers()
+local lastCall = edgeCalls[#edgeCalls]
+assert(lastCall and lastCall.frame == bar and lastCall.edge == "TOP" and lastCall.offset == 0, "the provider lays out")
+assert(strip.hidden and #panel:VisibleStrips() == 0, "the panel's own strips stay off")
+assert(Layout:GetInset("TOP") == 22 + 12 + 2, "the provider's height is part of the reserved space")
+local stripToggle
+for _, entry in ipairs(engine.modules.AuroPanel.options.settings) do
+    if entry.key == "stripXP" then stripToggle = entry end
+end
+assert(stripToggle.disabled() and stripToggle.disabledReason():find("AuroBars"), "the strip settings wait")
+Layout:Publish("AuroBars", "progressEdge", nil)
+runTimers()
+assert(not strip.hidden and Layout:GetInset("TOP") == 29 and not stripToggle.disabled(), "the strips are back")
 set("stripXP", false)
-
 -- PNL-07: combat, Edit Mode and the bottom edge ------------------------------------------------
 
 -- The panel updates in combat; its inset waits.

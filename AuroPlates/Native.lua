@@ -5,9 +5,12 @@
 -- Blizzard's nameplate code never sets those parts' alpha (review), so no
 -- hook is needed; nothing is written on Blizzard's frames but the alpha.
 --
--- Kept: auras, widgets, the soft-target icon, the behind-camera icon, PvP
--- classification art, and the aggro flare (Blizzard animates its alpha, so
--- it follows Blizzard's threat display setting, on the settings page).
+-- Kept: crowd control and loss of control, widgets, the soft-target icon,
+-- the behind-camera icon, PvP classification art, and the aggro flare
+-- (Blizzard animates its alpha, so it follows Blizzard's threat display
+-- setting, on the settings page). Blizzard's buff and debuff lists are faded
+-- only while AuroPlates' own aura row shows (PLT-07); Blizzard only shows
+-- and hides them, never sets their alpha.
 local _, plates = ...
 local engine = AuroEngine
 local isSecret = engine.IsSecret
@@ -80,6 +83,12 @@ local function wanted(overlay, unitFrame)
     if not overlay.pvpClassification then list[#list + 1] = unitFrame.ClassificationFrame end
     -- Blizzard's cast bar stays only when it is the chosen style.
     if not (db.showCast and db.castStyle == "blizzard") then list[#list + 1] = unitFrame.CastBarsContainer end
+    -- Blizzard's buffs and debuffs give way to AuroPlates' aura row.
+    local auras = unitFrame.AurasFrame
+    if overlay.auraSet and not overlay.nameOnly and type(auras) == "table" and not forbidden(auras) then
+        list[#list + 1] = auras.DebuffListFrame
+        list[#list + 1] = auras.BuffListFrame
+    end
     local set = {}
     for _, region in ipairs(list) do
         if type(region) == "table" and type(region.SetAlpha) == "function" and not forbidden(region) then

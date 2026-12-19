@@ -818,6 +818,14 @@ on from its page under Interface, or `/auro panel enable`.
 - [ ] Taint: after a session with AuroPanel on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
 
+### Status bars along the panel (PNL-09)
+
+- [ ] In Aurochs: AuroBars > Status bars on, Place Along AuroPanel.
+  AuroBars' bars run along the panel's inner edge in place of its strips,
+  the frames beside the panel move by their height, the panel's strip
+  settings are greyed with a reason, and Blizzard's status bars stay hidden.
+  Turning AuroPanel off puts them back above the action bars.
+
 ## M11: AuroChat
 
 AuroChat is a new addon folder: add a junction `AddOns\AuroChat` to this
@@ -910,6 +918,25 @@ on from its page under Interface, or `/auro bags enable`.
   `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
   BugSack.
 
+### Bank view, moving and restock (BAG-09 to BAG-11)
+
+- [ ] Bank view off (default): opening the bank is exactly as before.
+- [ ] Turn on **Bank view** and open the bank: an AuroUI window beside
+  Blizzard's bank shows every purchased tab. Switch Blizzard's bank to the
+  warband bank: the view's title and slots follow within a moment.
+- [ ] Right-click, drag and tooltips on bank slots behave as Blizzard's.
+- [ ] Search "cloth" in the bags and press **Deposit**: only cloth moves to
+  the bank, one item at a time; the chat line counts them. **Take** with a
+  search brings matching items back. With no search and the All tab,
+  nothing moves and a chat line says why.
+- [ ] Deposit in combat, or with a merchant or mailbox open: nothing moves,
+  with the reason.
+- [ ] `/auro bags restock <item> 20`, then **Restock**: stacks come from the
+  bank until the bags hold 20, the last split into an empty slot. Turn on
+  **Restock when the bank opens**: it happens on its own next visit.
+- [ ] Buying a bank tab in Blizzard's bank works with the view open, and
+  `taint.log` has no AuroBags entries.
+
 ## M13: AuroPlates
 
 AuroPlates is a new addon folder: add a junction `AddOns\AuroPlates` to this
@@ -960,6 +987,15 @@ on from its page under Interface, or `/auro plates enable`.
   battleground), no `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in
   `/auro logs` or BugSack.
 
+### Aura row (PLT-07)
+
+- [ ] Aura display AuroUI: a row of icons above enemy names; Blizzard's
+  auras on those plates fade. In combat the row keeps updating.
+- [ ] Priority highlight on: debuffs your group can dispel and buffs you can
+  purge or steal come first, in the accent border.
+- [ ] Only mine, the counts and the size change the row at once. Aura
+  display Blizzard brings Blizzard's auras back.
+
 ## M14: AuroMeter
 
 AuroMeter is a new addon folder: add a junction `AddOns\AuroMeter` to this
@@ -1000,6 +1036,13 @@ on from its page under Combat, or `/auro meter enable`.
   while hidden (check in its window after turning the setting off).
 - [ ] `/auro meter disable`: the meter goes and Blizzard's comes back,
   without a reload. Reset meter data clears both.
+
+### Second window (MTR-01)
+
+- [ ] **Show a second window**: a second meter under the first (Aurochs),
+  showing Healing by default; its display and segment change on its own.
+- [ ] It moves in the layout editor, follows the same visibility rule, and
+  hides again when turned off.
 
 ## M15: AuroAlts
 

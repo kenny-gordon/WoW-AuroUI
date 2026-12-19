@@ -217,7 +217,20 @@ local more = {
     setting({ type = "toggle", key = "clock24", label = "24-hour clock",
       description = "15:30 instead of 3:30 PM." }),
 }
-for _, entry in ipairs(more) do settings[#settings + 1] = entry end
+-- PNL-09: while AuroBars' status bars run along the panel, the strip settings wait.
+local VIA_BARS = "AuroBars shows its status bars along the panel. Change them in AuroBars."
+local function viaBars() return panel:EdgeProvider() ~= nil and not engine.Layout:IsBlizzard() end
+for _, entry in ipairs(more) do
+    if entry.key and (entry.key:match("^strip") or entry.key == "honorMaxLevelOnly") then
+        local disabled, reason = entry.disabled, entry.disabledReason
+        entry.disabled = function() return viaBars() or (disabled and disabled() or false) end
+        entry.disabledReason = function()
+            if viaBars() then return VIA_BARS end
+            return type(reason) == "function" and reason() or reason
+        end
+    end
+    settings[#settings + 1] = entry
+end
 
 -- Module ----------------------------------------------------------------------------------------
 
@@ -257,7 +270,7 @@ end
 
 -- Engine events outlive the module; they act only while it is on.
 engine:On("LayoutShared", function(name)
-    if panel.active and name == "minimapAddons" then panel:Layout() end
+    if panel.active and (name == "minimapAddons" or name == "progressEdge") then panel:Layout() end
 end)
 engine:On("EditModeChanged", function()
     if panel.active then panel:Layout() end
