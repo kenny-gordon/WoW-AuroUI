@@ -283,7 +283,8 @@ function maps:ApplyInfo(db)
         self.handle:RestoreBlizzard("minimapCoords")
     end
     if self.zone then
-        Media:SetFont(self.zone.text, db.zoneSize, "OUTLINE")
+        -- As Blizzard's zone text: no outline, the soft shadow (user, 2026-12-19).
+        Media:SetFont(self.zone.text, db.zoneSize)
         Media:SetNumberFont(self.coords.text, math.max(8, db.zoneSize - 1), "OUTLINE")
     end
     self.coordsText = nil

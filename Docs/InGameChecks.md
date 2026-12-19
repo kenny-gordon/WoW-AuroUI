@@ -451,7 +451,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   others' health fills the frame. Change a role: the bar follows.
 - [ ] Someone joins, leaves or changes group in combat: the frames follow
   at once, with no error and no "blocked action" message.
-- [ ] Someone in the middle of a group leaves in combat: every frame after
+- [x] Someone in the middle of a group leaves in combat: every frame after
   theirs shows its new member at once (name, class color, health and auras),
   not the one who left. The same in a party, and for pets.
 - [ ] Set **Arrange** to columns and **Sort** to By role, then By name and
@@ -688,65 +688,65 @@ Checked in game on 2026-12-13: all works.
 
 ## M9: AuroMaps
 
-AuroMaps is a new addon folder: add a junction `AddOns\AuroMaps` to this
-repo's `AuroMaps` folder, then restart the client. It starts off: turn it
-on from its page under Interface, or `/auro maps enable`.
+The `AddOns\AuroMaps` junction is in place (2026-12-19). AuroMaps starts
+off: turn it on from its page under Interface, or `/auro maps enable`.
 
-- [ ] Out of combat, `/auro probe`: send the Minimap area (which of
+- [x] Out of combat, `/auro probe`: send the Minimap area (which of
   Forever's minimap parts and APIs exist).
-- [ ] Turn AuroMaps on: the map is square with a 1px border, no compass
+- [x] Turn AuroMaps on: the map is square with a 1px border, no compass
   ring, no zoom buttons; the wheel still zooms, and the map zooms out again
   after 10 seconds.
-- [ ] The map sits in the top-right corner, 24 from both edges, and does
+- [x] The map sits in the top-right corner, 24 from both edges, and does
   not move when mail arrives, the clock loads or the zone name changes
   length. `/auro unlock`: the Minimap mover matches the map; drag it,
   lock, `/reload`: it stays. Drag it against a screen edge: nothing stops
   it short of the edge.
-- [ ] Edit Mode: the minimap moves back to Blizzard's spot and Edit Mode
+- [x] Edit Mode: the minimap moves back to Blizzard's spot and Edit Mode
   can move and resize it; closing Edit Mode puts it back on AuroUI's spot.
   Change Edit Mode's minimap size: the mover still matches.
-- [ ] Interface options, "Rotate Minimap" on and off (or the page's Rotate
+- [x] Interface options, "Rotate Minimap" on and off (or the page's Rotate
   the map): the map stays square and the compass ring stays hidden.
-- [ ] Zone text inside the top edge, colored by PvP status; hovering shows
+- [x] Zone text inside the top edge, colored by PvP status, without an
+  outline (Blizzard's soft shadow, since 2026-12-19); hovering shows
   the zone and subzone; clicking opens the world map. Blizzard's zone
   button is invisible and cannot be clicked.
-- [ ] Coordinates on: they show inside the bottom edge and Blizzard's own
+- [x] Coordinates on: they show inside the bottom edge and Blizzard's own
   are gone; `/auro maps coords` toggles them. In an instance they hide.
-- [ ] In a dungeon: a badge such as 5 or 5H in the top-left corner; the
+- [x] In a dungeon: a badge such as 5 or 5H in the top-left corner; the
   tracking and calendar icons step right of it.
-- [ ] Tracking icon and right click on the map: Blizzard's tracking menu
+- [x] Tracking icon and right click on the map: Blizzard's tracking menu
   opens at the cursor and its choices work. Calendar icon and middle click:
   the calendar opens. In combat right and middle click do nothing; left
   click pings.
-- [ ] Mail: the mail icon sits in the bottom-right corner, also after new
+- [x] Mail: the mail icon sits in the bottom-right corner, also after new
   mail arrives; its tooltip lists senders.
-- [ ] The day/night badge is gone; turning the setting off brings it back.
-- [ ] The addon menu button (top-right) shows how many addons have entries
+- [x] The day/night badge is gone; turning the setting off brings it back.
+- [x] The addon menu button (top-right) shows how many addons have entries
   and opens Blizzard's addon menu (AuroUI's entry included). Hidden:
   the button and Blizzard's are gone.
-- [ ] Party member pings the map: their name shows for three seconds.
-- [ ] With LibDBIcon addons (Details, DBM, ...): their buttons gather in
+- [x] Party member pings the map: their name shows for three seconds.
+- [x] With LibDBIcon addons (Details, DBM, ...): their buttons gather in
   the drawer (the apps button beside the addon menu button); it opens away
   from the screen edge, Escape closes it, the icons are flat and fully
   visible, and their tooltips do not cover the map. AuroUI's own button
   joins the drawer.
-- [ ] Also collect other addons' buttons: their buttons join; gathering
+- [x] Also collect other addons' buttons: their buttons join; gathering
   and quest pins stay on the map. Turning it off gives them back where they
   were, without a reload.
-- [ ] Install or enable HidingBar or MinimapButtonButton: AuroMaps lets go
+- [x] Install or enable HidingBar or MinimapButtonButton: AuroMaps lets go
   of the buttons and the Collect setting says why.
-- [ ] AuroFrames on with its buff boxes at their default spot: they sit
+- [x] AuroFrames on with its buff boxes at their default spot: they sit
   just left of the map, and follow it when the map moves or changes size.
   Drag a box sideways: it stays put from then on; Reset position: it
   follows again.
-- [ ] Custom map size 220: the map grows, the mover matches, and it keeps
+- [x] Custom map size 220: the map grows, the mover matches, and it keeps
   the size after a loading screen and a cutscene.
-- [ ] Quest areas off: the shaded areas go; markers stay.
-- [ ] `/auro maps disable`: Blizzard's round minimap, compass, zoom
+- [x] Quest areas off: the shaded areas go; markers stay.
+- [x] `/auro maps disable`: Blizzard's round minimap, compass, zoom
   buttons, zone button, tracking, calendar, clock, mail, day/night badge,
   compartment and every collected button come back without a reload, at
   Blizzard's position. LibDBIcon buttons circle the round edge again.
-- [ ] Taint: after a session with AuroMaps on (combat, Edit Mode, a
+- [x] Taint: after a session with AuroMaps on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
 
 ## M10: AuroPanel

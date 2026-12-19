@@ -184,7 +184,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M6 | AuroTips | Done (in-game check pending) |
 | M7 | AuroBars | Done (steps 2 and 3: in-game check pending) |
 | M8 | AuroClick | Done (checked in game 2026-12-13) |
-| M9 | AuroMaps | Done (in-game check pending; square-edge alignment deferred) |
+| M9 | AuroMaps | Done (checked in game 2026-12-19; square-edge alignment deferred) |
 | M10 | AuroPanel | Done (in-game check pending; `progressEdge` deferred) |
 | M11 | AuroChat | Done (in-game check pending; dock and short channel names not built) |
 | M12 | AuroBags | Done (in-game check pending; the bank stays Blizzard's) |
