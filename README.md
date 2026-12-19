@@ -578,8 +578,9 @@ combat; anything that cannot be shown reads "?". With **Fit text** on, a long
 name shrinks toward **Smallest text** before it is cut. The player and pet frames
 follow vehicles. **Fade player and pet out of combat** fades them while nothing
 needs them. Cast bars show above the target and focus frames.
-Each frame has a portrait with combat feedback and health prediction
-(incoming heals, absorbs, heal absorbs, lost maximum health). The player,
+The player, target and focus frames have a portrait with combat feedback;
+every frame has health prediction (incoming heals, absorbs, heal absorbs,
+lost maximum health). The player,
 target and focus frames show level, leader and PvP under the frame (the
 player's PvP timer counts down; the player also shows its raid group, target
 and focus quest bosses), and the player shows combat and resting icons.

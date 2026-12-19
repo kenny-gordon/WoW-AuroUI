@@ -61,10 +61,11 @@ for _, info in ipairs(everyFrame) do
         textSize = info.textSize or 11, healthFormat = "missing", powerFormat = "none", numberStyle = "short",
         healthCustom = "[cur] / [max]", powerCustom = "[cur]", healthColor = "class",
         healthBackground = "auto", nameLength = 0, tooltip = "always",
-        -- M5b details, as EverFrames' solo defaults: portraits, combat feedback
-        -- and prediction everywhere; level, leader and PvP on the three main
-        -- frames; the player's raid group; quest bosses on target and focus.
-        showPortrait = true, showCombatFeedback = true, showPrediction = true,
+        -- M5b details, as EverFrames' solo defaults: combat feedback and
+        -- prediction everywhere; portraits, level, leader and PvP on the three
+        -- main frames (the small ones keep their width for the name); the
+        -- player's raid group; quest bosses on target and focus.
+        showPortrait = info.main == true, showCombatFeedback = true, showPrediction = true,
         predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true, predictMaxLoss = true,
         showLevel = info.main, showLeader = info.main, showPvP = info.main,
         showGroup = info.unit == "player", showQuestBoss = info.unit == "target" or info.unit == "focus",
@@ -725,7 +726,7 @@ handle = engine:RegisterModule(addonName, {
     title = "Unit Frames",
     minApi = 3,
     secure = true,
-    version = 4,
+    version = 5,
     -- Another group addon with a higher weight takes the groups over.
     provides = { partyFrames = 100, raidFrames = 100 },
     enabledByDefault = false,
@@ -765,6 +766,14 @@ handle = engine:RegisterModule(addonName, {
                     and saved.x == info.position.x and saved.y == 0 then
                     saved.y = info.position.y
                 end
+            end
+        end
+        -- Version 5 takes the portrait off the small frames (pet, target of
+        -- target, focus target): their names had no room beside it.
+        if from < 5 then
+            for _, info in ipairs(frames.units) do
+                local saved = data.units[info.unit]
+                if not info.main and not info.group and type(saved) == "table" then saved.showPortrait = false end
             end
         end
     end,

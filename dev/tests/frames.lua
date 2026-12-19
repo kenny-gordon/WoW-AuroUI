@@ -1038,7 +1038,7 @@ data.units.player.width, data.units.player.height = 200, 36
 data.positions.player = { x = -230, y = -140 }
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
-assert(engine.modules.AuroFrames.status == "ready" and data._version == 4)
+assert(engine.modules.AuroFrames.status == "ready" and data._version == 5)
 assert(data.showHealthText == nil and data.units.player.healthFormat == "none" and data.units.focus.display == "blizzard")
 assert(data.units.focus.enabled == nil and data.units.player.width == 260 and data.positions.player.point == "BOTTOMRIGHT")
 assert(env.FocusFrame:GetParent() == env.UIParent and env.PlayerFrame:GetParent() == hidden)
@@ -1049,7 +1049,18 @@ data._version = 3
 data.positions.pet.y, data.positions.targettarget.y, data.positions.targettarget.x = 0, 0, 300
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
-assert(data._version == 4 and data.positions.pet.y == 183 and data.positions.targettarget.y == 0)
+assert(data._version == 5 and data.positions.pet.y == 183 and data.positions.targettarget.y == 0)
+
+-- Version 4 had portraits on the small frames: they come off; the main
+-- frames keep theirs.
+data._version = 4
+data.units.pet.showPortrait, data.units.targettarget.showPortrait = true, true
+data.units.focustarget.showPortrait, data.units.target.showPortrait = true, true
+engine, frames = boot()
+assert(data._version == 5 and data.units.pet.showPortrait == false and data.units.targettarget.showPortrait == false)
+assert(data.units.focustarget.showPortrait == false and data.units.target.showPortrait == true)
+local small = frames.created.targettarget.portrait
+assert(not (small and small:IsShown()) and frames.created.target.portrait:IsShown())
 print("AuroFrames: solo frames, formats, colors, status, frame types, vehicle, tooltips, fader, anchored "
     .. "positions, settings, combat deferral, reload, profiles, repair, migration, portraits, details, icons, "
     .. "highlights and prediction passed")

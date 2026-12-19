@@ -206,12 +206,16 @@ holder = env.AuroFramesClassResources
 local mana
 strip, mana = holder.strip, holder.mana
 assert(strip.hidden and mana.hidden, "caster form: nothing")
--- Cat form: the mana bar next to the frame, the combo points above it.
+-- Cat form: the mana bar attached on top of the bars (beside the portrait,
+-- borders shared), the combo points above it, clear of the corner icons.
 state.powerType = 3
 fire("UPDATE_SHAPESHIFT_FORM")
-assert(not mana.hidden and mana.points[1][5] == 11 and mana.height == 6 and mana.width == 260)
+local px = engine.Pixel:Px(1, frames.created.player)
+local barLeft = frames.created.player.auro.barLeft - frames.created.player.auro.edge
+assert(not mana.hidden and mana.points[1][4] == barLeft and mana.points[1][5] == -px and mana.height == 6)
+assert(barLeft > 0 and math.abs(mana.width - (260 - barLeft)) < 0.01)
 assert(mana.minimum == 0 and mana.maximum == 1000 and mana.value == 400)
-assert(not strip.hidden and strip.points[1][5] == 19 and #holder.squares == 5)
+assert(not strip.hidden and strip.points[1][5] == 11 and #holder.squares == 5)
 -- Bear form: mana, no combo points.
 state.powerType = 1
 fire("UPDATE_SHAPESHIFT_FORM")

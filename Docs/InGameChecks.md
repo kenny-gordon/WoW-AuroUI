@@ -295,8 +295,9 @@ target frame with its auras; set a frame's type to **Both** to keep them.
 
 ## M5b: Unit frame details
 
-- [ ] Every frame has a portrait on its outer side (player and pet left, the
-  others right) with no round edge showing. Change target: the portrait
+- [ ] The player, target and focus frames have a portrait on their outer
+  side (player left, the others right) with no round edge showing. The pet,
+  target of target and focus target have none (since 2026-12-19). Change target: the portrait
   follows. **Portrait** off gives the bars the whole frame.
 - [ ] Hit a mob and get healed: red and green numbers flash on the portrait
   and fade, in combat too (restricted amounts), with no error.
@@ -398,9 +399,10 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   clear of the combat icon. They fill as you gain combo points, in combat
   too, with no error. A talent that adds a point adds a square.
 - [ ] A paladin: holy power fills its squares in Blizzard's holy power color.
-- [ ] A druid: bear, cat and travel form show a thin mana bar above the
-  frame that drains as you spend mana; caster form hides it. In cat form
-  the combo points sit above the mana bar.
+- [ ] A druid: bear, cat and travel form show a thin mana bar attached to
+  the top of the frame over the bars, with no gap (since 2026-12-19); it
+  drains as you spend mana; caster form hides it. In cat form the combo
+  points sit above the mana bar, clear of the combat icon.
 - [ ] A shaman: drop totems. Each shows above the player frame with its time
   counting down, in combat too. Right-click one: it is destroyed, in and out
   of combat. Try it with "Cast action keybinds on key down" both on and off
@@ -1191,3 +1193,12 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
   about 20 seconds after login one line says a newer AuroUI is out, once a
   session. `/auro version notice` turns it off (and on again); no message
   while off.
+
+## F: Frames display pass (2026-12-19)
+
+- [ ] Target a mob with a long name and lose some health: the name shrinks
+  beside the health number instead of running under it, in combat too.
+- [ ] The pet, target of target and focus target frames have no portrait;
+  their names get the whole width. **Portrait** on brings one back.
+- [ ] A druid in bear or cat form: the mana bar sits on the top edge of the
+  player frame, beside the portrait, sharing its border.

@@ -142,19 +142,24 @@ function frames:UpdateClassResources()
     local vehicle = inVehicle()
     local px = engine.Pixel:Px(1, player)
     local width, y = player:GetWidth(), holder.gap
-    -- Druid mana while shapeshifted, next to the frame.
+    -- Druid mana while shapeshifted, attached to the top of the frame over
+    -- its bars (the portrait corner keeps its icons), borders shared.
     local mana = holder.mana
     local current = powerType()
     if cfg.druidMana and playerClass() == "DRUID" and not vehicle and current ~= nil and current ~= MANA then
+        local state = player.auro or {}
+        local edge = tonumber(state.edge) or 0
+        local left = math.max(0, (tonumber(state.barLeft) or edge) - edge)
+        local right = math.max(0, (tonumber(state.barRight) or edge) - edge)
         mana:ClearAllPoints()
-        mana:SetPoint("BOTTOMLEFT", player, "TOPLEFT", 0, y)
-        mana:SetSize(width, MANA_HEIGHT)
+        mana:SetPoint("BOTTOMLEFT", player, "TOPLEFT", left, -px)
+        mana:SetSize(math.max(1, width - left - right), MANA_HEIGHT)
         local ok, max = pcall(UnitPowerMax, "player", MANA)
         if ok then pcall(mana.SetMinMaxValues, mana, 0, max) end
         local got, value = pcall(UnitPower, "player", MANA)
         if not (got and pcall(mana.SetValue, mana, value)) then mana:SetValue(0) end
         mana:Show()
-        y = y + MANA_HEIGHT + ROW_GAP
+        y = math.max(y, MANA_HEIGHT - px + ROW_GAP)
     else
         mana:Hide()
     end
