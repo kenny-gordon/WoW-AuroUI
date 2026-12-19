@@ -228,6 +228,12 @@ end
 function Boxes:Init()
     if self.entries or not engine.settings then return end
     self.entries = {}
+    -- Boxes keep their own defaults (per box and layout), never the layout
+    -- editor's default-position migrations or its notice about them.
+    local layout = engine.settings.layout
+    if type(layout) == "table" and type(layout.versions) == "table" then
+        layout.versions[OWNER] = engine.Layout.DEFAULTS_VERSION
+    end
     for index = 1, COUNT do
         self.entries[index] = engine.Layout:Register(OWNER, "box" .. index, {
             label = self:Label(index),

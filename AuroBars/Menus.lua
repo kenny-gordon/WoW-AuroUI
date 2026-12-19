@@ -306,9 +306,23 @@ local function keepers(button)
     return keep
 end
 
+-- Blizzard's own textures on a game-icon button: faded, and kept faded while
+-- the look is on, as Blizzard's updates set them again (texture -> true).
+local muted = setmetatable({}, { __mode = "k" })
+local alphaHooked = setmetatable({}, { __mode = "k" })
+
 local function mute(state, region)
-    if not isTexture(region) or state.alphas[region] ~= nil then return end
-    state.alphas[region] = SafeNumber(region.GetAlpha and region:GetAlpha(), 1)
+    if not isTexture(region) then return end
+    if state.alphas[region] == nil then
+        state.alphas[region] = SafeNumber(region.GetAlpha and region:GetAlpha(), 1)
+    end
+    muted[region] = true
+    if not alphaHooked[region] then
+        alphaHooked[region] = true
+        hooksecurefunc(region, "SetAlpha", function(self, alpha)
+            if muted[self] and alpha ~= 0 then self:SetAlpha(0) end
+        end)
+    end
     region:SetAlpha(0)
 end
 
@@ -346,12 +360,25 @@ local function syncIcon(button)
 end
 bars.SyncMicroIcon = function(_, button) syncIcon(button) end
 
+local muteAll
+
 local function hookMicro(button)
     if hooked[button] then return end
     hooked[button] = true
     for _, method in ipairs({ "Enable", "Disable", "SetEnabled" }) do
         if type(button[method]) == "function" then hooksecurefunc(button, method, syncIcon) end
     end
+    -- Blizzard sets the button's textures again on its updates, and can make
+    -- new ones after the look was laid: each is faded too.
+    local function again(self)
+        local state = styled[self]
+        if state and state.icon then muteAll(self, state) end
+    end
+    for _, method in ipairs({ "SetNormalTexture", "SetNormalAtlas", "SetPushedTexture", "SetPushedAtlas",
+        "SetDisabledTexture", "SetDisabledAtlas", "SetHighlightTexture", "SetHighlightAtlas", "SetButtonState" }) do
+        if type(button[method]) == "function" then hooksecurefunc(button, method, again) end
+    end
+    button:HookScript("OnShow", again)
     button:HookScript("OnMouseDown", function(self)
         local state = styled[self]
         if state then state.down = true; syncIcon(self) end
@@ -362,8 +389,9 @@ local function hookMicro(button)
     end)
 end
 
-local function styleIcon(menu, button, state)
+function muteAll(button, state)
     local keep = keepers(button)
+    keep[state.icon or false], keep[state.hover or false] = true, true
     for _, child in ipairs({ button:GetRegions() }) do
         if type(child.GetObjectType) == "function" and child:GetObjectType() == "Texture" and not keep[child] then
             mute(state, child)
@@ -373,6 +401,16 @@ local function styleIcon(menu, button, state)
         local texture = region(button, getter)
         if texture and not keep[texture] then mute(state, texture) end
     end
+end
+
+bars.MuteMicroAgain = function(button)
+    local state = styled[button]
+    if state and state.icon then muteAll(button, state) end
+end
+
+local function styleIcon(menu, button, state)
+    state.icon, state.hover = menu.icons[button], menu.hovers[button]
+    muteAll(button, state)
     local px = engine.Pixel:Px(1, button)
     local icon = menu.icons[button] or button:CreateTexture(nil, "ARTWORK", nil, 1)
     menu.icons[button] = icon
@@ -693,6 +731,7 @@ local function undo(menu)
     menu.row = false
     for button, state in pairs(styled) do
         if state.menu == menu then
+            for texture in pairs(state.alphas) do muted[texture] = nil end
             for texture, alpha in pairs(state.alphas) do texture:SetAlpha(alpha) end
             if state.icon then state.icon:Hide() end
             if state.hover then state.hover:Hide() end

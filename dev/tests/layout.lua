@@ -449,6 +449,7 @@ do
     local Boxes = engine.Boxes
     fireAll("PLAYER_REGEN_ENABLED")
     assert(Boxes.entries and #Boxes.entries == 8, "eight boxes registered")
+    assert(engine.settings.layout.versions.Boxes == Layout.DEFAULTS_VERSION, "no default-layout notice for boxes")
     local rows, byLabel = engine:BuildLayoutSettings(), {}
     for _, row in ipairs(rows) do byLabel[row.label] = row end
     assert(byLabel.Boxes and byLabel.Boxes.type == "header" and byLabel["Show this box"], "a Boxes section")

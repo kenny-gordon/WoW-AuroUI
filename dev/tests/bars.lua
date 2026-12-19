@@ -844,6 +844,15 @@ end
 set("menuMatch", false)
 local microIcon = bars.menus.micro.icons[microButton]
 assert(microIcon and microIcon:IsShown() and microButton.Background.alpha == 0 and microButton.FlashBorder.alpha ~= 0)
+-- Blizzard's updates show its own icon again: a faded texture set back to full, or
+-- a normal texture made after the look was laid. Both stay faded under the game icon.
+microButton.Background:SetAlpha(1)
+assert(microButton.Background.alpha == 0, "kept faded")
+local lateNormal = microButton:CreateTexture()
+microButton.GetNormalTexture = function() return lateNormal end
+microButton.SetNormalAtlas = microButton.SetNormalAtlas or function() end
+bars.MuteMicroAgain(microButton)
+assert(lateNormal.alpha == 0 and microIcon.alpha ~= 0 and microButton.FlashBorder.alpha ~= 0, "a new texture faded too")
 assert(microButton.width == 28 and microButton.height == 28 and engine.Skin:GetRoles(microButton))
 assert(point(microButton)[1] == "BOTTOMLEFT" and point(microButton)[2] == microContainer and point(microButton)[4] == 0)
 assert(microContainer.width == 28 and microContainer.height == 28 and microContainer.scale == 1)

@@ -1124,6 +1124,9 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   new mail in the store, and so on).
 - [ ] Change portrait (equip a helm or shapeshift): the portrait button
   follows.
+- [ ] No micro button shows Blizzard's icon over the game icon (Professions,
+  spellbook, talents, quest log), after opening and closing their windows,
+  levelling or a /reload.
 - [ ] Action Bars > Micro menu: "Micro button look" offers Game icons, Flat
   and Blizzard; "Bag button look" offers Flat and Blizzard. Blizzard gives
   back Blizzard's buttons and art at once, without a reload, and the scale
