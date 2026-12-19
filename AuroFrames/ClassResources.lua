@@ -76,23 +76,14 @@ local function color(spec)
     return spec.color[1], spec.color[2], spec.color[3]
 end
 
--- Room above the player frame: clear of the icons on its top edge.
+-- Room above the player frame: close, unless status icons sit on its top
+-- edge (they go on the portrait while there is one).
 local function topGap(db)
+    if UnitFrame:Resolve(db.units.player, db, "showPortrait") then return ROW_GAP end
     for _, key in ipairs(TOP_ICON_KEYS) do
         if UnitFrame:Resolve(db.units.player, db, key) then return 11 end
     end
-    return 4
-end
-
--- How far the top-edge icons reach from the portrait corner (UpdateIcons
--- packs them 16 apart from 10, each 14 wide); 0 without any.
-local ICON_COUNT = { showCombatIcons = 2, showRoleIcon = 1, showStateIcons = 1, showHappiness = 1 }
-local function iconReach(db)
-    local count = 0
-    for _, key in ipairs(TOP_ICON_KEYS) do
-        if UnitFrame:Resolve(db.units.player, db, key) then count = count + ICON_COUNT[key] end
-    end
-    return count > 0 and (10 + (count - 1) * 16 + 7) or 0
+    return ROW_GAP
 end
 
 -- The strip and mana bar ----------------------------------------------------------------------
@@ -184,9 +175,8 @@ function frames:UpdateClassResources()
     else
         mana:Hide()
     end
-    -- The point strip above the bars' side; it sits close when the corner
-    -- icons stay over the portrait, else clear of them.
-    local y = iconReach(self.db) <= left and ROW_GAP or holder.gap
+    -- The point strip above the bars' side.
+    local y = holder.gap
     local spec, max = nil, nil
     if not vehicle then spec, max = self:PointPower() end
     local strip = holder.strip

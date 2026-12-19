@@ -275,7 +275,7 @@ local slots = {}
 for i, button in ipairs(buttons) do
     assert(button:GetParent() == player and not button.hidden and button.width == 22)
     assert(button.attributes.type2 == "destroytotem" and button.points[1][4] == (i - 1) * 24
-        and button.points[1][5] == 11)
+        and button.points[1][5] == 2)
     slots[i] = button.attributes["totem-slot"]
 end
 assert(table.concat(slots, ",") == "2,1,3,4")

@@ -306,8 +306,9 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   raid, Quest on a quest boss target.
 - [ ] Flag for PvP, then unflag: PvP shows under the player with a countdown
   that ticks each second and then goes away.
-- [ ] In combat crossed swords show on the player's top edge; in an inn a
-  moon shows instead out of combat.
+- [ ] In combat crossed swords show on the bottom inner corner of the
+  player's portrait, opposite the level badge (since 2026-12-19; on the top
+  edge with the portrait off); in an inn a moon shows instead out of combat.
 - [ ] Turn on **Threat** for the target and fight a mob in a group: Threat
   N% shows and changes; turn on **Aggro border**: a red border shows while
   the unit has aggro.
@@ -396,13 +397,13 @@ target frame with its auras; set a frame's type to **Both** to keep them.
 ### Class resources
 
 - [ ] A rogue (or a druid in cat form): five squares above the player frame,
-  clear of the combat icon. They fill as you gain combo points, in combat
+  2 px above the bars. They fill as you gain combo points, in combat
   too, with no error. A talent that adds a point adds a square.
 - [ ] A paladin: holy power fills its squares in Blizzard's holy power color.
 - [ ] A druid: bear, cat and travel form show a thin mana bar over the
   bottom of the rage or energy bar, inside the frame (since 2026-12-19); it
   drains as you spend mana; caster form hides it. In cat form the combo
-  points sit above the frame, clear of the combat icon.
+  points sit above the frame.
 - [ ] A shaman: drop totems. Each shows above the player frame with its time
   counting down, in combat too. Right-click one: it is destroyed, in and out
   of combat. Try it with "Cast action keybinds on key down" both on and off
@@ -1229,7 +1230,7 @@ AuroClick review (2026-12-19):
   bar, uncut ("Landcare Australia" in full), and the health number on the
   bottom line at the right, in combat too. **Name and health on two lines**
   off gives one line back.
-- [ ] The level sits on a small badge at the portrait's bottom corner toward
-  the bars, coloured by difficulty, with + for elite, R for rare, R+ for rare
+- [ ] The level sits on a small badge at the portrait's bottom outer corner,
+  the status icons at the inner one, coloured by difficulty, with + for elite, R for rare, R+ for rare
   elite and ?? for a boss. The row under the frame no longer shows the
   level; **Portrait** off puts it back there.

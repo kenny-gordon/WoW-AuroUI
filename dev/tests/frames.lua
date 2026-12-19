@@ -837,17 +837,17 @@ env.GetPartyAssignment = function(kind) return kind == "MAINTANK" end
 assert(details(player, "PLAYER_ROLES_ASSIGNED") == "60  Tank  Main tank")
 set("units.player.showRole", false)
 
--- With a portrait the level is a badge on its bottom corner toward the bars
--- (Blizzard's place), with ElvUI's short marks; the row keeps the rest.
+-- With a portrait the level is a badge on its bottom outer corner, with
+-- ElvUI's short marks; the row keeps the rest.
 set("units.player.showPortrait", true)
 set("units.target.showPortrait", true)
 state.classification.target = "elite"
 details(player)
 local badge = player.levelBadge
 assert(not badge.hidden and badge.text.text == "60" and player.detailText.text == "")
-assert(anchor(badge, "BOTTOMRIGHT")[2] == player.portrait, "the player's badge sits on the portrait's right corner")
+assert(anchor(badge, "BOTTOMLEFT")[2] == player.portrait, "the player's badge sits on the portrait's outer corner")
 assert(details(target) == "" and target.levelBadge.text.text == "|cffff800062|r+")
-assert(anchor(target.levelBadge, "BOTTOMLEFT")[2] == target.portrait)
+assert(anchor(target.levelBadge, "BOTTOMRIGHT")[2] == target.portrait)
 state.level.target, state.classification.target = -1, "worldboss"
 details(target, "UNIT_CLASSIFICATION_CHANGED")
 assert(target.levelBadge.text.text == "??")
@@ -863,13 +863,14 @@ assert(badge.hidden, "Level off hides the badge")
 set("units.player.showLevel", true)
 assert(not badge.hidden)
 
--- Status icons along the top edge, packed from the portrait's corner.
+-- Status icons on the portrait's bottom inner corner, opposite the level.
 local icons = player.statusIcons
 env.IsResting = function() return state.resting or false end
 state.resting = true
 player.scripts.OnEvent(player, "PLAYER_UPDATE_RESTING")
 assert(not icons.resting.hidden and icons.resting.texture:find("bedtime.tga", 1, true))
-assert(icons.resting.points[1][3] == "TOPLEFT" and icons.resting.points[1][4] == 10)
+assert(icons.resting.points[1][1] == "BOTTOMRIGHT" and icons.resting.points[1][2] == player.portrait
+    and icons.resting.points[1][4] == -1 and icons.resting.points[1][5] == 1)
 state.combat = true
 player.scripts.OnEvent(player, "PLAYER_REGEN_DISABLED")
 assert(not icons.combat.hidden and icons.resting.hidden and icons.combat.texture:find("swords.tga", 1, true))
@@ -877,7 +878,7 @@ state.combat = false
 player.scripts.OnEvent(player, "PLAYER_REGEN_ENABLED")
 assert(icons.combat.hidden and not icons.resting.hidden)
 set("units.player.showRoleIcon", true)
-assert(icons.role.texture:find("shield.tga", 1, true) and icons.role.points[1][4] == 26)
+assert(icons.role.texture:find("shield.tga", 1, true) and icons.role.points[1][4] == -16, "the next one outward")
 state.role = "NONE"
 player.scripts.OnEvent(player, "PLAYER_ROLES_ASSIGNED")
 assert(icons.role.hidden)
@@ -891,7 +892,8 @@ local stateIcon = target.statusIcons.state
 env.GetReadyCheckStatus = function() return "ready" end
 target.scripts.OnEvent(target, "READY_CHECK")
 assert(not stateIcon.hidden and stateIcon.texture:find("ReadyCheck-Ready", 1, true))
-assert(stateIcon.points[1][3] == "TOPRIGHT" and stateIcon.points[1][4] == -10)
+assert(stateIcon.points[1][1] == "BOTTOMLEFT" and stateIcon.points[1][2] == target.portrait
+    and stateIcon.points[1][4] == 1, "the target's icons start at its portrait's inner (left) corner")
 target.scripts.OnEvent(target, "READY_CHECK_FINISHED")
 assert(stateIcon.hidden)
 env.C_IncomingSummon = { IncomingSummonStatus = function() return state.summon end }

@@ -1,12 +1,13 @@
 -- Unit frame details (M5b), parts of the engine builder (UnitFrame.lua):
 --   * the 2D portrait and its combat feedback (damage and healing numbers);
---   * the level badge on the portrait's bottom inner corner (Blizzard's
---     place), with a short elite or rare mark (ElvUI's);
+--   * the level badge on the portrait's bottom outer corner, with a short
+--     elite or rare mark (ElvUI's);
 --   * the detail row under the frame: level (when there is no portrait),
 --     leader, raid group, quest boss, PvP (with the player's timer), threat
 --     and role;
---   * status icons on the top edge: combat, resting, role, a state icon
---     (ready check, summon, resurrection, other phase) and pet happiness;
+--   * status icons: combat, resting, role, a state icon (ready check,
+--     summon, resurrection, other phase) and pet happiness, on the portrait's
+--     bottom inner corner opposite the level, or on the top edge without one;
 --   * highlights: an aggro border and a mouseover wash.
 -- A restricted value leaves its item out quietly, as Blizzard's frames do.
 local _, engine = ...
@@ -339,15 +340,24 @@ function UnitFrame:UpdateIcons(frame)
             shown.happiness = art(icons.happiness, "Interface\\PetPaperDollFrame\\UI-PetHappiness", HAPPINESS[happiness])
         end
     end
-    -- Shown icons pack from the portrait corner along the top edge.
+    -- Shown icons pack from the portrait's bottom inner corner outward,
+    -- opposite the level badge; without a portrait, from the corner along
+    -- the top edge.
     local right = option(frame, "portraitSide") == "RIGHT"
+    local portrait = frame.portrait and option(frame, "showPortrait") and frame.portrait
     local slot = 0
     for _, key in ipairs(ICON_ORDER) do
         local icon = icons[key]
         if shown[key] then
             icon:ClearAllPoints()
-            local x = 10 + slot * 16
-            icon:SetPoint("CENTER", frame, right and "TOPRIGHT" or "TOPLEFT", right and -x or x, 0)
+            if portrait then
+                local corner = right and "BOTTOMLEFT" or "BOTTOMRIGHT"
+                local x = 1 + slot * 15
+                icon:SetPoint(corner, portrait, corner, right and x or -x, 1)
+            else
+                local x = 10 + slot * 16
+                icon:SetPoint("CENTER", frame, right and "TOPRIGHT" or "TOPLEFT", right and -x or x, 0)
+            end
             icon:Show()
             slot = slot + 1
         else
@@ -457,12 +467,13 @@ local function configure(frame)
     text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -1)
     text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -1)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
-    -- The level badge on the portrait's bottom corner toward the bars.
+    -- The level badge on the portrait's bottom outer corner (the icons take
+    -- the inner one).
     local badge = frame.levelBadge
     UnitFrame:StyleText(frame, badge.text, math.max(8, size - 1))
     badge:ClearAllPoints()
     if frame.portrait then
-        local corner = right and "BOTTOMLEFT" or "BOTTOMRIGHT"
+        local corner = right and "BOTTOMRIGHT" or "BOTTOMLEFT"
         badge:SetPoint(corner, frame.portrait, corner, 0, 0)
     end
     frame.feedback:ClearAllPoints()
