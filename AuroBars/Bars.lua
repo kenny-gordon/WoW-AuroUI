@@ -51,6 +51,31 @@ for _, spec in ipairs(bars.SPECS) do bars.byKey[spec.key] = spec end
 bars.PAGE_DRIVER = "[vehicleui][possessbar][overridebar][shapeshift]possess;[bonusbar:5]possess;"
     .. "[bar:2]2;[bar:3]3;[bar:4]4;[bar:5]5;[bar:6]6;[bonusbar:1]7;[bonusbar:2]8;[bonusbar:3]9;[bonusbar:4]10;1"
 
+-- BAR-18: bar 1's driver from its paging options. Every default gives
+-- PAGE_DRIVER exactly; a custom condition replaces the rules.
+bars.PAGE_PARTS = {
+    possess = "[vehicleui][possessbar][overridebar][shapeshift]possess;[bonusbar:5]possess;",
+    arrows = "[bar:2]2;[bar:3]3;[bar:4]4;[bar:5]5;[bar:6]6;",
+    stance = "[bonusbar:1]7;[bonusbar:2]8;[bonusbar:3]9;[bonusbar:4]10;",
+}
+bars.PAGE_MODIFIERS = { { key = "pageAlt", mod = "alt" }, { key = "pageCtrl", mod = "ctrl" },
+    { key = "pageShift", mod = "shift" } }
+
+function bars:PageDriver(cfg)
+    cfg = cfg or self:Config("1")
+    if type(cfg.pageCustom) == "string" and cfg.pageCustom:match("%S") then return cfg.pageCustom end
+    local parts = {}
+    if cfg.pagePossess ~= false then parts[#parts + 1] = bars.PAGE_PARTS.possess end
+    for _, modifier in ipairs(bars.PAGE_MODIFIERS) do
+        local page = math.floor(tonumber(cfg[modifier.key]) or 0)
+        if page >= 1 then parts[#parts + 1] = string.format("[mod:%s]%d;", modifier.mod, page) end
+    end
+    if cfg.pageArrows ~= false then parts[#parts + 1] = bars.PAGE_PARTS.arrows end
+    if cfg.pageStance ~= false then parts[#parts + 1] = bars.PAGE_PARTS.stance end
+    parts[#parts + 1] = "1"
+    return table.concat(parts)
+end
+
 local PAGE_SNIPPET = [[
     local page = newstate
     if page == "possess" then
@@ -273,7 +298,7 @@ local function adopt(bar)
         end
     end
     if spec.page then frame:SetAttribute("auro-buttons", #bar.buttons) end
-    if spec.paging then setDriver(bar, "page", bars.PAGE_DRIVER) end
+    if spec.paging then setDriver(bar, "page", bars:PageDriver()) end
     bar.adopted = true
 end
 

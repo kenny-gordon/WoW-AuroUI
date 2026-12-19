@@ -88,7 +88,8 @@ local defaults = {
     buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
     bars = {
         -- Bar 1's empty buttons fainter than the rest, as in EverBars.
-        ["1"] = bar({ emptyAlpha = 35 }), ["2"] = bar(), ["3"] = bar(),
+        ["1"] = bar({ emptyAlpha = 35, pagePossess = true, pageArrows = true, pageStance = true,
+            pageAlt = 0, pageCtrl = 0, pageShift = 0, pageCustom = "" }), ["2"] = bar(), ["3"] = bar(),
         ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 22 } }),
         ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -44, y = 22 } }),
         ["6"] = bar({ enabled = false }), ["7"] = bar({ enabled = false }), ["8"] = bar({ enabled = false }),
@@ -158,6 +159,16 @@ local function repair(saved)
                 if type(cfg[name]) ~= "boolean" then reset(cfg, name, base[name], "bars." .. key .. "." .. name) end
             end
             if type(cfg.showCondition) ~= "string" then reset(cfg, "showCondition", "", "bars." .. key .. ".showCondition") end
+            -- Bar 1's paging (BAR-18).
+            if base.pagePossess ~= nil then
+                for _, name in ipairs({ "pagePossess", "pageArrows", "pageStance" }) do
+                    if type(cfg[name]) ~= "boolean" then reset(cfg, name, base[name], "bars." .. key .. "." .. name) end
+                end
+                for _, name in ipairs({ "pageAlt", "pageCtrl", "pageShift" }) do
+                    if not inRange(cfg[name], { 0, 6 }, true) then reset(cfg, name, base[name], "bars." .. key .. "." .. name) end
+                end
+                if type(cfg.pageCustom) ~= "string" then reset(cfg, "pageCustom", "", "bars." .. key .. ".pageCustom") end
+            end
             repairFade(cfg, base, "bars." .. key .. ".")
             if not engine.Layout:IsValidPosition(cfg.position) then
                 reset(cfg, "position", base.position, "bars." .. key .. ".position")
@@ -377,6 +388,36 @@ for _, spec in ipairs(bars.SPECS) do
               description = "This bar's own opacity for empty buttons; Shared uses the one in General." })
         add({ type = "select", key = "flyout", label = "Flyout direction", choices = FLYOUT, advanced = true,
               description = "Where flyout menus, such as portals, open from this bar." })
+    end
+    if spec.paging then
+        -- BAR-18: which rules turn bar 1's page; the defaults are Blizzard's.
+        subheader("paging")
+        local function custom() return barOff() or db.bars[key].pageCustom:match("%S") ~= nil end
+        local function customReason() return barOff() and barReason or "Clear Custom paging to use the rules." end
+        add({ type = "toggle", key = "pagePossess", label = "Vehicle, possess and override actions",
+              description = "The bar shows a vehicle's, possessed creature's or special encounter's actions.",
+              disabled = custom, disabledReason = customReason })
+        add({ type = "toggle", key = "pageArrows", label = "Follow the action bar page",
+              description = "Shift+number keys and the page arrows turn the bar to pages 2 to 6.",
+              disabled = custom, disabledReason = customReason })
+        add({ type = "toggle", key = "pageStance", label = "Stance and form pages",
+              description = "Stances, forms and stealth give the bar their own page, as Blizzard's.",
+              disabled = custom, disabledReason = customReason })
+        for _, modifier in ipairs(bars.PAGE_MODIFIERS) do
+            local name = modifier.mod:sub(1, 1):upper() .. modifier.mod:sub(2)
+            add({ type = "range", key = modifier.key, label = name .. " held", min = 0, max = 6, step = 1,
+                  advanced = true, disabled = custom, disabledReason = customReason,
+                  format = function(value) return value == 0 and "None" or ("Page " .. value) end,
+                  description = "While " .. name .. " is held, the bar shows this page. None leaves " .. name
+                      .. " alone." })
+        end
+        add({ type = "text", key = "pageCustom", label = "Custom paging", maxLetters = 250, advanced = true,
+              description = "Your own macro conditions in place of the rules above, e.g. "
+                  .. "[mod:alt]2;[combat]3;1. \"possess\" shows vehicle actions. Empty uses the rules.",
+              validate = function(value)
+                  if value == "" or type(SecureCmdOptionParse) ~= "function" then return true end
+                  return pcall(SecureCmdOptionParse, value), "That condition could not be read."
+              end })
     end
     subheader("visibility")
     add({ type = "select", key = "show", label = "Show", choices = SHOW,

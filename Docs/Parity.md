@@ -237,7 +237,7 @@ Review: [M5-AuroFrames.md](Reviews/M5-AuroFrames.md) (build order M5a to M5f); a
 | BAR-15 | Totem bar placement | Done | December gap review: AuroBars adopts Blizzard's `MultiCastActionBarFrame` as the Totem bar, on the layout editor, in the bottom stack above the action bars (Classic and Modern: Blizzard's spot); a mover only while the class has totem slots; Place Blizzard's totem bar off gives it back. In-game check pending (shaman). |
 | BAR-16 | Per-bar opacity | Done | December gap review: an Opacity setting (0-100%) per action bar; fading works below it. In-game check pending. |
 | BAR-17 | Class-colored earned experience | Done | December gap review: Class-colored experience on the status bars (engine `Progress:XPColor`); also on AuroPanel's strip (PNL-10). In-game check pending. |
-| BAR-18 | Paging: vehicle, stance and form, action bar page, modifier and custom paging | Differs | AuroBars dresses Blizzard's bars, which keep Blizzard's paging. Custom paging would need AuroBars' own state drivers. |
+| BAR-18 | Paging: vehicle, stance and form, action bar page, modifier and custom paging | Done | Finish review (2026-12): bar 1 pages through AuroBars' state driver, built from its options: vehicle, possess and override actions; follow the action bar page; stance and form pages (all on, which is Blizzard's driver exactly); a page while Alt, Ctrl or Shift is held; or custom macro conditions in place of the rules (advanced). Bars 2 to 8 keep their fixed pages, as Blizzard's. In-game check pending. |
 
 ## AuroClick (EverClick)
 

@@ -635,6 +635,19 @@ added `AuroBars\Buttons.lua`: a new file, so restart the client once.
 - [ ] **Button style** Blizzard's, then `/auro bars disable`: Blizzard's
   round art, mask, fonts and hotkey place come back without a reload.
 
+### Bar 1 paging (BAR-18)
+
+- [ ] Defaults: bar 1 pages as Blizzard's: Shift+2 turns to page 2; a
+  druid's cat and bear forms and a rogue's stealth show their own page; a
+  vehicle shows its actions.
+- [ ] **Follow the action bar page** off: Shift+2 no longer turns bar 1.
+  **Stance and form pages** off: forms keep page 1.
+- [ ] **Alt held** Page 2 (advanced): holding Alt shows page 2, releasing
+  returns, in combat too.
+- [ ] **Custom paging** `[combat]3;1`: page 3 in combat, page 1 out; the rule
+  toggles are greyed while it is set. Clearing it brings the rules back.
+- [ ] Changed in combat, the paging applies when combat ends.
+
 ### Status bars, menus and fading (step 3)
 
 New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's

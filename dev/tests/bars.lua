@@ -294,6 +294,15 @@ assert(env.MultiBarBottomLeftButton1.attributes.actionpage == nil and env.MultiB
 assert(bar1.attributes.actionpage == 1, "bar 1 starts on the page Blizzard's main bar shows")
 assert(main.shownUpdates == nil, "AuroBars never runs Blizzard's UpdateShownButtons")
 assert(bar1.drivers.page == bars.PAGE_DRIVER and bar1.attributes["_onstate-page"] == bars.PAGE_SNIPPET)
+-- BAR-18: the defaults build Blizzard's driver; each option changes it.
+assert(bars:PageDriver() == bars.PAGE_DRIVER)
+local pageCfg = { pagePossess = true, pageArrows = false, pageStance = true, pageAlt = 2, pageCtrl = 0,
+    pageShift = 5, pageCustom = "" }
+assert(bars:PageDriver(pageCfg) == bars.PAGE_PARTS.possess .. "[mod:alt]2;[mod:shift]5;" .. bars.PAGE_PARTS.stance .. "1")
+pageCfg.pagePossess, pageCfg.pageStance, pageCfg.pageAlt, pageCfg.pageShift = false, false, 0, 0
+assert(bars:PageDriver(pageCfg) == "1")
+pageCfg.pageCustom = "[combat]3;1"
+assert(bars:PageDriver(pageCfg) == "[combat]3;1")
 assert(bar1.attributes["auro-buttons"] == 12 and bar1:GetFrameRef("button12") == env.ActionButton12)
 
 -- Bar 1's page snippet, run as the secure handler would.
@@ -317,6 +326,11 @@ page("possess", { HasVehicleActionBar = function() return true end, GetVehicleBa
 assert(bar1.attributes.actionpage == 12)
 page("possess", {})
 assert(bar1.attributes.actionpage == 1, "nothing to possess: page 1")
+-- A paging option rebuilds the driver (out of combat).
+set("bars.1.pageAlt", 3)
+assert(bar1.drivers.page:find("[mod:alt]3;", 1, true))
+set("bars.1.pageAlt", 0)
+assert(bar1.drivers.page == bars.PAGE_DRIVER)
 -- The same page again (as on the driver's first run, from AuroBars' own code) leaves the buttons alone.
 one.attributes["auro-page"] = nil
 page("1")
