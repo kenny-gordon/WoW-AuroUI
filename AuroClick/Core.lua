@@ -316,42 +316,29 @@ local function paused() return click.nativeConflict == true end
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "button", label = "Open the binding editor",
-      description = "Record a click, the wheel or a key, choose a spell or action, and choose the set: All units, "
-          .. "Friendly, Hostile, In combat, Out of combat or Anywhere. Reaction sets win over combat sets, which win "
-          .. "over All units. Plain left click targets and right click opens the unit menu unless you change them.",
-      action = function() click:OpenEditor() end },
-    { type = "toggle", key = "perSpec", label = "Separate bindings per talent group",
-      description = "Each talent group gets its own bindings, picked when you switch. A new set starts with the "
-          .. "class bindings. Turning this off goes back to the shared bindings, unchanged.",
+    { type = "toggle", key = "perSpec", label = "Bindings per talent group",
+      description = "Each talent group keeps its own bindings and switches with it. Off goes back to the shared "
+          .. "bindings, unchanged.",
       apply = settingsChanged, safe = true },
     { type = "toggle", key = "tooltip", label = "Show bindings in unit tooltips",
       description = "Hovering a unit frame lists what each click does on that unit now. Unlearned spells are grey." },
-    { type = "header", label = "Class bindings" },
     { type = "button", label = "Add missing class spells",
-      description = "A new, empty set starts with your class's spells, learned ones only: Shift-left quick heal, "
-          .. "Ctrl-left big heal, Shift-right heal over time, Ctrl-right cleanse, Ctrl-middle second cleanse, Middle "
-          .. "shield, Alt-left class heal, Alt-right resurrection; out of combat, Shift-middle and Alt-middle group "
-          .. "buffs; Ctrl-right on enemies removes buffs. Spells you learn later fill slots never used; a binding "
-          .. "you removed stays removed. This button fills every free slot now and never replaces your actions.",
+      description = "Fills free slots with your class's learned heals, cleanses, shields and buffs. Never replaces "
+          .. "your own bindings; one you removed stays removed.",
       action = function() local _, text = click:ApplyPreset(true); say(text) end },
-    { type = "header", label = "Unit frames" },
     { type = "button", label = "Manage frames",
-      description = "AuroUI's unit frames, Blizzard's, and addons that use ClickCastFrames or ClickCastHeader (oUF, "
-          .. "ElvUI, Grid2, Shadowed Unit Frames), plus Grid2, oUF, ElvUI and Cell frame lists. Nothing else is "
-          .. "guessed. Exclude a frame by name to keep its own clicks. Clear Cell's own click bindings before "
-          .. "allowing it alongside AuroClick.",
+      description = "Which unit frames take your clicks: AuroUI's, Blizzard's and addons such as oUF, ElvUI, Grid2 "
+          .. "and Cell. Exclude a frame to keep its own clicks.",
       action = function() click:OpenEditor("frames") end },
-    { type = "header", label = "Blizzard Click Casting", hidden = noNative },
+    { type = "subheader", label = "Blizzard Click Casting", hidden = noNative },
     { type = "button", label = "Import Blizzard bindings", hidden = function() return noNative() or not paused() end,
-      description = "AuroClick is paused: Blizzard Click Casting has custom bindings, and they act on every unit "
-          .. "frame, AuroUI's too. Import copies them into All units and keeps your AuroClick actions on the same "
-          .. "clicks. Blizzard's settings are not changed, so AuroClick stays paused.",
+      description = "Blizzard Click Casting has custom bindings, so AuroClick is paused. This copies them into All "
+          .. "units; Blizzard's stay, so AuroClick stays paused.",
       action = function() local _, text = click:ImportNative(false); say(text) end },
     { type = "button", label = "Import and clear Blizzard bindings", confirm = true,
       hidden = function() return noNative() or not paused() end,
-      description = "Import, then reset Blizzard Click Casting to left Target and right Unit menu so AuroClick "
-          .. "resumes. Blizzard's are reset only when every one of them was imported.",
+      description = "Import, then reset Blizzard Click Casting to its defaults so AuroClick resumes. Nothing is "
+          .. "reset unless every binding was imported.",
       action = function() local _, text = click:ImportNative(true); say(text) end },
     { type = "button", label = "Copy Blizzard bindings", hidden = function() return noNative() or paused() end,
       description = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings "
@@ -396,7 +383,9 @@ handle = engine:RegisterModule(addonName, {
     about = "Click casting on unit frames: mouse buttons, the wheel and keys, with Shift, Ctrl and Alt. "
         .. "Turning this off gives every frame its own clicks back after combat.",
     controls = {
-        { label = function() return "Bindings" end, action = function() click:OpenEditor() end },
+        { label = function() return "Bindings" end, action = function() click:OpenEditor() end,
+          description = "Record a click, the wheel or a key, choose a spell or action, and pick where it works. "
+              .. "Plain left click targets and right click opens the unit menu unless you change them." },
     },
     selfTest = function(add)
         if click.nativeConflict then

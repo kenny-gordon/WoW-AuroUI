@@ -125,8 +125,9 @@ assert(saved.moduleAppearance.Example.palette == "crimson")
 assert(Appearance:SetCustom("Example", true) and ownedFill.colorTexture[1] == 0.085)
 assert(Appearance:ResetCustom("Example") and not Appearance:HasCustom("Example") and ownedFill.colorTexture[1] == 0.045)
 
--- The module page ends with its Appearance section; values lock while it
--- follows the suite.
+-- The module page ends with its Appearance section. While it follows the
+-- suite the section is the choice and a way to the Appearance page; its own
+-- rows show for a custom look.
 engine:ToggleOptions(true)
 local options = env.AuroEngineOptions
 engine:SelectOptionsPage("Example")
@@ -135,16 +136,25 @@ client.openSection(engine, page, "Appearance")
 local function rowNamed(label)
     return assert(client.find(page.rows, function(row) return row.setting and row.setting.label == label end), label)
 end
-local source, modulePalette = rowNamed("Appearance source"), rowNamed("Palette")
+local function shown(label)
+    return client.find(page.rows, function(row) return row:IsShown() and row.setting and row.setting.label == label end)
+end
+local source = rowNamed("Appearance source")
 assert(source.control.label.text == "Use suite appearance (default)")
-assert(not modulePalette.control:IsEnabled() and modulePalette.description.text:find("follows the suite", 1, true))
+assert(not shown("Palette") and not shown("Reset custom appearance") and shown("Open the Appearance page"))
 source.control:Choose("custom")
-assert(Appearance:IsCustom("Example") and modulePalette.control:IsEnabled())
+local modulePalette = rowNamed("Palette")
+assert(Appearance:IsCustom("Example") and modulePalette:IsShown() and modulePalette.control:IsEnabled())
+assert(not shown("Open the Appearance page"))
 modulePalette.control:Choose("plum")
 assert(Appearance:Get("Example", "palette") == "plum" and Appearance:Get(nil, "palette") == "forest")
 rowNamed("Reset custom appearance").control:Click()
 rowNamed("Reset custom appearance").control:Click()
 assert(not Appearance:IsCustom("Example") and source.control.label.text == "Use suite appearance (default)")
+assert(not shown("Palette"))
+shown("Open the Appearance page").control:Click()
+assert(options.crumb.text:find("^Appearance"), options.crumb.text)
+engine:SelectOptionsPage("Example")
 
 -- Color and text settings: validated, saved, and drawn as a swatch and box.
 assert(engine:SetOption("Example", "tint", { 0, 1, 0 }) and engine:GetOption("Example", "tint")[2] == 1)

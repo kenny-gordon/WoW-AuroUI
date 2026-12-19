@@ -257,8 +257,9 @@ version they run and says once a session when a newer one is out;
 Modules can register a unique command and handler under `/auro`; commands are
 available only after their module has started successfully.
 Modules may register up to two `controls` (quick actions) with `label` and
-`action` functions. They show beside the switch at the top of the module's
-page, only while the module is on; callbacks are owned by the module and must
+`action` functions and an optional `description` (text or a function) for the
+button's tooltip. They show beside the switch at the top of the module's page,
+only while the module is on, and the page does not repeat them as buttons; callbacks are owned by the module and must
 handle combat restrictions.
 
 **Settings.** Modules may provide a `settings` list for their sidebar page.

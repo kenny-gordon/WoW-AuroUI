@@ -280,8 +280,6 @@ local COLOR_DESCRIPTIONS = {
 -- Colors, Size and layout and Blizzard settings.
 local settings = {
     { type = "header", label = "General" },
-    { type = "button", label = "Refresh plates", action = refresh,
-      description = "Draws every visible nameplate again. Also /auro plates refresh." },
     toggle("friendlyNameOnly", "Name-only friendly plates",
         "Friendly plates show only the name; Blizzard's auras stay."),
     toggle("idleEnemyNameOnly", "Name-only idle enemies",
@@ -466,7 +464,8 @@ handle = engine:RegisterModule(addonName, {
     about = "Flat nameplates with role-aware threat colors. Blizzard's auras, widgets and icons stay; "
         .. "turning it off gives Blizzard's plates back.",
     controls = {
-        { label = function() return "Refresh plates" end, action = refresh },
+        { label = function() return "Refresh plates" end, action = refresh,
+          description = "Draws every visible nameplate again. Also /auro plates refresh." },
         { label = function() return db and db.threatColor and "Threat colors off" or "Threat colors on" end,
           action = function() onCommand("threat") end },
     },

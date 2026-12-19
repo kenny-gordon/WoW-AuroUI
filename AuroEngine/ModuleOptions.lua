@@ -340,6 +340,16 @@ function engine:CreateModuleOptions(parent)
             end
         end)
         control:SetPoint("TOPRIGHT", previous, "TOPLEFT", -8, previous == page.switch and 1 or 0)
+        local function option()
+            local module = page.module
+            return module and module.options.controls and module.options.controls[slot]
+        end
+        UI.Tooltip(control, function() return control:GetText() end, function()
+            local current = option()
+            local text = current and current.description
+            if type(text) == "function" then text = text() end
+            return text
+        end)
         control:Hide()
         page.controls[slot] = control
         previous = control

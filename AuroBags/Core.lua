@@ -250,8 +250,6 @@ local settings = {
       description = "Blizzard's cleanup fills your bags from the last slot instead of the first.",
       disabled = function() return not bags:CanReverseSort() end,
       disabledReason = "This client cannot change the sort direction." }),
-    { type = "button", label = "Sort bags", description = "Blizzard's bag cleanup. Also /auro bags sort.",
-      action = function() if active() then bags:Sort() end end },
     { type = "header", label = "Size and layout" },
     range("slotSize", "Slot size", 1, "The width and height of each item slot."),
     range("spacing", "Spacing", 1, "The gap between slots."),
@@ -355,7 +353,8 @@ handle = engine:RegisterModule(addonName, {
     end,
     controls = {
         { label = function() return "Open bags" end, action = function() if active() then toggle() end end },
-        { label = function() return "Sort" end, action = function() if active() then bags:Sort() end end },
+        { label = function() return "Sort" end, action = function() if active() then bags:Sort() end end,
+          description = "Blizzard's bag cleanup. Also /auro bags sort." },
     },
     setup = function(saved)
         repair(saved)

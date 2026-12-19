@@ -248,9 +248,8 @@ end
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "toggle", key = "managePosition", label = "Place the chat window",
-      description = "AuroChat puts the main chat window on its own spot at the size under Size and layout; "
-          .. "move it with /auro unlock. Edit Mode moves Blizzard's own position while it is open. "
-          .. "Off hands the position and size back to Blizzard and Edit Mode." }),
+      description = "The main chat window gets its own spot, at the size under Size and layout; move it with "
+          .. "/auro unlock. Off hands it back to Blizzard and Edit Mode." }),
     { type = "subheader", label = "Window" },
     setting({ type = "range", key = "backgroundAlpha", label = "Background opacity", min = 0, max = 1, step = 0.05,
       description = "How solid the panel behind the chat windows is. 0 hides it." }),
@@ -290,7 +289,7 @@ local settings = {
       description = "A repeat later than this shows again." },
       "repeatFilter", "Turn on Hide repeated messages first."),
     { type = "header", label = "Scrolling" },
-    setting({ type = "toggle", key = "shiftScroll", label = "Shift+wheel jumps to the top or bottom",
+    setting({ type = "toggle", key = "shiftScroll", label = "Shift+wheel jumps to the ends",
       description = "Hold Shift while scrolling to jump to the oldest or newest line." }),
     setting({ type = "toggle", key = "fade", label = "Fade old messages",
       description = "Messages fade out after the time below. Scroll up to read them again." }),
@@ -314,8 +313,6 @@ local settings = {
       action = function() chat:ClearHistory() end },
     setting({ type = "range", key = "copyLines", label = "Lines to copy", min = LIMITS.copyLines[1],
       max = LIMITS.copyLines[2], step = 50, description = "How many of the newest lines the copy window shows." }),
-    { type = "button", label = "Copy chat", description = "The selected window's lines. Also /auro chat copy.",
-      action = function() copy("") end },
     { type = "header", label = "Text" },
     setting({ type = "toggle", key = "sharedFont", label = "AuroUI font",
       description = "Messages use the suite's font. The message size stays Blizzard's; set it under Blizzard "
@@ -394,7 +391,8 @@ handle = engine:RegisterModule(addonName, {
         .. "chat history and a copy box. Places the main chat window at the bottom left, or leaves it to "
         .. "Edit Mode, and styles the chat shortcut menu.",
     controls = {
-        { label = function() return "Copy chat" end, action = function() copy("") end },
+        { label = function() return "Copy chat" end, action = function() copy("") end,
+          description = "The selected window's lines, ready to copy. Also /auro chat copy." },
     },
     selfTest = function(add)
         local frames = chat.ChatFrames()

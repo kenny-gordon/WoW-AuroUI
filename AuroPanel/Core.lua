@@ -144,14 +144,12 @@ local function noHonor() return type(UnitHonorMax) ~= "function" end
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "select", key = "edge", label = "Screen edge", choices = EDGES,
-      description = "The panel runs along the top or the bottom of the screen. Choosing a layout sets it: the "
-          .. "bottom in Aurochs, the top in Blizzard Classic and Modern, whose action bars sit on the bottom." }),
+      description = "Along the top or the bottom of the screen. Choosing a layout on the Layout page sets it." }),
     setting({ type = "range", key = "height", label = "Bar height", min = LIMITS.height[1], max = LIMITS.height[2],
       step = 1, description = "How tall the panel is." }),
     setting({ type = "toggle", key = "reserveSpace", label = "Reserve space for the bar",
-      description = "AuroUI's frames on that edge move clear of the bar: down below a top bar, up above a bottom "
-          .. "one. The minimap, buffs, the objective tracker and the top-centre widgets move too. Chat windows "
-          .. "stay put. Waits for combat to end." }),
+      description = "Frames on that edge move clear of the bar, the minimap, buffs and objectives included; chat "
+          .. "stays put. Waits for combat to end." }),
     setting({ type = "range", key = "edgePadding", label = "Gap beside the bar", min = LIMITS.edgePadding[1],
       max = LIMITS.edgePadding[2], step = 1, description = "Extra room between the panel and the frames moved clear of it.",
       disabled = stripOff("reserveSpace"), disabledReason = "Turn on Reserve space first." }),
@@ -177,9 +175,6 @@ for _, spec in ipairs(panel.readouts) do
 end
 
 local more = {
-    { type = "button", label = "Data feeds",
-      description = "Choose which of other addons' LibDataBroker feeds show on the panel. Also /auro panel feeds.",
-      action = function() panel:ToggleFeedWindow() end },
     { type = "header", label = "Progress strips" },
     setting({ type = "toggle", key = "stripXP", label = "Experience strip", apply = strips,
       description = "A thin bar on the panel's inner edge. Classic and Modern use AuroBars' status bars instead; "
@@ -187,17 +182,17 @@ local more = {
     setting({ type = "toggle", key = "stripClassColor", label = "Class-colored experience", apply = strips,
       description = "The experience you have earned takes your class color instead of purple.",
       disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
-    setting({ type = "toggle", key = "stripRested", label = "Show rested and quest experience", apply = strips,
+    setting({ type = "toggle", key = "stripRested", label = "Rested and quest experience", apply = strips,
       description = "The experience strip shades the rested bonus and experience from finished quests.",
       disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
     setting({ type = "toggle", key = "stripReputation", label = "Reputation strip", apply = strips,
       description = "The faction watched in Blizzard's reputation window." }),
-    setting({ type = "toggle", key = "stripAutoWatch", label = "Watch the faction you last gained reputation with",
+    setting({ type = "toggle", key = "stripAutoWatch", label = "Follow your latest reputation",
       description = "The reputation strip switches to a faction as soon as you gain reputation with it.",
       apply = strips, disabled = stripOff("stripReputation"), disabledReason = "Turn on Reputation strip first." }),
     setting({ type = "toggle", key = "stripHonor", label = "Honor strip", apply = strips, hidden = noHonor,
       description = "A strip for honor toward your next honor level." }),
-    setting({ type = "toggle", key = "honorMaxLevelOnly", label = "Honor strip only at the level cap", apply = strips,
+    setting({ type = "toggle", key = "honorMaxLevelOnly", label = "Honor only at the level cap", apply = strips,
       description = "The honor strip shows only once you reach the level cap.",
       hidden = noHonor, disabled = stripOff("stripHonor"), disabledReason = "Turn on Honor strip first." }),
     setting({ type = "range", key = "stripHeight", label = "Strip height", min = LIMITS.stripHeight[1],
@@ -301,7 +296,8 @@ handle = engine:RegisterModule(addonName, {
     about = "An information bar along the top or bottom of the screen: zone, friends, guild, gold, bags, "
         .. "durability, performance, time and other addons' data feeds.",
     controls = {
-        { label = function() return "Data feeds" end, action = function() panel:ToggleFeedWindow() end },
+        { label = function() return "Data feeds" end, action = function() panel:ToggleFeedWindow() end,
+          description = "Choose which of other addons' LibDataBroker feeds show on the panel. Also /auro panel feeds." },
     },
     selfTest = function(add)
         if not panel.frame then return add("fail", "The information bar was not built.") end

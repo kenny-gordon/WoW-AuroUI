@@ -62,10 +62,16 @@ function engine:RegisterModule(name, options)
         "AuroEngine: module controls must be a list.")
     assert(not options.controls or #options.controls <= 2,
         "AuroEngine: a module may have at most two controls.")
+    -- controls: the module's quick actions, at the top of its page: label and
+    -- action functions, and an optional description (text or a function)
+    -- for the button's tooltip.
     for _, control in ipairs(options.controls or {}) do
         assert(type(control) == "table" and type(control.label) == "function"
             and type(control.action) == "function",
             "AuroEngine: module controls require label and action functions.")
+        local description = control.description
+        assert(description == nil or type(description) == "string" or type(description) == "function",
+            "AuroEngine: a control's description must be text or a function.")
     end
     assert(options.settings == nil or type(options.settings) == "table",
         "AuroEngine: module settings must be a list.")

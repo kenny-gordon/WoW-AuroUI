@@ -269,12 +269,16 @@ local settings = {
     { type = "header", label = "Bars" },
 }
 
--- Fading settings for one bar, the status bars or a menu.
-local function addFade(add, cfg, disabled, offReason)
-    add({ type = "select", key = "fade", label = "Fade", choices = bars.FADE_MODES,
-          description = "Fade out while nothing needs it; it stays clickable. Dragging a spell shows it at once." })
+-- Fading settings for one bar, the status bars or a menu. actionBar: the
+-- help speaks of buttons and dragging spells; the others' of pointing at it.
+local function addFade(add, cfg, disabled, offReason, actionBar)
+    local fadeHelp = actionBar and "Fade out while nothing needs it; it stays clickable. Dragging a spell shows it at once."
+        or "Fade out while nothing needs it; pointing at it brings it back."
+    local alphaHelp = actionBar and "How visible it stays while faded. 0 is invisible but still clickable."
+        or "How visible it stays while faded. 0 is invisible."
+    add({ type = "select", key = "fade", label = "Fade", choices = bars.FADE_MODES, description = fadeHelp })
     add({ type = "range", key = "fadeAlpha", label = "Faded opacity", min = 0, max = 100, step = 5,
-          format = percent, description = "How visible it stays while faded. 0 is invisible but still clickable.",
+          format = percent, description = alphaHelp,
           disabled = function() return disabled() or cfg().fade == "never" end })
     add({ type = "text", key = "fadeCondition", label = "Fade condition", maxLetters = 200, advanced = true,
           description = "A macro condition that shows it, e.g. [mod:shift][harm,exists]show;fade.",
@@ -378,7 +382,7 @@ for _, spec in ipairs(bars.SPECS) do
           description = "The bar hides while Blizzard's vehicle bar is up." })
     add({ type = "range", key = "alpha", label = "Opacity", min = 0, max = 100, step = 5, format = percent,
           description = "How visible the whole bar is. Fading works on top of this; the bar stays clickable." })
-    addFade(add, function() return db.bars[key] end, barOff, barReason)
+    addFade(add, function() return db.bars[key] end, barOff, barReason, true)
 end
 
 -- Status bars, menus and the shared sections ------------------------------------------------------
@@ -403,13 +407,13 @@ settings[#settings + 1] = { type = "subheader", label = "Bars shown" }
 addStatus({ type = "toggle", key = "xp", label = "Experience", description = "Below the level cap." })
 addStatus({ type = "toggle", key = "classColor", label = "Class-colored experience",
     description = "The experience you have earned takes your class color instead of purple." })
-addStatus({ type = "toggle", key = "rested", label = "Show rested experience",
+addStatus({ type = "toggle", key = "rested", label = "Rested experience",
     description = "A lighter band for the rested bonus on the experience bar." })
-addStatus({ type = "toggle", key = "questXP", label = "Show experience from finished quests",
+addStatus({ type = "toggle", key = "questXP", label = "Quest experience",
     description = "A band for the experience waiting in quests you can turn in." })
-addStatus({ type = "toggle", key = "reputation", label = "Reputation (the watched faction)",
+addStatus({ type = "toggle", key = "reputation", label = "Reputation",
     description = "The faction chosen to show on the experience bar in the reputation window." })
-addStatus({ type = "toggle", key = "autoWatch", label = "Watch the faction you last gained reputation with",
+addStatus({ type = "toggle", key = "autoWatch", label = "Follow your latest reputation",
     description = "Switches the watched faction as you gain reputation." })
 addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)",
     description = "Honor toward your next rank once experience is finished." })
@@ -513,8 +517,6 @@ for _, entry in ipairs({
       get = function() return bars:ReadFreeSlots() == true end, set = function(on) bars:SetFreeSlots(on) end,
       disabled = function() return bars:ReadFreeSlots() == nil end,
       disabledReason = "This client has no free bag slots option." },
-    { type = "button", label = "Quick Keybind", action = openKeybind, whenOff = true,
-      description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." },
 }) do settings[#settings + 1] = entry end
 
 -- Registration ---------------------------------------------------------------------------------
@@ -548,7 +550,8 @@ handle = engine:RegisterModule(addonName, {
     about = "Blizzard's own buttons on AuroUI's bars: Blizzard's actions, paging, keybindings and press "
         .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
     controls = {
-        { label = function() return "Keybinds" end, action = openKeybind },
+        { label = function() return "Keybinds" end, action = openKeybind,
+          description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." },
     },
     selfTest = function(add) bars:SelfTest(add) end,
     setup = function(saved)

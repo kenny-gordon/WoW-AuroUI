@@ -312,7 +312,7 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   the unit has aggro.
 - [ ] Turn on **Role** and **Role icon** in a group with assigned roles: the
   role shows under the frame and as an icon.
-- [ ] Turn on **Ready check, summon and phase icons** on the target and start
+- [ ] Turn on **Ready, summon and phase icons** on the target and start
   a ready check with a party member targeted: the ready check icon shows and
   goes away when it ends.
 - [ ] A hunter's pet shows its happiness on the pet frame.
@@ -520,7 +520,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   drawer then opens to the left.
 - [ ] Turn off **Hide Blizzard's raid manager**: Blizzard's tab comes back
   working. Turn off **Raid tools**: AuroUI's tab goes.
-- [ ] Turn on **Fade party and raid frames out of combat**: out of combat
+- [ ] Turn on **Fade group frames out of combat**: out of combat
   with no target, the group frames fade; hovering one brings its group
   back; entering combat brings them all back. Out-of-range members stay
   dimmer.
@@ -617,7 +617,7 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   hand in). **Text** Always and each **Text format**.
 - [ ] Gain experience: the bar moves without a reload. Hand in a quest that
   levels you: a short flash.
-- [ ] **Watch the faction you last gained reputation with**: kill a mob of
+- [ ] **Follow your latest reputation**: kill a mob of
   another faction; the reputation bar switches to it.
 - [ ] Turn off **Show status bars**: Blizzard's bars come back at once.
 - [ ] Blizzard's micro menu and bag bar sit in the bottom right corner and
@@ -672,7 +672,7 @@ Checked in game on 2026-12-13: all works.
 - [x] Join a group or raid: new members' frames are bound without a reload,
   also when they join during combat (AuroFrames' raid frames come from a
   header).
-- [x] Separate bindings per talent group: switch groups and the bindings
+- [x] Bindings per talent group: switch groups and the bindings
   follow; turning the option off brings back the shared ones.
 - [x] Frames view: exclude a frame; its clicks become its own after combat.
   Include it again.
@@ -730,7 +730,7 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   from the screen edge, Escape closes it, the icons are flat and fully
   visible, and their tooltips do not cover the map. AuroUI's own button
   joins the drawer.
-- [x] Also collect other addons' buttons: their buttons join; gathering
+- [x] Also gather other buttons: their buttons join; gathering
   and quest pins stay on the map. Turning it off gives them back where they
   were, without a reload.
 - [x] Install or enable HidingBar or MinimapButtonButton: AuroMaps lets go
@@ -1078,6 +1078,23 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   muted; a paused one reads "paused".
 - [ ] Modules are listed by name within Frames, Combat, Interface and Tools
   (Alts).
+- [ ] Gaps pass (2026-12-19): hovering a quick action at the top of a page
+  shows what it does. No page repeats a quick action as a button further
+  down (Alts, Bags, Action Bars, Chat, Click Casting, Damage Meter, Info
+  Panel, Nameplates).
+- [ ] A module's Appearance section, while it uses the suite appearance,
+  shows only the choice and Open the Appearance page (which opens it).
+  Choose Custom for this module: its colors, fonts and textures appear, and
+  Reset custom appearance with them.
+- [ ] Click Casting's settings are one General section, with Blizzard Click
+  Casting under it when the client has it. Minimap's General holds the map
+  settings and Rotate the map. Damage Meter's threat warning is under Bars.
+  Alts' Hide or forget a character is under General.
+- [ ] Action Bars: the status bars', micro menu's, bag bar's and totem bar's
+  fade help speaks of pointing at them, not of dragging spells.
+- [ ] No label is cut off in two columns; the shortened ones read well
+  (Follow your latest reputation, Gather buttons in a drawer, Align other
+  buttons to the edge, Fade group frames out of combat).
 - [ ] Modules show plain names without the Auro prefix: Action Bars, Alts,
   Bags, Chat, Click Casting, Damage Meter, Info Panel, Minimap, Nameplates,
   Tooltips and Unit Frames. The sidebar, Overview, page title, breadcrumb,

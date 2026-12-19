@@ -150,7 +150,6 @@ local settings = {
     setting({ type = "toggle", key = "managePosition", label = "Place the minimap",
       description = "Move the map with /auro unlock; Edit Mode moves Blizzard's own position while it is open. "
           .. "Off hands the position back to Blizzard and Edit Mode." }),
-    { type = "header", label = "Map" },
     setting({ type = "toggle", key = "square", label = "Square map",
       description = "Also tells minimap button libraries the map is square, so their buttons follow its edge." }),
     setting({ type = "toggle", key = "border", label = "1px border",
@@ -166,17 +165,22 @@ local settings = {
       disabledReason = "Turn on Custom map size first." }),
     setting({ type = "toggle", key = "hideZoom", label = "Hide the zoom buttons",
       description = "The mouse wheel zooms the map." }),
-    setting({ type = "range", key = "autoZoom", label = "Zoom out after (seconds, 0 = never)",
+    setting({ type = "range", key = "autoZoom", label = "Zoom out after (seconds)",
       min = LIMITS.autoZoom[1], max = LIMITS.autoZoom[2], step = 1,
-      description = "After you zoom in, the map zooms back out on its own after this long." }),
+      description = "After you zoom in, the map zooms back out on its own after this long. 0 keeps the zoom." }),
     setting({ type = "toggle", key = "questAreas", label = "Shade quest areas",
       description = "Blizzard's shaded areas around quest and bonus objective targets. Off leaves only the markers." }),
+    -- Blizzard's own setting (a character CVar), usable while AuroMaps is off.
+    { type = "toggle", label = "Rotate the map", whenOff = true,
+      description = "Blizzard's setting: the map turns with you and north moves around the edge; off keeps north up.",
+      get = function() return type(GetCVarBool) == "function" and GetCVarBool("rotateMinimap") or false end,
+      set = function(value) if type(SetCVar) == "function" then SetCVar("rotateMinimap", value and "1" or "0") end end },
     { type = "header", label = "Buttons" },
     setting({ type = "toggle", key = "flatTracking", label = "Flat tracking icon",
       description = "Blizzard's tracking button becomes a flat icon in the map's top-left corner." }),
     setting({ type = "toggle", key = "flatCalendar", label = "Flat calendar icon",
       description = "Blizzard's calendar button becomes a flat icon in the map's top-left corner." }),
-    setting({ type = "toggle", key = "clickActions", label = "Right-click tracking, middle-click calendar",
+    setting({ type = "toggle", key = "clickActions", label = "Right and middle click menus",
       description = "Clicks on the map open the tracking menu or the calendar. Ignored in combat. Any click still "
           .. "pings." }),
     setting({ type = "toggle", key = "flatMail", label = "Mail icon in the corner",
@@ -186,16 +190,15 @@ local settings = {
     setting({ type = "select", key = "clockMode", label = "Minimap clock", choices = CLOCK_MODES,
       description = "Automatic hides the clock while AuroPanel shows the time." }),
     setting({ type = "select", key = "addonButton", label = "Addon menu button", choices = ADDON_BUTTON,
-      description = "Blizzard's addon menu button (AuroUI's entry included), made flat in the map's top-right "
-          .. "corner. Hidden, AuroUI is still on its minimap button or in the drawer. In AuroPanel waits for "
-          .. "AuroPanel's addon menu; until then the button stays on the map." }),
+      description = "Blizzard's addon menu button, flat in the map's top-right corner. Hidden: AuroUI stays on "
+          .. "its minimap button or in the drawer. In the Info Panel: it stays on the map for now." }),
     { type = "header", label = "Addon buttons" },
-    setting({ type = "toggle", key = "collectButtons", label = "Collect addon buttons into a drawer",
+    setting({ type = "toggle", key = "collectButtons", label = "Gather buttons in a drawer",
       disabled = function() return collectorNote() ~= nil end,
       disabledReason = function() return collectorNote() end,
       description = "LibDBIcon minimap buttons gather behind one small button. Escape closes the drawer. Turning "
           .. "this off puts them back on the map." }),
-    setting({ type = "toggle", key = "collectOther", label = "Also collect other addons' buttons",
+    setting({ type = "toggle", key = "collectOther", label = "Also gather other buttons",
       disabled = function() return not db.collectButtons end,
       disabledReason = "Turn on Collect addon buttons first.",
       description = "Buttons that do not use LibDBIcon, found by name and size. Map pins from quest, gathering and "
@@ -204,7 +207,7 @@ local settings = {
       description = "Collected buttons lose their round border and line up as flat squares.",
       disabled = function() return not db.collectButtons end,
       disabledReason = "Turn on Collect addon buttons first." }),
-    setting({ type = "toggle", key = "alignOther", label = "Line up other buttons on the square edge",
+    setting({ type = "toggle", key = "alignOther", label = "Align other buttons to the edge",
       description = "Addon buttons left on the map, placed for a round map, move out to the square map's edge. "
           .. "Turning this off puts them back where their addon placed them.",
       disabled = function() return not db.square end, disabledReason = "Turn on Square map first." }),
@@ -231,12 +234,6 @@ local settings = {
       description = "A small badge such as 5, 25H or 40 inside instances." }),
     setting({ type = "toggle", key = "pings", label = "Show who pinged the map",
       description = "The name of the player who pinged appears on the map for a few seconds." }),
-    { type = "header", label = "Blizzard settings" },
-    -- Blizzard's own setting (a character CVar).
-    { type = "toggle", label = "Rotate the map", whenOff = true,
-      description = "The map turns with you and north moves around the edge; off keeps north up.",
-      get = function() return type(GetCVarBool) == "function" and GetCVarBool("rotateMinimap") or false end,
-      set = function(value) if type(SetCVar) == "function" then SetCVar("rotateMinimap", value and "1" or "0") end end },
 }
 
 -- Module ----------------------------------------------------------------------------------------

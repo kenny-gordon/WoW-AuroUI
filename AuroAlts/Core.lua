@@ -425,13 +425,14 @@ alts.OnCommand = onCommand
 
 local settings = {
     { type = "header", label = "General" },
-    { type = "button", label = "Open the window",
-      description = "Also /auro alts, or click the minimap button.",
-      action = function() if active() then Window.Show() end end },
     { type = "toggle", label = "Show minimap button",
       description = "Opens the window; right-click it for these settings. Broker displays list AuroAlts either way. "
           .. "Shared by every character.",
       get = function() return alts.MinimapShown() end, set = function(value) alts.SetMinimapShown(value) end },
+    { type = "button", label = "Hide or forget a character",
+      description = "Select it in the window: its banner has Hide (out of totals and tooltips) and Forget. "
+          .. "Also /auro alts hide <name> and /auro alts delete <name>.",
+      action = function() if active() then Window.Show() end end },
     { type = "header", label = "Item tooltips" },
     { type = "toggle", key = "tooltipCounts", label = "Counts on your characters",
       description = "How many of an item each character holds in bags, bank, worn gear and mail." },
@@ -444,11 +445,6 @@ local settings = {
       description = "Full lists every character; compact is a one-line summary. Hold Shift for the full list either way." },
     { type = "select", key = "tooltipFaction", label = "Characters in tooltips", choices = FACTIONS,
       description = "Mail does not cross factions; limit tooltips to the characters you can mail." },
-    { type = "header", label = "Characters" },
-    { type = "button", label = "Hide or forget a character",
-      description = "Select it in the window: its banner has Hide (out of totals and tooltips) and Forget. "
-          .. "Also /auro alts hide <name> and /auro alts delete <name>.",
-      action = function() if active() then Window.Show() end end },
 }
 
 -- Module -----------------------------------------------------------------------------------------
@@ -483,7 +479,8 @@ handle = engine:RegisterModule(addonName, {
         else add("warn", "Sent mail is not recorded: the client has no SendMail to hook.") end
     end,
     controls = {
-        { label = function() return "Open window" end, action = function() if active() then Window.Show() end end },
+        { label = function() return "Open window" end, action = function() if active() then Window.Show() end end,
+          description = "Also /auro alts, or click the minimap button." },
         { label = function() return "Recipes" end, action = function() if active() then Window.ShowTab("recipes") end end },
     },
     setup = function(saved, store)

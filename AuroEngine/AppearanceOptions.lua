@@ -71,8 +71,9 @@ local function choicesFor(key)
 end
 
 -- One setting row for key. owner is nil for the suite page, or a module name;
--- locked(owner) says the row only shows values (the module follows the suite).
-local function control(owner, key, locked)
+-- hiddenWhen() hides the row (the module follows the suite: its rows would
+-- only repeat the Appearance page, greyed out).
+local function control(owner, key, hiddenWhen)
     local spec = SPECS[key]
     local setting = {
         type = spec.type, label = spec.label, description = spec.description,
@@ -85,15 +86,10 @@ local function control(owner, key, locked)
     }
     if spec.type == "select" then setting.choices = function() return choicesFor(key) end end
     local function customAccentOff() return Appearance:Get(owner, "accent") ~= "custom" end
-    if locked or key == "accentColor" then
-        setting.disabled = function()
-            if locked and locked() then return true end
-            return key == "accentColor" and customAccentOff()
-        end
-        setting.disabledReason = function()
-            if locked and locked() then return "this module follows the suite appearance" end
-            return "set Accent to Custom color to use it"
-        end
+    if hiddenWhen then setting.hidden = hiddenWhen end
+    if key == "accentColor" then
+        setting.disabled = customAccentOff
+        setting.disabledReason = "set Accent to Custom color to use it"
     end
     return setting
 end
@@ -186,26 +182,31 @@ function engine:BuildAppearanceSettings()
 end
 
 -- The Appearance section appended to a module's page.
+-- While the module follows the suite, the section is the choice and a way to
+-- the Appearance page; its own rows show only for a custom look.
 function engine:BuildModuleAppearanceSettings(name)
     local function following() return not Appearance:IsCustom(name) end
+    local title = self:ModuleTitle(name)
     local settings = {
         { type = "header", label = "Appearance" },
         { type = "select", label = "Appearance source",
-          description = "Use suite appearance follows the Appearance page, so a change there restyles " .. name
+          description = "Use suite appearance follows the Appearance page, so a change there restyles " .. title
               .. " too. Custom for this module gives it its own look; switching back keeps the custom choices for later.",
           choices = { { value = "suite", label = "Use suite appearance (default)" },
               { value = "custom", label = "Custom for this module" } },
           get = function() return Appearance:IsCustom(name) and "custom" or "suite" end,
           set = function(value) Appearance:SetCustom(name, value == "custom") end },
+        { type = "button", label = "Open the Appearance page", hidden = function() return not following() end,
+          description = "Colors, fonts, bar textures and icons for every module that follows the suite.",
+          action = function() engine:SelectOptionsPage("Appearance") end },
     }
     for _, section in ipairs(SECTIONS) do
         for _, key in ipairs(section.keys) do settings[#settings + 1] = control(name, key, following) end
     end
     settings[#settings + 1] = { type = "button", label = "Reset custom appearance", confirm = true,
-        description = "Erase " .. name .. "'s custom choices and follow the suite appearance again. Positions and "
+        description = "Erase " .. title .. "'s custom choices and follow the suite appearance again. Positions and "
             .. "behavior are unchanged.",
-        disabled = function() return not Appearance:HasCustom(name) end,
-        disabledReason = "this module has no custom appearance",
+        hidden = function() return not Appearance:HasCustom(name) end,
         action = function() Appearance:ResetCustom(name) end }
     return settings
 end

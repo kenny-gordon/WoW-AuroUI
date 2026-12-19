@@ -297,7 +297,6 @@ local settings = {
       description = "Each bar starts with the player's specialization icon." }),
     setting({ type = "toggle", key = "pinPlayer", label = "Always show yourself",
       description = "When you are below the shown bars, your bar takes the last one." }),
-    { type = "header", label = "Threat" },
     range("threatWarning", "Warn at threat %",
         "Your threat turns red at this share of the pull threshold, unless you are tanking. 0 turns it off."),
     { type = "header", label = "Reports and data" },
@@ -307,10 +306,6 @@ local settings = {
     setting({ type = "range", key = "reportLines", label = "Report lines", min = LIMITS.reportLines[1],
       max = LIMITS.reportLines[2], step = 1, apply = function() end,
       description = "How many players a report lists." }),
-    { type = "button", label = "Report",
-      description = "Posts the shown display. Values must be readable (out of combat). "
-          .. "Also shift-click the header, or /auro meter report [count] [channel].",
-      action = function() if active() then meter:Report("") end end },
     { type = "button", label = "Reset meter data", confirm = true, action = reset,
       description = "Clears the client's recorded fights, for every meter. Settings and position stay." },
     { type = "header", label = "Size and layout" },
@@ -388,7 +383,9 @@ handle = engine:RegisterModule(addonName, {
     controls = {
         { label = function() return meter.hidden and "Show meter" or "Hide meter" end,
           action = function() if active() then toggleWindow() end end },
-        { label = function() return "Report" end, action = function() if active() then meter:Report("") end end },
+        { label = function() return "Report" end, action = function() if active() then meter:Report("") end end,
+          description = "Posts the shown display, out of combat. Also shift-click the header, or "
+              .. "/auro meter report [count] [channel]." },
     },
     selfTest = function(add)
         if not meter.frame then return add("fail", "The meter window was not built.") end

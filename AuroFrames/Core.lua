@@ -564,7 +564,7 @@ for _, info in ipairs(everyFrame) do
     detail("showThreat", "Threat", "Your share of an enemy's threat, or a friend's aggro.")
     detail("showRole", "Role", "Tank, Healer or Damage, and main tank or assist, under the frame.")
     detail("showRoleIcon", "Role icon", "The group role as an icon on the top edge.")
-    detail("showStateIcons", "Ready check, summon and phase icons",
+    detail("showStateIcons", "Ready, summon and phase icons",
         "Ready check, summon, resurrection and other-phase icons on the top edge.")
     detail("showCombatIcons", "Combat and resting icons", "Crossed swords in combat, a moon while resting.",
         unit == "player")
@@ -669,8 +669,8 @@ for _, entry in ipairs({
       disabledReason = "Turn on Shaman totem timers first." },
     { type = "header", label = "Raid tools" },
     { type = "toggle", key = "raidTools.enabled", label = "Raid tools",
-      description = "A Raid tab with markers, world markers, ready and role checks, a pull countdown, convert, "
-          .. "everyone assistant and leave group, in place of Blizzard's raid manager. Move it from the Layout page.",
+      description = "A Raid tab with markers, ready and role checks, a pull countdown and group commands, in "
+          .. "place of Blizzard's raid manager. Move it from the Layout page.",
       apply = refresh, safe = true },
     { type = "select", key = "raidTools.show", label = "Show the tab", choices = frames.raidToolsShows,
       description = "Buttons you cannot use now are dimmed.", apply = refresh, safe = true,
@@ -697,7 +697,7 @@ for _, entry in ipairs({
     { type = "toggle", key = "fader.enabled", label = "Fade player and pet out of combat",
       description = "They come back in combat, with a target, while casting, when hurt and while hovered.",
       apply = refresh, safe = true },
-    { type = "toggle", key = "fader.groups", label = "Fade party and raid frames out of combat",
+    { type = "toggle", key = "fader.groups", label = "Fade group frames out of combat",
       description = "The party, raid and main tank frames, by the same rules. Hovering any of them brings "
           .. "the whole group back; members out of range stay dimmer.",
       apply = refresh, safe = true },
