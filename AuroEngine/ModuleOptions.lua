@@ -325,6 +325,25 @@ function engine:CreateModuleOptions(parent)
     page.switch:SetPoint("TOPRIGHT", 0, 2)
     UI.Tooltip(page.switch, "Turn this module on or off",
         "Its settings are kept either way. Some modules finish turning off after a reload.")
+    -- The module's quick actions (options.controls), beside the switch while
+    -- it is on: Bindings, Sort, Report and the like.
+    page.controls = {}
+    local previous = page.switch
+    for slot = 1, 2 do
+        local control = UI.Button(page, "", 96, 22, function()
+            local module = page.module
+            local option = module and module.status == "ready" and module.options.controls
+                and module.options.controls[slot]
+            if option then
+                option.action()
+                engine:RefreshOptions()
+            end
+        end)
+        control:SetPoint("TOPRIGHT", previous, "TOPLEFT", -8, previous == page.switch and 1 or 0)
+        control:Hide()
+        page.controls[slot] = control
+        previous = control
+    end
     page.title = UI.Text(page, "", "title", "accent")
     page.title:SetPoint("TOPLEFT", 0, 0)
     page.title:SetPoint("RIGHT", page.switch, "LEFT", -8, 0)
@@ -494,6 +513,23 @@ function engine:RefreshModuleOptions(page, module, filteredSettings)
     local switchable = not module.builtin and module.status == "ready"
     page.switch:SetShown(switchable)
     if switchable then page.switch:Refresh() end
+    -- Quick actions show only while the module is on; the title and command
+    -- stop short of the leftmost one.
+    local controls = switchable and engine:IsModuleEnabled(module.name) and options.controls or {}
+    local edge = page.switch
+    for slot, control in ipairs(page.controls) do
+        local option = controls[slot]
+        if option then
+            control:SetText(option.label())
+            control:SetWidth(math.max(72, math.ceil(control.label:GetStringWidth() or 0) + 24))
+            control:Show()
+            edge = control
+        else
+            control:Hide()
+        end
+    end
+    page.title:SetPoint("RIGHT", edge, "LEFT", -8, 0)
+    page.command:SetPoint("RIGHT", edge, "LEFT", -8, 0)
     page.info:SetText(options.about or options.description or (module.builtin and "" or "Module settings."))
     placeHeader(page)
     local all = module.status == "ready" and (filteredSettings or options.settings) or {}

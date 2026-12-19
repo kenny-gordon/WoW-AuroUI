@@ -342,7 +342,7 @@ Everything a module draws with is ready and matches EverSuit.
   border color (ENG-81).
 - **Per-module appearance source** (ENG-88): suite or custom.
 - **Settings window**, finished to the EverSuit design:
-  - grouped sidebar with TOC icons and order (ENG-41);
+  - grouped sidebar (ENG-41; text only since 2026-12-19);
   - advanced toggle (ENG-45) and disabled reasons (ENG-46);
   - footer with Reload UI (ENG-47);
   - remembers its size and position, and minimises to a restore bar (ENG-48);
@@ -370,7 +370,7 @@ the look, **M3b** the media and window options.
   chevrons.
 - A texture-drawn `Skin:Flat`, `Skin:Shadow`, `Skin:Texture`, `Skin:Vertex`.
 - The `AuroEngine.UI` kit and the `/auro controls` gallery.
-- The settings window rebuilt from the kit: grouped sidebar with icons, search,
+- The settings window rebuilt from the kit: grouped sidebar, search,
   breadcrumb, pooled rows that reflow on resize, advanced toggle, disabled
   reasons, the footer, a resize grip, saved size and position, minimise.
 - The diagnostics window, movers, grid and layout toolbar rebuilt from the kit.

@@ -770,8 +770,7 @@ handle = engine:RegisterModule(addonName, {
     end,
     category = "Frames",
     command = "frames",
-    description = "Unit frames: player, target, focus, pet, the targets of target and focus, party, raid, "
-        .. "main tanks, group pets and bosses.",
+    description = "Player, target, focus, pet, party, raid, main tanks, group pets and bosses.",
     settings = settings,
     -- Readability presets: Comfortable is the default size.
     readability = {

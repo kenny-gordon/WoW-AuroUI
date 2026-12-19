@@ -340,7 +340,7 @@ handle = engine:RegisterModule(addonName, {
     defaults = defaults,
     category = "Interface",
     command = "bags",
-    description = "Bags: one window with search, filter tabs, junk selling and sorting.",
+    description = "One window with search, filter tabs, junk selling and sorting.",
     settings = settings,
     readability = {
         compact = { slotSize = 32 }, comfortable = { slotSize = 36 },

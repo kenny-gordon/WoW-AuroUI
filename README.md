@@ -256,9 +256,10 @@ version they run and says once a session when a newer one is out;
 
 Modules can register a unique command and handler under `/auro`; commands are
 available only after their module has started successfully.
-Modules may register up to three `controls` with `label` and `action`
-functions. The options window shows those controls only when the module is
-ready; callbacks are owned by the module and must handle combat restrictions.
+Modules may register up to two `controls` (quick actions) with `label` and
+`action` functions. They show beside the switch at the top of the module's
+page, only while the module is on; callbacks are owned by the module and must
+handle combat restrictions.
 
 **Settings.** Modules may provide a `settings` list for their sidebar page.
 Supported entries are `header`, `subheader`, `note`, `toggle`, `range`,
@@ -315,10 +316,14 @@ ready modules.
 The sidebar starts with the engine's **Profiles**, **Layout** and **Appearance**
 pages (under Setup), then the modules grouped by their `category`: one of
 `Frames`, `Combat`, `Interface` or `Tools` (anything else is refused; none
-means **Modules**). Within a group, modules sort by name. The sidebar shows each
-addon's TOC `IconTexture` (the Setup pages have their own), the module's slash
-command beside its page title, and a word for a module that is not running:
-off, paused, failed, starting or n/a. The footer shows the last saved change,
+means **Modules**). Within a group, modules sort by name. The sidebar is text
+only (the TOC `IconTexture` stays for Blizzard's addon list); the module's slash
+command shows beside its page title, and the sidebar has a word for a module
+that is not running: off, paused, failed, starting or n/a. The **Overview**
+lists the modules in the same groups and order: a tick box turns each on or
+off, and its name and one-line `description` open its page. It names a state
+only when the tick box does not say it (paused, could not start, off after a
+reload). The footer shows the last saved change,
 how many changes wait for combat, **Show advanced settings** and **Reload UI**.
 The window remembers its size and position, shrinks to fit small screens, and
 minimises to a restore bar.

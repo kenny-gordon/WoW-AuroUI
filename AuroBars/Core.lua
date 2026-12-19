@@ -538,7 +538,7 @@ handle = engine:RegisterModule(addonName, {
     end,
     category = "Combat",
     command = "bars",
-    description = "Action bars: Blizzard's own buttons, with press and hold casting, on AuroUI's bars.",
+    description = "Blizzard's own buttons on AuroUI's bars, with press and hold casting.",
     settings = settings,
     readability = {
         compact = { buttonSize = 32, hotkeySize = 10, countSize = 11 },

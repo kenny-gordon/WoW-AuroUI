@@ -85,28 +85,15 @@ end
 
 -- Sidebar --------------------------------------------------------------------------------
 
--- The Setup pages' icons; a module's comes from its TOC's IconTexture.
-local SETUP_ICONS = {
-    Overview = "Interface\\Icons\\INV_Misc_Gear_01",
-    Profiles = "Interface\\Icons\\INV_Misc_Book_09",
-    Layout = "Interface\\Icons\\INV_Misc_Spyglass_02",
-    Appearance = "Interface\\Icons\\INV_Misc_Gem_Variety_01",
-}
-
-local function moduleIcon(name)
-    if SETUP_ICONS[name] then return SETUP_ICONS[name] end
-    local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    if type(getMetadata) ~= "function" then return end
-    local ok, icon = pcall(getMetadata, name, "IconTexture")
-    if ok and type(icon) == "string" and icon ~= "" then return icon end
-end
+-- Text only (user, 2026-12-19): the names line up and the flat look stays
+-- calm. The TOCs keep their IconTexture for Blizzard's addon list.
 
 -- A page's sections, under it in the sidebar: a click shows that section.
 local function sectionButton(parent)
     local button = CreateFrame("Button", nil, parent)
     button:SetHeight(SECTION_HEIGHT)
     button.label = UI.Text(button, "", "body")
-    button.label:SetPoint("LEFT", 30, 0)
+    button.label:SetPoint("LEFT", 22, 0)
     button.label:SetPoint("RIGHT", -6, 0)
     button.label:SetWordWrap(false)
     function button:SetText(text) self.label:SetText(text) end
@@ -129,10 +116,6 @@ local function navigationButton(parent)
     button.marker:SetPoint("BOTTOMLEFT")
     button.marker:SetWidth(engine.Pixel:Px(2, button))
     Skin:Texture(button.marker, "accent")
-    button.icon = button:CreateTexture(nil, "ARTWORK")
-    button.icon:SetSize(16, 16)
-    button.icon:SetPoint("LEFT", 10, 0)
-    button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     -- Why a module is muted, in a word: off, paused, failed, starting.
     button.state = UI.Text(button, "", "small", "muted")
     button.state:SetPoint("RIGHT", -8, 0)
@@ -231,13 +214,6 @@ local function renderNavigation(matches)
                     button.unavailable = entry.status ~= "ready" or engine:IsModuleOff(entry)
                     button.state:SetText(navState(entry))
                 end
-                local icon = moduleIcon(entry.overview and "Overview" or entry.name)
-                button.icon:SetShown(icon and true or false)
-                if icon then
-                    button.icon:SetTexture(icon)
-                    button.icon:SetDesaturated(button.unavailable and true or false)
-                end
-                button.label:SetPoint("LEFT", icon and 32 or 10, 0)
                 button:Paint()
                 button:Show()
                 offset = offset + NAV_HEIGHT
@@ -366,13 +342,13 @@ end)
 
 -- Refresh --------------------------------------------------------------------------------
 
--- A module's state in a word or two, for the overview.
+-- A module's state in words, for the overview: only what the tick box does
+-- not already say (paused, failed, waiting for a reload).
 local function moduleState(module)
     local status = module.status
     if status == "ready" then
         if module.reloadNeeded then return "Off after a reload", "accent" end
-        return engine:IsModuleEnabled(module.name) and "On" or "Off", engine:IsModuleEnabled(module.name)
-            and "accent" or "muted"
+        return "", "muted"
     elseif status == "paused" then
         return "Paused: " .. tostring(module.conflict) .. " is loaded", "accent"
     elseif status == "failed" then
@@ -383,9 +359,16 @@ local function moduleState(module)
     return "Starting", "muted"
 end
 
--- One module on the overview: its switch (the name), its state, what it
--- does, its own quick actions, and the way to its settings.
-local MAX_CONTROLS = 2
+-- One module on the overview: the tick box turns it on or off; the rest of
+-- the row (its name, what it does) opens its settings. Quick actions live on
+-- the module's own page.
+local function paintRow(row)
+    local lit = row.open.hovered and row.open:IsEnabled()
+    row.open.hover:SetShown(lit and true or false)
+    Skin:Text(row.name, lit and "accent" or (row.running and "text" or "muted"))
+    Skin:Vertex(row.chevron, lit and "accent" or "muted")
+end
+
 local function moduleRow(index)
     local row = CreateFrame("Frame", nil, window.list)
     row:SetHeight(ROW_HEIGHT)
@@ -397,38 +380,58 @@ local function moduleRow(index)
             engine:RefreshOptions()
         end
     end)
-    row.switch:SetPoint("TOPLEFT")
-    row.switch:SetWidth(150)
-    row.state = UI.Text(row, "", "body", "muted")
-    row.state:SetPoint("LEFT", row.switch, "RIGHT", 4, 0)
+    row.switch:SetPoint("TOPLEFT", 0, -4)
+    row.switch:SetWidth(22)
+    UI.Tooltip(row.switch, "Turn on or off", "Its settings are kept either way.")
+    row.open = CreateFrame("Button", nil, row)
+    row.open:SetPoint("TOPLEFT", 24, 0)
+    row.open:SetPoint("BOTTOMRIGHT", 0, 2)
+    row.open.hover = row.open:CreateTexture(nil, "BACKGROUND")
+    row.open.hover:SetAllPoints()
+    Skin:Texture(row.open.hover, "hover")
+    row.open.hover:Hide()
+    row.chevron = UI.Glyph(row.open, "chevron_right", 14, "muted")
+    row.chevron:SetPoint("RIGHT", -6, 0)
+    row.state = UI.Text(row.open, "", "body", "muted")
+    row.state:SetPoint("RIGHT", row.chevron, "LEFT", -6, 0)
     row.state:SetWordWrap(false)
-    row.open = UI.Button(row, "Settings", 76, 22, function()
-        if row.module then engine:SelectOptionsPage(row.module.name) end
-    end)
-    row.open:SetPoint("TOPRIGHT", 0, -1)
-    row.buttons = {}
-    local previous = row.open
-    for slot = 1, MAX_CONTROLS do
-        local control = UI.Button(row, "", 96, 22, function()
-            local current = row.module
-            local option = current and current.status == "ready" and current.options
-                and current.options.controls and current.options.controls[slot]
-            if option then
-                option.action()
-                engine:RefreshOptions()
-            end
-        end)
-        control:SetPoint("RIGHT", previous, "LEFT", -6, 0)
-        row.buttons[slot] = control
-        previous = control
-    end
-    row.state:SetPoint("RIGHT", previous, "LEFT", -8, 0)
-    row.description = UI.Text(row, "", "body", "muted")
-    row.description:SetPoint("TOPLEFT", 22, -24)
-    row.description:SetPoint("RIGHT")
+    row.name = UI.Text(row.open, "", "label")
+    row.name:SetPoint("TOPLEFT", 6, -8)
+    row.name:SetPoint("RIGHT", row.state, "LEFT", -8, 0)
+    row.name:SetWordWrap(false)
+    row.description = UI.Text(row.open, "", "body", "muted")
+    row.description:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -4)
+    row.description:SetPoint("RIGHT", row.state, "LEFT", -8, 0)
     row.description:SetWordWrap(false)
+    row.open:SetScript("OnEnter", function(self) self.hovered = true; paintRow(row) end)
+    row.open:SetScript("OnLeave", function(self) self.hovered = nil; paintRow(row) end)
+    row.open:SetScript("OnClick", function(self)
+        if self:IsEnabled() and row.module then engine:SelectOptionsPage(row.module.name) end
+    end)
     window.rows[index] = row
     return row
+end
+
+-- The overview lists the modules as the sidebar does: by category, then by
+-- the name players see.
+local function overviewGroups(modules)
+    local groups = {}
+    for _, module in ipairs(modules) do
+        local group = moduleGroup(module)
+        groups[group] = groups[group] or {}
+        table.insert(groups[group], module)
+    end
+    local order, list = {}, {}
+    for _, category in ipairs(engine.categories) do order[#order + 1] = category end
+    order[#order + 1] = "Modules"
+    for _, group in ipairs(order) do
+        local entries = groups[group]
+        if entries then
+            table.sort(entries, function(a, b) return engine:ModuleTitle(a.name) < engine:ModuleTitle(b.name) end)
+            list[#list + 1] = { label = group, modules = entries }
+        end
+    end
+    return list
 end
 
 local function refreshOverview()
@@ -441,37 +444,44 @@ local function refreshOverview()
     window.manageProfiles:SetEnabled(ready)
     local modules = engine:GetModules()
     window.empty:SetText(#modules == 0 and "No modules installed." or "")
-    for index, module in ipairs(modules) do
-        local row = window.rows[index] or moduleRow(index)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
-        row:SetPoint("RIGHT", window.list, "RIGHT")
-        row.module = module
-        local isReady = module.status == "ready"
-        row.switch.label:SetText(engine:ModuleTitle(module.name))
-        row.switch:SetEnabled(isReady)
-        row.switch:Refresh()
-        local state, role = moduleState(module)
-        row.state:SetText(state)
-        Skin:Text(row.state, role)
-        row.description:SetText(module.options and module.options.description or "")
-        row.open:SetEnabled(isReady)
-        -- A module's quick actions show only while it is on.
-        local controls = isReady and engine:IsModuleEnabled(module.name) and module.options
-            and module.options.controls or {}
-        for i, control in ipairs(row.buttons) do
-            local option = controls[i]
-            if option then
-                control:SetText(option.label())
-                control:Show()
-            else
-                control:Hide()
-            end
+    local offset, index, headingIndex = 0, 0, 0
+    for _, group in ipairs(overviewGroups(modules)) do
+        headingIndex = headingIndex + 1
+        local heading = window.overviewHeadings[headingIndex]
+        if not heading then
+            heading = UI.Text(window.list, "", "small", "muted")
+            window.overviewHeadings[headingIndex] = heading
         end
-        row:Show()
+        heading:ClearAllPoints()
+        heading:SetPoint("TOPLEFT", 0, -offset - (headingIndex > 1 and 10 or 2))
+        heading:SetText(group.label:upper())
+        heading:Show()
+        offset = offset + GROUP_HEIGHT + (headingIndex > 1 and 8 or 0)
+        for _, module in ipairs(group.modules) do
+            index = index + 1
+            local row = window.rows[index] or moduleRow(index)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -offset)
+            row:SetPoint("RIGHT", window.list, "RIGHT")
+            row.module = module
+            local isReady = module.status == "ready"
+            row.running = isReady and not engine:IsModuleOff(module)
+            row.name:SetText(engine:ModuleTitle(module.name))
+            row.switch:SetEnabled(isReady)
+            row.switch:Refresh()
+            local state, role = moduleState(module)
+            row.state:SetText(state)
+            Skin:Text(row.state, role)
+            row.description:SetText(module.options and module.options.description or "")
+            row.open:SetEnabled(isReady)
+            paintRow(row)
+            row:Show()
+            offset = offset + ROW_HEIGHT
+        end
     end
-    for i = #modules + 1, #window.rows do window.rows[i]:Hide() end
-    window.list:SetHeight(math.max(1, #modules * ROW_HEIGHT))
+    for i = index + 1, #window.rows do window.rows[i]:Hide() end
+    for i = headingIndex + 1, #window.overviewHeadings do window.overviewHeadings[i]:Hide() end
+    window.list:SetHeight(math.max(1, offset))
     window.listScroll:Update()
 end
 
@@ -582,7 +592,8 @@ local function createOverview(frame)
     local heading = UI.Header(overview, "Modules")
     heading:SetPoint("TOPLEFT", frame.pending, "BOTTOMLEFT", 0, -8)
     heading:SetPoint("RIGHT")
-    local hint = UI.Text(overview, "Tick a module to turn it on. Its settings keep either way.", "body", "muted")
+    local hint = UI.Text(overview, "Tick a module to turn it on, and click its name for its settings. "
+        .. "Settings are kept either way.", "body", "muted")
     hint:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
     hint:SetPoint("RIGHT")
     local scroll = UI.ScrollArea(overview)
@@ -590,7 +601,7 @@ local function createOverview(frame)
     scroll:SetPoint("BOTTOMRIGHT")
     frame.listScroll = scroll
     frame.list = scroll.content
-    frame.rows = {}
+    frame.rows, frame.overviewHeadings = {}, {}
     frame.empty = UI.Text(frame.list, "", "body", "muted")
     frame.empty:SetPoint("TOPLEFT", 0, -6)
     return overview

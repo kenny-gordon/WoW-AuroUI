@@ -286,7 +286,7 @@ handle = engine:RegisterModule(addonName, {
     defaults = defaults,
     category = "Interface",
     command = "tips",
-    description = "Tooltips: AuroUI's look on Blizzard's tooltips, borders, names, targets, item levels and IDs.",
+    description = "AuroUI's look on Blizzard's tooltips: borders, names, targets, item levels and IDs.",
     settings = settings,
     about = "AuroUI's flat look on Blizzard's tooltips. Blizzard's lines stay as they are. Turning this off "
         .. "gives Blizzard's tooltips back.",

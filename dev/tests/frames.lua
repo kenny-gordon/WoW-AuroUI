@@ -183,16 +183,18 @@ local hidden = engine.Cleaner.hiddenParent
 -- Off by default: nothing is built and Blizzard's frames stay.
 assert(engine.modules.AuroFrames.status == "ready" and not env.AuroFramesPlayer)
 assert(env.PlayerFrame:GetParent() == env.UIParent)
--- The overview's switch turns it on; the module's own quick action is Move.
+-- The overview's tick box turns it on; the module's own quick action is Move.
 local controls = engine.modules.AuroFrames.options.controls
 assert(#controls == 1 and controls[1].label() == "Move")
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
-assert(options.rows[1].switch.label.text == "Unit Frames" and options.rows[1].state.text == "Off")
-assert(not options.rows[1].buttons[1]:IsShown(), "quick actions wait until the module is on")
+assert(options.rows[1].name.text == "Unit Frames" and not options.rows[1].switch.mark:IsShown())
 options.rows[1].switch:Click()
-assert(engine:IsModuleEnabled("AuroFrames") and options.rows[1].state.text == "On")
-assert(options.rows[1].buttons[1]:IsShown() and options.rows[1].buttons[1]:GetText() == "Move")
+assert(engine:IsModuleEnabled("AuroFrames") and options.rows[1].switch.mark:IsShown())
+-- Its page carries the quick action.
+options.rows[1].open:Click()
+assert(options.page.controls[1]:IsShown() and options.page.controls[1]:GetText() == "Move")
+engine:SelectOptionsPage(nil)
 if arg[1] == "both" then
     env.SlashCmdList.AUROENGINE("bars enable")
     assert(env.ActionButton1.HotKey:GetText() == "S1")

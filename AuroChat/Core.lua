@@ -387,7 +387,7 @@ handle = engine:RegisterModule(addonName, {
     charDefaults = { history = {}, typed = {} },
     category = "Interface",
     command = "chat",
-    description = "Chat: a flat look, web links, keyword highlights, a repeat filter, history and a copy box.",
+    description = "A flat look, web links, keyword highlights, a repeat filter, history and a copy box.",
     settings = settings,
     conflicts = { "ElvUI", "Prat-3.0", "Chatter", "Glass", "GlassChat", "Chattynator" },
     about = "A flat look for Blizzard's chat windows, web links, keyword highlights, a repeat filter, "

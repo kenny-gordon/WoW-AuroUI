@@ -103,36 +103,46 @@ assert(frame:IsShown() and env.UISpecialFrames[1] == "AuroEngineOptions")
 -- No Blizzard templates anywhere in the window.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end
 
--- Overview: the profile and a way to the Profiles page, then one row per
--- module: its switch (the name), its state, what it does, its quick actions
--- (while on) and Settings.
+-- Overview: the profile and a way to the Profiles page, then the modules
+-- grouped as in the sidebar. A row is a tick box (on or off) and the
+-- module's name and what it does, which open its page. Plain on and off
+-- need no words; quick actions live on the module's page.
 assert(frame.profile.text == "Profile: Default" and frame.crumb.text == "Overview")
 assert(frame.manageProfiles:IsShown() and frame.manageProfiles:GetText() == "Manage profiles")
+assert(frame.overviewHeadings[1].text == "MODULES" and frame.overviewHeadings[1]:IsShown())
 local row = frame.rows[1]
-assert(row.switch.label.text == "Example" and row.switch.mark:IsShown() and row.state.text == "On")
-assert(row.description.text == "An example module.")
-assert(row.buttons[1]:IsShown() and row.buttons[1]:GetText() == "Preview" and not row.buttons[2]:IsShown())
-row.buttons[1]:Click()
-assert(previews == 1)
+assert(row.name.text == "Example" and row.switch.mark:IsShown() and row.state.text == "")
+assert(row.description.text == "An example module." and row.buttons == nil)
 row.switch:Click()
-assert(not moduleOn.AuroExample and row.state.text == "Off" and not row.switch.mark:IsShown())
-assert(not row.buttons[1]:IsShown(), "quick actions wait until the module is on")
+assert(not moduleOn.AuroExample and row.state.text == "" and not row.switch.mark:IsShown())
 assert(frame.status.text == "Example is off.")
 combatNext = true
 row.switch:Click()
 assert(moduleOn.AuroExample and frame.status.text == "Example turns on after combat.")
 -- A module that is not ready: no switch, no settings, its state in words.
-assert(frame.rows[2].switch.label.text == "Pending" and not frame.rows[2].switch:IsEnabled())
+assert(frame.rows[2].name.text == "Pending" and not frame.rows[2].switch:IsEnabled())
 assert(frame.rows[2].state.text == "Starting" and not frame.rows[2].open:IsEnabled())
-assert(not frame.rows[2].buttons[1]:IsShown())
 example.status = "failed"
 engine:RefreshOptions()
-assert(row.state.text == "Could not start" and not row.switch:IsEnabled() and not row.buttons[1]:IsShown())
+assert(row.state.text == "Could not start" and not row.switch:IsEnabled() and not row.open:IsEnabled())
 example.status = "ready"
 engine:RefreshOptions()
--- Settings opens the module's page.
+-- Hovering a row lights it; a click opens the module's page.
+row.open.scripts.OnEnter(row.open)
+assert(row.open.hover:IsShown())
+row.open.scripts.OnLeave(row.open)
+assert(not row.open.hover:IsShown())
 row.open:Click()
 assert(frame.page:IsShown() and frame.crumb.text == "Example")
+-- The page carries the module's quick actions while it is on.
+local quick = frame.page.controls
+assert(quick[1]:IsShown() and quick[1]:GetText() == "Preview" and not quick[2]:IsShown())
+quick[1]:Click()
+assert(previews == 1)
+frame.page.switch:Click()
+assert(not moduleOn.AuroExample and not quick[1]:IsShown(), "quick actions wait until the module is on")
+frame.page.switch:Click()
+assert(moduleOn.AuroExample and quick[1]:IsShown())
 engine:SelectOptionsPage(nil)
 enabled = true
 
@@ -143,9 +153,10 @@ for _, heading in ipairs(frame.navHeadings) do
 end
 assert(table.concat(headings, ",") == "SETUP,MODULES")
 assert(frame.navigation[1].selected and frame.navigation[1].marker:IsShown())
-assert(frame.navigation[2].icon:IsShown() and frame.navigation[2].icon.texture == "Interface\\Icons\\Example")
+-- Text only: no icons in the sidebar.
+assert(frame.navigation[2].icon == nil and frame.navigation[2].label.text == "Example")
 assert(frame.navigation[3].unavailable and frame.navigation[3].state.text == "starting")
-assert(frame.navigation[1].icon.texture == "Interface\\Icons\\INV_Misc_Gear_01" and frame.navigation[1].state.text == "")
+assert(frame.navigation[1].icon == nil and frame.navigation[1].state.text == "")
 frame.navigation[2]:Click()
 assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "Example")
 assert(frame.navigation[2].selected and not frame.navigation[1].selected)
@@ -203,6 +214,13 @@ for _, heading in ipairs(frame.navHeadings) do
     if heading:IsShown() then headings[#headings + 1] = heading.text end
 end
 assert(table.concat(headings, ",") == "SETUP,FRAMES,MODULES")
+-- The overview groups the same way, in the same order.
+headings = {}
+for _, heading in ipairs(frame.overviewHeadings) do
+    if heading:IsShown() then headings[#headings + 1] = heading.text end
+end
+assert(table.concat(headings, ",") == "FRAMES,MODULES")
+assert(frame.rows[1].name.text == "Example" and frame.rows[2].name.text == "Pending")
 example.options.category = nil
 
 -- Search.
@@ -392,17 +410,17 @@ assert(not frame:IsShown() and engine.restoreBar:IsShown())
 env.SlashCmdList.AUROENGINE("")
 assert(frame:IsShown() and not engine.restoreBar:IsShown())
 
--- Many modules scroll in the overview.
+-- Many modules scroll in the overview (one heading, 26, above the rows).
 settings[2], settings[3], settings[4], settings[5], settings[6] = nil, nil, nil, nil, nil
 pending.options.settings = nil
 for i = 3, 13 do
     modules[i] = { name = "Module" .. i, status = "ready", options = {} }
 end
 frame.navigation[1]:Click()
-assert(#frame.rows == 13 and frame.list.height == 13 * 44 and frame.rows[13]:IsShown())
+assert(#frame.rows == 13 and frame.list.height == 26 + 13 * 44 and frame.rows[13]:IsShown())
 for i = 3, 13 do modules[i] = nil end
 engine:RefreshOptions()
-assert(frame.list.height == 2 * 44 and not frame.rows[13]:IsShown())
+assert(frame.list.height == 26 + 2 * 44 and not frame.rows[13]:IsShown())
 
 -- Profiles: new, copy and delete live on the Profiles page now; the
 -- overview only shows the profile and links there.

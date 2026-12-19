@@ -291,8 +291,7 @@ handle = engine:RegisterModule(addonName, {
     globalDefaults = { gold = {} },
     category = "Interface",
     command = "panel",
-    description = "Information bar: zone, friends, guild, gold, bags, durability, performance, time and other "
-        .. "addons' data feeds.",
+    description = "Zone, friends, guild, gold, bags, durability, performance, time and addon data feeds.",
     settings = settings,
     readability = {
         compact = { fontSize = 11 }, comfortable = { fontSize = 12 },

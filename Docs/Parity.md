@@ -93,7 +93,7 @@ checks in [Acceptance](#acceptance).
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
 | ENG-40 | `/auro` toggles a flat settings window | Done | |
-| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Done | Module `category` option (validated); modules without one go under Modules. Modules sort by name within a group; there is no `order` field ([Menus review](Reviews/Menus-Review-2026-12.md)). |
+| ENG-41 | Sidebar grouped Setup / Frames / Combat / Interface / Tools, using TOC icons and `order` | Done | Module `category` option (validated); modules without one go under Modules. Modules sort by name within a group; there is no `order` field ([Menus review](Reviews/Menus-Review-2026-12.md)). Since 2026-12-19 (user): the sidebar is text only, the Overview uses the same groups and order with a tick box and a row that opens the page, quick actions sit on the module page, and Alts is under Tools. |
 | ENG-42 | Search across labels, descriptions, headings and module names | Done | No "back to results" or highlight of the matching control. |
 | ENG-43 | Option types `header`, `toggle`, `range`, `button` | Done | |
 | ENG-44 | Option types `select`, `color`, `text`, `custom` | Partial | `select`, `color` (AuroUI's own color picker) and `text` (`maxLetters`, `validate`) done. `custom` waits for the first module that needs it. |

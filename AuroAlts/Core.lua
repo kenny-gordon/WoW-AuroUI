@@ -470,10 +470,9 @@ handle = engine:RegisterModule(addonName, {
     appearance = true,
     defaults = defaults,
     globalDefaults = {},
-    category = "Interface",
+    category = "Tools",
     command = "alts",
-    description = "Alts: gold, items, mail, professions, recipes and lockouts across your characters, "
-        .. "and who can learn or craft what.",
+    description = "Gold, items, mail, professions and lockouts across your characters, and who can craft what.",
     settings = settings,
     conflicts = { "Altoholic", "DataStore" },
     about = "Records each character you play while it is on: gold, bags, bank, mail, currencies, "

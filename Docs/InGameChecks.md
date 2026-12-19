@@ -1042,8 +1042,14 @@ every module is turned on and off.
   shows Paused with the other addon named. Use anyway runs it.
 - [ ] AuroBars and AuroFrames list their sections under their sidebar entry;
   clicking one shows that section (changed by T: menus).
-- [ ] The Overview lists every module with its switch, state, quick actions
-  and Settings; Manage profiles opens the Profiles page.
+- [ ] The Overview lists the modules under the sidebar's headings, in the
+  sidebar's order. A tick box turns each on or off; hovering the rest of the
+  row lights it, and a click opens the module's page. No "On" or "Off" words
+  and no buttons on the rows; a paused module says so. Manage profiles opens
+  the Profiles page. (Changed 2026-12-19.)
+- [ ] A module page shows its quick actions beside the On switch while the
+  module is on (Bindings, Sort, Report, Keybinds, Move and so on), with their
+  full labels; they go when it is off.
 - [ ] On the Profiles page: create a profile, copy the current one under a
   new name, then choose one and delete it.
 
@@ -1066,13 +1072,12 @@ From Docs/Reviews/Menus-Review-2026-12.md.
 - [ ] Every module page ends with Appearance, then Reset. Reset positions shows
   only for modules with movable frames. Each reset asks for a second click
   and applies without a reload; the footer says what happened.
-- [ ] The sidebar has an icon for every row, including Overview, Profiles,
-  Layout and Appearance. None shows a question mark (INV_Misc_Spyglass_02,
-  INV_Misc_Gem_Variety_01, INV_Sword_04, INV_Misc_Head_Human_01,
-  INV_Misc_Note_01 and Spell_Holy_FlashHeal must exist on Forever).
-- [ ] A module that is off reads "off" at the right of its sidebar row, with
-  a greyed icon; a paused one reads "paused".
-- [ ] Modules are listed by name within Frames, Combat and Interface.
+- [ ] The sidebar is text only (since 2026-12-19); section names under an
+  open page are indented a little.
+- [ ] A module that is off reads "off" at the right of its sidebar row,
+  muted; a paused one reads "paused".
+- [ ] Modules are listed by name within Frames, Combat, Interface and Tools
+  (Alts).
 - [ ] Modules show plain names without the Auro prefix: Action Bars, Alts,
   Bags, Chat, Click Casting, Damage Meter, Info Panel, Minimap, Nameplates,
   Tooltips and Unit Frames. The sidebar, Overview, page title, breadcrumb,
