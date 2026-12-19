@@ -129,6 +129,8 @@ colors) and `Core.lua` (settings, Blizzard's nameplate CVars, commands).
 
 ### Decided here (would have been questions)
 
+Confirmed by the user on 2026-12-19: keep these decisions as built.
+
 1. **Auras stay Blizzard's.** Forever hides aura data in combat and
    Blizzard's nameplate list is already client-drawn and curated;
    EverPlates' own row was off by default. The priority highlight goes

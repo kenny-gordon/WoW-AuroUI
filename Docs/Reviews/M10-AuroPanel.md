@@ -113,6 +113,8 @@ Six files, about 1,700 lines:
 
 ### Decided here (would have been questions)
 
+Confirmed by the user on 2026-12-19: keep these decisions as built.
+
 1. **Default edge: top.** EverPanel's own default. The bottom (the Ever
    preset) also works now that frames move with the inset, but most of
    Blizzard's bottom frames (chat, bags) are not moved.

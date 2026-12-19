@@ -129,6 +129,8 @@ bank window) and `Core.lua`.
 
 ### Decided here (would have been questions)
 
+Confirmed by the user on 2026-12-19: keep these decisions as built.
+
 1. **The bank stays Blizzard's.** Forever's bank is the tabbed `C_Bank` bank
    with protected tab purchases and account deposits; a replacement window
    would have to reproduce them without tainting the purchase EverSuit

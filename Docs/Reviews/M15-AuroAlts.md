@@ -101,6 +101,8 @@ Six files, about 3,500 lines:
 
 ### Decided here (would have been questions)
 
+Confirmed by the user on 2026-12-19: keep these decisions as built.
+
 1. **Off until turned on, like every module.** A character is recorded while AuroAlts is on when you play it. Turning it on records the current character at once.
 2. **The `SendMail` capture stays a secure hook on the global function**, as AuroBags hooks Blizzard's bag functions. It is installed once and acts only while on. Without it, mail to alts shows only after the recipient opens the mailbox.
 3. **No `/ea`.** The commands are `/auro alts [show]`, `recipes`, `lockouts`, `gold`, `find <item>`, `hide <name>`, `delete <name>`, `minimap`, `enable` and `disable`.

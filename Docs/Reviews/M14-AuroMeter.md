@@ -120,6 +120,8 @@ EverMeter is eight files, about 1,980 lines:
 
 ### Decided here (would have been questions)
 
+Confirmed by the user on 2026-12-19: keep these decisions as built.
+
 1. **One window. The second window is deferred.** It is not in the parity rows. EverMeter built it on a metatable proxy over the main window's state. A second instance of the window can come later.
 2. **Moving.**
    - The layout editor moves the window, like every AuroUI frame.

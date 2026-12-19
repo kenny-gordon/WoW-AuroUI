@@ -133,6 +133,8 @@ Nine files, about 2,400 lines:
 
 ### Decided here (would have been questions)
 
+Confirmed by the user on 2026-12-19: keep these decisions as built.
+
 1. **Position and size stay with Edit Mode.** ChatFrame1 is an Edit Mode
    system on Forever; EverChat's dock needed hooks on SetPoint, SetSize, the
    clamp and three FCF functions to hold its spot against Blizzard. The panel,
