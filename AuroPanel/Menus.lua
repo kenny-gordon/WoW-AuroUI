@@ -109,8 +109,10 @@ function panel.MicroEntries()
     return list
 end
 
+-- Not in combat, as the readout clicks (Readouts.lua): the click would run
+-- Blizzard's micro button as AuroPanel's code.
 local function clickMicro(entry)
-    if InCombatLockdown() then return panel.Say("open that window after combat.") end
+    if InCombatLockdown() then return panel.Say("open that window after combat, or use its key binding.") end
     local button, ok, failure = entry.micro, nil, nil
     if type(button.Click) == "function" then
         ok, failure = pcall(button.Click, button, "LeftButton")

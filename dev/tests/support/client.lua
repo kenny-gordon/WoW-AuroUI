@@ -16,8 +16,16 @@ local unpack = table.unpack or unpack
 local client = {}
 local methods = {}
 client.methods = methods
+-- Combat lockdown (support/lockdown.lua): in combat, protected frames refuse
+-- insecure changes. client.lockdown:AsBlizzard(fn) runs fn as secure code.
+local lockdown = dofile("dev/tests/support/lockdown.lua").new(function()
+    local check = client.env and client.env.InCombatLockdown
+    return type(check) == "function" and check() or false
+end)
+client.lockdown = lockdown
 
 local function noop() end
+local isSecureTemplate = dofile("dev/tests/support/lockdown.lua").isSecureTemplate
 local meta = {
     __index = function(_, key)
         local method = methods[key]
@@ -27,8 +35,10 @@ local meta = {
 }
 
 function client.widget(kind, name, parent)
-    return setmetatable({ kind = kind or "Frame", name = name, parent = parent, scripts = {}, events = {},
+    local frame = setmetatable({ kind = kind or "Frame", name = name, parent = parent, scripts = {}, events = {},
         hidden = false, enabled = true, width = 100, height = 20, scale = 1, points = {} }, meta)
+    lockdown:Adopt(frame, parent)
+    return frame
 end
 
 -- Gives a test's own widget the shared methods for anything it lacks.
@@ -278,6 +288,8 @@ function client.groupHeader(header, env)
             extra = extra + 1
         end
     end
+    local secureUpdate = update
+    update = function(self) return lockdown:AsBlizzard(secureUpdate, self) end
     header.Update = update
     -- The client runs the update when the header becomes visible, also by
     -- its parent showing.
@@ -285,10 +297,12 @@ function client.groupHeader(header, env)
         header.parent:HookScript("OnShow", function() update(header) end)
     end
     function header:SetAttribute(key, value)
+        lockdown:Guard(self, "SetAttribute")
         setAttribute(self, key, value)
         update(self)
     end
     function header:Show()
+        lockdown:Guard(self, "Show")
         if not self.hidden then return end
         self.hidden = false
         update(self)
@@ -301,9 +315,12 @@ end
 function client.install(env, options)
     options = options or {}
     local created = {}
+    client.env = env
     env.CreateFrame = function(kind, name, parent, template)
+        lockdown:GuardCreate(template)
         local frame = client.widget(kind, name, parent)
         frame.template = template
+        if isSecureTemplate(template) then lockdown:Protect(frame, template) end
         if template == "SecureGroupHeaderTemplate" or template == "SecureGroupPetHeaderTemplate" then
             client.groupHeader(frame, env)
         end
@@ -330,9 +347,12 @@ function client.install(env, options)
         if not value then return end
         local inRaid, otherwise = value:match("^%[group:raid%] (%a+); (%a+)$")
         local result = inRaid and (env.groupInRaid and inRaid or otherwise) or value
-        if result == "hide" then frame:Hide() else frame:Show() end
+        lockdown:AsBlizzard(function()
+            if result == "hide" then frame:Hide() else frame:Show() end
+        end)
     end
     env.RegisterStateDriver = env.RegisterStateDriver or function(frame, key, value)
+        lockdown:Guard(frame, "RegisterStateDriver")
         frame.drivers = frame.drivers or {}
         frame.drivers[key] = value
         driven[frame] = true
@@ -346,6 +366,9 @@ function client.install(env, options)
     end
     return created
 end
+
+-- Every guarded method refuses insecure changes to protected frames in combat.
+lockdown:Wrap(methods)
 
 -- Finds created widgets by a field test, for locating controls by text.
 function client.find(list, test)

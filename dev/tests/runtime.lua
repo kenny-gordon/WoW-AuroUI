@@ -22,6 +22,12 @@ dofile("dev/tests/support/libs.lua")(env)
 -- A generic widget: the methods tests look at are real, getters return
 -- plausible values, and any other method is accepted and ignored.
 local frames = {}
+-- Combat lockdown (support/lockdown.lua): protected frames, and frames that
+-- hold them, refuse insecure changes in combat, as the client does.
+local Lockdown = dofile("dev/tests/support/lockdown.lua")
+local lockdown = Lockdown.new(function() return combat end)
+local guarded = {}
+for _, method in ipairs(Lockdown.GUARDED) do guarded[method] = true end
 local getters = {
     GetFrameLevel = 1, GetWidth = 100, GetHeight = 20, GetEffectiveScale = 1, GetScale = 1,
     GetAlpha = 1, GetNumPoints = 0,
@@ -31,11 +37,17 @@ widgetMeta.__index = function(_, key)
     if getters[key] then return function() return getters[key] end end
     if key == "GetCenter" then return function() return 500, 300 end end
     if key == "IsShown" or key == "IsVisible" then return function(self) return not self.hidden end end
+    if guarded[key] then return function(self) lockdown:Guard(self, key) end end
     return function() end
 end
 local function widget(name, parent)
     local frame = setmetatable({ events = {}, scripts = {}, name = name, parent = parent }, widgetMeta)
     function frame:GetParent() return self.parent end
+    function frame:SetParent(newParent)
+        lockdown:Guard(self, "SetParent")
+        lockdown:Adopt(self, newParent)
+        self.parent = newParent
+    end
     function frame:RegisterEvent(event) self.events[event] = true end
     function frame:RegisterUnitEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
@@ -43,18 +55,21 @@ local function widget(name, parent)
     function frame:SetScript(script, fn) self.scripts[script] = fn end
     function frame:GetScript(script) return self.scripts[script] end
     function frame:HookScript(script, fn) self.scripts[script] = fn end
-    function frame:Show() self.hidden = false end
-    function frame:Hide() self.hidden = true end
+    function frame:Show() lockdown:Guard(self, "Show"); self.hidden = false end
+    function frame:Hide() lockdown:Guard(self, "Hide"); self.hidden = true end
     function frame:SetText(text) self.text = text end
     function frame:GetText() return self.text end
     function frame:CreateTexture() return widget(nil, self) end
     function frame:CreateFontString() return widget(nil, self) end
     function frame:CreateAnimationGroup() return widget(nil, self) end
     function frame:CreateAnimation() return widget(nil, self) end
+    lockdown:Adopt(frame, parent)
     return frame
 end
-env.CreateFrame = function(_, name, parent)
+env.CreateFrame = function(_, name, parent, template)
+    lockdown:GuardCreate(template)
     local frame = widget(name, parent)
+    if Lockdown.isSecureTemplate(template) then lockdown:Protect(frame, template) end
     if name then env[name] = frame end
     frames[#frames + 1] = frame
     return frame
@@ -65,7 +80,8 @@ env.GameTooltip = widget("GameTooltip")
 env.UISpecialFrames = {}
 env.RegisterUnitWatch = function() end
 env.UnregisterUnitWatch = function() end
-env.RegisterStateDriver, env.UnregisterStateDriver = function() end, function() end
+env.RegisterStateDriver = function(frame) lockdown:Guard(frame, "RegisterStateDriver") end
+env.UnregisterStateDriver = function(frame) lockdown:Guard(frame, "UnregisterStateDriver") end
 -- No other addon is loaded (module conflict lists).
 env.C_AddOns = { IsAddOnLoaded = function() return false end }
 env.RAID_CLASS_COLORS, env.FACTION_BAR_COLORS, env.PowerBarColor = {}, {}, {}

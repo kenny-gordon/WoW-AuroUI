@@ -85,6 +85,7 @@ lua dev\tests\appearance.lua
 lua dev\tests\blizzard.lua
 lua dev\tests\coordination.lua
 lua dev\tests\editor.lua
+lua dev\tests\lockdown.lua
 lua dev\tests\runtime.lua engine
 lua dev\tests\runtime.lua frames
 lua dev\tests\runtime.lua bars
@@ -125,7 +126,11 @@ lua dev\tests\lint.lua
 
 `runtime.lua` loads the real TOCs and checks the module contract every module
 must pass: it starts alone and with the others, turns on and off cleanly in and
-out of combat, follows profile switches and leaks no globals. `lint.lua` needs
+out of combat, follows profile switches and leaks no globals. The widget mocks
+lock combat as the client does: in combat, frames from secure templates and the
+frames holding them refuse to be shown, hidden, moved, resized, reparented or
+given attributes, and a blocked call ends the suite with its call path.
+`lockdown.lua` checks that lock itself. `lint.lua` needs
 `luac` on PATH; it compiles every file, refuses global writes, refuses direct
 `issecretvalue`/AuroClient use in module code, and refuses Blizzard UI templates
 and GameFont objects in the engine (secure templates are allowed).

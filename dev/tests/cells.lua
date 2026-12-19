@@ -97,9 +97,12 @@ engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
 local UnitFrame = engine.UnitFrame
 
 local function near(a, b) return math.abs(a - b) < 0.001 end
+-- The header assigns units as secure code, in combat too.
 local function setUnit(frame, unit)
-    frame:SetAttribute("unit", unit)
-    frame.scripts.OnAttributeChanged(frame, "unit", unit)
+    client.lockdown:AsBlizzard(function()
+        frame:SetAttribute("unit", unit)
+        frame.scripts.OnAttributeChanged(frame, "unit", unit)
+    end)
 end
 
 -- A header's button: adopted with no unit, shown by the header ------------------------------------

@@ -59,13 +59,14 @@ end
 -- Secure snippets run here as plain Lua, with frame references, so the boss
 -- line's state handler can be followed.
 env.SecureHandlerExecute = function(frame, body)
-    assert(load("local self = ...\n" .. body, "snippet", "t", env))(frame)
+    client.lockdown:AsBlizzard(assert(load("local self = ...\n" .. body, "snippet", "t", env)), frame)
 end
 client.methods.SetFrameRef = function(self, key, frame) self.refs = self.refs or {}; self.refs[key] = frame end
 client.methods.GetFrameRef = function(self, key) return self.refs and self.refs[key] end
 local function runState(handler, state, value)
     local body = handler.attributes["_onstate-" .. state]
-    assert(load("local self, stateid, newstate = ...\n" .. body, "state", "t", env))(handler, state, value)
+    client.lockdown:AsBlizzard(assert(load("local self, stateid, newstate = ...\n" .. body, "state", "t", env)),
+        handler, state, value)
 end
 local bosses = {}
 env.UnitExists = function(unit)

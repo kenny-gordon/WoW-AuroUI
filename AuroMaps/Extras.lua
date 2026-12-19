@@ -64,7 +64,8 @@ local function run(open, owner, event)
 end
 
 -- Right click opens tracking, middle click the calendar; left click still
--- pings (Blizzard pings on any button). Menus wait out combat.
+-- pings (Blizzard pings on any button). In combat right and middle clicks do
+-- nothing: they are not saved for later.
 local function onMouseUp(_, button)
     if not maps.db.clickActions or InCombatLockdown() then return end
     if button == "RightButton" then

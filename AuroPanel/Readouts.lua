@@ -46,10 +46,13 @@ end
 panel.Has = has
 
 -- A click that opens one of Blizzard's windows: the first toggle that exists.
+-- Not in combat: an addon opening Blizzard's panels then can taint their
+-- layout. EverPanel and ElvUI's data texts refuse the same windows; the
+-- player's own key bindings still open them.
 local function toggle(...)
     local names = { ... }
     return function()
-        if InCombatLockdown() then return say("open that window after combat.") end
+        if InCombatLockdown() then return say("open that window after combat, or use its key binding.") end
         for _, entry in ipairs(names) do
             local name, arg = entry, nil
             if type(entry) == "table" then name, arg = entry[1], entry[2] end
