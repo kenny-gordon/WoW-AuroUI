@@ -371,6 +371,7 @@ for _, name in ipairs({ "classic", "modern" }) do
     assert(at("4").point == "RIGHT" and at("4").x == -5 and at("5").x == -55)
     -- Game icons and flat bags share bar 1's line: from its right edge, a gap
     -- away, to the row's right edge (591), level with bar 1's buttons.
+    set("menuMatch", true)
     local menuSize, menuGap = bars:MenuButtonSize()
     assert(at("micro").relPoint == "BOTTOM" and at("micro").point == "BOTTOMLEFT" and at("micro").x == -39 + menuGap - 2)
     assert(at("bags").point == "BOTTOMRIGHT" and at("bags").x == 591 + 2 and at("micro").y == at("bags").y)
@@ -385,6 +386,7 @@ for _, name in ipairs({ "classic", "modern" }) do
     assert(at("micro").x + 2 + micro:GetWidth() <= at("bags").x - 2 - bags:GetWidth(), "the menus do not overlap")
     bars.db.bars["1"].size = savedSize
     bars:ApplyNow()
+    set("menuMatch", false)
     -- Blizzard's look keeps Blizzard's spots.
     set("micro.look", "blizzard")
     set("bags.look", "blizzard")
@@ -873,6 +875,8 @@ local nativeWidth, nativeHeight = microButton:GetWidth(), microButton:GetHeight(
 set("micro.scale", 0.5)
 -- Bar 1's size and spacing by default, so the row matches the action buttons.
 set("micro.look", "icons")
+assert(bars.db.menuMatch == false and bars:MenuButtonSize() == 28, "own size by default")
+set("menuMatch", true)
 do
     local _, _, _, bar1Size, bar1Pad = bars:Footprint("1")
     assert(microButton.width == bar1Size and microButton.height == bar1Size, "micro buttons match bar 1")
@@ -1154,6 +1158,13 @@ assert(#bars:Repair(saved) == 0 and saved.status.enabled and saved.status.placem
 saved.status.enabled = false
 bars:Repair(saved)
 assert(saved.status.enabled == false, "a choice made since the upgrade stays")
+-- A profile from before the micro menu and bag bar used their own size: Match bar 1's buttons off. Once only.
+saved.menuOwned, saved.menuMatch = nil, true
+bars:Repair(saved)
+assert(saved.menuMatch == false and saved.menuOwned, "the upgrade to its own size")
+saved.menuMatch = true
+bars:Repair(saved)
+assert(saved.menuMatch == true, "a choice made since the upgrade stays")
 
 assert(#state.errors == 0, tostring(state.errors[1]))
 print("AuroBars: Blizzard's buttons on AuroBars' bars, pages and the page snippet, the grid, the Ever layout and "

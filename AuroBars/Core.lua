@@ -73,8 +73,8 @@ local defaults = {
     },
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
     -- Looks (BAR-09, EverBars'): game icons and flat bag squares in even rows
-    -- of bar 1's button size and spacing (menuMatch), else menuSize and
-    -- menuSpacing. Faded to nothing until the pointer is over them (BAR-07),
+    -- of menuSize and menuSpacing (Match bar 1's buttons off, the default; on: bar
+    -- 1's size and spacing). Faded to nothing until the pointer is over them (BAR-07),
     -- as in Classic and Modern; they stay clickable.
     micro = { enabled = true, look = "icons", scale = 1, backdrop = false, fade = "mouseover", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 66 } },
@@ -83,7 +83,7 @@ local defaults = {
     -- The shaman totem bar (BAR-15), in the bottom stack above the pet bar.
     totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOM", x = 0, y = 24 } },
-    menuMatch = true, menuSize = 28, menuSpacing = 2,
+    menuMatch = false, menuSize = 28, menuSpacing = 2,
     -- The Ever layout (EverBars' defaults).
     buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
     bars = {
@@ -206,6 +206,12 @@ local function repair(saved)
     if not saved.statusOwned then
         saved.statusOwned = true
         saved.status.enabled, saved.status.placement = true, "panel"
+    end
+    -- The micro menu and bag bar use their own size (28, EverBars' and EverSuit's) by default,
+    -- not bar 1's. Profiles from before get that once; a choice made since sticks.
+    if not saved.menuOwned then
+        saved.menuOwned = true
+        saved.menuMatch = false
     end
     if #fixed > 0 then
         engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "

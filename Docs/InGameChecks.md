@@ -1230,9 +1230,9 @@ From Docs/Reviews/Menus-Review-2026-12.md.
 
 - [ ] In every layout (Aurochs, Classic, Modern), the micro menu shows game
   icons by default: the character portrait, spellbook, talents, quest log,
-  faction crest and so on, as square buttons in an even row. They are the
-  same size as bar 1's buttons, the same gap apart, and have the same 1 px
-  border, with no Blizzard background art. Change Shared button size: they follow.
+  faction crest and so on, as square buttons in an even row. They are 28 px
+  (Menu and bag button size), 2 px apart, with the same 1 px border and no
+  Blizzard background art, in Aurochs, Classic and Modern alike.
 - [ ] The bag bar shows flat squares of the same size, backpack first.
 - [ ] Classic and Modern: the bottom row is even. The micro menu starts one
   gap after bar 1's last button, the keyring ends where bar 3 and the status
@@ -1250,9 +1250,14 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   and Blizzard; "Bag button look" offers Flat and Blizzard. Blizzard gives
   back Blizzard's buttons and art at once, without a reload, and the scale
   slider returns.
-- [ ] Turn off "Match bar 1's buttons" and show advanced settings: "Menu and
-  bag button size" and "spacing" change both rows at once. They are greyed
-  out while matching, and with both looks on Blizzard.
+- [ ] "Match bar 1's buttons" is off by default, in every layout. Turn it on:
+  both rows take bar 1's size and spacing. With it off, show advanced
+  settings: "Menu and bag button size" and "spacing" change both rows at once.
+  They are greyed out while matching, and with both looks on Blizzard.
+- [ ] Aurochs, with a profile saved before this change: the menus move to 28 px
+  once (Match bar 1's buttons goes off). Turn it on and /reload: it stays on.
+- [ ] Classic and Modern: the row sizes follow "Match bar 1's buttons" as in
+  Aurochs (off gives 28 px). Check the new size is still in line with bar 1.
 - [ ] Open a vehicle, then leave it: the row comes back even, not in
   Blizzard's places.
 - [ ] Switch talent group and character profile: each keeps its own looks.
