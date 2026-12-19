@@ -2,9 +2,14 @@
 -- AuroBars' holders so the layout editor places them and they stop covering
 -- bar 1. The shaman totem bar (BAR-15) is placed the same way while it has
 -- totems to show; it keeps Blizzard's look. The buttons and their clicks stay
--- Blizzard's. In Classic and Modern,
--- with the flat skin, they wear AuroUI's flat look: Blizzard's frame art and
--- button backgrounds fade out and each button gets a flat surface and border.
+-- Blizzard's. Their look is a setting in every layout (BAR-09, EverBars'):
+--   * micro menu: game icons (square icons in AuroUI's flat frame, in an even
+--     row like the action bars; EverBars' default), Blizzard's art in a flat
+--     frame, or Blizzard's as it is;
+--   * bag bar: flat squares in an even row, or Blizzard's.
+-- The even rows share a button size and spacing (EverBars' 28 and 2: eleven
+-- micro buttons make Blizzard's 328 wide row). Blizzard's sizes, anchors and
+-- art come back when a look is turned off. Notification glows stay.
 -- Blizzard takes the micro menu onto the vehicle bar during vehicles; it is
 -- left there and comes back after. Also: free bag slots on the backpack
 -- (Blizzard's option) and Blizzard's Quick Keybind mode.
@@ -59,10 +64,31 @@ end
 
 local function configFor(key) return bars.db[key] end
 
--- Classic and Modern use Blizzard's scale, so the row and its end caps match
--- Blizzard's; the saved scale stays for Aurochs.
+bars.MICRO_LOOKS = {
+    { value = "icons", label = "Game icons" },
+    { value = "flat", label = "Blizzard's art, flat frame" },
+    { value = "blizzard", label = "Blizzard's" },
+}
+bars.BAG_LOOKS = { { value = "flat", label = "Flat squares" }, { value = "blizzard", label = "Blizzard's" } }
+
+-- The look a menu wears now; the totem bar keeps Blizzard's.
+local function lookFor(key)
+    if key == "totem" then return "blizzard" end
+    return configFor(key).look
+end
+bars.MenuLook = function(_, key) return lookFor(key) end
+
+-- Game icons and flat bags line up as squares of the shared size.
+local function evenRow(key)
+    local look = lookFor(key)
+    return (key == "micro" and look == "icons") or (key == "bags" and look == "flat")
+end
+
+-- An even row has its own size; Classic and Modern use Blizzard's scale for
+-- Blizzard's buttons, so the row and its end caps match; the saved scale
+-- stays for Aurochs.
 local function scaleFor(key)
-    if engine.Layout:IsBlizzard() then return 1 end
+    if evenRow(key) or engine.Layout:IsBlizzard() then return 1 end
     return configFor(key).scale
 end
 bars.MenuScale = function(_, key) return scaleFor(key) end
@@ -151,21 +177,52 @@ local function paint(menu)
     end
 end
 
--- The flat look (Classic and Modern) -----------------------------------------------------------
+-- The looks ------------------------------------------------------------------------------------
 -- Blizzard re-sets its atlases as it updates; alpha survives SetAtlas, so the
--- art fades rather than hides, and the hooks below lay the flat states again.
+-- art fades rather than hides, and the hooks below lay the looks again.
 local MICRO_PARTS = { "Background", "PushedBackground", "Shadow", "PushedShadow" }
+-- Blizzard's order; buttons not listed follow in their own order.
+local MICRO_BUTTONS = {
+    "CharacterMicroButton", "ProfessionMicroButton", "PlayerSpellsMicroButton", "SpellbookMicroButton",
+    "TalentMicroButton", "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton", "GuildMicroButton",
+    "WorldMapMicroButton", "PVPMicroButton", "LFGMicroButton", "LFDMicroButton", "CollectionsMicroButton",
+    "EJMicroButton", "StoreMicroButton", "MainMenuMicroButton", "HelpMicroButton",
+}
+-- Game icons (EverBars'): the character sheet shows your portrait, PvP your faction.
+local MICRO_ICONS = {
+    CharacterMicroButton = "portrait",
+    ProfessionMicroButton = "Interface\\Icons\\Trade_BlackSmithing",
+    PlayerSpellsMicroButton = "Interface\\Icons\\INV_Misc_Book_09",
+    SpellbookMicroButton = "Interface\\Icons\\INV_Misc_Book_09",
+    TalentMicroButton = "Interface\\Icons\\Ability_Marksmanship",
+    AchievementMicroButton = "Interface\\Icons\\INV_Shield_06",
+    QuestLogMicroButton = "Interface\\Icons\\INV_Misc_Note_01",
+    SocialsMicroButton = "Interface\\Icons\\INV_Misc_GroupLooking",
+    GuildMicroButton = "Interface\\Icons\\INV_Shirt_GuildTabard_01",
+    WorldMapMicroButton = "Interface\\Icons\\INV_Misc_Map_01",
+    PVPMicroButton = "faction",
+    LFGMicroButton = "Interface\\Icons\\INV_Misc_Spyglass_03",
+    LFDMicroButton = "Interface\\Icons\\INV_Misc_Spyglass_03",
+    CollectionsMicroButton = "Interface\\Icons\\Ability_Mount_RidingHorse",
+    EJMicroButton = "Interface\\Icons\\INV_Misc_Book_06",
+    StoreMicroButton = "Interface\\Icons\\INV_Misc_Coin_01",
+    MainMenuMicroButton = "Interface\\Icons\\INV_Misc_Gear_01",
+    HelpMicroButton = "Interface\\Icons\\INV_Misc_QuestionMark",
+}
+bars.MICRO_ICONS = MICRO_ICONS
+-- The backpack first, as EverSuit's bag row.
 local BAG_BUTTONS = {
     "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
     "CharacterBag3Slot", "CharacterReagentBag0Slot", "KeyRingButton",
 }
+-- Regions Blizzard uses to call attention to a button (new talents, a store
+-- notice, the game menu's latency bar) stay over the icon.
+local KEEP = { "Flash", "Notification", "Alert", "Glow", "Shine", "Performance" }
+
+local styled = setmetatable({}, { __mode = "k" })  -- button -> { menu, look, alphas, icon, hover, geometry }
+local hooked = setmetatable({}, { __mode = "k" })
 local flatBags = setmetatable({}, { __mode = "k" })
 local hookedBags = setmetatable({}, { __mode = "k" })
-
-local function wantsFlat()
-    return engine.Layout:IsBlizzard() and bars:SkinMode() == "flat"
-end
-bars.MenusFlat = function() return wantsFlat() end
 
 local function accent()
     local colors = engine.Skin:GetColors(addonName)
@@ -209,25 +266,148 @@ local function buttonsOf(frame)
     return list
 end
 
-local function flatMicro(menu, on)
-    local bar = usable(_G.MicroMenu) and _G.MicroMenu or menu.frame
-    if on then
-        fade(menu, bar.BorderArt)
-        fade(menu, bar.BackgroundArt)
-    end
-    for _, button in ipairs(buttonsOf(bar)) do
-        if on then
-            for _, key in ipairs(MICRO_PARTS) do fade(menu, button[key]) end
-        end
-        surface(button, on)
-    end
-    if not on then unfade(menu) end
+local function microBar(menu)
+    return usable(_G.MicroMenu) and _G.MicroMenu or menu.frame
 end
 
--- A bag button's own states: a white wash on hover, the accent while its bag is open.
+-- The micro buttons in Blizzard's order, then any others it has.
+local function microButtons(menu)
+    local list, seen = {}, {}
+    for _, name in ipairs(MICRO_BUTTONS) do
+        local button = _G[name]
+        if usable(button) then list[#list + 1], seen[button] = button, true end
+    end
+    for _, button in ipairs(buttonsOf(microBar(menu))) do
+        if not seen[button] then list[#list + 1], seen[button] = button, true end
+    end
+    return list
+end
+
+local function bagButtons()
+    local list = {}
+    for _, name in ipairs(BAG_BUTTONS) do
+        if usable(_G[name]) then list[#list + 1] = _G[name] end
+    end
+    return list
+end
+
+local function keepers(button)
+    local keep = {}
+    for key, value in pairs(button) do
+        if type(key) == "string" and type(value) == "table" then
+            for _, word in ipairs(KEEP) do
+                if key:find(word, 1, true) then keep[value] = true end
+            end
+        end
+    end
+    local name = type(button.GetName) == "function" and button:GetName()
+    if type(name) == "string" and type(_G[name .. "Flash"]) == "table" then keep[_G[name .. "Flash"]] = true end
+    if type(_G.MainMenuBarPerformanceBar) == "table" then keep[_G.MainMenuBarPerformanceBar] = true end
+    return keep
+end
+
+local function mute(state, region)
+    if not isTexture(region) or state.alphas[region] ~= nil then return end
+    state.alphas[region] = SafeNumber(region.GetAlpha and region:GetAlpha(), 1)
+    region:SetAlpha(0)
+end
+
 local function region(button, getter)
     return type(button[getter]) == "function" and button[getter](button) or nil
 end
+
+-- Game icons ---------------------------------------------------------------------------------------
+
+local function setMicroIcon(button, state)
+    local icon, kind = state.icon, MICRO_ICONS[button:GetName() or ""] or "Interface\\Icons\\INV_Misc_QuestionMark"
+    if kind == "portrait" and type(SetPortraitTexture) == "function" then
+        pcall(SetPortraitTexture, icon, "player")
+        icon:SetTexCoord(0.15, 0.85, 0.15, 0.85)
+        return
+    elseif kind == "faction" then
+        local ok, faction = pcall(UnitFactionGroup, "player")
+        kind = (ok and not IsSecret(faction) and faction == "Horde") and "Interface\\Icons\\INV_BannerPVP_01"
+            or "Interface\\Icons\\INV_BannerPVP_02"
+    end
+    -- A client without that icon file reports failure; a question mark stands in.
+    if icon:SetTexture(kind) == false then icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark") end
+    engine.Media:CropIcon(icon)
+end
+
+-- Disabled buttons grey out; a press darkens the icon.
+local function syncIcon(button)
+    local state = styled[button]
+    if not (state and state.icon) then return end
+    local enabled = not button.IsEnabled or button:IsEnabled()
+    if IsSecret(enabled) then enabled = true end
+    if type(state.icon.SetDesaturated) == "function" then state.icon:SetDesaturated(not enabled) end
+    local shade = state.down and 0.7 or (enabled and 1 or 0.6)
+    state.icon:SetVertexColor(shade, shade, shade)
+end
+bars.SyncMicroIcon = function(_, button) syncIcon(button) end
+
+local function hookMicro(button)
+    if hooked[button] then return end
+    hooked[button] = true
+    for _, method in ipairs({ "Enable", "Disable", "SetEnabled" }) do
+        if type(button[method]) == "function" then hooksecurefunc(button, method, syncIcon) end
+    end
+    button:HookScript("OnMouseDown", function(self)
+        local state = styled[self]
+        if state then state.down = true; syncIcon(self) end
+    end)
+    button:HookScript("OnMouseUp", function(self)
+        local state = styled[self]
+        if state then state.down = nil; syncIcon(self) end
+    end)
+end
+
+local function styleIcon(menu, button, state)
+    local keep = keepers(button)
+    for _, child in ipairs({ button:GetRegions() }) do
+        if type(child.GetObjectType) == "function" and child:GetObjectType() == "Texture" and not keep[child] then
+            mute(state, child)
+        end
+    end
+    for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+        local texture = region(button, getter)
+        if texture and not keep[texture] then mute(state, texture) end
+    end
+    local px = engine.Pixel:Px(1, button)
+    local icon = menu.icons[button] or button:CreateTexture(nil, "ARTWORK", nil, 1)
+    menu.icons[button] = icon
+    icon:ClearAllPoints()
+    icon:SetPoint("TOPLEFT", button, "TOPLEFT", px, -px)
+    icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -px, px)
+    icon:Show()
+    state.icon = icon
+    local hover = menu.hovers[button] or button:CreateTexture(nil, "HIGHLIGHT")
+    menu.hovers[button] = hover
+    hover:SetAllPoints(icon)
+    hover:SetColorTexture(1, 1, 1, 0.18)
+    if type(hover.SetBlendMode) == "function" then hover:SetBlendMode("ADD") end
+    hover:Show()
+    state.hover = hover
+    setMicroIcon(button, state)
+    hookMicro(button)
+    syncIcon(button)
+end
+
+-- The portrait and the faction banner change with the player.
+local portraits = CreateFrame("Frame")
+for _, event in ipairs({ "UNIT_PORTRAIT_UPDATE", "PLAYER_ENTERING_WORLD", "NEUTRAL_FACTION_SELECT_RESULT" }) do
+    pcall(portraits.RegisterEvent, portraits, event)
+end
+portraits:SetScript("OnEvent", function(_, _, unit)
+    if unit and unit ~= "player" then return end
+    for _, name in ipairs({ "CharacterMicroButton", "PVPMicroButton" }) do
+        local button = _G[name]
+        local state = button and styled[button]
+        if state and state.icon then setMicroIcon(button, state) end
+    end
+end)
+
+-- Bag buttons: a white wash on hover, the accent while the bag is open --------------------------
 
 local function saveLook(target, saved)
     if not isTexture(target) or saved[target] then return end
@@ -264,22 +444,22 @@ local function layBag(button)
     surface(button, true)
 end
 
-local function flatBag(menu, button, on)
-    if on then
-        local info = flatBags[button]
-        if not info then
-            info = { menu = menu, saved = {}, highlight = region(button, "GetHighlightTexture") }
-            saveLook(info.highlight, info.saved)
-            saveLook(button.SlotHighlightTexture, info.saved)
-            flatBags[button] = info
-        end
-        if not hookedBags[button] and type(button.UpdateTextures) == "function" then
-            hookedBags[button] = true
-            hooksecurefunc(button, "UpdateTextures", layBag)
-        end
-        layBag(button)
-        return
+local function flatBag(menu, button)
+    local info = flatBags[button]
+    if not info then
+        info = { menu = menu, saved = {}, highlight = region(button, "GetHighlightTexture") }
+        saveLook(info.highlight, info.saved)
+        saveLook(button.SlotHighlightTexture, info.saved)
+        flatBags[button] = info
     end
+    if not hookedBags[button] and type(button.UpdateTextures) == "function" then
+        hookedBags[button] = true
+        hooksecurefunc(button, "UpdateTextures", layBag)
+    end
+    layBag(button)
+end
+
+local function unflatBag(button)
     local info = flatBags[button]
     if not info then return end
     flatBags[button] = nil
@@ -310,28 +490,179 @@ local function dividers(frame, on)
     end
 end
 
-local function flatBagBar(menu, on)
-    local frame = menu.frame
-    if on then fade(menu, frame.BorderArt) end
-    if not menu.dividersHooked and type(frame.UpdateDividers) == "function" then
-        menu.dividersHooked = true
-        hooksecurefunc(frame, "UpdateDividers", function() dividers(frame, menu.flat) end)
+-- Even rows ----------------------------------------------------------------------------------------
+-- The styled buttons become equal squares in one row inside Blizzard's frame,
+-- which is sized to fit (so the holder, the mover and fading follow it).
+
+local function inside(button, root)
+    local parent = button:GetParent()
+    while parent do
+        if parent == root then return true end
+        parent = parent:GetParent()
     end
-    dividers(frame, on)
-    for _, name in ipairs(BAG_BUTTONS) do
-        local button = _G[name]
-        if usable(button) then flatBag(menu, button, on) end
-    end
-    if not on then unfade(menu) end
+    return false
 end
 
-local function flatten(menu, on)
-    -- The totem bar keeps Blizzard's look in every skin.
-    on = on and menu.frame ~= nil and menu.key ~= "totem"
-    if not on and not menu.flat then return end
-    menu.flat = on
-    if menu.key == "micro" then flatMicro(menu, on) else flatBagBar(menu, on) end
+local arrange
+local function queueArrange(menu)
+    if menu.arranging or not menu.row or menu.pending then return end
+    -- One pass on the next frame for a burst of Blizzard's moves.
+    menu.pending = true
+    local function run()
+        menu.pending = false
+        arrange(menu)
+    end
+    if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(0, run) else run() end
 end
+
+-- Blizzard re-anchors, shows and hides its buttons (vehicles, features not
+-- yet unlocked): the row is laid again.
+local function watchButton(menu, button)
+    menu.watchedButtons = menu.watchedButtons or setmetatable({}, { __mode = "k" })
+    if menu.watchedButtons[button] then return end
+    menu.watchedButtons[button] = true
+    for _, method in ipairs({ "SetPoint", "Show", "Hide", "SetShown" }) do
+        if type(button[method]) == "function" then
+            hooksecurefunc(button, method, function() queueArrange(menu) end)
+        end
+    end
+end
+
+local function buttonsFor(menu)
+    if menu.key == "micro" then return microButtons(menu) end
+    return bagButtons()
+end
+
+-- The even rows' button size and gap: bar 1's by default, so they match the
+-- action buttons beside them, else the saved menu size and spacing.
+function bars:MenuButtonSize()
+    local db = self.db
+    if db.menuMatch ~= false then
+        local _, _, _, size, pad = self:Footprint("1")
+        if size and size > 0 then return size, pad end
+        local cfg = self:Shape("1")
+        return self:ButtonSize("1"), SafeNumber(cfg.padding, 0) * SafeNumber(cfg.scale, 1)
+    end
+    return SafeNumber(db.menuSize, 28), SafeNumber(db.menuSpacing, 2)
+end
+
+function arrange(menu)
+    local root = menu.frame
+    if not (menu.row and root) then return end
+    menu.arranging = true
+    local size, gap = bars:MenuButtonSize()
+    local x = 0
+    menu.geometry = menu.geometry or {}
+    for _, button in ipairs(buttonsFor(menu)) do
+        watchButton(menu, button)
+        if button:IsShown() and inside(button, root) then
+            if not menu.geometry[button] then
+                local points = {}
+                for i = 1, button:GetNumPoints() do points[i] = { button:GetPoint(i) } end
+                local insets = type(button.GetHitRectInsets) == "function" and { button:GetHitRectInsets() } or nil
+                menu.geometry[button] = { width = button:GetWidth(), height = button:GetHeight(), points = points,
+                    insets = insets }
+            end
+            if type(button.SetHitRectInsets) == "function" then button:SetHitRectInsets(0, 0, 0, 0) end
+            button:SetSize(size, size)
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", x, 0)
+            x = x + size + gap
+        end
+    end
+    local width = x > 0 and x - gap or 0
+    if not menu.nativeSize then menu.nativeSize = { root:GetWidth(), root:GetHeight() } end
+    root:SetSize(math.max(width, 1), size)
+    menu.arranging = false
+    -- The holder follows the new width on the next pass.
+    if menu.rowWidth ~= width then
+        menu.rowWidth = width
+        if bars.active then bars:Queue() end
+    end
+end
+
+local function unarrange(menu)
+    menu.arranging = true
+    for button, saved in pairs(menu.geometry or {}) do
+        if usable(button) then
+            button:SetSize(saved.width, saved.height)
+            button:ClearAllPoints()
+            for _, point in ipairs(saved.points) do button:SetPoint(unpack(point)) end
+            if saved.insets and type(button.SetHitRectInsets) == "function" then button:SetHitRectInsets(unpack(saved.insets)) end
+        end
+    end
+    menu.geometry = nil
+    if menu.nativeSize and menu.frame then menu.frame:SetSize(menu.nativeSize[1], menu.nativeSize[2]) end
+    menu.nativeSize, menu.rowWidth = nil, nil
+    menu.arranging = false
+end
+
+-- Wearing and taking off a look ---------------------------------------------------------------------
+
+local function undo(menu)
+    if menu.row then unarrange(menu) end
+    menu.row = false
+    for button, state in pairs(styled) do
+        if state.menu == menu then
+            for texture, alpha in pairs(state.alphas) do texture:SetAlpha(alpha) end
+            if state.icon then state.icon:Hide() end
+            if state.hover then state.hover:Hide() end
+            surface(button, false)
+            styled[button] = nil
+        end
+    end
+    if menu.key == "bags" and menu.frame then
+        for _, button in ipairs(bagButtons()) do unflatBag(button) end
+        dividers(menu.frame, false)
+    end
+    unfade(menu)
+    menu.look = "blizzard"
+end
+
+local function wear(menu, look)
+    local frame = menu.frame
+    menu.icons, menu.hovers = menu.icons or {}, menu.hovers or {}
+    if menu.key == "micro" then
+        local bar = microBar(menu)
+        fade(menu, bar.BorderArt)
+        fade(menu, bar.BackgroundArt)
+        if frame ~= bar then
+            fade(menu, frame.BorderArt)
+            fade(menu, frame.BackgroundArt)
+        end
+        for _, button in ipairs(microButtons(menu)) do
+            local state = { menu = menu, look = look, alphas = {} }
+            styled[button] = state
+            -- Blizzard's backgrounds go in both looks; game icons fade the rest too.
+            for _, key in ipairs(MICRO_PARTS) do mute(state, button[key]) end
+            if look == "icons" then styleIcon(menu, button, state) end
+            surface(button, true)
+        end
+    else
+        fade(menu, frame.BorderArt)
+        if not menu.dividersHooked and type(frame.UpdateDividers) == "function" then
+            menu.dividersHooked = true
+            hooksecurefunc(frame, "UpdateDividers", function() dividers(frame, menu.look == "flat") end)
+        end
+        dividers(frame, true)
+        for _, button in ipairs(bagButtons()) do flatBag(menu, button) end
+    end
+    menu.look = look
+end
+
+-- Lays the menu's look: the one chosen, or Blizzard's when off (on false).
+local function style(menu, on)
+    local look = (on and menu.frame and lookFor(menu.key)) or "blizzard"
+    if look ~= (menu.look or "blizzard") then
+        undo(menu)
+        if look ~= "blizzard" then wear(menu, look) end
+    end
+    local row = look ~= "blizzard" and evenRow(menu.key)
+    if not row and menu.row then unarrange(menu) end
+    menu.row = row
+    if row then arrange(menu) end
+end
+bars.ArrangeMenu = function(_, key) if menus[key] then arrange(menus[key]) end end
 
 -- Blizzard shows the totem bar only while the player has totem slots.
 local function hasTotems()
@@ -359,10 +690,10 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
         end or nil,
         apply = function(own)
             if own and adopt(menu) then
+                style(menu, true)
                 local width, height = footprint(key)
                 menu.holder:SetSize(math.max(width, 1), math.max(height, 1))
                 paint(menu)
-                flatten(menu, wantsFlat())
                 -- Showing the micro menu runs Blizzard's layout, which reads the
                 -- holder's screen position: give it one before ApplyNow places it.
                 if menu.holder:GetNumPoints() == 0 then
@@ -370,7 +701,7 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
                 end
                 menu.holder:Show()
             else
-                flatten(menu, false)
+                style(menu, false)
                 release(menu)
             end
         end,

@@ -1107,6 +1107,30 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   AuroMaps` all turn off the same module; `/auro modules` lists
   "Minimap (maps) - on". Saved settings from before the rename are kept.
 
+## M: Micro menu and bag looks (2026-12-19)
+
+- [ ] In every layout (Aurochs, Classic, Modern), the micro menu shows game
+  icons by default: the character portrait, spellbook, talents, quest log,
+  faction crest and so on, as square buttons in an even row. They are the
+  same size as bar 1's buttons, the same gap apart, and have the same 1 px
+  border, with no Blizzard background art. Change Shared button size: they follow.
+- [ ] The bag bar shows flat squares of the same size, backpack first.
+- [ ] Hovering a micro button lights it; a disabled one (talents before level
+  10) is grey. Blizzard's notification glows still show (talent points,
+  new mail in the store, and so on).
+- [ ] Change portrait (equip a helm or shapeshift): the portrait button
+  follows.
+- [ ] Action Bars > Micro menu: "Micro button look" offers Game icons, Flat
+  and Blizzard; "Bag button look" offers Flat and Blizzard. Blizzard gives
+  back Blizzard's buttons and art at once, without a reload, and the scale
+  slider returns.
+- [ ] Turn off "Match bar 1's buttons" and show advanced settings: "Menu and
+  bag button size" and "spacing" change both rows at once. They are greyed
+  out while matching, and with both looks on Blizzard.
+- [ ] Open a vehicle, then leave it: the row comes back even, not in
+  Blizzard's places.
+- [ ] Switch talent group and character profile: each keeps its own looks.
+
 ## L4 and L5: Classic and Modern in Blizzard's places
 
 From Docs/Reviews/Layouts-2026-12.md ("L4 and L5: what changed, and what is left").

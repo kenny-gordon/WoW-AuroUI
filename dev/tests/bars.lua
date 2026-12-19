@@ -750,8 +750,12 @@ fire("PLAYER_LEVEL_UP")
 regen()
 
 -- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
--- bag bar at 0.6 at the bottom right, the micro menu 13 above it.
+-- bag bar at 0.6 at the bottom right, the micro menu 13 above it. Placement is
+-- checked with Blizzard's look; the game icons and squares come after.
 local micro, bagHolder = env.AuroBarsMicroMenu, env.AuroBarsBagBar
+assert(bars.db.micro.look == "icons" and bars.db.bags.look == "flat", "EverBars' looks by default")
+set("micro.look", "blizzard")
+set("bags.look", "blizzard")
 assert(microContainer:GetParent() == micro and bagsBar:GetParent() == bagHolder)
 assert(bars.db.bags.position.point == "BOTTOMRIGHT" and bars.db.bags.position.x == -2 and bars.db.bags.position.y == 22)
 assert(near(bagHolder.height, 40 * 0.6 + 4) and near(bars.db.micro.position.y, 22 + 40 * 0.6 + 4 + 13))
@@ -788,15 +792,59 @@ assert(xpRow.look == nil and xpRow.bar:IsShown() and xpRow.frame.height == 17, "
 assert(xpRow.bar.atlas == nil and repRow.bar:IsShown())
 assert(point(repRow.frame)[5] == 16, "Blizzard's rows overlap by one")
 -- The menus in AuroUI's flat look: Blizzard's frame art and button backgrounds faded, flat surfaces instead.
+set("micro.look", "flat")
+set("bags.look", "flat")
 assert(microContainer.BorderArt.alpha == 0 and microButton.Background.alpha == 0 and engine.Skin:GetRoles(microButton))
 assert(bagsBar.BorderArt.alpha == 0 and bagDivider.alpha == 0 and backpack.NormalTexture.alpha == 0)
 assert(backpack.icon.mask == nil and backpack.highlightTexture.colorTexture and backpack.SlotHighlightTexture.colorTexture)
 backpack:UpdateTextures()
 assert(backpack.highlightTexture.colorTexture and backpack.highlightTexture.alpha == 1, "laid again after Blizzard's update")
+-- Blizzard's look gives every texture back.
+set("micro.look", "blizzard")
+set("bags.look", "blizzard")
 assert(engine.Layout:ApplyLayout("aurochs"))
 assert(microContainer.BorderArt.alpha == 1 and microButton.Background.alpha == 1 and backpack.NormalTexture.alpha == 1)
 assert(bagDivider.alpha == 1 and backpack.icon.mask == backpack.SquareMask and backpack.highlightTexture.atlas == "bag-highlight")
-assert(backpack.highlightTexture.alpha == 0.4, "Aurochs keeps Blizzard's menus")
+assert(backpack.highlightTexture.alpha == 0.4, "Blizzard's look keeps Blizzard's menus")
+-- Game icons (EverBars'): every Blizzard texture on the micro button faded but its
+-- notification glow, a square icon in AuroUI's flat frame, in an even row of the
+-- shared size from the container's left edge; the scale gives way to the size.
+microButton.FlashBorder = microButton:CreateTexture()
+local nativeWidth, nativeHeight = microButton:GetWidth(), microButton:GetHeight()
+set("micro.scale", 0.5)
+-- Bar 1's size and spacing by default, so the row matches the action buttons.
+set("micro.look", "icons")
+do
+    local _, _, _, bar1Size, bar1Pad = bars:Footprint("1")
+    assert(microButton.width == bar1Size and microButton.height == bar1Size, "micro buttons match bar 1")
+    local menuSize, menuGap = bars:MenuButtonSize()
+    assert(menuSize == bar1Size and menuGap == bar1Pad, "and its spacing")
+end
+set("menuMatch", false)
+local microIcon = bars.menus.micro.icons[microButton]
+assert(microIcon and microIcon:IsShown() and microButton.Background.alpha == 0 and microButton.FlashBorder.alpha ~= 0)
+assert(microButton.width == 28 and microButton.height == 28 and engine.Skin:GetRoles(microButton))
+assert(point(microButton)[1] == "BOTTOMLEFT" and point(microButton)[2] == microContainer and point(microButton)[4] == 0)
+assert(microContainer.width == 28 and microContainer.height == 28 and microContainer.scale == 1)
+assert(near(micro.width, 28 + 4) and near(micro.height, 28 + 4), "the holder follows the row")
+-- Flat bag squares: the backpack first, the same size.
+set("bags.look", "flat")
+assert(backpack.width == 28 and backpack.height == 28 and point(backpack)[2] == bagsBar and point(backpack)[4] == 0)
+assert(backpack.NormalTexture.alpha == 0 and bagsBar.width == 28 and bagsBar.scale == 1)
+set("menuSize", 32)
+assert(microButton.width == 32 and backpack.width == 32 and near(micro.width, 32 + 4))
+set("menuSize", 28)
+-- Blizzard moving a button lays the row again.
+microButton:SetPoint("TOPLEFT", env.UIParent, "TOPLEFT", 50, 50)
+regen()
+assert(point(microButton)[2] == microContainer and point(microButton)[4] == 0, "back in the row")
+-- Blizzard's look: its size, anchors and textures come back.
+set("micro.look", "blizzard")
+set("bags.look", "blizzard")
+set("micro.scale", 1)
+assert(not microIcon:IsShown() and microButton.Background.alpha == 1)
+assert(microButton:GetWidth() == nativeWidth and microButton:GetHeight() == nativeHeight)
+assert(microContainer.width == 300 and microContainer.height == 40 and bagsBar.width == 200)
 assert(engine.Layout:ApplyLayout("modern"))assert(engine.Layout:ApplyLayout("aurochs"))
 assert(bagsBar.scale == 0.6 and not status:IsShown(), "Aurochs: the saved scale, status bars off again")
 set("status.enabled", true)

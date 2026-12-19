@@ -11,6 +11,7 @@ local LIMITS = {
     buttonSize = { 20, 64 }, barSpacing = { 0, 20 }, rowSpacing = { 0, 20 }, bottomOffset = { 0, 250 },
     hotkeySize = { 6, 24 }, countSize = { 6, 24 }, nameSize = { 6, 24 }, cooldownSize = { 6, 32 },
     emptyAlpha = { 0, 100 }, fadeIn = { 0, 2 }, fadeOut = { 0, 2 }, fadeDelay = { 0, 5 },
+    menuSize = { 16, 64 }, menuSpacing = { 0, 20 },
 }
 local FADE_ALPHA = { 0, 100 }
 -- The status bars and menus: kind and limits of each setting, for repair.
@@ -71,13 +72,17 @@ local defaults = {
         position = { point = "BOTTOM", x = 0, y = 24 },
     },
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
-    micro = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+    -- Looks (BAR-09, EverBars'): game icons and flat bag squares in even rows
+    -- of bar 1's button size and spacing (menuMatch), else menuSize and
+    -- menuSpacing.
+    micro = { enabled = true, look = "icons", scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 66 } },
-    bags = { enabled = true, scale = 0.6, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
+    bags = { enabled = true, look = "flat", scale = 0.6, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 22 } },
     -- The shaman totem bar (BAR-15), in the bottom stack above the pet bar.
     totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOM", x = 0, y = 24 } },
+    menuMatch = true, menuSize = 28, menuSpacing = 2,
     -- The Ever layout (EverBars' defaults).
     buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
     bars = {
@@ -169,6 +174,8 @@ local function repair(saved)
             if bad then reset(cfg, name, base[name], key .. "." .. name) end
         end
         if base.scale and not inRange(cfg.scale, SCALE) then reset(cfg, "scale", base.scale, key .. ".scale") end
+        local looks = (key == "micro" and bars.MICRO_LOOKS) or (key == "bags" and bars.BAG_LOOKS)
+        if looks and not isChoice(looks, cfg.look) then reset(cfg, "look", base.look, key .. ".look") end
         if key == "status" then
             if not isChoice(bars.STATUS_TEXT, cfg.text) then reset(cfg, "text", base.text, "status.text") end
             if not isChoice(bars.STATUS_FORMATS, cfg.format) then reset(cfg, "format", base.format, "status.format") end
@@ -439,8 +446,19 @@ for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" }, { "tot
     settings[#settings + 1] = { type = "subheader", label = label }
     addMenu({ type = "toggle", key = "enabled", label = "Place Blizzard's " .. label:lower(), disabled = never,
         description = "AuroBars places it (move it with /auro unlock). Off: Blizzard's place." })
+    if key == "micro" then
+        addMenu({ type = "select", key = "look", label = "Micro button look", choices = bars.MICRO_LOOKS,
+            description = "Game icons: square icons in an even row, like the action bars (your portrait for the "
+                .. "character sheet). Blizzard's art keeps Blizzard's pictures, in a flat frame or as they are." })
+    elseif key == "bags" then
+        addMenu({ type = "select", key = "look", label = "Bag button look", choices = bars.BAG_LOOKS,
+            description = "Flat squares in an even row, the backpack first, or Blizzard's bag bar." })
+    end
+    local function rowShape() return key ~= "totem" and bars:MenuLook(key) ~= "blizzard"
+        and (key == "bags" or bars:MenuLook(key) == "icons") end
     addMenu({ type = "range", key = "scale", label = label .. " scale", min = SCALE[1], max = SCALE[2], step = 0.05,
         format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
+        hidden = function() return rowShape() or engine.Layout:IsBlizzard() end,
         description = "Grows or shrinks the " .. label:lower() .. "." })
     addMenu({ type = "toggle", key = "backdrop", label = label .. " backdrop",
         description = "A panel behind the " .. label:lower() .. " in the suite's colors." })
@@ -448,6 +466,28 @@ for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" }, { "tot
         setting.label = label .. ": " .. setting.label:lower()
         addMenu(setting)
     end, function() return db[key] end, menuOff, menuReason)
+    if key == "bags" then
+        -- One size for both even rows, so the micro icons and bags match.
+        local function noRow()
+            return not ((db.micro.enabled and db.micro.look == "icons") or (db.bags.enabled and db.bags.look == "flat"))
+        end
+        local noRowReason = "Choose Game icons or Flat squares first."
+        local function matched() return noRow() or db.menuMatch ~= false end
+        local matchedReason = function()
+            if noRow() then return noRowReason end
+            return "Turn off Match bar 1's buttons first."
+        end
+        settings[#settings + 1] = { type = "toggle", key = "menuMatch", label = "Match bar 1's buttons",
+            apply = apply, disabled = noRow, disabledReason = noRowReason,
+            description = "Game icons and flat bag squares take bar 1's button size and spacing." }
+        settings[#settings + 1] = { type = "range", key = "menuSize", label = "Menu and bag button size",
+            min = LIMITS.menuSize[1], max = LIMITS.menuSize[2], step = 1, apply = apply, disabled = matched,
+            disabledReason = matchedReason, advanced = true,
+            description = "Game icons and flat bag squares line up at this size." }
+        settings[#settings + 1] = { type = "range", key = "menuSpacing", label = "Menu and bag button spacing",
+            min = LIMITS.menuSpacing[1], max = LIMITS.menuSpacing[2], step = 1, apply = apply, disabled = matched,
+            disabledReason = matchedReason, advanced = true, description = "The gap between those buttons." }
+    end
 end
 
 for _, entry in ipairs({
