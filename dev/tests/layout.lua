@@ -449,7 +449,6 @@ do
     local Boxes = engine.Boxes
     fireAll("PLAYER_REGEN_ENABLED")
     assert(Boxes.entries and #Boxes.entries == 8, "eight boxes registered")
-    assert(Boxes.frames[1] == nil and not Boxes.entries[1].spec.isActive(), "a box that is off has no frame or mover")
     local rows, byLabel = engine:BuildLayoutSettings(), {}
     for _, row in ipairs(rows) do byLabel[row.label] = row end
     assert(byLabel.Boxes and byLabel.Boxes.type == "header" and byLabel["Show this box"], "a Boxes section")
@@ -458,12 +457,28 @@ do
         if row.label == "Reset positions" then resetAt = i elseif row.label == "Boxes" then boxesAt = i end
     end
     assert(boxesAt < resetAt, "before Reset positions")
+    assert(byLabel["Reset this box"].confirm and byLabel["Reset all boxes"].confirm, "resets ask first")
+    -- Box 1 out of the box: on, behind Blizzard's bars in Classic and Modern only.
+    assert(Layout:GetActiveLayout() == "aurochs")
+    local backdrop = Boxes:Get(1)
+    assert(backdrop.enabled and backdrop.layouts == "blizzard" and backdrop.width == 1200 and backdrop.height == 128)
+    assert(not Boxes.entries[1].spec.isActive() and not Boxes.frames[1]:IsShown(), "not in Aurochs")
+    for _, name in ipairs({ "classic", "modern" }) do
+        assert(Layout:ApplyLayout(name))
+        local spot = Boxes:Position(1)
+        assert(spot.point == "BOTTOM" and spot.x == -5 and spot.y == 0, name)
+        assert(Boxes.frames[1]:IsShown() and Boxes.entries[1].spec.isActive(), name .. " shows the backdrop")
+    end
+    assert(Layout:ApplyLayout("aurochs") and not Boxes.frames[1]:IsShown())
+    -- Box 2, from off.
+    assert(Boxes.frames[2] == nil and not Boxes.entries[2].spec.isActive(), "a box that is off has no frame or mover")
+    byLabel.Box.set(2)
     byLabel["Show this box"].set(true)
-    local frame = Boxes.frames[1]
-    assert(frame and frame:IsShown() and frame.width == 240 and frame.height == 60 and Boxes.entries[1].spec.isActive())
-    assert(frame.points[1][1] == "CENTER" and frame.points[1][5] == 150, "at the screen's centre")
+    local frame = Boxes.frames[2]
+    assert(frame and frame:IsShown() and frame.width == 240 and frame.height == 60 and Boxes.entries[2].spec.isActive())
+    assert(frame.points[1][1] == "CENTER" and frame.points[1][5] == 80, "near the screen's centre")
     byLabel["Box name"].set("Bars")
-    assert(Boxes.entries[1].spec.label == "Box 1: Bars")
+    assert(Boxes.entries[2].spec.label == "Box 2: Bars")
     byLabel["Box color"].set("custom")
     byLabel["Box custom color"].set({ 0.2, 0.4, 0.6 })
     local fill = frame.fill.colorTexture
@@ -478,19 +493,39 @@ do
     fireAll("PLAYER_REGEN_ENABLED")
     assert(not frame:IsShown())
     byLabel["Show box"].set("always")
+    -- Only in one kind of layout.
+    byLabel["Show in layouts"].set("blizzard")
+    assert(not frame:IsShown() and not Boxes.entries[2].spec.isActive())
+    byLabel["Show in layouts"].set("all")
     -- Its own place per layout; choosing a layout and Reset all positions keep it.
-    local aurochs = Boxes:Position(1)
+    local aurochs = Boxes:Position(2)
     aurochs.x = 55
     assert(Layout:ApplyLayout("classic"))
-    assert(Boxes:Position(1).x == 0 and Boxes:Position(1) ~= aurochs, "Classic has its own place")
-    assert(Layout:ApplyLayout("aurochs") and Boxes:Position(1).x == 55, "Aurochs' place kept")
-    assert(Layout:Reset() and Boxes:Position(1).x == 55, "Reset all positions leaves boxes")
-    assert(Layout:Reset("Boxes") and Boxes:Position(1).x == 0, "Reset Boxes moves them")
+    assert(Boxes:Position(2).x == 0 and Boxes:Position(2) ~= aurochs, "Classic has its own place")
+    Boxes:Position(1).x = 30
+    assert(Layout:ApplyLayout("aurochs") and Boxes:Position(2).x == 55, "Aurochs' place kept")
+    assert(Layout:Reset() and Boxes:Position(2).x == 55, "Reset all positions leaves boxes")
+    assert(Layout:Reset("Boxes") and Boxes:Position(2).x == 0, "Reset Boxes moves them")
     -- Damaged settings are repaired.
-    engine.settings.boxes[2] = { width = -5, color = "plaid", show = 4 }
-    local repaired = Boxes:Get(2)
-    assert(repaired.width == 240 and repaired.color == "surface" and repaired.show == "always" and repaired.enabled == false)
-    byLabel["Show this box"].set(false)
-    assert(not frame:IsShown() and not Boxes.entries[1].spec.isActive())
+    engine.settings.boxes[3] = { width = -5, color = "plaid", show = 4, layouts = "mars" }
+    local repaired = Boxes:Get(3)
+    assert(repaired.width == 240 and repaired.color == "surface" and repaired.show == "always"
+        and repaired.layouts == "all" and repaired.enabled == false)
+    -- Out-of-box states come back: one box, then every box.
+    byLabel["Reset this box"].action()
+    assert(not Boxes:Get(2).enabled and Boxes:Get(2).name == "" and not frame:IsShown())
+    Boxes:Get(1).enabled, Boxes:Get(1).width = false, 300
+    byLabel["Reset all boxes"].action()
+    assert(Boxes:Get(1).enabled and Boxes:Get(1).width == 1200 and Boxes:Get(3).width == 240)
+    assert(Layout:ApplyLayout("classic") and Boxes:Position(1).x == -5, "box 1's Classic place back too")
+    assert(Layout:ApplyLayout("aurochs"))
+    -- A profile from before box 1's backdrop (an untouched, off box 1) takes it; a changed one stays.
+    engine.settings.boxesVersion = nil
+    engine.settings.boxes = { { enabled = false, name = "", width = 240, height = 60 } }
+    assert(Boxes:Get(1).enabled and Boxes:Get(1).width == 1200, "upgraded")
+    engine.settings.boxesVersion = nil
+    engine.settings.boxes = { { enabled = true, name = "Mine", width = 500, height = 60 } }
+    assert(Boxes:Get(1).name == "Mine" and Boxes:Get(1).width == 500, "kept")
+    assert(Boxes:ResetAll())
 end
 print("AuroEngine: layout editor, skin, settings pages and commands passed")

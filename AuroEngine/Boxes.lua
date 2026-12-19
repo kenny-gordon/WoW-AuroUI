@@ -31,6 +31,11 @@ Boxes.SHOW = {
     { value = "combat", label = "In combat" },
     { value = "ooc", label = "Out of combat" },
 }
+Boxes.LAYOUTS = {
+    { value = "all", label = "Every layout" },
+    { value = "aurochs", label = "Aurochs" },
+    { value = "blizzard", label = "Blizzard Classic and Modern" },
+}
 
 local function valid(choices, value)
     for _, choice in ipairs(choices) do
@@ -39,18 +44,56 @@ local function valid(choices, value)
     return false
 end
 
+-- Box 1 out of the box: the backdrop behind Blizzard Classic's and Modern's
+-- bottom bars, as Blizzard's bar art had. It spans bar 2's left edge (-601)
+-- to bar 3's right edge (591) with 4 to spare, from the screen's bottom to the
+-- top of the bars 2 and 3 row (88 + 36) and 4 more. Off in Aurochs.
+local BLIZZARD_BACKDROP = { point = "BOTTOM", x = -5, y = 0 }
+Boxes.VERSION = 2
+
 local function defaultsFor(index)
-    return {
+    local box = {
         enabled = false, name = "", width = 240, height = 60, color = "surface", custom = { 0, 0, 0 },
-        opacity = 70, border = true, layer = "BACKGROUND", show = "always", positions = {},
-    }, index
+        opacity = 70, border = true, layer = "BACKGROUND", show = "always", layouts = "all", positions = {},
+    }
+    if index == 1 then
+        box.enabled, box.name, box.width, box.height, box.layouts = true, "Bar backdrop", 1200, 128, "blizzard"
+    end
+    return box
+end
+Boxes.Defaults = function(_, index) return defaultsFor(index) end
+
+local function copy(position)
+    return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y }
 end
 
--- Each box starts at the screen's centre, stacked so new boxes do not cover each other.
-local function defaultPosition(index)
+-- A box's first place in a layout: box 1 behind Blizzard's bars in Classic
+-- and Modern; otherwise the screen's centre, stacked so new boxes do not
+-- cover each other.
+local function defaultPosition(index, layout)
+    if index == 1 and engine.Layout:IsBlizzard(layout) then return copy(BLIZZARD_BACKDROP) end
     return { point = "CENTER", x = 0, y = 150 - (index - 1) * 70 }
 end
-Boxes.DefaultPosition = function(_, index) return defaultPosition(index) end
+Boxes.DefaultPosition = function(_, index, layout) return defaultPosition(index, layout) end
+
+-- The defaults by layout, for the layout editor's resets.
+local function defaultsByLayout(index)
+    local list = {}
+    for _, layout in ipairs(engine.Layout.LAYOUTS) do list[layout.value] = defaultPosition(index, layout.value) end
+    return list
+end
+
+-- Profiles from before box 1's backdrop (version 1) made box 1 off and
+-- untouched: those take the new box 1. A box 1 the player changed stays.
+local function upgrade(settings)
+    if (tonumber(settings.boxesVersion) or 1) >= Boxes.VERSION then return end
+    settings.boxesVersion = Boxes.VERSION
+    local old = type(settings.boxes) == "table" and settings.boxes[1]
+    if type(old) == "table" and old.enabled == false and (old.name == nil or old.name == "")
+        and (old.width == nil or old.width == 240) and (old.height == nil or old.height == 60) then
+        settings.boxes[1] = nil
+    end
+end
 
 local function number(value, range, fallback)
     if type(value) ~= "number" or value ~= value or value % 1 ~= 0 or value < range[1] or value > range[2] then
@@ -64,6 +107,7 @@ function Boxes:Get(index)
     local settings = engine.settings
     if not settings then return nil end
     settings.boxes = type(settings.boxes) == "table" and settings.boxes or {}
+    upgrade(settings)
     local box = settings.boxes[index]
     local base = defaultsFor(index)
     if type(box) ~= "table" then
@@ -79,6 +123,7 @@ function Boxes:Get(index)
     if not valid(self.COLORS, box.color) then box.color = base.color end
     if not valid(self.LAYERS, box.layer) then box.layer = base.layer end
     if not valid(self.SHOW, box.show) then box.show = base.show end
+    if not valid(self.LAYOUTS, box.layouts) then box.layouts = base.layouts end
     local custom = box.custom
     if type(custom) ~= "table" or type(custom[1]) ~= "number" or type(custom[2]) ~= "number"
         or type(custom[3]) ~= "number" then
@@ -91,11 +136,11 @@ end
 -- The box's place in the active layout; a layout it has no place in yet starts at the default.
 function Boxes:Position(index)
     local box = self:Get(index)
-    if not box then return defaultPosition(index) end
     local layout = engine.Layout:GetActiveLayout()
+    if not box then return defaultPosition(index, layout) end
     local position = box.positions[layout]
     if not engine.Layout:IsValidPosition(position) then
-        position = defaultPosition(index)
+        position = defaultPosition(index, layout)
         box.positions[layout] = position
     end
     return position
@@ -126,8 +171,17 @@ local function inCombat()
     return (InCombatLockdown and InCombatLockdown()) or Boxes.combat == true
 end
 
-local function wanted(box)
+-- On, and meant for the active layout.
+local function inLayout(box)
     if not box.enabled then return false end
+    if box.layouts == "all" then return true end
+    local blizzard = engine.Layout:IsBlizzard()
+    return (box.layouts == "blizzard") == (blizzard and true or false)
+end
+Boxes.InLayout = function(_, box) return inLayout(box) end
+
+local function wanted(box)
+    if not inLayout(box) then return false end
     if box.show == "combat" then return inCombat() end
     if box.show == "ooc" then return not inCombat() end
     return true
@@ -139,8 +193,8 @@ function Boxes:Apply(index)
     if not box then return end
     local entry = self.entries and self.entries[index]
     if entry then entry.spec.label = self:Label(index) end
-    -- A box never turned on gets no frame.
-    if not box.enabled and not Boxes.frames[index] then return end
+    -- A box never shown in this layout gets no frame yet.
+    if not inLayout(box) and not Boxes.frames[index] then return end
     local frame = frameFor(index)
     local Skin = engine.Skin
     frame:SetSize(box.width, box.height)
@@ -158,7 +212,7 @@ function Boxes:Apply(index)
     end
     if box.border then Skin:SetBorderColor(frame, nil) else Skin:SetBorderColor(frame, 0, 0, 0, 0) end
     -- Editing the layout shows every box that is on, whatever its condition, so it can be moved.
-    frame:SetShown(wanted(box) or (box.enabled and engine.Layout:IsUnlocked()))
+    frame:SetShown(wanted(box) or (inLayout(box) and engine.Layout:IsUnlocked()))
     engine.Layout:Place(frame, self:Position(index))
 end
 
@@ -177,7 +231,7 @@ function Boxes:Init()
     for index = 1, COUNT do
         self.entries[index] = engine.Layout:Register(OWNER, "box" .. index, {
             label = self:Label(index),
-            default = defaultPosition(index),
+            default = defaultsByLayout(index),
             -- Placed by the player, so choosing a layout or resetting every
             -- position leaves them; Reset Boxes puts them back.
             userPlaced = true,
@@ -193,7 +247,7 @@ function Boxes:Init()
             end,
             isActive = function()
                 local box = Boxes:Get(index)
-                return box ~= nil and box.enabled
+                return box ~= nil and inLayout(box)
             end,
         })
     end
@@ -213,6 +267,26 @@ engine:On("ProfileChanged", function() if Boxes.entries then Boxes:ApplyAll() en
 engine:On("LayoutPresetChanged", function() if Boxes.entries then Boxes:ApplyAll() end end)
 engine:On("LayoutUnlocked", function() if Boxes.entries then Boxes:ApplyAll() end end)
 
+-- Out-of-box states: one box, or every box, back to its defaults, its
+-- settings and its place in every layout.
+function Boxes:ResetBox(index)
+    if not engine.settings then return false end
+    engine.settings.boxes = type(engine.settings.boxes) == "table" and engine.settings.boxes or {}
+    engine.settings.boxes[index] = defaultsFor(index)
+    self:Apply(index)
+    engine.Layout:Refresh()
+    return true
+end
+
+function Boxes:ResetAll()
+    if not engine.settings then return false end
+    engine.settings.boxes = {}
+    engine.settings.boxesVersion = Boxes.VERSION
+    for index = 1, COUNT do self:Apply(index) end
+    engine.Layout:Refresh()
+    return true
+end
+
 -- Settings (the Layout page's Boxes section) ------------------------------------------------------
 
 Boxes.selected = 1
@@ -230,6 +304,7 @@ function Boxes:BuildSettings()
         end
     end
     local function off() local box = current(); return not (box and box.enabled) end
+    local function report(text) if engine.SetOptionsStatus then engine:SetOptionsStatus(text) end end
     local offReason = "Turn on Show this box first."
     local function boxChoices()
         local list = {}
@@ -277,15 +352,33 @@ function Boxes:BuildSettings()
         { type = "select", label = "Show box", choices = Boxes.SHOW, get = field("show"), set = store("show"),
           description = "Unlock frames shows every box that is on, so it can be moved.",
           disabled = off, disabledReason = offReason },
+        { type = "select", label = "Show in layouts", choices = Boxes.LAYOUTS, get = field("layouts"),
+          set = store("layouts"), disabled = off, disabledReason = offReason,
+          description = "Box 1 starts as the backdrop behind Blizzard Classic's and Modern's bars." },
         { type = "button", label = "Reset this box's place",
-          description = "Back to the screen's centre in the active layout.",
+          description = "Back to its first place in the active layout.",
           disabled = off, disabledReason = offReason,
           action = function()
               local box = current()
               if not box then return end
-              box.positions[engine.Layout:GetActiveLayout()] = defaultPosition(Boxes.selected)
+              local layout = engine.Layout:GetActiveLayout()
+              box.positions[layout] = defaultPosition(Boxes.selected, layout)
               Boxes:ApplyAll()
               engine.Layout:Refresh()
+              report(Boxes:Label(Boxes.selected) .. " is back at its place in this layout.")
+          end },
+        { type = "button", label = "Reset this box", confirm = true,
+          description = "Its settings and its place in every layout back to how AuroUI starts.",
+          action = function()
+              Boxes:ResetBox(Boxes.selected)
+              report(Boxes:Label(Boxes.selected) .. " is back to its defaults.")
+          end },
+        { type = "button", label = "Reset all boxes", confirm = true,
+          description = "Every box back to how AuroUI starts: box 1 behind Blizzard's bars in Classic and Modern, "
+              .. "the others off.",
+          action = function()
+              Boxes:ResetAll()
+              report("Every box is back to its defaults.")
           end },
     }
 end

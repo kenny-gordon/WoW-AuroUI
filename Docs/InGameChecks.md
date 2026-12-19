@@ -1139,7 +1139,11 @@ From Docs/Reviews/Menus-Review-2026-12.md.
 
 Needs a client restart (a new engine file).
 
-- [ ] `/auro`, Layout, Boxes: choose Box 1 and turn on **Show this box**. A
+- [ ] Choose Blizzard Classic, then Modern: Box 1 ("Bar backdrop") is a dark
+  panel behind the bottom bars, from bar 2's left edge to bar 3's right edge
+  (status bars, micro menu and bags inside it) and from the screen's bottom
+  to just above bars 2 and 3. Aurochs has no backdrop.
+- [ ] `/auro`, Layout, Boxes: choose Box 2 and turn on **Show this box**. A
   dark box appears near the screen's centre with a 1 px border.
 - [ ] **Unlock frames**: the box has a mover labelled "Boxes: Box 1"; drag it
   behind the action bars, resize it with **Box width** and **Box height** so
@@ -1154,8 +1158,12 @@ Needs a client restart (a new engine file).
 - [ ] Choose Blizzard Classic: the box starts at the centre there; move it.
   Back to Aurochs: the box is where you left it. Reset all positions leaves
   it; **Reset Boxes** puts it back at the centre.
+- [ ] **Show in layouts** Aurochs hides Box 2 in Classic and Modern.
+- [ ] Change Box 1 (width, color, off), then **Reset this box**: the backdrop
+  is back as it started. Change several boxes, then **Reset all boxes**:
+  Box 1 is the backdrop again and the others are off. Both ask first.
 - [ ] Switch character profile or talent group profile: each has its own
-  boxes.
+  boxes. A new profile starts with the backdrop.
 
 ## L4 and L5: Classic and Modern in Blizzard's places
 
