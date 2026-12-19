@@ -8,7 +8,6 @@
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10
 
 Data.lua
-List.lua
 Window.lua
 Tooltip.lua
 Core.lua

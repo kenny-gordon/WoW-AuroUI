@@ -36,6 +36,7 @@ Pixel.lua
 Media.lua
 Skin.lua
 Widgets.lua
+List.lua
 Dialogs.lua
 AppearanceOptions.lua
 BlizzardFonts.lua

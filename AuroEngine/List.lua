@@ -1,12 +1,11 @@
--- A flat, virtualized list for the AuroAlts window (ALT-06): a fixed pool of
--- rows redrawn as it scrolls, optional sortable column headers and a thin
--- scroll bar. Rows are plain tables; the list never owns data. Ported from
--- EverAlts; colors are skin roles and the type sizes are the engine's.
-local _, alts = ...
-local engine = AuroEngine
+-- A flat, virtualized list for module windows (AuroAlts, AuroGuild): a fixed
+-- pool of rows redrawn as it scrolls, optional sortable column headers and a
+-- thin scroll bar. Rows are plain tables; the list never owns data. Ported
+-- from EverAlts; colors are skin roles and the type sizes are the engine's.
+local _, engine = ...
 local UI, Skin, Media = engine.UI, engine.Skin, engine.Media
 local List = {}
-alts.List = List
+engine.List = List
 
 local HEADER_H, BAR_W, CELL_GAP = 22, 4, 10
 local mt = { __index = List }

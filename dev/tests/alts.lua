@@ -283,7 +283,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Data", "List", "Window", "Tooltip", "Core" }) do
+for _, file in ipairs({ "Data", "Window", "Tooltip", "Core" }) do
     load("AuroAlts/" .. file .. ".lua", "AuroAlts", alts)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")

@@ -5,7 +5,7 @@
 local addonName, alts = ...
 local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin
-local Data, List = alts.Data, alts.List
+local Data, List = alts.Data, AuroEngine.List
 
 local WIDTH, HEIGHT, MIN_W, MIN_H, MAX_H = 1020, 600, 920, 480, 1000
 local PAD, TITLE_H, SIDEBAR_W, TAB_H, BANNER_H, TOOLBAR_H, HINT_H = 12, 40, 220, 26, 62, 26, 18
