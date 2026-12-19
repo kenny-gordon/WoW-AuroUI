@@ -10,7 +10,8 @@
 --     countdown. Right-click destroys the totem through a secure button.
 --     Placing totems belongs to AuroBars (M7).
 -- The strip and totems sit above the player frame, clear of its top-edge
--- icons; the mana bar sits under it. They fade and hide with it.
+-- icons; the mana bar lies over the bottom of its power bar. They fade and
+-- hide with it.
 --
 -- Nothing is written to, hooked on or reparented from Blizzard's resource
 -- bars. They belong to Blizzard's player frame, which the Cleaner parks with
@@ -28,7 +29,6 @@ local HOLY = { power = PT.HolyPower or 9, token = "HOLY_POWER", color = { 0.95, 
 local POINTS = { ROGUE = { COMBO }, DRUID = { COMBO, cat = true }, PALADIN = { HOLY } }
 local MAX_POINTS = 10
 local SQUARE_GAP = 1
-local MANA_HEIGHT = 6
 local ROW_GAP = 2
 frames.TOTEM_SLOTS = 4
 -- Blizzard's shaman order: earth, fire, water, air.
@@ -84,6 +84,17 @@ local function topGap(db)
     return 4
 end
 
+-- How far the top-edge icons reach from the portrait corner (UpdateIcons
+-- packs them 16 apart from 10, each 14 wide); 0 without any.
+local ICON_COUNT = { showCombatIcons = 2, showRoleIcon = 1, showStateIcons = 1, showHappiness = 1 }
+local function iconReach(db)
+    local count = 0
+    for _, key in ipairs(TOP_ICON_KEYS) do
+        if UnitFrame:Resolve(db.units.player, db, key) then count = count + ICON_COUNT[key] end
+    end
+    return count > 0 and (10 + (count - 1) * 16 + 7) or 0
+end
+
 -- The strip and mana bar ----------------------------------------------------------------------
 
 local EVENTS = { "UPDATE_SHAPESHIFT_FORM", "PLAYER_ENTERING_WORLD", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED",
@@ -97,9 +108,13 @@ local function build(player)
     frame.squares = {}
     frame.strip = CreateFrame("Frame", nil, frame)
     local mana = Media:CreateStatusBar(frame)
-    Skin:Flat(mana, "surface", "border")
     mana.bg = mana:CreateTexture(nil, "BACKGROUND")
     mana.bg:SetAllPoints(mana)
+    -- A hairline between the power bar and the mana over its bottom.
+    mana.line = mana:CreateTexture(nil, "OVERLAY")
+    mana.line:SetPoint("BOTTOMLEFT", mana, "TOPLEFT")
+    mana.line:SetPoint("BOTTOMRIGHT", mana, "TOPRIGHT")
+    mana.line:SetColorTexture(0, 0, 0, 1)
     local blue = type(PowerBarColor) == "table" and PowerBarColor.MANA
     local r, g, b = 0, 0.55, 1
     if type(blue) == "table" and type(blue.r) == "number" then r, g, b = blue.r, blue.g, blue.b end
@@ -141,31 +156,37 @@ function frames:UpdateClassResources()
     local cfg = db.classResources
     local vehicle = inVehicle()
     local px = engine.Pixel:Px(1, player)
-    local width, y = player:GetWidth(), holder.gap
-    -- Druid mana while shapeshifted, under the power bar (Blizzard's and
-    -- Shadowed Unit Frames' place), beside the portrait, borders shared; the
-    -- rows under the frame move down while it shows.
+    local width = player:GetWidth()
+    local state = player.auro or {}
+    local edge = tonumber(state.edge) or 0
+    -- The bars' side of the frame, beside the portrait.
+    local left = math.max(0, (tonumber(state.barLeft) or edge) - edge)
+    local right = math.max(0, (tonumber(state.barRight) or edge) - edge)
+    -- Druid mana while shapeshifted, over the bottom of the power bar (the
+    -- overlay oUF layouts use), so the frame keeps its shape; the power still
+    -- reads from the bar's top part, which fills the same width.
     local mana = holder.mana
     local current = powerType()
     if cfg.druidMana and playerClass() == "DRUID" and not vehicle and current ~= nil and current ~= MANA then
-        local state = player.auro or {}
-        local edge = tonumber(state.edge) or 0
-        local left = math.max(0, (tonumber(state.barLeft) or edge) - edge)
-        local right = math.max(0, (tonumber(state.barRight) or edge) - edge)
+        local bar = player.power and player.power:IsShown() and player.power or player.health
+        local height = math.max(3, math.floor((bar:GetHeight() or 10) * 0.4 + 0.5))
         mana:ClearAllPoints()
-        mana:SetPoint("TOPLEFT", player, "BOTTOMLEFT", left, px)
-        mana:SetSize(math.max(1, width - left - right), MANA_HEIGHT)
+        mana:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
+        mana:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+        mana:SetHeight(height)
+        mana.line:SetHeight(px)
+        mana:SetFrameLevel(bar:GetFrameLevel() + 2)
         local ok, max = pcall(UnitPowerMax, "player", MANA)
         if ok then pcall(mana.SetMinMaxValues, mana, 0, max) end
         local got, value = pcall(UnitPower, "player", MANA)
         if not (got and pcall(mana.SetValue, mana, value)) then mana:SetValue(0) end
         mana:Show()
-        UnitFrame:SetBelowOffset(player, MANA_HEIGHT - px)
     else
         mana:Hide()
-        UnitFrame:SetBelowOffset(player, 0)
     end
-    -- The point strip above the frame.
+    -- The point strip above the bars' side; it sits close when the corner
+    -- icons stay over the portrait, else clear of them.
+    local y = iconReach(self.db) <= left and ROW_GAP or holder.gap
     local spec, max = nil, nil
     if not vehicle then spec, max = self:PointPower() end
     local strip = holder.strip
@@ -175,8 +196,9 @@ function frames:UpdateClassResources()
         return
     end
     local height = cfg.height
+    width = math.max(1, width - left - right)
     strip:ClearAllPoints()
-    strip:SetPoint("BOTTOMLEFT", player, "TOPLEFT", 0, y)
+    strip:SetPoint("BOTTOMLEFT", player, "TOPLEFT", left, y)
     strip:SetSize(width, height)
     local each = (width - (max - 1) * SQUARE_GAP) / max
     local r, g, b = color(spec)
@@ -304,7 +326,6 @@ function frames:ApplyClassResources(db, shown)
     if own and not holder then holder = build(player) end
     if holder then
         holder.active = own and true or false
-        if not own and player then UnitFrame:SetBelowOffset(player, 0) end
         holder.gap = topGap(db)
         listen(own)
         holder:SetShown(own and true or false)

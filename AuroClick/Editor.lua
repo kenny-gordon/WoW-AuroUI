@@ -293,7 +293,10 @@ function E:Refresh()
     if status then frame.banner.text:SetText(status) end
     frame.setCycle:SetShown(self.view == "bindings")
     frame.setCycle:Refresh()
-    frame.profile:SetText(click.db.perSpec and (click.specLabel or "This talent group") or "Shared bindings")
+    -- Bindings are kept per class, and per talent group with that option.
+    local className = engine.SafeString((UnitClass("player")), "Class")
+    frame.profile:SetText(className .. " bindings" .. (click.db.perSpec
+        and (", " .. (click.specLabel or "this talent group")) or ""))
     frame.form:SetShown(self.view == "bindings")
     Skin:Flat(frame.bindingsTab, "control", self.view == "bindings" and "accent" or "border")
     Skin:Flat(frame.framesTab, "control", self.view == "frames" and "accent" or "border")

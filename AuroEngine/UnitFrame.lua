@@ -1112,16 +1112,6 @@ end
 -- Text in the frame's text style (for parts).
 function UnitFrame:StyleText(frame, text, size) styleText(frame, text, size) end
 
--- Room taken by something attached under the frame (a druid's mana bar): the
--- detail row and the aura row move down by it. Plain frames, any time.
-function UnitFrame:SetBelowOffset(frame, offset)
-    local state = frame.auro
-    if not state or state.belowOffset == offset then return end
-    state.belowOffset = offset
-    if self.PlaceDetails then self:PlaceDetails(frame) end
-    if self.PlaceAuraRow then self:PlaceAuraRow(frame) end
-end
-
 -- Fitted text (FRM-32). Sized for the health bar with its power strip, the
 -- shortest it gets. With auras inside a compact cell, the text takes the
 -- line above them if the minimum fits there (as Blizzard's raid frames);

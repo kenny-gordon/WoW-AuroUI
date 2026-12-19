@@ -121,11 +121,16 @@ assert(engine:SetModuleEnabled("AuroFrames", true))
 local player, holder = env.AuroFramesPlayer, env.AuroFramesClassResources
 local strip = holder.strip
 assert(holder:GetParent() == player and not holder.hidden and not strip.hidden)
--- Clear of the combat and resting icons on the player's top edge.
+-- Over the bars' side, close to the frame: the combat and resting icons
+-- stay over the portrait corner.
+local stripLeft = player.auro.barLeft - player.auro.edge
+local stripWidth = 260 - stripLeft
 assert(strip.points[1][1] == "BOTTOMLEFT" and strip.points[1][2] == player and strip.points[1][3] == "TOPLEFT"
-    and strip.points[1][5] == 11 and strip.width == 260 and strip.height == 8)
+    and near(strip.points[1][4], stripLeft) and strip.points[1][5] == 2 and near(strip.width, stripWidth)
+    and strip.height == 8)
 local squares = holder.squares
-assert(#squares == 5 and near(squares[1].width, (260 - 4) / 5) and near(squares[2].points[1][4], (260 - 4) / 5 + 1))
+assert(#squares == 5 and near(squares[1].width, (stripWidth - 4) / 5)
+    and near(squares[2].points[1][4], (stripWidth - 4) / 5 + 1))
 for i = 1, 5 do
     assert(squares[i].fill.minimum == i - 1 and squares[i].fill.maximum == i)
 end
@@ -149,7 +154,7 @@ state.power[4] = 2
 -- A sixth point (a talent): a sixth square; back to five, it hides.
 state.max[4] = 6
 fire("UNIT_MAXPOWER", "player", "COMBO_POINTS")
-assert(#squares == 6 and not squares[6].hidden and near(squares[1].width, (260 - 5) / 6))
+assert(#squares == 6 and not squares[6].hidden and near(squares[1].width, (stripWidth - 5) / 6))
 state.max[4] = 5
 fire("UNIT_MAXPOWER", "player", "COMBO_POINTS")
 assert(squares[6].hidden)
@@ -162,12 +167,17 @@ fire("UNIT_EXITED_VEHICLE", "player")
 assert(not strip.hidden)
 afterCombat()
 
--- Settings: the strip's height; without top-edge icons it sits closer.
+-- Settings: the strip's height; without a portrait the corner icons reach
+-- under the strip, so it keeps clear of them.
 set("classResources.height", 12)
 assert(strip.height == 12 and squares[1].height == 12)
+set("units.player.showPortrait", false)
+assert(strip.points[1][4] == 0 and strip.points[1][5] == 11 and near(strip.width, 260))
 set("units.player.showCombatIcons", false)
-assert(strip.points[1][5] == 4)
+assert(strip.points[1][5] == 2, "no icons: close to the frame")
 set("units.player.showCombatIcons", true)
+set("units.player.showPortrait", true)
+assert(strip.points[1][5] == 2)
 -- In combat a change waits.
 state.combat = true
 set("classResources.height", 6)
@@ -206,23 +216,17 @@ holder = env.AuroFramesClassResources
 local mana
 strip, mana = holder.strip, holder.mana
 assert(strip.hidden and mana.hidden, "caster form: nothing")
--- Cat form: the mana bar under the power bar (beside the portrait, borders
--- shared); the rows under the frame move down by it; the combo points stay
--- above the frame.
+-- Cat form: the mana bar over the bottom of the power bar (four tenths of
+-- it, above it in the frame stack, a hairline on top), so the frame keeps
+-- its shape; the combo points sit above the frame.
 local player = frames.created.player
-local detailY = player.detailText and player.detailText.points[1][5]
 state.powerType = 3
 fire("UPDATE_SHAPESHIFT_FORM")
-local px = engine.Pixel:Px(1, player)
-local barLeft = player.auro.barLeft - player.auro.edge
-assert(not mana.hidden and mana.points[1][1] == "TOPLEFT" and mana.points[1][3] == "BOTTOMLEFT")
-assert(mana.points[1][4] == barLeft and mana.points[1][5] == px and mana.height == 6)
-assert(barLeft > 0 and math.abs(mana.width - (260 - barLeft)) < 0.01)
-assert(math.abs(player.auro.belowOffset - (6 - px)) < 0.001)
-if detailY then assert(math.abs(player.detailText.points[1][5] - (detailY - 6 + px)) < 0.001, "the row moves down") end
-if player.auraRow then assert(player.auraRow.points[1][5] < -(6 - px), "the aura row moves down") end
+assert(not mana.hidden and mana.points[1][1] == "BOTTOMLEFT" and mana.points[1][2] == player.power
+    and mana.points[2][1] == "BOTTOMRIGHT" and mana.points[2][2] == player.power and mana.height == 4)
+assert(mana:GetFrameLevel() > player.power:GetFrameLevel() and mana.line.height > 0)
 assert(mana.minimum == 0 and mana.maximum == 1000 and mana.value == 400)
-assert(not strip.hidden and strip.points[1][5] == 11 and #holder.squares == 5)
+assert(not strip.hidden and strip.points[1][5] == 2 and #holder.squares == 5)
 -- Bear form: mana, no combo points.
 state.powerType = 1
 fire("UPDATE_SHAPESHIFT_FORM")
@@ -236,8 +240,7 @@ state.power[0] = 400
 -- The setting turns the mana bar off; the combo points move down to the frame.
 state.powerType = 3
 set("classResources.druidMana", false)
-assert(mana.hidden and not strip.hidden and strip.points[1][5] == 11)
-assert(player.auro.belowOffset == 0, "the rows come back up")
+assert(mana.hidden and not strip.hidden and strip.points[1][5] == 2)
 assert(#state.errors == 0, tostring(state.errors[1]))
 
 -- Paladin: holy power, in its own color ------------------------------------------------------------

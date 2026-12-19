@@ -80,6 +80,92 @@ local PRESETS = {
 }
 click.PRESETS = PRESETS
 
+-- Base spell name -> { class = true } for every class's starter spells.
+local function presetOwners()
+    local owners = {}
+    for class, preset in pairs(PRESETS) do
+        for _, slot in ipairs(preset) do
+            for i = 2, #slot do
+                local name = click:SpellName(slot[i])
+                if name then
+                    local base = click.BaseSpellName(name)
+                    owners[base] = owners[base] or {}
+                    owners[base][class] = true
+                end
+            end
+        end
+    end
+    return owners
+end
+
+-- Moves bindings saved before they were kept per class (saved.sets,
+-- saved.preset, saved.specs) into saved.classes: a spell that is one other
+-- class's starter spell goes to that class; everything else stays with this
+-- character's class, which also keeps the preset state. A slot emptied that
+-- way can take this class's starter spell again. Returns the bindings moved
+-- to another class.
+function click:SplitByClass(saved)
+    local mine = self:ClassKey()
+    local owners = presetOwners()
+    saved.classes = type(saved.classes) == "table" and saved.classes or {}
+    local function target(class, specKey)
+        local base = saved.classes[class]
+        if type(base) ~= "table" then
+            base = self:NewProfile()
+            if class ~= mine then base.preset = { initialized = true, applied = true, seen = {} } end
+            saved.classes[class] = base
+        end
+        base.specs = type(base.specs) == "table" and base.specs or {}
+        if not specKey then return base end
+        if type(base.specs[specKey]) ~= "table" then
+            base.specs[specKey] = self:NewProfile()
+            if class ~= mine then base.specs[specKey].preset = { initialized = true, applied = true, seen = {} } end
+        end
+        return base.specs[specKey]
+    end
+    local function ownerOf(action)
+        if type(action) ~= "table" or action.type ~= "spell" then return mine end
+        local name = type(action.spell) == "number" and self:SpellName(action.spell) or action.spell
+        local classes = type(name) == "string" and owners[self.BaseSpellName(name)]
+        if not classes or classes[mine] then return mine end
+        local only
+        for class in pairs(classes) do
+            if only then return mine end
+            only = class
+        end
+        return only or mine
+    end
+    local moved = 0
+    local function split(old, specKey)
+        if type(old) ~= "table" then return end
+        local home = target(mine, specKey)
+        if type(old.preset) == "table" then home.preset = old.preset end
+        home.preset = type(home.preset) == "table" and home.preset or { initialized = false, applied = false, seen = {} }
+        home.preset.seen = type(home.preset.seen) == "table" and home.preset.seen or {}
+        for set, bindings in pairs(type(old.sets) == "table" and old.sets or {}) do
+            if type(bindings) == "table" then
+                for combo, action in pairs(bindings) do
+                    local class = ownerOf(action)
+                    local into = target(class, specKey)
+                    into.sets[set] = type(into.sets[set]) == "table" and into.sets[set] or {}
+                    into.sets[set][combo] = action
+                    if class ~= mine then
+                        moved = moved + 1
+                        into.preset.seen[set .. ":" .. tostring(combo)] = true
+                        home.preset.seen[set .. ":" .. tostring(combo)] = nil
+                    end
+                end
+            end
+        end
+    end
+    split(saved)
+    for key, old in pairs(type(saved.specs) == "table" and saved.specs or {}) do
+        if type(key) == "string" then split(old, key) end
+    end
+    saved.sets, saved.preset, saved.specs = nil, nil, nil
+    return moved
+end
+
 local REACTION_OR_ANY = { "general", "friendly", "hostile", "combat", "ooc" }
 
 -- The preset's slots that have a learned spell: { combo, set, name }.
@@ -124,7 +210,7 @@ end
 -- Fills the active set with the class preset. Automatic (manual false): a new
 -- empty set gets the preset once; a set that started from it gets newly
 -- learned spells in slots never used, so a binding you cleared stays cleared.
--- Hand-built sets are left alone. manual: Add missing class spells, every
+-- Hand-built sets are left alone. manual: Set up class bindings, every
 -- free slot. Returns ok, message, added.
 function click:ApplyPreset(manual)
     if not self.db then return false, "AuroClick is not ready yet.", 0 end
@@ -148,7 +234,7 @@ function click:ApplyPreset(manual)
     if not ok then
         if levelUp or not manual then return false, nil, 0 end
         return false, "The spellbook could not be read: " .. (tostring(resolved or spells):gsub("^.-:%d+: ", ""))
-            .. " Try Add missing class spells again once it loads.", 0
+            .. " Try Set up class bindings again once it loads.", 0
     end
     if #resolved == 0 then
         if not manual then return true, nil, 0 end

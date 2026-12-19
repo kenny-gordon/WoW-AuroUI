@@ -311,10 +311,14 @@ local player, target, focus, pet = env.AuroFramesPlayer, env.AuroFramesTarget, e
 local function units() return profile().units end
 local function positions() return profile().positions end
 
--- Under the detail row (player text 11: 10 + 3), from the frame's left edge.
+-- From the frame's left edge; an empty detail row takes no room, a filled
+-- one (player text 11: 10 + 3) pushes the row under it.
 local row = player.auraRow
 assert(row and not row.hidden and row.points[1][1] == "TOPLEFT" and row.points[1][2] == player
-    and row.points[1][3] == "BOTTOMLEFT" and row.points[1][5] == -14)
+    and row.points[1][3] == "BOTTOMLEFT" and row.points[1][5] == -1, "no gap under an empty detail row")
+env.UnitIsGroupLeader = function(unit) return unit == "player" end
+UnitFrame:UpdateDetails(player)
+assert(player.detailText.text == "Leader" and row.points[1][5] == -14)
 -- 260 wide, 18 icons and a gap of 1: 13 a row, so 3 + 3 fit one row.
 assert(row.width == 246 and row.height == 19 and UnitFrame:AuraRoom(units().player, profile()) == 19)
 local box = player.auro.auraContainer
@@ -330,12 +334,13 @@ assert(targetBox.groups.buffs.opts.maxFrameCount == 8 and targetBox.groups.debuf
 assert(focus.auraRow.height == 57 and focus.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
 assert(pet.auraRow.height == 13 and pet.auro.auraContainer.layouts.buffs.elementWidth == 12)
 assert(pet.auraRow.points[1][5] == -1, "no detail row on the pet")
--- Something attached under a frame (a druid's mana bar) moves the detail row
--- and the aura row down by its height, and back.
-UnitFrame:SetBelowOffset(player, 6)
-assert(row.points[1][5] == -20 and player.detailText.points[1][5] == -7)
-UnitFrame:SetBelowOffset(player, 0)
-assert(row.points[1][5] == -14 and player.detailText.points[1][5] == -1)
+-- The row moves back up when the detail row empties again.
+env.UnitIsGroupLeader = function() return false end
+UnitFrame:UpdateDetails(player)
+assert(player.detailText.text == "" and row.points[1][5] == -1)
+env.UnitIsGroupLeader = function(unit) return unit == "player" end
+UnitFrame:UpdateDetails(player)
+assert(row.points[1][5] == -14)
 
 -- Aura rows hang into the room the layout leaves: no frame moves for them.
 assert(positions().focus.y == 219.5 and positions().focustarget.y == 228)

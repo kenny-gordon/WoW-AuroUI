@@ -251,16 +251,22 @@ function UnitFrame:UpdateDetails(frame)
     updateBadge(frame)
     local text = frame.detailText
     if not text then return end
-    if not self:ShowsDetails(frame) then
+    local state = frame.auro
+    local was = state.detailEmpty
+    local shows = self:ShowsDetails(frame)
+    if shows then
+        text:Show()
+        local line = self:DetailText(frame)
+        text:SetText(line)
+        state.detailEmpty = line == ""
+    else
         text:SetText("")
         text:Hide()
-        frame.auro.pvpTimer = nil
-        frame.pvpClock:SetScript("OnUpdate", nil)
-        return
+        state.pvpTimer, state.detailEmpty = nil, true
     end
-    text:Show()
-    text:SetText(self:DetailText(frame))
-    frame.pvpClock:SetScript("OnUpdate", frame.auro.pvpTimer and tick or nil)
+    frame.pvpClock:SetScript("OnUpdate", shows and state.pvpTimer and tick or nil)
+    -- An empty row takes no room: the aura row moves up to the frame.
+    if state.detailEmpty ~= was and self.PlaceAuraRow then self:PlaceAuraRow(frame) end
 end
 
 -- Status icons -----------------------------------------------------------------------------------
@@ -439,15 +445,6 @@ local function build(frame)
     end)
 end
 
--- The row under the frame, below anything attached there (belowOffset).
-function UnitFrame:PlaceDetails(frame)
-    local text = frame.detailText
-    if not text then return end
-    local y = -1 - (frame.auro.belowOffset or 0)
-    text:ClearAllPoints()
-    text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, y)
-    text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, y)
-end
 
 local function configure(frame)
     if not frame.detailText then build(frame) end
@@ -456,7 +453,9 @@ local function configure(frame)
     UnitFrame:StyleText(frame, text, math.max(8, size - 1))
     UnitFrame:StyleText(frame, frame.feedback.text, size + 4)
     local right = option(frame, "portraitSide") == "RIGHT"
-    UnitFrame:PlaceDetails(frame)
+    text:ClearAllPoints()
+    text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -1)
+    text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -1)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
     -- The level badge on the portrait's bottom corner toward the bars.
     local badge = frame.levelBadge

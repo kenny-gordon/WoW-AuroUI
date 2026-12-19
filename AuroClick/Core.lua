@@ -6,9 +6,9 @@ local engine = AuroEngine
 _G.AuroClick = click
 local db, handle
 
-local defaults = click:NewProfile()
-defaults.perSpec, defaults.specs = false, {}
-defaults.tooltip, defaults.excluded, defaults.editor = true, {}, {}
+-- Bindings live per class (classes.DRUID = { sets, preset, specs }); the rest
+-- is shared by the profile.
+local defaults = { perSpec = false, tooltip = true, excluded = {}, editor = {}, classes = {} }
 click.defaults = defaults
 
 -- Something changed that the settings page or the editor shows.
@@ -27,7 +27,7 @@ local function repair(saved)
             fixed[#fixed + 1] = key
         end
     end
-    for _, key in ipairs({ "specs", "excluded", "editor" }) do
+    for _, key in ipairs({ "excluded", "editor", "classes" }) do
         if type(saved[key]) ~= "table" then
             saved[key] = {}
             fixed[#fixed + 1] = key
@@ -36,12 +36,26 @@ local function repair(saved)
     for name, value in pairs(saved.excluded) do
         if type(name) ~= "string" or value ~= true then saved.excluded[name] = nil end
     end
-    local dropped = click:Normalize(saved)
-    for key, profile in pairs(saved.specs) do
-        if type(key) ~= "string" or type(profile) ~= "table" then
-            saved.specs[key], dropped = nil, dropped + 1
+    -- Bindings from before they were kept per class go to the classes whose
+    -- starter spells they are; the rest stay with this character's class.
+    if saved.sets ~= nil or saved.preset ~= nil or saved.specs ~= nil then
+        local moved = click:SplitByClass(saved)
+        if moved > 0 then fixed[#fixed + 1] = moved .. " binding(s) moved to their class" end
+    end
+    local dropped = 0
+    for class, profile in pairs(saved.classes) do
+        if type(class) ~= "string" or type(profile) ~= "table" then
+            saved.classes[class], dropped = nil, dropped + 1
         else
             dropped = dropped + click:Normalize(profile)
+            if type(profile.specs) ~= "table" then profile.specs = {} end
+            for key, spec in pairs(profile.specs) do
+                if type(key) ~= "string" or type(spec) ~= "table" then
+                    profile.specs[key], dropped = nil, dropped + 1
+                else
+                    dropped = dropped + click:Normalize(spec)
+                end
+            end
         end
     end
     if dropped > 0 then fixed[#fixed + 1] = dropped .. " damaged binding(s)" end
@@ -68,8 +82,9 @@ function click:UpdateSpec()
             return false
         end
         self.specWarned = nil
-        if not self.db.specs[key] then self.db.specs[key] = self:NewProfile() end
-        self:Normalize(self.db.specs[key])
+        local specs = self:ClassProfile().specs
+        if not specs[key] then specs[key] = self:NewProfile() end
+        self:Normalize(specs[key])
     end
     local changed = self.specKey ~= key
     self.specKey, self.specLabel = key, label
@@ -322,9 +337,10 @@ local settings = {
       apply = settingsChanged, safe = true },
     { type = "toggle", key = "tooltip", label = "Show bindings in unit tooltips",
       description = "Hovering a unit frame lists what each click does on that unit now. Unlearned spells are grey." },
-    { type = "button", label = "Add missing class spells",
-      description = "Fills free slots with your class's learned heals, cleanses, shields and buffs. Never replaces "
-          .. "your own bindings; one you removed stays removed.",
+    { type = "button", label = "Set up class bindings",
+      description = "Binds your class's learned heals, cleanses, shields and buffs, talent spells included, to free "
+          .. "clicks. Each class keeps its own bindings, and each talent group too with the option above. Never "
+          .. "replaces your own; one you removed stays removed.",
       action = function() local _, text = click:ApplyPreset(true); say(text) end },
     { type = "button", label = "Manage frames",
       description = "Which unit frames take your clicks: AuroUI's, Blizzard's and addons such as oUF, ElvUI, Grid2 "
@@ -340,10 +356,9 @@ local settings = {
       description = "Import, then reset Blizzard Click Casting to its defaults so AuroClick resumes. Nothing is "
           .. "reset unless every binding was imported.",
       action = function() local _, text = click:ImportNative(true); say(text) end },
-    { type = "button", label = "Copy Blizzard bindings", hidden = function() return noNative() or paused() end,
-      description = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings "
-          .. "there, AuroClick pauses and offers to import them.",
-      action = function() local _, text = click:ImportNative(false); say(text) end },
+    { type = "note", label = "Blizzard Click Casting note", hidden = function() return noNative() or paused() end,
+      text = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings there, "
+          .. "AuroClick pauses and offers to import them." },
 }
 
 -- Module ----------------------------------------------------------------------------------------

@@ -399,8 +399,8 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   clear of the combat icon. They fill as you gain combo points, in combat
   too, with no error. A talent that adds a point adds a square.
 - [ ] A paladin: holy power fills its squares in Blizzard's holy power color.
-- [ ] A druid: bear, cat and travel form show a thin mana bar attached
-  under the rage or energy bar, with no gap (since 2026-12-19); it
+- [ ] A druid: bear, cat and travel form show a thin mana bar over the
+  bottom of the rage or energy bar, inside the frame (since 2026-12-19); it
   drains as you spend mana; caster form hides it. In cat form the combo
   points sit above the frame, clear of the combat icon.
 - [ ] A shaman: drop totems. Each shows above the player frame with its time
@@ -1200,12 +1200,24 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
   beside the health number instead of running under it, in combat too.
 - [ ] The pet, target of target and focus target frames have no portrait;
   their names get the whole width. **Portrait** on brings one back.
-- [ ] A druid in bear or cat form: the mana bar sits under the rage or energy
-  bar, beside the portrait, sharing its border; the buffs and the row under
-  the frame move down by its height, also when you shift in combat. Caster
-  form: they move back up.
+- [ ] A druid in bear or cat form: the mana bar lies over the bottom of the
+  rage or energy bar with a thin dark line on top; the frame keeps its shape
+  and nothing under it moves. The combo points sit just above the bars, not
+  over the portrait, with no wasted space.
+- [ ] Buffs under the player and target frames sit right under the frame
+  when the row under it is empty (no leader, PvP or group text); becoming
+  group leader moves them down for the "Leader" line, and back up after.
 
 AuroClick review (2026-12-19):
+
+- [ ] Bindings per class: log in the druid that had paladin spells (Blessing
+  of Protection, Blessing of Kings): they are gone from its tooltip, and the
+  free Middle slot takes Swiftmend once learned. Log in a paladin on the same
+  profile: it has its own bindings, Blessing of Protection included.
+- [ ] Click Casting page: **Set up class bindings** fills free clicks with
+  your class's spells; the editor header reads "Druid bindings" (plus the
+  talent group with Bindings per talent group on). With Blizzard Click
+  Casting at its defaults the page shows a note, not a button.
 
 - [ ] Anywhere with a modifier: bind Ctrl+G (or Shift+G) to a spell in
   Anywhere, hover a mob or player in the world and press it: it casts. Before

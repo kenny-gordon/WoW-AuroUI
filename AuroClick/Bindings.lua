@@ -233,14 +233,36 @@ function click:NewProfile()
     return profile
 end
 
--- The binding profile in use: the shared one, or the talent group's.
-function click:Profile()
+-- The player's class token ("DRUID"), the key of its bindings.
+function click:ClassKey()
+    local ok, _, class = pcall(UnitClass, "player")
+    if ok and type(class) == "string" and not engine.IsSecret(class) and class ~= "" then return class end
+    return "UNKNOWN"
+end
+
+-- This class's bindings in the profile, so characters of different classes
+-- on one profile (Default) never share spells: { sets, preset, specs }.
+function click:ClassProfile()
     local db = self.db
-    if db.perSpec and self.specKey then
-        db.specs[self.specKey] = db.specs[self.specKey] or self:NewProfile()
-        return db.specs[self.specKey]
+    db.classes = type(db.classes) == "table" and db.classes or {}
+    local key = self:ClassKey()
+    local profile = db.classes[key]
+    if type(profile) ~= "table" then
+        profile = self:NewProfile()
+        db.classes[key] = profile
     end
-    return db
+    profile.specs = type(profile.specs) == "table" and profile.specs or {}
+    return profile
+end
+
+-- The binding profile in use: the class's, or its talent group's.
+function click:Profile()
+    local base = self:ClassProfile()
+    if self.db.perSpec and self.specKey then
+        base.specs[self.specKey] = base.specs[self.specKey] or self:NewProfile()
+        return base.specs[self.specKey]
+    end
+    return base
 end
 
 function click:Set(set)

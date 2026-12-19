@@ -73,14 +73,20 @@ end
 
 -- The height an inside aura line takes from the health bar (0: none), for
 -- the builder's fitted text.
--- Moves the row below the frame under anything attached there; plain
--- frames, so this also runs in combat.
+-- Places the row below the frame and its detail row; a plain frame, so this
+-- also runs in combat.
 function UnitFrame:PlaceAuraRow(frame)
     local row, state = frame.auraRow, frame.auro
     if not row or inside(frame) or not state.cfg then return end
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailHeight(state.cfg, state.shared)
-        + (state.belowOffset or 0)))
+    row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailRoom(frame)))
+end
+
+-- The detail row's room under this frame now: none while it is empty.
+function UnitFrame:DetailRoom(frame)
+    local state = frame.auro
+    if state.detailEmpty then return 0 end
+    return self:DetailHeight(state.cfg, state.shared)
 end
 
 function UnitFrame:InsideAuraHeight(frame)
@@ -232,8 +238,7 @@ local function configureRows(frame)
         local columns, rows
         size, columns, rows, height = UnitFrame:AuraGeometry(state.cfg, state.shared)
         line = columns * (size + GAP) - GAP
-        row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailHeight(state.cfg, state.shared)
-            + (state.belowOffset or 0)))
+        row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailRoom(frame)))
         row:SetSize(line, height)
     end
     row:Show()

@@ -58,7 +58,8 @@ local SPELLS = { [2061] = "Flash Heal", [2050] = "Lesser Heal", [2060] = "Greate
     [139] = "Renew", [527] = "Dispel Magic", [528] = "Cure Disease", [552] = "Abolish Disease",
     [17] = "Power Word: Shield", [10060] = "Power Infusion", [2006] = "Resurrection",
     [1243] = "Power Word: Fortitude", [21562] = "Prayer of Fortitude", [976] = "Shadow Protection",
-    [14752] = "Divine Spirit", [10917] = "Flash Heal", [585] = "Smite" }
+    [14752] = "Divine Spirit", [10917] = "Flash Heal", [585] = "Smite",
+    [1022] = "Blessing of Protection", [20217] = "Blessing of Kings" }
 local book = { { 2050, "Lesser Heal" }, { 139, "Renew" }, { 17, "Power Word: Shield" }, { 585, "Smite" } }
 env.C_Spell = { GetSpellInfo = function(id) if SPELLS[id] then return { name = SPELLS[id], iconID = 1 } end end }
 env.Enum = {
@@ -552,7 +553,7 @@ end
 do
     local shared = click:Set("friendly")["shift-left"]
     assert(engine:SetOption("AuroClick", "perSpec", true))
-    assert(click.specKey == "talent:1" and click.db.specs["talent:1"])
+    assert(click.specKey == "talent:1" and click.db.classes.PRIEST.specs["talent:1"])
     assert(click:Set("friendly")["shift-left"].spell == "Lesser Heal", "a new set starts with the class bindings")
     assert(click:Bind("general", "button4", { type = "spell", spell = "Smite" }))
     assert(attr(auroPlayer, "spell4") == "Smite")
@@ -581,7 +582,7 @@ do
     assert(click:Set("friendly")["middle"] == nil, "a slot the player cleared stays cleared")
     local ok, message = click:ApplyPreset(true)
     assert(ok and click:Set("friendly")["middle"].spell == "Power Word: Shield" and message:find("Added 1"),
-        "Add missing class spells fills every free slot")
+        "Set up class bindings fills every free slot")
     ok, message = click:ApplyPreset(true)
     assert(ok and message:find("No free"))
 end
@@ -693,9 +694,27 @@ do
             right = { type = "macrotext" } }, global = { left = { type = "target" } }, bogus = {} } }
     local fixed = click:Repair(saved)
     assert(#fixed > 0 and saved.perSpec == false and saved.excluded[3] == nil and saved.excluded.Frame)
-    assert(saved.sets.general["shift-left"] and not saved.sets.general.nose and not saved.sets.general.right)
-    assert(next(saved.sets.global) == nil and saved.sets.bogus == nil and saved.sets.ooc)
-    assert(next(saved.specs["talent:1"].sets.general) == nil and saved.specs["talent:1"].preset.seen)
+    -- Bindings from before they were kept per class move to this class.
+    local priest = saved.classes.PRIEST
+    assert(saved.sets == nil and saved.specs == nil and priest)
+    assert(priest.sets.general["shift-left"] and not priest.sets.general.nose and not priest.sets.general.right)
+    assert(next(priest.sets.global) == nil and priest.sets.bogus == nil and priest.sets.ooc)
+    assert(next(priest.specs["talent:1"].sets.general) == nil and priest.specs["talent:1"].preset.seen)
+    -- One profile, two classes (the Default profile): a paladin's starter
+    -- spells saved before move to the paladin, and the priest's slot is free
+    -- for its own starter spell again.
+    saved = { sets = { friendly = { middle = { type = "spell", spell = "Blessing of Protection" },
+        ["shift-left"] = { type = "spell", spell = "Flash Heal" } }, ooc = { ["shift-alt-middle"] =
+        { type = "spell", spell = "Blessing of Kings" } } },
+        preset = { initialized = true, applied = true, seen = { ["friendly:middle"] = true } } }
+    click:Repair(saved)
+    priest = saved.classes.PRIEST
+    local paladin = saved.classes.PALADIN
+    assert(priest.sets.friendly["shift-left"].spell == "Flash Heal" and priest.sets.friendly.middle == nil)
+    assert(not priest.preset.seen["friendly:middle"], "the freed slot can take the priest's spell")
+    assert(paladin.sets.friendly.middle.spell == "Blessing of Protection"
+        and paladin.sets.ooc["shift-alt-middle"].spell == "Blessing of Kings")
+    assert(paladin.preset.initialized and paladin.preset.seen["friendly:middle"])
 end
 
 -- Off: everything back -------------------------------------------------------------------------------
