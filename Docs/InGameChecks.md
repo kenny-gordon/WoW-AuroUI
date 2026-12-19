@@ -188,6 +188,15 @@ New libraries and textures: **restart the game client**.
   AuroUI together; AuroUI's borders stay 1 pixel sharp and the settings window
   stays on screen. The buttons stop at 64% and 100%.
 - [ ] In combat the buttons and the toggle are greyed, with the reason.
+
+### Blizzard fonts (ENG-92)
+
+- [ ] Appearance > Blizzard fonts on: quest text, the game menu, chat, damage
+  numbers on the action bar and nameplate names take the AuroUI font at their
+  usual sizes. A different **Font** above follows at once.
+- [ ] Off: Blizzard's own fonts are back without a reload.
+- [ ] Turned on in combat: nothing changes until combat ends, then it applies.
+- [ ] Nothing in BugSack during any of the above.
 - [ ] After `/reload` the scale is kept, and every frame is where it was.
 
 ## M4a: Blizzard frames
@@ -261,6 +270,10 @@ frames to move, and `/auro unlock`.
 - [ ] Lock, unlock: Undo and Revert are greyed out (history is per session).
 - [ ] Enter combat while unlocked: the editor closes; arrow keys move the
   character again.
+- [ ] Layout > **Grid opacity** fades the grid from 100% down to 20%, the
+  centre lines too.
+- [ ] Unit Frames > Raid > **Preview size** 10 and 20 show only that many
+  sample members while unlocked; 40 shows all.
 
 ## M5a: Solo unit frames
 

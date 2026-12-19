@@ -407,6 +407,11 @@ for _, info in ipairs(everyFrame) do
             frameSetting({ type = "select", key = "arrangement", label = "Arrange", choices = info.choices.arrangement,
                 description = "Each raid group a row of five, rows stacked down; or each a column, side by side." })
         end
+        if stock.previewSize then
+            frameSetting({ type = "select", key = "previewSize", label = "Preview size", choices = info.choices.previewSize,
+                description = "How many sample members show while frames are unlocked, to place the raid for "
+                    .. "10, 20 or 40 players." })
+        end
         frameSetting({ type = "range", key = "spacing", label = "Spacing", min = GROUP_LIMITS.spacing[1],
             max = GROUP_LIMITS.spacing[2], step = 1,
             description = "Between members, after any detail and aura rows under each." })

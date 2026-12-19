@@ -36,6 +36,12 @@ frames.raidArrangements = {
     { value = "rows", label = "Each group a row" },
     { value = "columns", label = "Each group a column" },
 }
+-- ENG-97: how many sample members the raid preview shows.
+frames.raidPreviewSizes = {
+    { value = "10", label = "10 players" },
+    { value = "20", label = "20 players" },
+    { value = "40", label = "40 players" },
+}
 frames.bossAligns = {
     { value = "start", label = "Start" },
     { value = "center", label = "Centre" },
@@ -75,8 +81,9 @@ frames.groups = {
       -- healers only.
       cell = { arrangement = "rows", sort = "group", powerFilter = "healers",
           buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true,
-          showPets = false },
-      choices = { arrangement = frames.raidArrangements, sort = frames.raidSorts } },
+          showPets = false, previewSize = "40" },
+      choices = { arrangement = frames.raidArrangements, sort = frames.raidSorts,
+          previewSize = frames.raidPreviewSizes } },
     -- Main tanks and main assists, as Blizzard's raid frames list them, in a
     -- raid only: raid cells in a row above the raid grid, on their own (Aurochs).
     { unit = "maintank", name = "MainTank", label = "Main tanks", kind = "raid", capability = "raidFrames",
@@ -387,7 +394,9 @@ local function layoutPreview(holder, info, db)
     holder:SetSize(frames:GroupSize(info, db))
     frames:Position(holder, db.positions[info.unit])
     local colors = RAID_CLASS_COLORS or {}
+    local shown = tonumber(cfg.previewSize) or #holder.cells
     for i, cell in ipairs(holder.cells) do
+        cell:SetShown(i <= shown)
         cell:SetSize(cfg.width, cfg.height)
         cell:ClearAllPoints()
         if info.kind == "boss" then

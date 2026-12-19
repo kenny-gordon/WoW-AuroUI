@@ -210,6 +210,7 @@ function engine:OnLogin()
     self:SyncDualSpec(true)
     self.Spec:Refresh()
     self.Skin:Apply()
+    if self.BlizzardFonts then self.BlizzardFonts:Apply() end
     if self.Boxes then self.Boxes:Init() end
     self.Launcher:Register()
     self.loggedIn = true

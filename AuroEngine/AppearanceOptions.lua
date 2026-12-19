@@ -170,6 +170,9 @@ function engine:BuildAppearanceSettings()
         end
     end
     for _, setting in ipairs(self:BuildScaleSettings()) do settings[#settings + 1] = setting end
+    if self.BuildBlizzardFontSettings then
+        for _, setting in ipairs(self:BuildBlizzardFontSettings()) do settings[#settings + 1] = setting end
+    end
     if self.BuildReadabilitySettings then
         for _, setting in ipairs(self:BuildReadabilitySettings()) do settings[#settings + 1] = setting end
     end

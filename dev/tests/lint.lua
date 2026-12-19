@@ -519,7 +519,9 @@ for _, addon in ipairs(ADDONS) do
                         problems[#problems + 1] = path .. ":" .. number .. " uses the Blizzard template " .. name
                     end
                 end
-                if code:find("GameFont", 1, true) then
+                -- BlizzardFonts.lua restyles Blizzard's shared fonts (ENG-92); it
+                -- never draws with them.
+                if code:find("GameFont", 1, true) and not path:find("BlizzardFonts%.lua$") then
                     problems[#problems + 1] = path .. ":" .. number .. " uses a GameFont object; use engine.Media"
                 end
             end

@@ -429,6 +429,13 @@ assert(engine.Layout:SetUnlocked(true))
 local raidPreview = frames.grids.raid.preview
 assert(raidPreview and #raidPreview.cells == 40 and not raidPreview.hidden)
 assert(raidPreview.cells[7].points[1][4] == 106 and raidPreview.cells[7].points[1][5] == -42)
+-- ENG-97: the preview size shows the first 10 or 20 sample members.
+set("units.raid.previewSize", "20")
+assert(not raidPreview.cells[20].hidden and raidPreview.cells[21].hidden)
+set("units.raid.previewSize", "10")
+assert(not raidPreview.cells[10].hidden and raidPreview.cells[11].hidden)
+set("units.raid.previewSize", "40")
+assert(not raidPreview.cells[40].hidden)
 assert(engine.Layout:SetUnlocked(false))
 
 -- Raid frames as Blizzard's.

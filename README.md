@@ -422,7 +422,7 @@ AuroEngine.Layout:Register("MyModule", "key", {
 profile settings. `/auro unlock` (or `/auro layout`) shows a labeled mover for
 every active frame and a toolbar with **Grid**, **Snap** and **Lock**; Escape
 also locks. `/auro grid` toggles the screen-centred alignment grid, whose
-spacing (8-64) also sets snapping. `/auro positions [module]` resets every
+spacing (8-64) also sets snapping and whose opacity is 20% to 100%. `/auro positions [module]` resets every
 module's positions or one module's. Unlocking and resets are refused in combat;
 entering combat closes the editor and discards an unfinished drag.
 
@@ -532,6 +532,9 @@ default without overwriting the saved value. The palettes come from EverSuit.
 Its Scale section is Blizzard's UI scale (on or off, one percent at a time,
 64% to 100%, not in combat): AuroUI sizes are UI units, so that one scale
 sizes AuroUI with the rest of the interface on any screen.
+**Blizzard fonts**, off by default, puts the chosen font on Blizzard's shared
+fonts (game text, numbers, chat, quests, nameplates) at their own sizes; off
+gives each its own font back.
 The sidebar search matches module names and descriptions, setting labels and
 descriptions, and section headings. Matching settings retain their headings;
 unavailable modules can be found without evaluating their setting callbacks.

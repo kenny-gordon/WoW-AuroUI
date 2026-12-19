@@ -10,7 +10,9 @@ engine.DEFAULT_PROFILE = "Default"
 local engineDefaults = {
     profile = {
         appearance = { palette = "charcoal", accent = "gold", opacity = 1 },
-        layout = { grid = false, gridSize = 32, snap = false, align = true, preset = "aurochs", versions = {} },
+        -- ENG-92: Blizzard's shared fonts in the suite font.
+        blizzardFonts = false,
+        layout = { grid = false, gridSize = 32, gridOpacity = 1, snap = false, align = true, preset = "aurochs", versions = {} },
         modules = {},
     },
     char = {

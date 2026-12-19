@@ -38,6 +38,7 @@ Skin.lua
 Widgets.lua
 Dialogs.lua
 AppearanceOptions.lua
+BlizzardFonts.lua
 Readability.lua
 Layout.lua
 Boxes.lua

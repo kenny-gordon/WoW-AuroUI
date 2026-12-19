@@ -49,6 +49,14 @@ local function gridSize()
     return 32
 end
 
+-- ENG-97: how strongly the grid is drawn, 0.2 to 1.
+local function gridOpacity()
+    local saved = settings()
+    local opacity = saved and saved.gridOpacity
+    if type(opacity) == "number" and opacity >= 0.2 and opacity <= 1 then return opacity end
+    return 1
+end
+
 local function aligning()
     local saved = settings()
     return saved and saved.align ~= false and not saved.snap
@@ -778,6 +786,8 @@ local function refreshGrid()
         end
         grid.size = size
     end
+    grid.opacity = gridOpacity()
+    grid:SetAlpha(grid.opacity)
     grid:Show()
 end
 
@@ -901,7 +911,8 @@ function Layout:SetUnlocked(value)
     return true
 end
 
--- Toggles a boolean layout option ("grid", "snap" or "align") or sets the grid size.
+-- Toggles a boolean layout option ("grid", "snap" or "align") or sets the grid
+-- size or opacity.
 function Layout:SetOption(name, value)
     local saved = settings()
     if not saved then return nil, "Settings are not initialized." end
@@ -916,6 +927,11 @@ function Layout:SetOption(name, value)
             return nil, "Grid spacing must be a whole number from 8 to 64."
         end
         saved.gridSize = value
+    elseif name == "gridOpacity" then
+        if type(value) ~= "number" or value < 0.2 or value > 1 then
+            return nil, "Grid opacity must be from 20% to 100%."
+        end
+        saved.gridOpacity = value
     else
         return nil, "Unknown layout option."
     end
@@ -1010,6 +1026,11 @@ function engine:BuildLayoutSettings()
           description = "Distance between grid lines, used for snapping too.",
           get = function() return gridSize() end,
           set = function(value) assert(Layout:SetOption("gridSize", value)) end },
+        { type = "range", label = "Grid opacity", min = 0.2, max = 1, step = 0.05,
+          format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
+          description = "How strongly the grid is drawn. Lower it to see the frames under the grid.",
+          get = function() return gridOpacity() end,
+          set = function(value) assert(Layout:SetOption("gridOpacity", value)) end },
         { type = "toggle", label = "Snap dropped frames to grid",
           description = "A dropped frame's centre lands on the nearest grid point.",
           get = function() return saved.snap end,

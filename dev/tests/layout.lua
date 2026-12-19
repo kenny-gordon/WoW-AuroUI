@@ -189,6 +189,10 @@ for _, texture in ipairs(gridLines) do
     end
 end
 assert(centre and centre.colorTexture[1] == accent[1] and centre.colorTexture[4] == 0.6)
+-- ENG-97: the grid's opacity, 20% to 100%.
+assert(gridFrame.opacity == 1)
+assert(engine.Layout:SetOption("gridOpacity", 0.4) and gridFrame.opacity == 0.4)
+assert(not engine.Layout:SetOption("gridOpacity", 0.1) and not engine.Layout:SetOption("gridOpacity", "x"))
 
 -- Combat refuses unlocking and resets, closes the editor and discards drags.
 two.scripts.OnDragStart(two)
