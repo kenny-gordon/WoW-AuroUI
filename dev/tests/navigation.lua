@@ -422,7 +422,16 @@ state.facing = math.pi / 2
 tick()
 assert(near(miniPin.points[1][4], 100 * 70 / (466.667 / 2), 0.1), "a rotating minimap turns it")
 state.cvars.rotateMinimap, state.facing = "0", 0
-TomTom:RemoveWaypoint(north)
+-- UnitPosition's instance can differ from the map's for the same place (as
+-- on Forever): the player's position comes from the map, so the arrow points.
+local north0, west0 = env.C_Map.GetWorldPosFromMapPos(1429, vector(state.player[2], state.player[3]))
+local px, py = west0:GetXY()
+env.UnitPosition = function() return px, py, 0, 870 end
+tick()
+assert(near(nav:Distance(north), 100, 0.1) and arrow.state.mode == "point", "UnitPosition's instance is not trusted")
+env.UnitPosition = nil
+-- A copy saved before a reload removes it, as with TomTom (Questie's toggle).
+assert(TomTom:RemoveWaypoint({ 1429, 0.5, 0.45, title = "North" }) and not nav:IsValid(north), "removed by key")
 
 -- /way, /cway and /wayback --------------------------------------------------------------------------
 

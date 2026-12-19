@@ -69,14 +69,22 @@ function Geo.MapPosition(instance, wx, wy, mapID)
     return vectorXY(position)
 end
 
--- The player's world position: instance, wx, wy; or nil.
+-- The player's world position: instance, wx, wy; or nil. Taken from the
+-- player's map position through the same call as a waypoint's, because
+-- UnitPosition's instance can differ from GetWorldPosFromMapPos's for the
+-- same place (HereBeDragons keeps overrides for it), which made every
+-- waypoint look as if it were on another continent. UnitPosition only
+-- where the map gives no position (instances).
 function Geo.PlayerWorld()
+    local mapID, x, y = Geo.PlayerMap()
+    if x then
+        local instance, wx, wy = Geo.World(mapID, x, y)
+        if instance then return instance, wx, wy end
+    end
     local ok, wx, wy, _, instance = call(UnitPosition, "player")
     wx, wy, instance = ok and SafeNumber(wx) or nil, ok and SafeNumber(wy) or nil, ok and SafeNumber(instance) or nil
     if wx and wy and instance then return instance, wx, wy end
-    local mapID, x, y = Geo.PlayerMap()
-    if not x then return nil end
-    return Geo.World(mapID, x, y)
+    return nil
 end
 
 function Geo.Facing()

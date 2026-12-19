@@ -132,11 +132,14 @@ function nav:Add(m, x, y, opts)
     return uid
 end
 
+-- By key, as TomTom does: an addon may hand back a copy it saved before a
+-- reload (Questie does), and that removes the waypoint restored there.
 function nav:Remove(uid)
     if type(uid) ~= "table" then return false end
     local m = SafeNumber(uid[1])
     local byMap = m and self.waypoints[m]
     local key = m and self:Key(uid)
+    if byMap and key and byMap[key] then uid = byMap[key] end
     local found = byMap and byMap[key] == uid
     if found then
         byMap[key] = nil

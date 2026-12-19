@@ -79,7 +79,12 @@ global cannot be answered; none of the installed addons do.
 
 **Decision 2: positions.** Waypoints are UI map positions (0–1). Distances and
 directions come from world positions: `C_Map.GetWorldPosFromMapPos` for the
-waypoint, and `UnitPosition` or the player's map position for the player.
+waypoint, and the same call on the player's map position for the player;
+`UnitPosition` only where the map gives none (instances). On Forever
+`UnitPosition` can report another instance id than `GetWorldPosFromMapPos`
+for the same place, which made every waypoint look like another continent.
+Removing goes by key, as in TomTom, so a copy an addon saved before a reload
+(Questie's toggle) still removes the waypoint.
 Everything goes through `engine.IsSecret` and `pcall`. Another continent
 gives no distance: the arrow says so, unless the route has a step.
 
