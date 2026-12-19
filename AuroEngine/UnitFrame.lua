@@ -78,6 +78,9 @@ UnitFrame.defaults = {
     -- below minTextSize (hidden instead); on the top line when auras sit
     -- inside the bar.
     fitText = true, minTextSize = 10,
+    -- Name on the top line and the value on the bottom one when the health
+    -- bar has room for both (else one line), so a long name is not cut.
+    twoLineText = false,
 }
 UnitFrame.powerFilters = {
     { value = "all", label = "Everyone" },
@@ -565,12 +568,22 @@ local function setValueText(frame, text, power)
 end
 
 -- The name from the left, the value from the right: centred on the health
--- bar, or on its top line (textTop, textY below the top edge).
+-- bar, or on its top line (textTop, textY below the top edge). On two lines
+-- the name has the top line to itself and the value sits under it, right.
 local function anchorText(frame)
     local state = frame.auro
     local side = state.textTop and "TOP" or ""
     local y = state.textY or 0
     local name, value = frame.nameText, frame.valueText
+    if state.twoLines then
+        local pad, inset = state.linePad or 1, state.valueInset or 4
+        value:ClearAllPoints()
+        value:SetPoint("BOTTOMRIGHT", frame.health, "BOTTOMRIGHT", -inset, pad)
+        name:ClearAllPoints()
+        name:SetPoint("TOPLEFT", frame.health, "TOPLEFT", 4, -pad)
+        name:SetPoint("TOPRIGHT", frame.health, "TOPRIGHT", -inset, -pad)
+        return
+    end
     value:ClearAllPoints()
     value:SetPoint("RIGHT", frame.health, side .. "RIGHT", -(state.valueInset or 4), y)
     name:ClearAllPoints()
@@ -686,7 +699,7 @@ local function fitName(frame)
     local ok, width = pcall(text.GetStringWidth, text)
     if not (ok and known(width, "number")) then return end
     local room = state.healthWidth - 4 - (state.valueInset or 4)
-    if state.valueShown then room = room - valueWidth(frame, size) - 4 end
+    if state.valueShown and not state.twoLines then room = room - valueWidth(frame, size) - 4 end
     local natural = width * size / (state.nameSize or size)
     if natural > room and natural > 0 then
         local minimum = math.max(6, math.min(18, option(frame, "minTextSize")))
@@ -1124,6 +1137,12 @@ local function fitText(frame)
         end
     end
     state.textSize = size
+    state.twoLines, state.linePad = false, 0
+    local height = state.healthHeight
+    if option(frame, "twoLineText") and not state.textTop and not state.textHidden and type(height) == "number"
+        and height >= 2 * size + 4 then
+        state.twoLines, state.linePad = true, math.max(1, math.floor((height - 2 * size - 2) / 2))
+    end
     state.valueInset = 4 + (UnitFrame.BadgeInset and UnitFrame:BadgeInset(frame) or 0)
     frame.nameText:SetShown(not state.textHidden)
     frame.valueText:SetShown(state.valueShown and not state.textHidden)

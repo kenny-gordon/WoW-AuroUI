@@ -1,7 +1,10 @@
 -- Unit frame details (M5b), parts of the engine builder (UnitFrame.lua):
 --   * the 2D portrait and its combat feedback (damage and healing numbers);
---   * the detail row under the frame: level, leader, raid group, quest boss,
---     PvP (with the player's timer), threat and role;
+--   * the level badge on the portrait's bottom inner corner (Blizzard's
+--     place), with a short elite or rare mark (ElvUI's);
+--   * the detail row under the frame: level (when there is no portrait),
+--     leader, raid group, quest boss, PvP (with the player's timer), threat
+--     and role;
 --   * status icons on the top edge: combat, resting, role, a state icon
 --     (ready check, summon, resurrection, other phase) and pet happiness;
 --   * highlights: an aggro border and a mouseover wash.
@@ -80,6 +83,7 @@ end
 -- The detail row ------------------------------------------------------------------------------
 
 local CLASSIFICATIONS = { elite = "Elite", rare = "Rare", rareelite = "Rare elite", worldboss = "Boss" }
+local SHORT_CLASSIFICATIONS = { elite = "+", rare = "R", rareelite = "R+", worldboss = "B" }
 local THREAT_LABELS = { [1] = "High threat", [2] = "Losing aggro", [3] = "Aggro" }
 local ROLES = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
 
@@ -88,10 +92,11 @@ local function hex(r, g, b)
 end
 
 -- Level colored by difficulty, as Blizzard's target frame; "Boss" for ??.
-local function levelLabel(unit)
+-- short: the badge's form, "??" and a one or two letter mark.
+local function levelLabel(unit, short)
     local level = read(UnitEffectiveLevel or UnitLevel, unit)
     if type(level) ~= "number" then return end
-    local label = level < 0 and "Boss" or tostring(level)
+    local label = level < 0 and (short and "??" or "Boss") or tostring(level)
     local colorOf = GetCreatureDifficultyColor or GetQuestDifficultyColor
     local player = read(UnitIsPlayer, unit)
     if level > 0 and type(colorOf) == "function" and not (UnitIsUnit and read(UnitIsUnit, unit, "player")) then
@@ -101,10 +106,16 @@ local function levelLabel(unit)
         end
     end
     local classification = not player and read(UnitClassification, unit)
-    if classification and CLASSIFICATIONS[classification] and not (level < 0 and classification == "worldboss") then
-        label = label .. " " .. CLASSIFICATIONS[classification]
+    local names = short and SHORT_CLASSIFICATIONS or CLASSIFICATIONS
+    if classification and names[classification] and not (level < 0 and classification == "worldboss") then
+        label = label .. (short and "" or " ") .. names[classification]
     end
     return label
+end
+
+-- The level goes on the portrait while one is shown, else in the detail row.
+local function levelOnPortrait(frame)
+    return option(frame, "showLevel") and option(frame, "showPortrait") and frame.portrait and true or false
 end
 
 -- The unit's raid group number, or nil outside a raid.
@@ -157,7 +168,7 @@ end
 function UnitFrame:DetailText(frame)
     local unit, parts = frame.unit, {}
     local function add(text) if text then parts[#parts + 1] = text end end
-    if option(frame, "showLevel") then add(levelLabel(unit)) end
+    if option(frame, "showLevel") and not levelOnPortrait(frame) then add(levelLabel(unit)) end
     if option(frame, "showRole") then
         add(ROLES[read(UnitGroupRolesAssigned, unit) or ""])
         if type(GetPartyAssignment) == "function" then
@@ -191,7 +202,7 @@ local DETAIL_KEYS = { "showLevel", "showRole", "showLeader", "showGroup", "showQ
 
 function UnitFrame:ShowsDetails(frame)
     for _, key in ipairs(DETAIL_KEYS) do
-        if option(frame, key) then return true end
+        if option(frame, key) and not (key == "showLevel" and levelOnPortrait(frame)) then return true end
     end
     return false
 end
@@ -199,8 +210,9 @@ end
 -- The detail row's height under a frame with these options: its text and a
 -- little room (0 when nothing is shown there).
 function UnitFrame:DetailHeight(cfg, shared)
+    local portrait = self:Resolve(cfg, shared, "showPortrait")
     for _, key in ipairs(DETAIL_KEYS) do
-        if self:Resolve(cfg, shared, key) then return math.max(8, self:Resolve(cfg, shared, "textSize") - 1) + 3 end
+        if self:Resolve(cfg, shared, key) and not (key == "showLevel" and portrait) then return math.max(8, self:Resolve(cfg, shared, "textSize") - 1) + 3 end
     end
     return 0
 end
@@ -214,7 +226,29 @@ local function tick(clock, elapsed)
     UnitFrame:UpdateDetails(clock.owner)
 end
 
+-- The badge fits its text; a width the client will not give takes a guess.
+local function updateBadge(frame)
+    local badge = frame.levelBadge
+    if not badge then return end
+    local label = levelOnPortrait(frame) and frame.portrait:IsShown() and levelLabel(frame.unit, true)
+    if not label then
+        badge.text:SetText("")
+        badge:Hide()
+        return
+    end
+    badge.text:SetText(label)
+    local size = math.max(8, option(frame, "textSize") - 1)
+    local ok, width = pcall(badge.text.GetStringWidth, badge.text)
+    if not ok or isSecret(width) or type(width) ~= "number" or width <= 0 then
+        width = #label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") * size * 0.6
+    end
+    badge:SetSize(math.ceil(width) + 6, size + 4)
+    badge:Show()
+end
+UnitFrame.UpdateLevelBadge = function(_, frame) updateBadge(frame) end
+
 function UnitFrame:UpdateDetails(frame)
+    updateBadge(frame)
     local text = frame.detailText
     if not text then return end
     if not self:ShowsDetails(frame) then
@@ -344,6 +378,14 @@ local function build(frame)
     local overlay = frame.overlay
     frame.detailText = overlay:CreateFontString(nil, "OVERLAY")
     frame.detailText:SetWordWrap(false)
+    local badge = CreateFrame("Frame", nil, overlay)
+    engine.Skin:Flat(badge, "surface", "border")
+    badge:SetFrameLevel(overlay:GetFrameLevel() + 1)
+    badge.text = badge:CreateFontString(nil, "OVERLAY")
+    badge.text:SetPoint("CENTER", 0, 0)
+    badge.text:SetWordWrap(false)
+    badge:Hide()
+    frame.levelBadge = badge
     frame.pvpClock = CreateFrame("Frame", nil, frame)
     frame.pvpClock.owner = frame
     local feedback = CreateFrame("Frame", nil, overlay)
@@ -408,6 +450,14 @@ local function configure(frame)
     text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -1)
     text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -1)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
+    -- The level badge on the portrait's bottom corner toward the bars.
+    local badge = frame.levelBadge
+    UnitFrame:StyleText(frame, badge.text, math.max(8, size - 1))
+    badge:ClearAllPoints()
+    if frame.portrait then
+        local corner = right and "BOTTOMLEFT" or "BOTTOMRIGHT"
+        badge:SetPoint(corner, frame.portrait, corner, 0, 0)
+    end
     frame.feedback:ClearAllPoints()
     frame.feedback:SetAllPoints(frame.portrait or frame)
     if not (frame.portrait and option(frame, "showPortrait")) then frame.feedback:Hide() end
@@ -422,6 +472,10 @@ end
 
 local function clear(frame)
     if frame.portrait then frame.portrait:SetTexture(nil) end
+    if frame.levelBadge then
+        frame.levelBadge.text:SetText("")
+        frame.levelBadge:Hide()
+    end
     if frame.detailText then
         frame.detailText:SetText("")
         frame.pvpClock:SetScript("OnUpdate", nil)

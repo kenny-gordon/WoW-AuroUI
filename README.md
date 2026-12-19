@@ -574,14 +574,18 @@ text, number style, the missing-health color, power bar height, text size,
 name length and the tooltip mode (always, out of combat, with Shift, never).
 Text uses Blizzard's font by default; **Text style** offers Inter with a
 shadow, Inter outlined or the Appearance font. Restricted values still show in
-combat; anything that cannot be shown reads "?". With **Fit text** on, a long
-name shrinks toward **Smallest text** before it is cut. The player and pet frames
+combat; anything that cannot be shown reads "?". The solo frames put the name
+on the top line and the health number on the bottom one (**Name and health on
+two lines**; a health bar too short for two keeps one). With **Fit text** on, a
+long name shrinks toward **Smallest text** before it is cut. The player and pet frames
 follow vehicles. **Fade player and pet out of combat** fades them while nothing
 needs them. Cast bars show above the target and focus frames.
 The player, target and focus frames have a portrait with combat feedback;
 every frame has health prediction (incoming heals, absorbs, heal absorbs,
 lost maximum health). The player,
-target and focus frames show level, leader and PvP under the frame (the
+target and focus frames show their level on a badge at the portrait's bottom
+corner (in the row under the frame when the portrait is off), and leader and
+PvP under the frame (the
 player's PvP timer counts down; the player also shows its raid group, target
 and focus quest bosses), and the player shows combat and resting icons.
 Advanced settings add threat, role text and icon, ready check, summon,

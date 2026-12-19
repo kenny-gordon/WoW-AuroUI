@@ -1202,3 +1202,11 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
   their names get the whole width. **Portrait** on brings one back.
 - [ ] A druid in bear or cat form: the mana bar sits on the top edge of the
   player frame, beside the portrait, sharing its border.
+- [ ] Player, target and focus: the name is on the top line of the health
+  bar, uncut ("Landcare Australia" in full), and the health number on the
+  bottom line at the right, in combat too. **Name and health on two lines**
+  off gives one line back.
+- [ ] The level sits on a small badge at the portrait's bottom corner toward
+  the bars, coloured by difficulty, with + for elite, R for rare, R+ for rare
+  elite and ?? for a boss. The row under the frame no longer shows the
+  level; **Portrait** off puts it back there.

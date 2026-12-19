@@ -84,6 +84,9 @@ for _, info in ipairs(everyFrame) do
         dispelHighlight = true, dispelOnlyMine = false,
         -- M5e: text fitted to the health bar, never below 10 (EverSuit's).
         fitText = true, minTextSize = 10,
+        -- Name and health on two lines where the health bar has room: the
+        -- solo frames (group cells keep one line).
+        twoLineText = not info.group,
     }
     -- M5e group cells, as EverSuit's: no portrait; role, ready check and
     -- summon icons; aggro, target and mouseover borders; the debuffs you can
@@ -531,6 +534,9 @@ for _, info in ipairs(everyFrame) do
         description = "How large numbers are shortened." })
     frameSetting({ type = "range", key = "textSize", label = "Text size", min = 8, max = 18, step = 1,
         description = "The size of the name and numbers." })
+    frameSetting({ type = "toggle", key = "twoLineText", label = "Name and health on two lines",
+        description = "The name takes the top line and the health number the bottom one, so long names fit. "
+            .. "A health bar too short for two lines keeps one." })
     frameSetting({ type = "toggle", key = "fitText", label = "Fit text to the frame",
         description = "Smaller text on a short health bar; on compact cells with auras inside, the name and "
             .. "health go on the line above them." })
@@ -726,7 +732,7 @@ handle = engine:RegisterModule(addonName, {
     title = "Unit Frames",
     minApi = 3,
     secure = true,
-    version = 5,
+    version = 6,
     -- Another group addon with a higher weight takes the groups over.
     provides = { partyFrames = 100, raidFrames = 100 },
     enabledByDefault = false,
@@ -774,6 +780,13 @@ handle = engine:RegisterModule(addonName, {
             for _, info in ipairs(frames.units) do
                 local saved = data.units[info.unit]
                 if not info.main and not info.group and type(saved) == "table" then saved.showPortrait = false end
+            end
+        end
+        -- Version 6 puts the solo frames' name and health on two lines.
+        if from < 6 then
+            for _, info in ipairs(frames.units) do
+                local saved = data.units[info.unit]
+                if type(saved) == "table" then saved.twoLineText = true end
             end
         end
     end,

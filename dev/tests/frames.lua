@@ -347,6 +347,24 @@ end
 state.names.target = string.rep("W", 60)
 target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
 assert(target.auro.nameSize and target.auro.nameSize < target.auro.textSize, "the long name kept its size")
+-- Two lines (the solo frames' default): the name has the top line to itself
+-- and the value sits under it on the right, so a name that only fails to fit
+-- beside the value keeps its size.
+assert(target.auro.twoLines and target.auro.linePad >= 1)
+assert(target.nameText.points[1][1] == "TOPLEFT" and target.nameText.points[2][1] == "TOPRIGHT")
+assert(target.valueText.points[1][1] == "BOTTOMRIGHT" and target.valueText.points[1][2] == target.health)
+state.names.target = string.rep("W", 28)
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+assert(target.auro.nameSize == target.auro.textSize, "two lines: the name keeps its size")
+set("units.target.twoLineText", false)
+target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
+assert(not target.auro.twoLines and target.auro.nameSize < target.auro.textSize, "one line: it shrinks")
+assert(target.nameText.points[2][3] == "LEFT" and target.nameText.points[2][2] == target.valueText)
+set("units.target.twoLineText", true)
+set("units.target.height", 30)
+assert(not target.auro.twoLines, "a short health bar keeps one line")
+set("units.target.height", 60)
+assert(target.auro.twoLines)
 state.names.target = nil
 client.methods.GetStringWidth = stringWidth
 target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
@@ -766,6 +784,9 @@ local function details(frame, event, unit)
     frame.scripts.OnEvent(frame, event or "UNIT_LEVEL", unit or frame.unit)
     return frame.detailText.text
 end
+-- Without a portrait the level is in the row (the badge test is below).
+set("units.player.showPortrait", false)
+set("units.target.showPortrait", false)
 assert(details(player) == "60", "the player's own level is not colored")
 assert(anchor(player.detailText, "TOPLEFT")[3] == "BOTTOMLEFT" and player.detailText.justifyH == "LEFT")
 assert(target.detailText.justifyH == "RIGHT", "the row leans to the portrait's side")
@@ -815,6 +836,32 @@ env.UnitGroupRolesAssigned = function() return state.role end
 env.GetPartyAssignment = function(kind) return kind == "MAINTANK" end
 assert(details(player, "PLAYER_ROLES_ASSIGNED") == "60  Tank  Main tank")
 set("units.player.showRole", false)
+
+-- With a portrait the level is a badge on its bottom corner toward the bars
+-- (Blizzard's place), with ElvUI's short marks; the row keeps the rest.
+set("units.player.showPortrait", true)
+set("units.target.showPortrait", true)
+state.classification.target = "elite"
+details(player)
+local badge = player.levelBadge
+assert(not badge.hidden and badge.text.text == "60" and player.detailText.text == "")
+assert(anchor(badge, "BOTTOMRIGHT")[2] == player.portrait, "the player's badge sits on the portrait's right corner")
+assert(details(target) == "" and target.levelBadge.text.text == "|cffff800062|r+")
+assert(anchor(target.levelBadge, "BOTTOMLEFT")[2] == target.portrait)
+state.level.target, state.classification.target = -1, "worldboss"
+details(target, "UNIT_CLASSIFICATION_CHANGED")
+assert(target.levelBadge.text.text == "??")
+state.level.target = secret
+details(target)
+assert(target.levelBadge.hidden, "a restricted level shows no badge")
+state.level.target, state.classification.target = 62, nil
+state.leader = "player"
+assert(details(player, "PARTY_LEADER_CHANGED") == "Leader" and badge.text.text == "60")
+state.leader = nil
+set("units.player.showLevel", false)
+assert(badge.hidden, "Level off hides the badge")
+set("units.player.showLevel", true)
+assert(not badge.hidden)
 
 -- Status icons along the top edge, packed from the portrait's corner.
 local icons = player.statusIcons
@@ -1038,7 +1085,7 @@ data.units.player.width, data.units.player.height = 200, 36
 data.positions.player = { x = -230, y = -140 }
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
-assert(engine.modules.AuroFrames.status == "ready" and data._version == 5)
+assert(engine.modules.AuroFrames.status == "ready" and data._version == 6)
 assert(data.showHealthText == nil and data.units.player.healthFormat == "none" and data.units.focus.display == "blizzard")
 assert(data.units.focus.enabled == nil and data.units.player.width == 260 and data.positions.player.point == "BOTTOMRIGHT")
 assert(env.FocusFrame:GetParent() == env.UIParent and env.PlayerFrame:GetParent() == hidden)
@@ -1049,7 +1096,7 @@ data._version = 3
 data.positions.pet.y, data.positions.targettarget.y, data.positions.targettarget.x = 0, 0, 300
 engine, frames = boot()
 hidden = engine.Cleaner.hiddenParent
-assert(data._version == 5 and data.positions.pet.y == 183 and data.positions.targettarget.y == 0)
+assert(data._version == 6 and data.positions.pet.y == 183 and data.positions.targettarget.y == 0)
 
 -- Version 4 had portraits on the small frames: they come off; the main
 -- frames keep theirs.
@@ -1057,10 +1104,17 @@ data._version = 4
 data.units.pet.showPortrait, data.units.targettarget.showPortrait = true, true
 data.units.focustarget.showPortrait, data.units.target.showPortrait = true, true
 engine, frames = boot()
-assert(data._version == 5 and data.units.pet.showPortrait == false and data.units.targettarget.showPortrait == false)
+assert(data._version == 6 and data.units.pet.showPortrait == false and data.units.targettarget.showPortrait == false)
 assert(data.units.focustarget.showPortrait == false and data.units.target.showPortrait == true)
 local small = frames.created.targettarget.portrait
 assert(not (small and small:IsShown()) and frames.created.target.portrait:IsShown())
+
+-- Version 5 had the name and health on one line: the solo frames take two.
+data._version = 5
+data.units.player.twoLineText, data.units.pet.twoLineText = false, false
+engine, frames = boot()
+assert(data._version == 6 and data.units.player.twoLineText == true and data.units.pet.twoLineText == true)
+assert(data.units.party.twoLineText == false, "group cells keep one line")
 print("AuroFrames: solo frames, formats, colors, status, frame types, vehicle, tooltips, fader, anchored "
     .. "positions, settings, combat deferral, reload, profiles, repair, migration, portraits, details, icons, "
     .. "highlights and prediction passed")
