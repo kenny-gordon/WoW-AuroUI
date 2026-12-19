@@ -456,6 +456,24 @@ engine:RegisterModule("Commands", { command = "example", setup = function() end,
     onCommand = function(rest) commandArgs = rest end })
 env.SlashCmdList.AUROENGINE("example test value")
 assert(commandArgs == "test value")
+-- ENG-11: /a<command> runs the same handler; a slash another addon owns is
+-- left alone; a module can name its own shortcut or have none.
+assert(env.SLASH_AUROUI_AEXAMPLE1 == "/aexample")
+env.SlashCmdList.AUROUI_AEXAMPLE("  short value ")
+assert(commandArgs == "short value")
+env.SLASH_SOMEONEELSE1 = "/ATAKEN"
+local taken = engine:RegisterModule("Taken", { command = "taken", setup = function() end, onCommand = function() end })
+assert(taken.shortcut == "ataken" and taken.shortcutSlash == nil and env.SlashCmdList.AUROUI_ATAKEN == nil)
+local named = engine:RegisterModule("Named", { command = "named", shortcut = "nm", setup = function() end,
+    onCommand = function(rest) commandArgs = "named " .. rest end })
+env.SlashCmdList.AUROUI_NM("x")
+assert(commandArgs == "named x" and named.shortcutSlash == "/nm")
+local quiet = engine:RegisterModule("Quiet", { command = "quiet", shortcut = false, setup = function() end,
+    onCommand = function() end })
+assert(quiet.shortcut == nil and env.SlashCmdList.AUROUI_AQUIET == nil)
+assert(not pcall(engine.RegisterModule, engine, "Twin", { command = "twin", shortcut = "nm",
+    setup = function() end, onCommand = function() end }))
+assert(not pcall(engine.RegisterModule, engine, "Loose", { shortcut = "loose", setup = function() end }))
 for _, command in ipairs({ "example", "profile", "reset", "db" }) do
     assert(not pcall(engine.RegisterModule, engine, "Reserved" .. command, {
         command = command, setup = function() end, onCommand = function() end }))

@@ -82,6 +82,27 @@ assert(alice.engine:SendMessage("Feature", "Shared", "hello", {channel = "GUILD"
 assert(world:runUntil(function() return done and #bob.messages == 1 end, 10))
 assert(done == "sent" and bob.messages[1].payload == "hello" and bob.messages[1].peer == "Alice")
 
+-- ENG-107: a receipt is passed to the transport on whispers, and the
+-- completion waits for the peer's confirmation.
+ok, failure = alice.engine:SendMessage("Feature", "Shared", "hello", {channel = "WHISPER", target = "Bob"}, {
+    canSend = options.canSend, onComplete = options.onComplete, receipt = "yes",
+})
+assert(not ok and failure.code == "E_ARGUMENT")
+local whispered = {}
+for _, peer in ipairs({ alice, bob }) do
+    assert(peer.engine:RegisterMessageType("Feature", "Direct", {
+        maxBytes = 10, authorize = function(_, context) return context.channel == "WHISPER" end,
+        onMessage = function(payload) whispered[#whispered + 1] = payload end,
+    }))
+end
+done = nil
+assert(alice.engine:SendMessage("Feature", "Direct", "hi", {channel = "WHISPER", target = "Bob"}, {
+    canSend = options.canSend, onComplete = options.onComplete, onError = options.onError, receipt = true,
+}))
+assert(world:runUntil(function() return done end, 20))
+assert(done == "received" and whispered[1] == "hi", tostring(done))
+assert(alice.engine:UnregisterMessageType("Feature", "Direct") and bob.engine:UnregisterMessageType("Feature", "Direct"))
+
 done, bob.allowed = nil, false
 assert(alice.engine:SendMessage("Feature", "Shared", "hello", {channel = "GUILD"}, options))
 assert(world:runUntil(function() return done end, 10))

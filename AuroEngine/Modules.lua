@@ -3,6 +3,7 @@ local _, engine = ...
 engine.modules = {}
 local order = {}
 local commands = {}
+local shortcuts = {}
 local reserved = { allow = true, blizzard = true, controls = true, cpu = true, db = true, debug = true, disable = true, enable = true, export = true, grid = true,
     help = true, import = true, layout = true, lock = true, logs = true, minimap = true, modules = true, options = true,
     positions = true, probe = true, profile = true, report = true, reset = true, unlock = true, version = true }
@@ -108,7 +109,19 @@ function engine:RegisterModule(name, options)
     else
         assert(options.onCommand == nil, "AuroEngine: module command name is required.")
     end
-    local module = setmetatable({ name = name, options = options, status = "pending" },
+    -- ENG-11: a module with a command also answers /a<command> unless it
+    -- names its own shortcut or turns it off with shortcut = false.
+    local shortcut = options.shortcut
+    if shortcut == nil and options.command then shortcut = "a" .. options.command end
+    if shortcut ~= nil and shortcut ~= false then
+        assert(options.command and type(shortcut) == "string" and shortcut:match("^[a-z][a-z0-9_]*$"),
+            "AuroEngine: module shortcut must be a lowercase identifier on a module with a command.")
+        assert(shortcut ~= "auro" and not shortcuts[shortcut],
+            "AuroEngine: module shortcut is already in use: " .. shortcut)
+    else
+        shortcut = nil
+    end
+    local module = setmetatable({ name = name, options = options, status = "pending", shortcut = shortcut },
         { __index = self.ModuleHandle })
     self:BindSettings(module)
     if options.minApi and options.minApi > self.apiVersion then
@@ -119,12 +132,50 @@ function engine:RegisterModule(name, options)
     self.modules[name] = module
     order[#order + 1] = module
     if options.command then commands[options.command] = module end
-    if self.loggedIn then self:RunPendingModules() end
+    if shortcut then shortcuts[shortcut] = module end
+    if self.loggedIn then
+        self:RegisterShortcuts()
+        self:RunPendingModules()
+    end
     return module
 end
 
 function engine:GetModuleByCommand(command)
     return commands[command]
+end
+
+-- ENG-11: registers each module's shortcut once, at login (when the other
+-- addons have registered theirs) or when the module arrives later. A slash
+-- command the client already knows stays with its owner; the module's
+-- shortcutSlash is then nil and /auro <command> still works.
+local registeredShortcuts = {}
+local function knownSlashes()
+    local known = {}
+    for key, value in pairs(_G) do
+        if type(key) == "string" and key:find("^SLASH_") and type(value) == "string" then
+            known[value:lower()] = true
+        end
+    end
+    return known
+end
+
+function engine:RegisterShortcuts()
+    local known
+    for _, module in ipairs(order) do
+        if module.shortcut and not registeredShortcuts[module] then
+            registeredShortcuts[module] = true
+            known = known or knownSlashes()
+            local slash = "/" .. module.shortcut
+            if not known[slash] then
+                local key = "AUROUI_" .. module.shortcut:upper()
+                _G["SLASH_" .. key .. "1"] = slash
+                SlashCmdList[key] = function(message)
+                    self:RunModuleCommand(module, (message or ""):match("^%s*(.-)%s*$"))
+                end
+                module.shortcutSlash = slash
+            end
+        end
+    end
 end
 
 -- The name players see: the module's title, else its name. Settings pages
@@ -162,6 +213,7 @@ function engine:OnLogin()
     if self.Boxes then self.Boxes:Init() end
     self.Launcher:Register()
     self.loggedIn = true
+    self:RegisterShortcuts()
     self:RunPendingModules()
     self:CheckVersions()
     self:StartVersionNotice()

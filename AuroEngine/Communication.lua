@@ -26,6 +26,12 @@ local function authorize(peer, context)
     if context.messageType == "versionQuery" or context.messageType == "versionReply" then
         return versionService
     end
+    -- ENG-107: the confirmation of a whisper the module already accepted
+    -- (sent), or of one of our own (received); the transport matches it to
+    -- the waiting message and peer.
+    if context.messageType == "receipt" then
+        return context.channel == "WHISPER"
+    end
     local handler = handlers[context.messageType]
     local allowed = ready(handler) and allows(handler, peer, context) or false
     if allowed then context[authorizationKey] = handler end
@@ -134,14 +140,21 @@ function engine:SendMessage(owner, kind, payload, route, options)
     end
     if isSecret(payload) or type(payload) ~= "string" or type(options) ~= "table"
         or type(options.onComplete) ~= "function" or type(options.canSend) ~= "function"
-        or (options.receipt ~= nil and options.receipt ~= false) then
-        return failure("E_ARGUMENT", "Messages require bytes, completion and consent callbacks; receipts are not supported.")
+        or (options.receipt ~= nil and options.receipt ~= false and options.receipt ~= true) then
+        return failure("E_ARGUMENT", "Messages require bytes, completion and consent callbacks.")
+    end
+    -- ENG-107: the transport confirms delivery only on whispers; the
+    -- completion then reports "received" once the peer has the message.
+    local receipt = options.receipt == true
+    if receipt and (type(route) ~= "table" or route.channel ~= "WHISPER") then
+        return failure("E_ARGUMENT", "Receipts are only available on whispers.")
     end
     if #payload > handler.maxBytes then return failure("E_OVERSIZE", "Message exceeds its type limit.") end
     engine.Log:Note(owner, "sending " .. kind .. " (" .. #payload .. " bytes)")
     return endpoint:Send(kind, payload, route, {
         onComplete = options.onComplete, onError = options.onError, onProgress = options.onProgress,
         priority = options.priority, deadline = options.deadline, single = options.single,
+        receipt = receipt,
         canSend = function(context)
             return handlers[kind] == handler and ready(handler) and options.canSend(context) == true
         end,

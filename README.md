@@ -190,7 +190,10 @@ choice); `handle:IsEnabled()` says whether it is running now. In game,
 `/auro modules` lists each module as on, off or failed, and
 `/auro enable <module>` or `/auro disable <module>` turns one on or off.
 `<module>` may be the addon name (AuroFrames), the menu title (Unit Frames)
-or the module's command (frames). An optional `title` in `RegisterModule`
+or the module's command (frames). Each module's command also works on its
+own as `/a<command>` (`/abags`, `/achat`, ...) unless another addon already
+uses that slash command; `shortcut` in `RegisterModule` names a different one
+and `shortcut = false` turns it off. An optional `title` in `RegisterModule`
 sets the name players see in the settings window, mover labels and chat
 messages; the addon name stays the key for saved settings and logs.
 
@@ -546,8 +549,9 @@ the shared `AUROUI` protocol-1 endpoint on demand; unregister the type with
 `canSend` callbacks. Consent is rechecked as each packet is sent, and removing
 the type or stopping its module cancels unsent work. The transport's `onError`,
 `onProgress`, `priority`, `deadline` and `single` options are also supported.
-Receipts are not yet exposed by this router; version queries are used only
-by the engine's version notice. AuroComm's W1
+`receipt = true` on a whisper completes with `delivery = "received"` once
+the peer has the message; other routes refuse a receipt. Version queries are
+used only by the engine's version notice. AuroComm's W1
 wire format is not compatible with EverSuit. No data is shared automatically.
 
 **Profiles.** New characters use the shared **Default** profile. Every profile

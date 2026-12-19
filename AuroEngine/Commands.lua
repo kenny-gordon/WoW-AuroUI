@@ -92,6 +92,18 @@ local function blizzardCommand(rest)
     say("use /auro blizzard hide|restore <group|all> to check hiding by hand (until /reload).")
 end
 
+-- A module's command, from /auro <command> or its shortcut (ENG-11).
+function engine:RunModuleCommand(module, rest)
+    if not self.ace then
+        say((self.dbError or "AuroUI has not started yet.") .. " Type /auro db for details.")
+    elseif module.status ~= "ready" then
+        say(self:ModuleTitle(module.name) .. " is " .. module.status .. (module.problem and (": " .. module.problem) or "."))
+    else
+        module.options.onCommand(rest)
+        self:RefreshOptions()
+    end
+end
+
 SLASH_AUROENGINE1 = "/auro"
 SlashCmdList.AUROENGINE = function(message)
     local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -101,6 +113,7 @@ SlashCmdList.AUROENGINE = function(message)
         say("/auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
             .. " /auro positions [module] resets positions;"
             .. " /auro layout aurochs|classic|modern picks a layout.")
+        say("Each module's command also works as /a<command>, such as /abags or /achat, unless another addon uses it.")
         say("/auro modules lists modules; /auro enable|disable <module> turns one on or off;"
             .. " /auro allow <module> runs one that a conflict paused.")
         say("/auro export shows this profile as text to share; /auro import adds a pasted profile.")
@@ -229,11 +242,8 @@ SlashCmdList.AUROENGINE = function(message)
         local module = engine:GetModuleByCommand(command)
         if not module then
             say("unknown command. Use /auro help.")
-        elseif module.status ~= "ready" then
-            say(engine:ModuleTitle(module.name) .. " is " .. module.status .. (module.problem and (": " .. module.problem) or "."))
         else
-            module.options.onCommand(rest)
-            engine:RefreshOptions()
+            engine:RunModuleCommand(module, rest)
         end
     end
 end

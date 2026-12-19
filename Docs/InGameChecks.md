@@ -104,6 +104,9 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
 - [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
   version and no warning at login.
 - [ ] `/auro help` lists the new commands.
+- [ ] Shortcuts (ENG-11): `/abags`, `/abars`, `/aframes`, `/aplates`,
+  `/atips`, `/apanel`, `/amaps`, `/achat`, `/ameter`, `/aalts` and `/aclick`
+  each do what `/auro <command>` does. With a module off, its shortcut says so.
 - [ ] Nothing in BugSack during any of the above.
 
 ## M3a: Engine look

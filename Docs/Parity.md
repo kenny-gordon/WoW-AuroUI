@@ -65,7 +65,7 @@ checks in [Acceptance](#acceptance).
 | ENG-08 | Engine events for other addons (`ModuleReady`, `ModulePaused`, `MediaChanged`, `SkinChanged`, `GeometryChanged`, `MoverSaved`, `LayoutShared`, `LayoutInsetsChanged`) | Done | `engine:On`/`Fire` on CallbackHandler (D2): `ProfileChanged`, `SpecChanged`, `ModuleReady`, `ModuleFailed`, `ModuleEnabled`, `ModuleDisabled`, `SkinChanged`, `LayoutChanged`, `OptionChanged`. Media, mover-saved and shared-layout events come with M3/M4. M5a: `LayoutUnlocked`. 2026-12: `ModulePaused` (name, conflicting addon); `MediaChanged`, `LayoutShared`, `ScaleChanged` and `InsetsChanged` fire; a saved mover fires `LayoutChanged` (owner, key), which stands for EverSuit's `MoverSaved` and `GeometryChanged`. |
 | ENG-09 | Named shared layout values (`Layout:Publish/GetShared`) so modules coordinate without reading each other's frames | Done | M4b: a name belongs to its publisher until cleared; cleared when the module turns off. Bottom stack kept (`SetBottomStack`). |
 | ENG-10 | Modules that load on demand start immediately | Done | Registration after login runs setup at once. |
-| ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | — | AuroUI has `/auro <module>` only. Decide whether to add shortcuts. |
+| ENG-11 | Module shortcut slash commands (`/ef`, `/eb`, ...) and command aliases | Done | Finish review (2026-12): each module with a command also answers `/a<command>` (`/abags`, `/abars`, `/aframes`, `/aplates`, `/atips`, `/apanel`, `/amaps`, `/achat`, `/ameter`, `/aalts`, `/aclick`), through the same path as `/auro <command>`. `shortcut` names another or `false` turns it off. A slash command another addon already registered is left to it. In-game check pending. |
 | ENG-12 | Restricted-value helpers in one place (`IsSecret`, `SafeNumber`, `SafeString`, restricted tables) | Done | `AuroEngine.IsSecret`, `SafeNumber`, `SafeString`. `dev/tests/lint.lua` refuses direct `issecretvalue`/AuroClient use in module code. Restricted tables come with the modules that need them. |
 
 ### Profiles and saved data
@@ -158,7 +158,7 @@ checks in [Acceptance](#acceptance).
 | ENG-104 | Local version mismatch check between engine and modules | Done | TOC `## Version`; one chat line at login on mismatch; `/auro version`. |
 | ENG-105 | Peer version notices (guild/group), opt-out | Done | December gap review: the `AUROUI` endpoint answers version queries for the session; 20 seconds after login the engine asks its guild and group, and a newer release in a reply prints "a newer AuroUI (x) is out" once per session. `/auro version notice` turns the notice off (per account); answering stays on. In-game check pending. |
 | ENG-106 | Shared communication transport | Done | Typed router on `AUROUI` protocol 1 (`RegisterMessageType`, `SendMessage`). |
-| ENG-107 | Receipts and version queries in the router | — | |
+| ENG-107 | Receipts and version queries in the router | Done | Version queries: ENG-105. Finish review (2026-12): `SendMessage(..., { receipt = true })` on a whisper completes with `delivery = "received"` once the peer confirms; other routes refuse a receipt. |
 
 ### Blizzard UI services
 
