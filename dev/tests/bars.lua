@@ -355,7 +355,28 @@ for _, name in ipairs({ "classic", "modern" }) do
     assert(at("2").point == "BOTTOMLEFT" and at("2").x == -601 and at("2").y == 88 and at("3").point == "BOTTOMRIGHT" and at("3").x == 591)
     assert(at("stance").x == -601 and at("pet").x == -39, "the rows above share bar 1's and the status bars' edges")
     assert(at("4").point == "RIGHT" and at("4").x == -5 and at("5").x == -55)
-    assert(at("micro").relPoint == "BOTTOM" and at("micro").x == -34.5 and at("bags").x == 274.5)
+    -- Game icons and flat bags share bar 1's line: from its right edge, a gap
+    -- away, to the row's right edge (591), level with bar 1's buttons.
+    local menuSize, menuGap = bars:MenuButtonSize()
+    assert(at("micro").relPoint == "BOTTOM" and at("micro").point == "BOTTOMLEFT" and at("micro").x == -39 + menuGap - 2)
+    assert(at("bags").point == "BOTTOMRIGHT" and at("bags").x == 591 + 2 and at("micro").y == at("bags").y)
+    assert(menuSize <= bars:ButtonSize("1"))
+    -- Bar 1's buttons too large for the line: the menus' buttons shrink to fit it.
+    bars.db.bars["1"].size = 64
+    bars:ApplyNow()
+    bars:ApplyNow()
+    local fitted = bars:MenuButtonSize()
+    local micro, bags = bars.menus.micro.frame, bars.menus.bags.frame
+    assert(fitted < 64 and fitted > 0, "fitted " .. tostring(fitted))
+    assert(at("micro").x + 2 + micro:GetWidth() <= at("bags").x - 2 - bags:GetWidth(), "the menus do not overlap")
+    bars.db.bars["1"].size = savedSize
+    bars:ApplyNow()
+    -- Blizzard's look keeps Blizzard's spots.
+    set("micro.look", "blizzard")
+    set("bags.look", "blizzard")
+    assert(at("micro").x == -34.5 and at("bags").point == "BOTTOMLEFT" and at("bags").x == 274.5)
+    set("micro.look", "icons")
+    set("bags.look", "flat")
     assert(not bars.db.bars["1"].moved and not bars.db.bars["2"].moved and not bars.db.micro.moved)
     assert(near(engine.Layout:GetBottomStack(), 137 + 30), "the stance bar on top of bar 2")
     -- Blizzard's shape: 12 buttons of 45 with 2 between; bars 4 and 5 as columns; the player's own sizes stay saved.

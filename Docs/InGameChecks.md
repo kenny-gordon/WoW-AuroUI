@@ -1115,6 +1115,10 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   same size as bar 1's buttons, the same gap apart, and have the same 1 px
   border, with no Blizzard background art. Change Shared button size: they follow.
 - [ ] The bag bar shows flat squares of the same size, backpack first.
+- [ ] Classic and Modern: the bottom row is even. The micro menu starts one
+  gap after bar 1's last button, the keyring ends where bar 3 and the status
+  bars end, and the buttons sit level with bar 1's (a little smaller is
+  fine, as Blizzard's are).
 - [ ] Hovering a micro button lights it; a disabled one (talents before level
   10) is grey. Blizzard's notification glows still show (talent points,
   new mail in the store, and so on).

@@ -491,6 +491,7 @@ function bars:ComputeDefaults()
     for key, extra in pairs(self.extras) do
         if extra.default then setDefault(key, extra.default()) end
     end
+    if self.LineUpMenus then self:LineUpMenus(bars.defaults) end
     -- Blizzard's spots are fixed: the stack's top is the highest bar on the bottom edge.
     if engine.Layout:GetActiveLayout() ~= "aurochs" then
         top = 0

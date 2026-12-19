@@ -535,15 +535,104 @@ end
 
 -- The even rows' button size and gap: bar 1's by default, so they match the
 -- action buttons beside them, else the saved menu size and spacing.
+local function bar1Size()
+    local _, _, _, size, pad = bars:Footprint("1")
+    if size and size > 0 then return size, pad end
+    local cfg = bars:Shape("1")
+    return bars:ButtonSize("1"), SafeNumber(cfg.padding, 0) * SafeNumber(cfg.scale, 1)
+end
+
+local function shownButtons(key)
+    local menu, count = menus[key], 0
+    if not (menu and menu.frame) then return 0 end
+    for _, button in ipairs(buttonsFor(menu)) do
+        if button:IsShown() and inside(button, menu.frame) then count = count + 1 end
+    end
+    return count
+end
+
+-- Classic and Modern: the even rows of the micro menu and bag bar not moved
+-- in the editor share bar 1's line, from its right edge to the row's right
+-- edge (where bar 3 and the status bars end), as Blizzard's menus do. The
+-- keys in that line, left to right, and their button count.
+local function blizzardLine()
+    if not (engine.Layout:IsBlizzard() and bars.active) then return nil end
+    local one = bars:Config("1")
+    if not one.enabled or one.moved then return nil end
+    local keys, count = {}, 0
+    for _, key in ipairs({ "micro", "bags" }) do
+        local cfg = configFor(key)
+        if cfg.enabled and not cfg.moved and evenRow(key) and menus[key] and menus[key].frame then
+            local shown = shownButtons(key)
+            if shown > 0 then keys[#keys + 1], count = key, count + shown end
+        end
+    end
+    if count == 0 then return nil end
+    return keys, count
+end
+
+-- The row's left and right edges in Blizzard's places (UI units from the
+-- screen's bottom middle): bar 1's right edge and bar 3's.
+local function lineEdges(gap)
+    local spots = bars.BLIZZARD_POSITIONS
+    return spots["1"].x + gap, spots["3"].x
+end
+
+-- The even rows' button size and gap: bar 1's by default, so they match the
+-- action buttons beside them (in Classic and Modern no larger than fits
+-- bar 1's line), else the saved menu size and spacing.
 function bars:MenuButtonSize()
     local db = self.db
-    if db.menuMatch ~= false then
-        local _, _, _, size, pad = self:Footprint("1")
-        if size and size > 0 then return size, pad end
-        local cfg = self:Shape("1")
-        return self:ButtonSize("1"), SafeNumber(cfg.padding, 0) * SafeNumber(cfg.scale, 1)
+    if db.menuMatch == false then return SafeNumber(db.menuSize, 28), SafeNumber(db.menuSpacing, 2) end
+    local size, gap = bar1Size()
+    local keys, count = blizzardLine()
+    if keys then
+        local left, right = lineEdges(gap)
+        local fit = math.floor((right - left - (count - 1) * gap) / count)
+        if fit > 0 and fit < size then size = fit end
     end
-    return SafeNumber(db.menuSize, 28), SafeNumber(db.menuSpacing, 2)
+    return size, gap
+end
+
+-- Sets Classic's and Modern's spots for the menus in bar 1's line: the micro
+-- menu from bar 1's right edge, the bags ending at the row's right edge, both
+-- centred on bar 1's buttons. Blizzard's spots otherwise.
+function bars:LineUpMenus(defaults)
+    local keys = blizzardLine()
+    local spots = bars.BLIZZARD_POSITIONS
+    local line = {}
+    if keys then
+        -- Both menus sized now that both are adopted (each sized itself as it was applied).
+        for _, key in ipairs(keys) do
+            local menu = menus[key]
+            if menu.row then
+                arrange(menu)
+                local width, height = footprint(key)
+                menu.holder:SetSize(math.max(width, 1), math.max(height, 1))
+            end
+        end
+        local size, gap = self:MenuButtonSize()
+        local left, right = lineEdges(gap)
+        local barSize = bar1Size()
+        local y = spots["1"].y + math.floor((barSize - size) / 2) - PAD
+        for i, key in ipairs(keys) do
+            if i == 1 then
+                line[key] = { point = "BOTTOMLEFT", x = left - PAD, y = y }
+            else
+                line[key] = { point = "BOTTOMRIGHT", x = right + PAD, y = y }
+            end
+        end
+        -- One menu alone ends at the right edge too.
+        if #keys == 1 then line[keys[1]] = { point = "BOTTOMRIGHT", x = right + PAD, y = y } end
+    end
+    for _, key in ipairs({ "micro", "bags" }) do
+        local default = defaults[key]
+        local spot = line[key] or spots[key]
+        for _, name in ipairs({ "classic", "modern" }) do
+            local entry = default and default[name]
+            if entry then entry.point, entry.relPoint, entry.x, entry.y = spot.point, "BOTTOM", spot.x, spot.y end
+        end
+    end
 end
 
 function arrange(menu)
