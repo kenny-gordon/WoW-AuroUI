@@ -32,7 +32,8 @@ local EXTRA_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }
     ["raidTools.size"] = { 16, 36 }, ["raidTools.pull"] = { 3, 30 } }
 local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"] = frames.displays,
     ["playerAuras.display"] = frames.displays, ["playerAuras.growth"] = frames.auraGrowths,
-    ["playerAuras.sort"] = engine.Auras.sorts, ["raidTools.show"] = frames.raidToolsShows }
+    ["playerAuras.sort"] = engine.Auras.sorts, ["raidTools.show"] = frames.raidToolsShows,
+    ["classResources.position"] = frames.classResourcePositions }
 local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
     "playerAuras.followMinimap",
     "classResources.enabled", "classResources.druidMana", "classResources.totems",
@@ -127,7 +128,8 @@ local defaults = {
     playerAuras = { display = "ever", width = 222, height = 62, perRow = 6, growth = "left", sort = "time",
         showTime = true, followMinimap = true },
     -- M5d: class resources above the player frame (EverSuit's 8-high strip).
-    classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22 },
+    classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22,
+        position = "above" },
     fader = { enabled = false, alpha = 30, focus = false, groups = false },
     -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
     -- (EverSuit's: shown in a group, markers 22, a 10-second pull).
@@ -679,6 +681,10 @@ for _, entry in ipairs({
       disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
     { type = "toggle", key = "classResources.totems", label = "Shaman totem timers",
       description = "Each totem with its time left. Right-click one to destroy it.", apply = refresh, safe = true,
+      disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
+    { type = "select", key = "classResources.position", label = "Class resource position",
+      choices = frames.classResourcePositions,
+      description = "Where the combo point and holy power row and the totem timers sit.", apply = refresh, safe = true,
       disabled = function() return not db.classResources.enabled end, disabledReason = "Turn on Class resources first." },
     { type = "range", key = "classResources.height", label = "Combo point and holy power height",
       min = EXTRA_LIMITS["classResources.height"][1], max = EXTRA_LIMITS["classResources.height"][2], step = 1,

@@ -134,6 +134,12 @@ assert(#squares == 5 and near(squares[1].width, (stripWidth - 4) / 5)
 for i = 1, 5 do
     assert(squares[i].fill.minimum == i - 1 and squares[i].fill.maximum == i)
 end
+-- FRM-36: below the player frame, then back above.
+set("classResources.position", "below")
+assert(strip.points[1][1] == "TOPLEFT" and strip.points[1][2] == player and strip.points[1][3] == "BOTTOMLEFT"
+    and strip.points[1][5] == -2)
+set("classResources.position", "above")
+assert(strip.points[1][1] == "BOTTOMLEFT" and strip.points[1][5] == 2)
 -- Each square clamps the same power to its point: full up to 3, empty after.
 assert(squares[1].fill.value == 1 and squares[3].fill.value == 3 and squares[4].fill.value == 3)
 assert(near(squares[1].fill.barColor[1], 1) and near(squares[1].fill.barColor[2], 0.96))
@@ -279,6 +285,10 @@ for i, button in ipairs(buttons) do
     slots[i] = button.attributes["totem-slot"]
 end
 assert(table.concat(slots, ",") == "2,1,3,4")
+set("classResources.position", "below")
+assert(buttons[2].points[1][1] == "TOPLEFT" and buttons[2].points[1][3] == "BOTTOMLEFT"
+    and buttons[2].points[1][4] == 24 and buttons[2].points[1][5] == -2)
+set("classResources.position", "above")
 assert(table.concat(buttons[1].clicks, ",") == "RightButtonUp,RightButtonDown", "down clicks too (key-down setting)")
 -- The fire totem shows with the client's countdown; empty slots show nothing.
 local fireTotem = buttons[2]

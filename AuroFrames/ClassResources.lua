@@ -38,6 +38,18 @@ local TOP_ICON_KEYS = { "showCombatIcons", "showRoleIcon", "showStateIcons", "sh
 local holder              -- the strip and mana bar, built on first use
 local totems = {}         -- secure totem buttons, by position
 frames.classResources = { totems = totems }
+-- FRM-36: the point strip and totem row above or below the player frame.
+frames.classResourcePositions = {
+    { value = "above", label = "Above the player frame" },
+    { value = "below", label = "Below the player frame" },
+}
+
+-- The point on the player frame and the one on the resource that meets it,
+-- and the sign of the gap between them.
+local function side(db)
+    if db.classResources.position == "below" then return "TOPLEFT", "BOTTOMLEFT", -1 end
+    return "BOTTOMLEFT", "TOPLEFT", 1
+end
 
 local function readable(kind, ok, value)
     if ok and not isSecret(value) and type(value) == kind then return value end
@@ -188,7 +200,8 @@ function frames:UpdateClassResources()
     local height = cfg.height
     width = math.max(1, width - left - right)
     strip:ClearAllPoints()
-    strip:SetPoint("BOTTOMLEFT", player, "TOPLEFT", left, y)
+    local point, relPoint, sign = holder.point, holder.relPoint, holder.sign
+    strip:SetPoint(point, player, relPoint, left, sign * y)
     strip:SetSize(width, height)
     local each = (width - (max - 1) * SQUARE_GAP) / max
     local r, g, b = color(spec)
@@ -286,13 +299,14 @@ end
 local function placeTotems(player, db, shown)
     local cfg = db.classResources
     local size, gap = cfg.totemSize, holder and holder.gap or topGap(db)
+    local point, relPoint, sign = side(db)
     local px = engine.Pixel:Px(1, player)
     for index = 1, frames.TOTEM_SLOTS do
         local button = shown and totemButton(index, player) or totems[index]
         if button then
             if shown then
                 button:ClearAllPoints()
-                button:SetPoint("BOTTOMLEFT", player, "TOPLEFT", (index - 1) * (size + ROW_GAP), gap)
+                button:SetPoint(point, player, relPoint, (index - 1) * (size + ROW_GAP), sign * gap)
                 button:SetSize(size, size)
                 local icon = button.face.icon
                 icon:ClearAllPoints()
@@ -316,7 +330,9 @@ function frames:ApplyClassResources(db, shown)
     if own and not holder then holder = build(player) end
     if holder then
         holder.active = own and true or false
-        holder.gap = topGap(db)
+        holder.point, holder.relPoint, holder.sign = side(db)
+        -- Below, nothing sits on the frame's bottom edge: always close.
+        holder.gap = holder.sign > 0 and topGap(db) or ROW_GAP
         listen(own)
         holder:SetShown(own and true or false)
     end

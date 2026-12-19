@@ -437,6 +437,9 @@ target frame with its auras; set a frame's type to **Both** to keep them.
 - [ ] Set the player frame to Blizzard: Blizzard's own combo points, holy
   power or totems show with it, and AuroUI's go.
 - [ ] `/auro probe` lists the Class resources APIs: send that part.
+- [ ] **Class resource position** Below: the combo points (or holy power, or
+  the shaman's totems) sit 2 px under the player frame; Above puts them back.
+  Changed in combat, it applies when combat ends.
 
 ## M5e: Groups
 
