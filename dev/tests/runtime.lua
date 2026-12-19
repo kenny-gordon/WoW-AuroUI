@@ -153,7 +153,7 @@ end
 local mode = arg[1] or "both"
 assert(mode == "engine" or mode == "frames" or mode == "bars" or mode == "tips" or mode == "click" or mode == "maps"
     or mode == "panel" or mode == "chat" or mode == "bags" or mode == "plates" or mode == "meter" or mode == "alts"
-    or mode == "fishing" or mode == "guild" or mode == "both",
+    or mode == "fishing" or mode == "guild" or mode == "nav" or mode == "both",
     "unknown configuration")
 loadToc("AuroEngine", engine)
 -- Modules may add named frames; any other new global is a leak. AuroClick
@@ -183,6 +183,7 @@ if mode == "meter" or mode == "both" then loadModule("AuroMeter") end
 if mode == "alts" or mode == "both" then loadModule("AuroAlts") end
 if mode == "fishing" or mode == "both" then loadModule("AuroFishing") end
 if mode == "guild" or mode == "both" then loadModule("AuroGuild") end
+if mode == "nav" or mode == "both" then loadModule("AuroNavigation") end
 
 for _, name in ipairs({ "AuroThrottle", "AuroComm", "AuroCodec", "AuroEvents", "AuroClient" }) do
     assert(env.LibStub(name .. "-1.0"), name .. " did not load")
@@ -208,6 +209,7 @@ assert((engine.modules.AuroMeter ~= nil) == (mode == "meter" or mode == "both"))
 assert((engine.modules.AuroAlts ~= nil) == (mode == "alts" or mode == "both"))
 assert((engine.modules.AuroFishing ~= nil) == (mode == "fishing" or mode == "both"))
 assert((engine.modules.AuroGuild ~= nil) == (mode == "guild" or mode == "both"))
+assert((engine.modules.AuroNavigation ~= nil) == (mode == "nav" or mode == "both"))
 for _, module in ipairs(engine:GetModules()) do assert(module.status == "ready") end
 assert(env.LibStub("AceDB-3.0") and env.LibStub("CallbackHandler-1.0") and engine.ace)
 local function fire(event, ...)

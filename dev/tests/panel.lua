@@ -172,7 +172,7 @@ local function tooltipHas(text)
 end
 
 -- Guarded Blizzard frames: AuroPanel may move them only through the engine.
-local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+local mockFields = { rotation = true, thickness = true, startPoint = true, endPoint = true, parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
     width = true, height = true, scale = true, alpha = true, level = true, text = true, strata = true,
     texture = true, allPoints = true, enabled = true }
 local function guarded(name, kind)

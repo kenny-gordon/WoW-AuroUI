@@ -300,6 +300,12 @@ function Skin:Vertex(texture, role, alpha)
     return bind(texture, role, alpha, true)
 end
 
+-- Stops keeping a texture in step with the palette (its owner colors it).
+function Skin:Unbind(texture)
+    textures[texture] = nil
+    return texture
+end
+
 local function sizeEdges(frame, edges)
     local size = engine.Pixel:Px(1, frame)
     edges[1]:SetHeight(size); edges[2]:SetHeight(size)

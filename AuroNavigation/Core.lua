@@ -1,0 +1,242 @@
+-- AuroNavigation: settings, repair, the update loop, events, commands and
+-- module registration (/auro nav, /anav, /way). A TomTom replacement with
+-- AuroUI's arrow and FarstriderLib's routes when it is installed.
+-- Docs/Reviews/M19-AuroNavigation.md.
+local addonName, nav = ...
+local engine = AuroEngine
+local Route, Commands = nav.Route, nav.Commands
+local handle
+
+local ARROW_TICK, DISTANCE_TICK, ROUTE_TICK = 0.05, 0.2, 0.25
+local RANGES = { arrivalDistance = { 1, 100 }, clearDistance = { 0, 100 }, arrowScale = { 0.5, 2 } }
+local defaults = {
+    showArrow = true, arrowScale = 1, ring = true, showDistance = true, showTitle = true, showHint = true,
+    showTime = true, arrivalDistance = 15, clearDistance = 10, arrivalSound = false,
+    autoArrow = true, nextClosest = true, persistent = true, announce = true,
+    worldPins = true, minimapPins = true, routes = true, routeLine = true, minimapLine = true, metric = false,
+    arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 },
+}
+
+local function repair(saved)
+    local fixed = {}
+    for key, value in pairs(defaults) do
+        if type(value) == "boolean" and type(saved[key]) ~= "boolean" then
+            saved[key] = value
+            fixed[#fixed + 1] = key
+        end
+    end
+    for key, range in pairs(RANGES) do
+        local value = saved[key]
+        if type(value) ~= "number" or value ~= value or value < range[1] or value > range[2] then
+            saved[key] = defaults[key]
+            fixed[#fixed + 1] = key
+        end
+    end
+    if type(saved.arrowPosition) ~= "table" then
+        saved.arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 }
+        fixed[#fixed + 1] = "arrowPosition"
+    end
+    if #fixed > 0 then
+        engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
+            .. table.concat(fixed, ", ") .. ".")
+    end
+    return fixed
+end
+
+local function repairSaved(saved)
+    if type(saved.waypoints) ~= "table" then saved.waypoints = {} end
+    local kept = {}
+    for _, entry in ipairs(saved.waypoints) do
+        if type(entry) == "table" and type(entry[1]) == "number" and type(entry[2]) == "number"
+            and type(entry[3]) == "number" then
+            kept[#kept + 1] = entry
+        end
+    end
+    saved.waypoints = kept
+end
+
+-- The update loop ---------------------------------------------------------------------------------
+
+local updater = CreateFrame("Frame")
+updater:Hide()
+local clocks = { arrow = 0, distance = 0, route = 0 }
+updater:SetScript("OnUpdate", function(_, elapsed)
+    local now = GetTime()
+    clocks.arrow, clocks.distance, clocks.route = clocks.arrow + elapsed, clocks.distance + elapsed,
+        clocks.route + elapsed
+    if clocks.route >= ROUTE_TICK then
+        clocks.route = 0
+        nav:UpdateRoute(now)
+        nav:TickWorldMap()
+    end
+    if clocks.distance >= DISTANCE_TICK then
+        clocks.distance = 0
+        nav:CheckDistances()
+    end
+    if clocks.arrow >= ARROW_TICK then
+        nav:UpdateArrow(clocks.arrow, now)
+        clocks.arrow = 0
+    end
+end)
+nav.updater = updater
+
+local function changed()
+    nav:SyncProfile()
+    nav:PlaceArrow()
+    nav:Changed()
+end
+
+-- Settings --------------------------------------------------------------------------------------
+
+local function setting(entry)
+    entry.apply, entry.safe = changed, true
+    return entry
+end
+local function arrowOff() return nav.db and not nav.db.showArrow end
+local function routesOff() return nav.db and not nav.db.routes end
+
+local settings = {
+    { type = "header", label = "General" },
+    setting({ type = "toggle", key = "showArrow", label = "Show the arrow",
+      description = "The arrow points to the waypoint, or to the next step of the route." }),
+    setting({ type = "range", key = "arrowScale", label = "Arrow size", min = 0.5, max = 2, step = 0.05,
+      format = function(value) return math.floor(value * 100 + 0.5) .. "%" end, disabled = arrowOff,
+      disabledReason = "Turn on Show the arrow first." }),
+    setting({ type = "toggle", key = "ring", label = "Ring", disabled = arrowOff,
+      disabledReason = "Turn on Show the arrow first.", description = "A thin ring round the arrow." }),
+    setting({ type = "toggle", key = "showDistance", label = "Distance", disabled = arrowOff,
+      disabledReason = "Turn on Show the arrow first." }),
+    setting({ type = "toggle", key = "showTitle", label = "Waypoint name", disabled = arrowOff,
+      disabledReason = "Turn on Show the arrow first." }),
+    setting({ type = "toggle", key = "showHint", label = "Travel hint", disabled = arrowOff,
+      disabledReason = "Turn on Show the arrow first.",
+      description = "The route's next step, such as a flight path or your hearthstone." }),
+    setting({ type = "toggle", key = "showTime", label = "Time to arrive", disabled = arrowOff,
+      disabledReason = "Turn on Show the arrow first." }),
+    setting({ type = "toggle", key = "metric", label = "Metres", description = "Distances in metres, not yards." }),
+    { type = "header", label = "Waypoints" },
+    setting({ type = "range", key = "arrivalDistance", label = "Arrival distance", min = 1, max = 100, step = 1,
+      format = function(value) return value .. " yd" end,
+      description = "How near counts as arrived: the arrow shows a pin." }),
+    setting({ type = "range", key = "clearDistance", label = "Remove on arrival", min = 0, max = 100, step = 1,
+      format = function(value) return value == 0 and "Never" or (value .. " yd") end,
+      description = "Waypoints you walk this near are removed. Applies to new waypoints." }),
+    setting({ type = "toggle", key = "arrivalSound", label = "Sound on arrival" }),
+    setting({ type = "toggle", key = "autoArrow", label = "Point to new waypoints",
+      description = "A new waypoint takes the arrow, as TomTom does." }),
+    setting({ type = "toggle", key = "nextClosest", label = "Then the closest",
+      description = "When the arrow's waypoint goes, the arrow points to the closest one left." }),
+    setting({ type = "toggle", key = "persistent", label = "Keep waypoints after logging out",
+      description = "Applies to new waypoints. Addons may choose for their own." }),
+    setting({ type = "toggle", key = "announce", label = "Say new waypoints in chat" }),
+    setting({ type = "toggle", key = "worldPins", label = "World map pins" }),
+    setting({ type = "toggle", key = "minimapPins", label = "Minimap pins" }),
+    { type = "header", label = "Routes" },
+    { type = "note", label = "Routes note", text = function()
+        return Route.Available() and "FarstriderLib is installed: the arrow follows the way there."
+            or "Install FarstriderLib and FarstriderLib Data (separate addons) for routes: the arrow then "
+            .. "follows roads, flight paths, boats and your hearthstone instead of a straight line."
+    end },
+    setting({ type = "toggle", key = "routes", label = "Use routes",
+      description = "Point along FarstriderLib's route, with its travel hints." }),
+    setting({ type = "toggle", key = "routeLine", label = "Route line on the world map", disabled = routesOff,
+      disabledReason = "Turn on Use routes first." }),
+    setting({ type = "toggle", key = "minimapLine", label = "Route line on the minimap", disabled = routesOff,
+      disabledReason = "Turn on Use routes first." }),
+}
+
+-- Commands --------------------------------------------------------------------------------------
+
+local function onCommand(rest)
+    local word, argument = rest:match("^(%S*)%s*(.-)$")
+    word = (word or ""):lower()
+    if word == "enable" or word == "disable" then
+        handle:SetEnabled(word == "enable")
+    elseif word == "" or word == "list" then
+        Commands.Way("list")
+    elseif word == "reset" or word == "clear" then
+        Commands.Way("reset " .. argument)
+    elseif word == "closest" then
+        Commands.Closest()
+    elseif word == "back" then
+        Commands.Back()
+    elseif word == "way" then
+        Commands.Way(argument)
+    else
+        handle:Say("use /auro nav [list], way <zone x y>, closest, back, reset [all | zone], enable or disable.")
+    end
+end
+
+handle = engine:RegisterModule(addonName, {
+    title = "Navigation",
+    minApi = 3,
+    version = 1,
+    enabledByDefault = false,
+    defaults = defaults,
+    charDefaults = { waypoints = {} },
+    category = "Tools",
+    command = "nav",
+    conflicts = { "TomTom" },
+    description = "Waypoints with an arrow, map pins and routes; answers addons that use TomTom.",
+    settings = settings,
+    about = "Sets waypoints with /way or from other addons (anything that supports TomTom), points an arrow at "
+        .. "them and pins them on the maps. With FarstriderLib installed the arrow follows the route, with "
+        .. "hints such as which flight path or your hearthstone to use.",
+    selfTest = function(add)
+        if nav.ownsTomTom then add("pass", "Addons that use TomTom reach AuroNavigation.")
+        else add("warn", "The TomTom name belongs to another addon; AuroNavigation does not answer it.") end
+        if Route.Available() then add("pass", "FarstriderLib is installed: routes are on offer.")
+        else add("warn", "FarstriderLib is not installed: the arrow points straight.") end
+    end,
+    setup = function(saved, store)
+        repair(saved)
+        repairSaved(store.char)
+        nav.db, nav.saved, nav.handle = saved, store.char, handle
+        nav:BuildArrow()
+        nav:BuildPins()
+        engine.Layout:Register(addonName, "arrow", {
+            label = "Navigation arrow",
+            default = defaults.arrowPosition,
+            get = function() return nav.db.arrowPosition end,
+            size = function() return 190, 110 end,
+            isActive = function() return nav.active == true and nav.db.showArrow end,
+            apply = function() nav:PlaceArrow() end,
+        })
+        Commands.Register()
+    end,
+    onEnable = function()
+        nav.active = true
+        nav:InstallTomTom()
+        nav:PlaceArrow()
+        Route.Watch()
+        nav:Restore()
+        for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
+            "PLAYER_ENTERING_WORLD" }) do
+            handle:RegisterEvent(event, function() nav.rebuilt = true end)
+        end
+        handle:RegisterEvent("ADDON_LOADED", function(_, name)
+            if name == "FarstriderLib" or name == "FarstriderLibData" then
+                Route.Watch()
+                nav.rebuilt = true
+            end
+        end)
+        updater:Show()
+        nav:Changed()
+    end,
+    onDisable = function()
+        nav.active = false
+        updater:Hide()
+        nav:RemoveTomTom()
+        nav.hijack, nav.route = nil, nil
+        if nav.arrowFrame then nav.arrowFrame:Hide() end
+        nav:RefreshPins()
+    end,
+    onProfile = function(saved)
+        repair(saved)
+        nav.db = saved
+        changed()
+    end,
+    onCommand = onCommand,
+})
+nav.module = handle
+nav.Repair = function(_, saved) return repair(saved) end

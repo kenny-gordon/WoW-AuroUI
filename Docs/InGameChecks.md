@@ -1168,6 +1168,38 @@ repo's `AuroGuild` folder, then restart the client. It starts off:
   nothing.
 - [ ] Nothing in BugSack during any of the above.
 
+## M19: AuroNavigation
+
+AuroNavigation is a new addon folder: add a junction `AddOns\AuroNavigation` to
+this repo's `AuroNavigation` folder, then restart the client. It starts off:
+`/auro enable nav`.
+TomTom is removed (2026-12-19); with TomTom installed, AuroNavigation pauses.
+For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
+
+- [ ] `/way 50 50 Test`: a waypoint in this zone, said in chat. The arrow
+  shows under the screen top with the distance and the name, and turns as
+  you turn. Walking in shows a pin, then the waypoint goes.
+- [ ] `/way Stormwind City 60 70` (or another zone by name, and `#mapID`):
+  the waypoint is in that zone; the world map shows its pin there.
+- [ ] Questie: Ctrl-click a quest icon on the map, or the tracker's TomTom
+  entry: AuroNavigation's arrow points there. Ctrl-click again removes it.
+- [ ] World map and minimap pins: hovering shows the name, zone and
+  distance; click points the arrow; right-click removes. Past the minimap's
+  edge the pin sits on the edge. A rotating minimap keeps pins right.
+- [ ] With FarstriderLib: a waypoint in another zone. The arrow points
+  along the route and shows its hint (a flight path, a boat, your
+  hearthstone); the purple line shows on the world map and the minimap.
+  Without FarstriderLib the arrow points straight and nothing errors.
+- [ ] Another continent: the arrow says so instead of pointing.
+- [ ] `/way list`, `/cway`, `/wayback`, `/way reset all`. Right-click the
+  arrow: its menu works.
+- [ ] Log out and in: kept waypoints come back.
+- [ ] The layout editor moves the arrow; Arrow size and the text options
+  apply at once.
+- [ ] `/auro disable nav`: the arrow and pins go; Questie's TomTom entries
+  disappear (no TomTom).
+- [ ] Nothing in BugSack during any of the above.
+
 ## R1: Suite review
 
 Run this before the module lists above: it changes AuroBars paging and how

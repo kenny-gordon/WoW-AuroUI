@@ -7,7 +7,7 @@
 --   * the README lists every test suite.
 local DOCS = { "README.md", "Docs/Parity.md", "Docs/InGameChecks.md" }
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel",
-    "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild" }
+    "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Engine commands that take a module.
 local TAKES_MODULE = { enable = true, disable = true, reset = true, allow = true }
 

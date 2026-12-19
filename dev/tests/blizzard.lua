@@ -38,7 +38,7 @@ env.LibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 
 -- Fields the mock widget itself keeps; anything else written is engine code
 -- writing onto a Blizzard frame.
-local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+local mockFields = { rotation = true, thickness = true, startPoint = true, endPoint = true, parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
     width = true, height = true, scale = true, alpha = true, level = true, text = true, mouse = true }
 local function blizzard(name, parent, kind)
     local frame = client.widget(kind or "Frame", name, parent or env.UIParent)

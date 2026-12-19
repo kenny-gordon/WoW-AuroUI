@@ -193,6 +193,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M15 | AuroAlts | Done (in-game check pending) |
 | M16 | AuroGuild | Done (in-game check pending). Review: [M16-AuroGuild.md](Reviews/M16-AuroGuild.md) |
 | M17 | AuroFishing | Done (in-game check pending). Review: [M17-AuroFishing.md](Reviews/M17-AuroFishing.md) |
+| M19 | AuroNavigation: a TomTom replacement with routes through FarstriderLib | Done (in-game check pending). Review: [M19-AuroNavigation.md](Reviews/M19-AuroNavigation.md) |
 | R1 | Suite review: AuroBars paging taint, micro menu error, engine-owned module switch, options window | Done (in-game check pending). Review: [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md) |
 | T | Fine-tuning: module cleanup, menus review, layouts (L1–L6), the in-game pass and its fixes, polish | Now |
 | M18 | Release 1.0 | After fine-tuning |

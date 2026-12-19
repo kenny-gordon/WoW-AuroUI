@@ -222,6 +222,13 @@ function methods:GetSwipeColor() if self.swipeColor then return unpack(self.swip
 -- Children.
 function methods:CreateTexture() return client.widget("Texture", nil, self) end
 function methods:CreateFontString() return client.widget("FontString", nil, self) end
+-- Line textures: thickness, rotation and the two ends as fields.
+function methods:CreateLine() return client.widget("Line", nil, self) end
+function methods:SetThickness(thickness) self.thickness = thickness end
+function methods:SetStartPoint(point, relative, x, y) self.startPoint = { point, relative, x, y } end
+function methods:SetEndPoint(point, relative, x, y) self.endPoint = { point, relative, x, y } end
+function methods:SetRotation(radians) self.rotation = radians end
+function methods:GetRotation() return self.rotation or 0 end
 
 -- Blizzard's secure group header, simplified: while visible, any attribute
 -- change (and showing it) runs its update, which makes child buttons from

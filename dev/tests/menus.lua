@@ -9,7 +9,7 @@
 --   * No vague or retired names, and no name used twice.
 -- Headers built from a variable are not seen here; keep section names literal.
 local ADDONS = { "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "AuroFrames", "AuroMaps", "AuroMeter",
-    "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild" }
+    "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild", "AuroNavigation" }
 
 -- Modules not yet brought in line (milestone T, W8). Remove each as it is done.
 local PENDING = {}

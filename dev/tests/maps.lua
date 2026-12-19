@@ -116,7 +116,7 @@ client.methods.GetChildren = function(self) return unpack(children[self] or {}) 
 
 -- Fields the mock widget keeps; anything else written is AuroMaps writing
 -- onto a frame it does not own.
-local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+local mockFields = { rotation = true, thickness = true, startPoint = true, endPoint = true, parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
     width = true, height = true, scale = true, alpha = true, level = true, text = true, mouse = true,
     mask = true, zoom = true, clamped = true, strata = true, fixedStrata = true, fixedLevel = true, drag = true,
     texture = true, allPoints = true, blobs = true, rect = true, font = true, textColor = true }

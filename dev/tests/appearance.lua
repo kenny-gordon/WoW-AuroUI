@@ -102,6 +102,13 @@ assert(Appearance:Set(nil, "accent", "custom") and Appearance:Set(nil, "accentCo
 assert(near(Skin.colors.accent[1], 0.1) and near(Skin.colors.accent[3], 0.3))
 assert(Appearance:Set(nil, "borderColor", { 0.5, 0.5, 0.5 }) and Skin.colors.border[1] == 0.5)
 assert(Appearance:Set(nil, "accent", "gold") and Skin.colors.accent[1] == 1)
+-- Unbind: a texture its owner colors itself stops following the palette.
+local tinted = panel:CreateTexture()
+Skin:Vertex(tinted, "accent")
+Skin:Unbind(tinted)
+tinted:SetVertexColor(1, 0, 0, 1)
+assert(Appearance:Set(nil, "accent", "blue") and tinted.vertexColor[1] == 1 and tinted.vertexColor[2] == 0)
+assert(Appearance:Set(nil, "accent", "gold"))
 
 -- Per-module appearance: only regions the module owns follow its custom look.
 local owned = handle:SetAppearanceOwner(env.CreateFrame("Frame", nil, env.UIParent))

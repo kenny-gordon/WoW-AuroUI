@@ -8,7 +8,7 @@
 -- (dev/tests/diagnostics.lua runs that check).
 
 local ADDONS = { "AuroEngine", "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "AuroFrames", "AuroMaps",
-    "AuroMeter", "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild" }
+    "AuroMeter", "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Files that name APIs without calling them.
 local SKIP = { ["AuroEngine/Probe.lua"] = true, ["AuroEngine/ProbeAPIs.lua"] = true }
 local OUTPUT = "AuroEngine/ProbeAPIs.lua"

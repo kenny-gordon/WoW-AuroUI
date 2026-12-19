@@ -159,6 +159,29 @@ local function knownSlashes()
     return known
 end
 
+-- Registers slash commands for a module's own handler, skipping any the
+-- client already knows (another addon's stays with it). key names the
+-- SlashCmdList entry; returns the commands taken, in order.
+function engine:RegisterSlash(key, slashes, handler)
+    assert(type(key) == "string" and key:match("^[%w_]+$"), "AuroEngine: slash keys must be identifiers.")
+    assert(type(slashes) == "table" and type(handler) == "function", "AuroEngine: slashes need a list and a handler.")
+    assert(SlashCmdList["AUROUI_" .. key:upper()] == nil, "AuroEngine: slash key already registered: " .. key)
+    local known, taken = knownSlashes(), {}
+    for _, slash in ipairs(slashes) do
+        slash = slash:lower()
+        if not known[slash] then
+            taken[#taken + 1] = slash
+            _G["SLASH_AUROUI_" .. key:upper() .. #taken] = slash
+        end
+    end
+    if #taken > 0 then
+        SlashCmdList["AUROUI_" .. key:upper()] = function(message)
+            handler((message or ""):match("^%s*(.-)%s*$"))
+        end
+    end
+    return taken
+end
+
 function engine:RegisterShortcuts()
     local known
     for _, module in ipairs(order) do

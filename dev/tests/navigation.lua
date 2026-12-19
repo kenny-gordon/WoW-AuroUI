@@ -1,0 +1,512 @@
+-- M19: AuroNavigation. The TomTom table (adding as Questie does, keys,
+-- duplicates, legacy forms, removing, the closest, callbacks for distance
+-- and clicks, the arrow's controls and taking it over); distances,
+-- directions and the arrow's states; routes through a stand-in
+-- FarstriderLib (the travel hint, a step elsewhere, failure falling back,
+-- rebuilding); the route line and pins on the minimap and the world map;
+-- Chaikin rounding and clipping; /way, /cway and /wayback; saving and
+-- restoring; repair; and turning it off.
+-- Usage: lua dev/tests/navigation.lua
+local client = dofile("dev/tests/support/client.lua")
+
+local env = setmetatable({}, { __index = _G })
+env._G = env
+env.SlashCmdList = {}
+env.IsLoggedIn = function() return false end
+local state = { combat = false, errors = {}, output = {}, timers = {}, now = 1000, facing = 0, sounds = 0,
+    player = { 1429, 0.5, 0.5 }, cvars = { minimapZoom = "0", minimapInsideZoom = "2", rotateMinimap = "0" } }
+env.print = function(message) state.output[#state.output + 1] = tostring(message) end
+env.InCombatLockdown = function() return state.combat end
+env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
+env.GetTime = function() return state.now end
+env.time = function() return math.floor(state.now) end
+local function timer(fn, delay)
+    local t = { fn = fn, at = state.now + delay }
+    function t:Cancel() self.cancelled = true end
+    state.timers[#state.timers + 1] = t
+    return t
+end
+env.C_Timer = {
+    After = function(delay, fn) timer(fn, delay) end,
+    NewTimer = function(delay, fn) return timer(fn, delay) end,
+    NewTicker = function(delay, fn) local t = timer(fn, delay); t.ticker = true; return t end,
+}
+local function runTimers()
+    for _ = 1, 50 do
+        local due = {}
+        for _, t in ipairs(state.timers) do
+            if not t.cancelled and not t.ticker and t.at <= state.now then due[#due + 1] = t end
+        end
+        if #due == 0 then return end
+        for _, t in ipairs(due) do t.cancelled = true; t.fn() end
+    end
+end
+
+-- The world: three maps. Elwynn (1429) and Stormwind (1453) share instance 0;
+-- Durotar (1411) is instance 1. wx grows north, wy west, in yards.
+local MAPS = {
+    [1429] = { instance = 0, name = "Elwynn Forest", type = 3, north = 1000, west = 1000, size = 2000 },
+    [1453] = { instance = 0, name = "Stormwind City", type = 3, north = 1500, west = 1200, size = 500 },
+    [1411] = { instance = 1, name = "Durotar", type = 3, north = 800, west = 600, size = 1600 },
+    [1415] = { instance = 0, name = "Eastern Kingdoms", type = 2, north = 9000, west = 9000, size = 18000 },
+    [1455] = { instance = 0, name = "Ironforge", type = 3, north = 3000, west = 3000, size = 300 },
+}
+local function vector(x, y)
+    return { x = x, y = y, GetXY = function(self) return self.x, self.y end }
+end
+env.CreateVector2D = vector
+env.Enum = { UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3 } }
+env.C_Map = {
+    GetBestMapForUnit = function() return state.player[1] end,
+    GetPlayerMapPosition = function(mapID)
+        if mapID ~= state.player[1] then return nil end
+        return vector(state.player[2], state.player[3])
+    end,
+    GetWorldPosFromMapPos = function(mapID, position)
+        local map = MAPS[mapID]
+        if not map then return nil end
+        return map.instance, vector(map.north - position.y * map.size, map.west - position.x * map.size)
+    end,
+    GetMapPosFromWorldPos = function(instance, position, mapID)
+        local map = MAPS[mapID]
+        if not map or map.instance ~= instance then return nil end
+        return mapID, vector((map.west - position.y) / map.size, (map.north - position.x) / map.size)
+    end,
+    GetMapInfo = function(mapID)
+        local map = MAPS[mapID]
+        if not map then return nil end
+        return { mapID = mapID, name = map.name, mapType = map.type, parentMapID = map.type == 3 and 1415 or 0 }
+    end,
+}
+env.GetPlayerFacing = function() return state.facing end
+env.GetCVar = function(name) return state.cvars[name] end
+env.IsIndoors = function() return false end
+env.UnitOnTaxi = function() return false end
+env.PlaySound = function() state.sounds = state.sounds + 1 end
+env.SOUNDKIT = { MAP_PING = 3175 }
+env.C_AddOns = { IsAddOnLoaded = function() return false end }
+
+local created = client.install(env)
+env.Minimap = client.widget("Frame", "Minimap", env.UIParent)
+env.Minimap.width, env.Minimap.height = 140, 140
+function env.Minimap:GetZoom() return 0 end
+-- The world map: a canvas 1000 x 700 at scale 1.
+local canvas = client.widget("Frame", nil, env.UIParent)
+canvas.width, canvas.height = 1000, 700
+env.WorldMapFrame = client.widget("Frame", "WorldMapFrame", env.UIParent)
+env.WorldMapFrame.hidden = true
+state.shownMap = 1429
+function env.WorldMapFrame:GetCanvas() return canvas end
+function env.WorldMapFrame:GetMapID() return state.shownMap end
+function env.WorldMapFrame:GetCanvasScale() return 1 end
+local tip = env.GameTooltip
+function tip:SetOwner() state.tooltip = {} end
+function tip:SetText(text) state.tooltip[#state.tooltip + 1] = tostring(text) end
+function tip:AddLine(text) state.tooltip[#state.tooltip + 1] = tostring(text) end
+local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
+local icon = { objects = {} }
+function icon:Register(name) self.objects[name] = client.widget("Button", nil, env.Minimap) end
+function icon:IsRegistered(name) return self.objects[name] ~= nil end
+function icon:GetMinimapButton(name) return self.objects[name] end
+function icon:Show() end
+function icon:Hide() end
+env.LibStub = setmetatable({}, { __call = function(_, name, silent)
+    if name == "LibDBIcon-1.0" then return icon end
+    return realLibStub(name, silent)
+end, __index = realLibStub })
+
+-- AuroEngine and AuroNavigation ------------------------------------------------------------------
+
+local function load(path, addon, namespace)
+    local chunk
+    if setfenv then
+        chunk = assert(loadfile(path))
+        setfenv(chunk, env)
+    else
+        chunk = assert(loadfile(path, "t", env))
+    end
+    chunk(addon, namespace)
+end
+local engine, nav = {}, {}
+for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
+    load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
+end
+env.AuroEngine = env.AuroEngine or engine
+for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Commands", "Core" }) do
+    load("AuroNavigation/" .. file .. ".lua", "AuroNavigation", nav)
+end
+engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
+engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+runTimers()
+local function hasOutput(fragment)
+    for _, line in ipairs(state.output) do
+        if line:find(fragment, 1, true) then return true end
+    end
+    return false
+end
+local function tick(seconds)
+    seconds = seconds or 0.3
+    state.now = state.now + seconds
+    nav.updater.scripts.OnUpdate(nav.updater, seconds)
+    if nav.miniLayer then nav.miniLayer.elapsed = 1; nav.miniLayer.scripts.OnUpdate(nav.miniLayer, 0) end
+    local world = nav.worldLayer
+    if world and world:IsShown() then world.elapsed = 1; world.scripts.OnUpdate(world, 0) end
+    runTimers()
+end
+local function at(x, y, mapID) state.player = { mapID or 1429, x, y } end
+local function near(a, b, slack) return a and b and math.abs(a - b) <= (slack or 0.01) end
+local Geo, Route, Commands = nav.Geo, nav.Route, nav.Commands
+local arrow = env.AuroNavigationArrow
+
+-- Off by default; on, it answers TomTom -----------------------------------------------------
+
+assert(engine.modules.AuroNavigation and engine.modules.AuroNavigation.status == "ready", "registered")
+assert(not engine:IsModuleEnabled("AuroNavigation") and env.TomTom == nil, "off by default: no TomTom name")
+env.SlashCmdList.AUROENGINE("nav enable")
+assert(engine:IsModuleEnabled("AuroNavigation"), "on")
+local TomTom = env.TomTom
+assert(TomTom == nav.TomTom and nav.ownsTomTom, "the TomTom global is AuroNavigation's")
+assert(env.TomTomCrazyArrow == arrow, "TomTom's arrow name")
+assert(env.SLASH_AUROUI_NAV_WAY1 == "/way" and env.SLASH_AUROUI_NAV_WAY2 == "/tway", "/way and /tway")
+assert(env.SLASH_AUROUI_NAV_CWAY1 == "/cway" and env.SLASH_AUROUI_NAV_WAYBACK1 == "/wayback", "/cway and /wayback")
+assert(env.SLASH_AUROUI_ANAV1 == "/anav", "the shortcut")
+assert(engine.Layout:GetEntry("AuroNavigation:arrow"), "the arrow moves with the layout editor")
+local selfTest = dofile("dev/tests/support/selftest.lua")
+local report = selfTest(engine, "AuroNavigation")
+assert(report:find("pass Addons that use TomTom", 1, true) and report:find("warn FarstriderLib is not installed", 1, true),
+    "the module check")
+assert(engine.modules.AuroNavigation.options.conflicts[1] == "TomTom", "pauses for TomTom itself")
+tick()
+assert(arrow:IsShown() == false, "no waypoint, no arrow")
+
+-- Adding as Questie does ------------------------------------------------------------------------
+
+state.output = {}
+local uid = TomTom:AddWaypoint(1429, 0.5, 0.4, { title = "Kobold Camp", crazy = true, from = "Questie" })
+assert(uid and uid[1] == 1429 and uid[2] == 0.5 and uid[3] == 0.4 and uid.title == "Kobold Camp" and uid.from == "Questie",
+    "a uid as TomTom's")
+assert(TomTom.waypoints[1429][TomTom:GetKey(uid)] == uid and TomTom:IsValidWaypoint(uid), "kept by map and key")
+assert(TomTom:GetKeyArgs(1429, 0.5, 0.4, "Kobold Camp") == TomTom:GetKey(uid), "keys")
+assert(TomTom:WaypointExists(1429, 0.5, 0.4, "Kobold Camp") and not TomTom:WaypointExists(1429, 0.5, 0.4, "x"), "exists")
+assert(TomTom:AddWaypoint(1429, 0.5, 0.4, { title = "Kobold Camp" }) == uid, "a duplicate returns the first")
+assert(#nav.order == 1 and nav.arrow == uid and not TomTom:IsCrazyArrowEmpty(), "the arrow points at it")
+assert(hasOutput("waypoint added (Kobold Camp - 50.00, 40.00) in Elwynn Forest"), "said in chat")
+assert(not TomTom:AddWaypoint(1429, 1.5, 0.2) and not TomTom:AddWaypoint(nil, 0.1, 0.1), "bad positions are refused")
+
+-- Distance, direction and the arrow ---------------------------------------------------------------
+
+assert(near(TomTom:GetDistanceToWaypoint(uid), 200) and near(TomTom:GetDirectionToWaypoint(uid), 0), "200 yd north")
+assert(TomTom:GetFormattedDistance(200) == "200 yd" and Geo.FormatDistance(2000, true) == "1.8 km", "distance text")
+local dx, dy = TomTom:GetVectorToWaypoint(uid)
+assert(near(dx, 200) and near(dy, 0), "the vector")
+tick()
+assert(arrow:IsShown() and arrow.state.mode == "point" and near(arrow.pointer.rotation, 0), "the arrow points ahead")
+assert(arrow.distance.text == "200 yd" and arrow.title.text == "Kobold Camp", "with the distance and title")
+state.facing = math.pi / 2
+tick()
+assert(near(arrow.pointer.rotation, 3 * math.pi / 2), "facing west, it points right")
+state.facing = math.pi
+tick()
+assert(arrow.pointer.vertexColor and arrow.state.mode == "point", "behind: still pointing")
+state.facing = 0
+-- Walking in: the arrival pin, then the waypoint goes.
+at(0.5, 0.45)
+tick()
+tick()
+assert(arrow.state.time ~= nil, "time to arrive once moving")
+at(0.5, 0.4065)
+tick()
+assert(TomTom:IsValidWaypoint(uid) and arrow.state.mode == "arrived" and arrow.pin.hidden == false, "arrived: a pin")
+at(0.5, 0.403)
+tick()
+assert(not TomTom:IsValidWaypoint(uid) and #nav.order == 0 and nav.arrow == nil, "walked in: removed")
+tick()
+assert(not arrow:IsShown(), "and the arrow goes")
+-- Set where you stand: it stays.
+local here = TomTom:AddWaypoint(1429, 0.5, 0.403, { title = "Here" })
+tick()
+tick()
+assert(TomTom:IsValidWaypoint(here), "a waypoint set where you stand stays")
+TomTom:RemoveWaypoint(here)
+at(0.5, 0.5)
+
+-- Callbacks ------------------------------------------------------------------------------------
+
+local calls = {}
+local custom = TomTom:SetCustomWaypoint(1429, 0.4, 0.5, { title = "Custom", callbacks = {
+    distance = { [50] = function(event, which, range, distance, last)
+        calls[#calls + 1] = { event = event, uid = which, range = range, distance = distance, last = last }
+    end },
+    world = { onclick = function(_, which, _, button) calls.click = { which, button } end,
+        tooltip_show = function(_, tooltip, which) tooltip:SetText("custom " .. which.title) end },
+} })
+assert(custom and not custom.persistent and custom.callbacks.distance[50], "custom waypoints are not saved")
+tick()
+at(0.42, 0.5)
+tick()
+assert(#calls == 1 and calls[1].range == 50 and near(calls[1].distance, 40) and near(calls[1].last, 200),
+    "a distance callback on entering its range")
+tick()
+assert(#calls == 1, "once")
+at(0.5, 0.5)
+tick()
+at(0.42, 0.5)
+tick()
+assert(#calls == 2, "again after leaving")
+-- The world map pin calls its callbacks.
+env.WorldMapFrame:Show()
+tick()
+local layer = nav.worldLayer
+assert(layer:IsShown() and layer.parent == canvas, "the pins ride on the map's canvas")
+local pin = layer.pins[1]
+assert(pin and pin:IsShown() and pin.uid == custom, "a world map pin")
+local point = pin.points[1]
+assert(point[1] == "BOTTOM" and near(point[4], 400) and near(point[5], -350), "placed on the canvas")
+pin.scripts.OnClick(pin, "LeftButton")
+assert(calls.click and calls.click[1] == custom and calls.click[2] == "LeftButton", "clicks reach the callback")
+pin.scripts.OnEnter(pin)
+assert(state.tooltip[1] == "custom Custom", "tooltips too")
+state.shownMap = 1453
+tick()
+assert(not layer.pins[1]:IsShown(), "a pin off the shown map hides")
+state.shownMap = 1429
+env.WorldMapFrame:Hide()
+tick()
+assert(not layer:IsShown(), "the layer goes with the map")
+TomTom:ClearAllWaypoints()
+assert(#nav.order == 0 and next(TomTom.waypoints) == nil, "clear all")
+at(0.5, 0.5)
+
+-- Legacy forms, the closest, another continent --------------------------------------------------
+
+local old = TomTom:AddWaypoint(45, 30, "Old style")
+assert(old and old[1] == 1429 and near(old[2], 0.45) and near(old[3], 0.30), "AddWaypoint(x, y, desc)")
+local mf = TomTom:AddMFWaypoint(1429, 0, 0.1, 0.1, { title = "MF" })
+assert(mf and mf[2] == 0.1, "AddMFWaypoint")
+local zone = TomTom:AddWaypointToCurrentZone(60, 60, "Zone")
+assert(zone and near(zone[2], 0.6), "AddWaypointToCurrentZone")
+local far = TomTom:AddWaypoint(1411, 0.5, 0.5, { title = "Orgrimmar gate", crazy = false })
+assert(TomTom:GetDistanceToWaypoint(far) == nil, "another continent has no distance")
+assert(TomTom:GetClosestWaypoint() == zone, "the closest")
+TomTom:SetCrazyArrow(far, 10, "Far away")
+tick()
+assert(arrow.state.mode == "far" and arrow.title.text == "Far away", "the arrow says it is elsewhere")
+state.output = {}
+TomTom:SetClosestWaypoint(true)
+assert(nav.arrow == zone and hasOutput("the arrow points to Zone"), "SetClosestWaypoint")
+TomTom:RemoveWaypoint(zone)
+assert(nav.arrow == TomTom:GetClosestWaypoint(), "then the closest takes the arrow")
+local m, x, y = TomTom:GetCurrentPlayerPosition()
+assert(m == 1429 and x == 0.5 and y == 0.5, "the player's position")
+local continent = TomTom:GetCZWFromMapID(1429)
+assert(continent == 1415, "the continent")
+TomTom:HideWaypoint(mf)
+assert(mf.minimap == false and mf.world == false, "hide")
+TomTom:ShowWaypoint(mf)
+assert(mf.minimap and mf.world, "show")
+assert(TomTom:SuppressFeature("x", "arrow") and TomTom:ReleaseFeature("x", "arrow"), "feature calls answer")
+
+-- Taking the arrow over ---------------------------------------------------------------------------
+
+local hijacked = 0
+assert(TomTom:HijackCrazyArrow(function(frame) hijacked = hijacked + 1; assert(frame == arrow) end), "hijack")
+TomTom:SetCrazyArrowDirection(1)
+TomTom:SetCrazyArrowColor(1, 0, 0)
+TomTom:SetCrazyArrowTitle("Theirs", "12 yd", "0:10")
+tick()
+assert(hijacked == 1 and TomTom:CrazyArrowIsHijacked() and arrow.pointer.rotation == 1
+    and arrow.title.text == "Theirs" and arrow.distance.text == "12 yd", "the hijacker drives it")
+TomTom:ReleaseCrazyArrow()
+tick()
+assert(hijacked == 1 and not TomTom:CrazyArrowIsHijacked() and arrow.state.mode ~= nil, "released")
+TomTom:ClearAllWaypoints()
+
+-- Routes through a stand-in FarstriderLib ---------------------------------------------------------
+
+local trail = { calls = 0 }
+env.FarstriderLib_API = {
+    FindTrailTo = function(mapID, tx, ty)
+        trail.calls = trail.calls + 1
+        if trail.fail then error("no graph") end
+        if trail.hearth then
+            return { { loca = "Use your Hearthstone (to Rog'mar)", loc = { mapId = 1411, pos = { x = 0.5, y = 0.5 } },
+                checkDistance = true },
+                { loca = "Arrive", loc = { mapId = mapID, pos = { x = tx, y = ty } }, checkDistance = false } }, {}
+        end
+        return {
+            { loca = "Take the road west", loc = { mapId = 1429, pos = { x = 0.4, y = 0.5 } }, checkDistance = true },
+            { loca = "Arrive", loc = { mapId = mapID, pos = { x = tx, y = ty } }, checkDistance = false },
+        }, { { loc = { mapId = 1429, pos = { x = 0.45, y = 0.5 } } }, { loc = { mapId = 1429, pos = { x = 0.4, y = 0.5 } } },
+            { loc = { mapId = 1429, pos = { x = 0.4, y = 0.3 } } } }
+    end,
+    RegisterRebuildCallback = function(fn) trail.rebuild = fn end,
+}
+assert(Route.Available(), "FarstriderLib seen")
+Route.Watch()
+assert(type(trail.rebuild) == "function", "rebuilds are watched")
+local target = TomTom:AddWaypoint(1429, 0.4, 0.3, { title = "Goldshire" })
+tick()
+assert(trail.calls == 1 and nav.route and #nav.route.steps == 2 and #nav.route.points == 3, "a route")
+assert(arrow.state.mode == "point" and arrow.state.hint == "Take the road west" and arrow.hint.text == "Take the road west",
+    "the travel hint")
+-- The step is due west: a quarter turn left.
+assert(near(arrow.state.turn, math.pi / 2), "points at the step, not the waypoint")
+tick()
+assert(trail.calls == 1, "not asked again while standing still")
+-- The route line on the minimap and the world map.
+local mini = nav.miniLayer
+local drawn = 0
+for _, line in ipairs(mini.lines) do if line:IsShown() then drawn = drawn + 1 end end
+assert(drawn >= 3, "a rounded line on the minimap")
+for _, line in ipairs(mini.lines) do
+    if line:IsShown() then
+        assert(math.abs(line.startPoint[3]) <= 70 and math.abs(line.endPoint[4]) <= 70, "clipped to the minimap")
+    end
+end
+env.WorldMapFrame:Show()
+tick()
+drawn = 0
+for _, line in ipairs(nav.worldLayer.lines) do if line:IsShown() then drawn = drawn + 1 end end
+assert(drawn >= 3, "and on the world map")
+env.WorldMapFrame:Hide()
+-- Reaching the step moves on to the waypoint.
+at(0.401, 0.5)
+tick()
+tick()
+assert(trail.calls == 1 and nav.route.index == 2, "a reached step moves on without asking again")
+assert(near(arrow.state.turn, 0), "then points north to the waypoint")
+-- A step on another continent: the hint without a direction.
+trail.hearth = true
+trail.rebuild()
+tick()
+assert(arrow.state.mode == "step" and arrow.state.hint == "Use your Hearthstone (to Rog'mar)", "a hearthstone step")
+-- A failure falls back to the straight arrow, logged once.
+trail.hearth, trail.fail = nil, true
+trail.rebuild()
+tick()
+assert(nav.route.failed and arrow.state.mode == "point" and arrow.state.hint == nil, "failure: straight again")
+trail.rebuild()
+tick()
+assert(nav.routeWarned, "logged once")
+trail.fail = nil
+engine:SetOption("AuroNavigation", "routes", false)
+tick()
+assert(nav.route == nil, "routes off")
+engine:SetOption("AuroNavigation", "routes", true)
+TomTom:RemoveWaypoint(target)
+env.FarstriderLib_API = nil
+at(0.5, 0.5)
+
+-- Geometry ------------------------------------------------------------------------------------
+
+local rounded = Geo.Chaikin({ { 0, 0 }, { 10, 0 }, { 10, 10 } }, 1)
+assert(#rounded == 4 and rounded[1][1] == 0 and rounded[4][2] == 10 and near(rounded[2][1], 7.5) and near(rounded[3][2], 2.5),
+    "Chaikin cuts the corner and keeps the ends")
+assert(#Geo.Chaikin({ { 0, 0 }, { 1, 1 } }, 2) == 2, "a straight line stays")
+local a1, b1, a2, b2 = Geo.ClipSquare(-20, 0, 20, 0, 10)
+assert(a1 == -10 and a2 == 10 and b1 == 0 and b2 == 0, "square clipping")
+assert(Geo.ClipSquare(20, 20, 30, 30, 10) == nil, "outside the square")
+a1, b1, a2 = Geo.ClipCircle(-20, 0, 20, 0, 10)
+assert(near(a1, -10) and near(a2, 10), "circle clipping")
+assert(Geo.ClipCircle(20, 20, 30, 30, 10) == nil, "outside the circle")
+local ex, ey, edge = Geo.ToEdge(30, 40, 10)
+assert(near(ex, 6) and near(ey, 8) and edge, "a far pin sits on the edge")
+assert(Geo.FormatTime(65) == "1:05" and Geo.FormatTime(7200) == nil, "time text")
+-- The minimap pin: 200 yd north is 60 px up at zoom 0 (466 yd across, 70 px radius).
+local north = TomTom:AddWaypoint(1429, 0.5, 0.45, { title = "North" })
+tick()
+local miniPin = mini.pins[1]
+assert(miniPin:IsShown() and near(miniPin.points[1][5], 100 * 70 / (466.667 / 2), 0.1), "a minimap pin, scaled")
+state.cvars.rotateMinimap = "1"
+state.facing = math.pi / 2
+tick()
+assert(near(miniPin.points[1][4], 100 * 70 / (466.667 / 2), 0.1), "a rotating minimap turns it")
+state.cvars.rotateMinimap, state.facing = "0", 0
+TomTom:RemoveWaypoint(north)
+
+-- /way, /cway and /wayback --------------------------------------------------------------------------
+
+local mapID, wx, wy, title = Commands.Parse("45.5 30")
+assert(mapID == 1429 and near(wx, 0.455) and near(wy, 0.3) and title == nil, "x y on this map")
+mapID, wx, wy, title = Commands.Parse("Stormwind City 50 60 The Bank")
+assert(mapID == 1453 and near(wx, 0.5) and title == "The Bank", "a zone by name, with a title")
+mapID = Commands.Parse("storm 10 10")
+assert(mapID == 1453, "the start of a name")
+mapID, wx, wy, title = Commands.Parse("#1411 10,5 20,5 Orc")
+assert(mapID == 1411 and near(wx, 0.105) and near(wy, 0.205) and title == "Orc", "#mapID and decimal commas")
+mapID, wx, wy = Commands.Parse("12.3, 45.6")
+assert(near(wx, 0.123) and near(wy, 0.456), "comma between numbers")
+mapID, wx = Commands.Parse("12.3,45.6")
+assert(near(wx, 0.123), "comma without a space")
+local failed, problem = Commands.Parse("Nowhere 10 10")
+assert(not failed and problem:find("No zone", 1, true), "unknown zones")
+failed, problem = Commands.Parse("150 10")
+assert(not failed and problem:find("0 to 100", 1, true), "range")
+failed, problem = Commands.Parse("hello")
+assert(not failed and problem:find("coordinates", 1, true), "no numbers")
+state.output = {}
+env.SlashCmdList.AUROUI_NAV_WAY("Stormwind City 50 60 The Bank")
+local bank = nav.order[#nav.order]
+assert(bank and bank[1] == 1453 and bank.title == "The Bank" and bank.from == "/way", "/way adds")
+env.SlashCmdList.AUROUI_NAV_WAY("Ironforge 50 50")
+state.output = {}
+env.SlashCmdList.AUROUI_NAV_WAY("list")
+assert(hasOutput("1. The Bank - Stormwind City 50.0, 60.0") and hasOutput("2. Waypoint - Ironforge"), "/way list")
+env.SlashCmdList.AUROUI_NAV_WAY("reset Ironforge")
+assert(#nav.order == 1, "/way reset zone")
+env.SlashCmdList.AUROUI_NAV_WAYBACK("")
+local back = nav.order[#nav.order]
+assert(back.title == "Wayback" and back[2] == 0.5, "/wayback")
+env.SlashCmdList.AUROUI_NAV_CWAY("")
+assert(nav.arrow == back, "/cway")
+state.output = {}
+env.SlashCmdList.AUROUI_NAV_WAY("")
+assert(hasOutput("/way [zone] x y [title]"), "usage")
+env.SlashCmdList.AUROENGINE("nav reset all")
+assert(#nav.order == 0, "/auro nav reset all")
+
+-- Saving and restoring ----------------------------------------------------------------------------
+
+TomTom:AddWaypoint(1429, 0.2, 0.2, { title = "Saved", silent = true })
+TomTom:AddWaypoint(1429, 0.3, 0.3, { title = "Not saved", persistent = false, silent = true })
+assert(#nav.saved.waypoints == 1 and nav.saved.waypoints[1].title == "Saved", "persistent waypoints saved")
+nav.saved.waypoints[2] = "junk"
+nav.order, nav.restored, nav.arrow = {}, false, nil
+for key in pairs(nav.waypoints) do nav.waypoints[key] = nil end
+state.output = {}
+nav:Restore()
+assert(#nav.order == 1 and nav.order[1].title == "Saved" and not hasOutput("waypoint added"), "restored quietly")
+assert(nav.arrow == nav.order[1], "and pointed at")
+
+-- Repair -------------------------------------------------------------------------------------------
+
+local saved = { showArrow = "yes", arrivalDistance = 500, arrowScale = 1, arrowPosition = 4 }
+local fixed = nav:Repair(saved)
+local repaired = {}
+for _, key in ipairs(fixed) do repaired[key] = true end
+assert(repaired.showArrow and repaired.arrivalDistance and repaired.arrowPosition and not repaired.arrowScale
+    and saved.showArrow == true and saved.arrivalDistance == 15
+    and type(saved.arrowPosition) == "table", "repair")
+
+-- Turning it off ------------------------------------------------------------------------------------
+
+env.SlashCmdList.AUROENGINE("nav disable")
+assert(not nav.active and env.TomTom == nil and not arrow:IsShown(), "off: the TomTom name is free and the arrow goes")
+state.output = {}
+env.SlashCmdList.AUROUI_NAV_WAY("10 10")
+assert(hasOutput("turn AuroNavigation on first"), "/way waits for it")
+tick()
+assert(not nav.miniLayer:IsShown(), "no pins while off")
+env.SlashCmdList.AUROENGINE("nav enable")
+assert(nav.active and env.TomTom == TomTom, "on again")
+-- Someone else's TomTom is left alone.
+env.SlashCmdList.AUROENGINE("nav disable")
+local other = {}
+env.TomTom = other
+env.SlashCmdList.AUROENGINE("nav enable")
+assert(env.TomTom == other and not nav.ownsTomTom, "another TomTom keeps the name")
+env.SlashCmdList.AUROENGINE("nav disable")
+assert(env.TomTom == other, "and keeps it when off")
+assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))
+
+print("AuroNavigation: TomTom calls, arrow, routes, pins and lines, geometry, /way, saving, repair and turning off passed")

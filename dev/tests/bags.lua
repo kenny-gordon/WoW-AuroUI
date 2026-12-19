@@ -201,7 +201,7 @@ client.methods.SetCooldown = function(self, start, duration) self.cooldown = { s
 client.methods.Clear = function(self) self.cooldown = nil end
 
 -- Guarded Blizzard frames: AuroBags changes them only through their methods.
-local mockFields = { parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
+local mockFields = { rotation = true, thickness = true, startPoint = true, endPoint = true, parent = true, hidden = true, points = true, point = true, events = true, scripts = true,
     width = true, height = true, scale = true, alpha = true, level = true, text = true, strata = true,
     texture = true, allPoints = true, enabled = true, font = true, id = true, cooldown = true, desaturated = true,
     moving = true, sizing = true, mouseOver = true, vertexColor = true, colorTexture = true, textColor = true,

@@ -220,7 +220,7 @@ function tip:AddLine(text) state.tooltip[#state.tooltip + 1] = tostring(text) en
 function tip:AddDoubleLine(left, right) state.tooltip[#state.tooltip + 1] = tostring(left) .. " = " .. tostring(right) end
 
 -- Blizzard's meter, guarded.
-local mockFields = { parent = true, hidden = true, points = true, events = true, scripts = true, width = true,
+local mockFields = { rotation = true, thickness = true, startPoint = true, endPoint = true, parent = true, hidden = true, points = true, events = true, scripts = true, width = true,
     height = true, scale = true, alpha = true, level = true, mouse = true }
 local function guard(frame, label)
     local base = getmetatable(frame)

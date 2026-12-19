@@ -43,6 +43,10 @@ each off until turned on:
 - **AuroGuild:** a guild-bank ledger that keeps the bank's gold and item
   logs past Blizzard's short history, with rankings, a seven-day budget
   reminder and optional sharing with guild members.
+- **AuroNavigation:** waypoints with an arrow in AuroUI's style, world map
+  and minimap pins and `/way`; addons that support TomTom use it instead,
+  and with FarstriderLib installed the arrow follows the route, with hints
+  such as which flight path or your hearthstone to take.
 
 Release 1.0 waits for the fine-tuning to finish;
 [Docs/BuildPlan.md](Docs/BuildPlan.md) lists the rest.
@@ -64,7 +68,7 @@ lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
 contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars`,
-`AuroClick`, `AuroMaps`, `AuroPanel`, `AuroChat`, `AuroBags`, `AuroPlates`, `AuroMeter`, `AuroAlts`, `AuroFishing` and `AuroGuild` addon folders. To install this preview, copy those folders into
+`AuroClick`, `AuroMaps`, `AuroPanel`, `AuroChat`, `AuroBags`, `AuroPlates`, `AuroMeter`, `AuroAlts`, `AuroFishing`, `AuroGuild` and `AuroNavigation` addon folders. To install this preview, copy those folders into
 the game's `Interface\AddOns` directory; changes in either location do not
 update the other.
 
@@ -92,6 +96,7 @@ lua dev\tests\layout.lua
 lua dev\tests\fonts.lua
 lua dev\tests\fishing.lua
 lua dev\tests\guild.lua
+lua dev\tests\navigation.lua
 lua dev\tests\widgets.lua
 lua dev\tests\appearance.lua
 lua dev\tests\blizzard.lua

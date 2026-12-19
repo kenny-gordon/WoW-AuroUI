@@ -468,6 +468,15 @@ local named = engine:RegisterModule("Named", { command = "named", shortcut = "nm
     onCommand = function(rest) commandArgs = "named " .. rest end })
 env.SlashCmdList.AUROUI_NM("x")
 assert(commandArgs == "named x" and named.shortcutSlash == "/nm")
+-- RegisterSlash: a module's own slash commands, each only when free.
+local slashArgs
+local took = engine:RegisterSlash("test_way", { "/ATAKEN", "/testway", "/testway2" }, function(rest) slashArgs = rest end)
+assert(#took == 2 and took[1] == "/testway" and env.SLASH_AUROUI_TEST_WAY1 == "/testway"
+    and env.SLASH_AUROUI_TEST_WAY2 == "/testway2")
+env.SlashCmdList.AUROUI_TEST_WAY("  12 34 ")
+assert(slashArgs == "12 34")
+assert(not pcall(engine.RegisterSlash, engine, "test_way", { "/other" }, function() end), "one handler per key")
+assert(#engine:RegisterSlash("test_none", { "/testway" }, function() end) == 0 and env.SlashCmdList.AUROUI_TEST_NONE == nil)
 local quiet = engine:RegisterModule("Quiet", { command = "quiet", shortcut = false, setup = function() end,
     onCommand = function() end })
 assert(quiet.shortcut == nil and env.SlashCmdList.AUROUI_AQUIET == nil)
