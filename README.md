@@ -83,6 +83,7 @@ lua dev\tests\engine.lua
 lua dev\tests\platform.lua
 lua dev\tests\comm.lua
 lua dev\tests\layout.lua
+lua dev\tests\fonts.lua
 lua dev\tests\widgets.lua
 lua dev\tests\appearance.lua
 lua dev\tests\blizzard.lua
