@@ -21,6 +21,7 @@ env.InCombatLockdown = function() return state.combat end
 env.geterrorhandler = function() return function(err) state.errors[#state.errors + 1] = err end end
 env.GetTime = function() return state.now end
 env.time = function() return math.floor(state.now) end
+env.date = os.date
 local function timer(fn, delay)
     local t = { fn = fn, at = state.now + delay }
     function t:Cancel() self.cancelled = true end

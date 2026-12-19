@@ -676,6 +676,12 @@ end
 function arrange(menu)
     local root = menu.frame
     if not (menu.row and root) then return end
+    -- Blizzard's micro menu refuses resizing in combat (logged 2026-12-19):
+    -- the row is laid once combat ends.
+    if InCombatLockdown() then
+        engine:WhenSafe(addonName .. ":arrange:" .. tostring(menu.key), function() arrange(menu) end)
+        return
+    end
     menu.arranging = true
     local size, gap = bars:MenuButtonSize()
     local x = 0

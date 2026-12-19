@@ -13,7 +13,7 @@ local DAY = Data.DAY
 local WIDTH, HEIGHT, MIN_W, MIN_H = 860, 560, 700, 440
 local PAD, TITLE_H, ROW_H, CARD_H, FOOTER_H = 12, 44, 26, 52, 34
 local window, list, cards, chart, scope, footer
-local formatDate = rawget(_G, "date") or os.date
+local formatDate = date
 
 guild.TABS = {
     { id = "overview", label = "Overview" }, { id = "members", label = "Members" },

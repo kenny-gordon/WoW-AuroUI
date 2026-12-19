@@ -910,6 +910,13 @@ set("menuSize", 28)
 microButton:SetPoint("TOPLEFT", env.UIParent, "TOPLEFT", 50, 50)
 regen()
 assert(point(microButton)[2] == microContainer and point(microButton)[4] == 0, "back in the row")
+-- In combat the row waits: Blizzard's container refuses resizing then.
+microContainer.width = 50
+state.combat = true
+bars:ArrangeMenu("micro")
+assert(microContainer.width == 50, "no resizing in combat")
+regen()
+assert(microContainer.width == 28, "laid after combat")
 -- Blizzard's look: its size, anchors and textures come back.
 set("micro.look", "blizzard")
 set("bags.look", "blizzard")
