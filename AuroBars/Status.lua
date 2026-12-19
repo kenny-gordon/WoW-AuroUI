@@ -1,8 +1,10 @@
 -- AuroBars' status bars (M7 step 3, answer 2): experience, reputation and
--- honor, stacked above the action bars in the Ever layout and movable in the
--- layout editor. The values come from the engine's readers (Progress.lua),
--- which AuroPanel will share. Blizzard's status tracking bars are parked
--- while these show and come back, working, when they turn off.
+-- honor, stacked above the action bars in the Ever layout, or along AuroPanel's
+-- edge while AuroPanel is on (PNL-09), and movable in the layout editor. The
+-- values come from the engine's readers (Progress.lua), which AuroPanel shares.
+-- Blizzard's status tracking bars stay parked while AuroBars holds the bars (in
+-- Aurochs they would sit over bar 1 at the screen's bottom centre) and come back
+-- when AuroBars lets go.
 --
 -- These are AuroUI's own frames, not secure: they update and move in combat.
 local addonName, bars = ...
@@ -331,17 +333,18 @@ bars:RegisterExtra("status", {
         return #visible() > 0
     end,
     apply = function(own)
-        -- Blizzard's bars come back whenever AuroBars' are not on screen.
+        -- Aurochs: parked whenever AuroBars holds the bars, shown or not. Classic and
+        -- Modern: the bars stand in for Blizzard's, so parked only while they show.
+        local holding
+        if blizzardLook() then holding = own else holding = bars.active and not bars.released end
+        if holding then bars.handle:HideBlizzard("status") else bars.handle:RestoreBlizzard("status") end
         if onPanel() then
             refresh()
-            bars.handle:HideBlizzard("status")
             holder:Hide()
         elseif own then
-            bars.handle:HideBlizzard("status")
             draw()
             holder:Show()
         else
-            if bars.handle then bars.handle:RestoreBlizzard("status") end
             holder:Hide()
         end
         publishProvider()

@@ -62,12 +62,12 @@ local defaults = {
     emptyAlpha = 50,
     -- Fading (Fade.lua): shared times in seconds.
     fadeIn = 0.2, fadeOut = 0.4, fadeDelay = 0.5,
-    -- The status bars (Status.lua), above the action bars. Off in Aurochs: AuroPanel's
-    -- experience strip shows progress there.
+    -- The status bars (Status.lua): AuroBars owns the experience, reputation and honor bars.
+    -- Along AuroPanel's edge while AuroPanel is on (placement "panel"), else above the action bars.
     status = {
-        enabled = false, xp = true, reputation = true, honor = true, rested = true, questXP = true,
+        enabled = true, xp = true, reputation = true, honor = true, rested = true, questXP = true,
         classColor = false,
-        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both", placement = "bars",
+        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both", placement = "panel",
         fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
         position = { point = "BOTTOM", x = 0, y = 24 },
     },
@@ -200,6 +200,12 @@ local function repair(saved)
             reset(cfg, "position", base.position, key .. ".position")
             cfg.moved = false
         end
+    end
+    -- AuroBars owns the status bars now (PNL-09), AuroPanel's strips are the fallback. Profiles
+    -- from before get them on, along AuroPanel while it is on. Once only: a choice made since sticks.
+    if not saved.statusOwned then
+        saved.statusOwned = true
+        saved.status.enabled, saved.status.placement = true, "panel"
     end
     if #fixed > 0 then
         engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "
@@ -454,7 +460,7 @@ local function statusOff() return not db.status.enabled end
 local STATUS_OFF = "Turn on Show status bars first."
 local addStatus = section("status.", statusOff, STATUS_OFF)
 addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabled = never,
-    description = "Experience, reputation and honor above the action bars; Blizzard's bars hide while these show." })
+    description = "Experience, reputation and honor. Blizzard's bars stay parked while these run." })
 settings[#settings + 1] = { type = "subheader", label = "Bars shown" }
 addStatus({ type = "toggle", key = "xp", label = "Experience", description = "Below the level cap." })
 addStatus({ type = "toggle", key = "classColor", label = "Class-colored experience",
@@ -470,8 +476,8 @@ addStatus({ type = "toggle", key = "autoWatch", label = "Follow your latest repu
 addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)",
     description = "Honor toward your next rank once experience is finished." })
 addStatus({ type = "select", key = "placement", label = "Place", choices = bars.STATUS_PLACEMENT,
-    description = "Along AuroPanel: thin strips on the panel's inner edge in place of its own progress strips, "
-        .. "when AuroPanel is on. Aurochs only; Classic and Modern keep Blizzard's place." })
+    description = "Along AuroPanel's inner edge, in place of its progress strips, while AuroPanel is on; "
+        .. "above the action bars otherwise. Aurochs only; Classic and Modern keep Blizzard's place." })
 settings[#settings + 1] = { type = "subheader", label = "Text and size" }
 addStatus({ type = "select", key = "text", label = "Text", choices = bars.STATUS_TEXT,
     description = "When the numbers show on the bars." })

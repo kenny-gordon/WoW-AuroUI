@@ -20,8 +20,9 @@ each off until turned on:
 - **AuroPanel:** an information bar (bottom edge in Aurochs, top edge in
   Classic and Modern) with an experience strip: zone,
   friends, guild, gold across characters, bags, durability, performance,
-  time, menus and other addons' data feeds; AuroBars' status bars can run
-  along it.
+  time, menus and other addons' data feeds. AuroBars' experience and
+  reputation bars run along it while it is on, and above the action bars
+  when it is off.
 - **AuroChat:** a flat look for Blizzard's chat windows with flat button
   glyphs, web links, keyword highlights, a repeat filter, chat history, the
   lines you typed kept over a reload, and a copy box.

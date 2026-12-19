@@ -664,7 +664,8 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   levels you: a short flash.
 - [ ] **Follow your latest reputation**: kill a mob of
   another faction; the reputation bar switches to it.
-- [ ] Turn off **Show status bars**: Blizzard's bars come back at once.
+- [ ] Turn off **Show status bars**: nothing of AuroBars' shows, and Blizzard's
+  bars stay hidden (they would sit over bar 1 at the bottom centre).
 - [ ] Blizzard's micro menu and bag bar sit in the bottom right corner and
   no longer cover bar 1. `/auro unlock`: both move; **Micro menu scale**
   and **backdrop** change live. Enter a vehicle: the micro menu goes onto
@@ -857,6 +858,14 @@ on from its page under Interface, or `/auro panel enable`.
   the frames beside the panel move by their height, the panel's strip
   settings are greyed with a reason, and Blizzard's status bars stay hidden.
   Turning AuroPanel off puts them back above the action bars.
+- [ ] Turn AuroPanel off (the Aurochs default with Show status bars on): AuroBars'
+  experience and reputation bars sit above the top action bar row, flat, at
+  bar 1's width, and nothing overlaps the buttons. No Blizzard status bar
+  shows at the bottom centre. Turn AuroPanel on again: the bars move onto the
+  panel's edge, the stack closes up, and back again without a reload.
+- [ ] An Aurochs profile from before this (Show status bars off): the bars are
+  on after the first load, along AuroPanel when it is on. Turn them off: they
+  stay off after a reload.
 
 ## M11: AuroChat
 

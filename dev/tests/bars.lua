@@ -729,10 +729,11 @@ state.xp = secret
 assert(Progress:XP() == nil, "restricted experience reads as nothing")
 state.xp = 500
 
--- The status bars, off by default in Aurochs (AuroPanel's strip shows experience there):
--- on, experience and reputation above the stack (honor waits for the level cap).
-assert(not bars.db.status.enabled)
-set("status.enabled", true)
+-- The status bars, on by default in Aurochs: AuroBars owns them (AuroPanel's strips step aside
+-- while they run along it). Panel off here, so experience and reputation sit above the stack
+-- (honor waits for the level cap).
+assert(bars.db.status.enabled and bars.db.status.placement == "panel")
+assert(not engine.Layout:IsBlizzard() and not engine.Layout:GetShared("panelEdge"))
 local function fire(event, ...)
     for _, frame in ipairs(created) do
         if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
@@ -762,9 +763,11 @@ assert(near(xpBar.barColor[1], 0.58))
 set("status.text", "always")
 set("status.format", "percent")
 set("status.text", "hover")
--- Off: Blizzard's status bars come back.
+-- Off: nothing of AuroBars shows, and Blizzard's bars stay parked: at the screen's bottom centre
+-- they would sit over bar 1 while AuroBars holds the bars.
 set("status.enabled", false)
-assert(not status:IsShown() and not engine.Cleaner:IsHidden("StatusTrackingBarManager"))
+assert(not status:IsShown() and engine.Cleaner:IsHidden("StatusTrackingBarManager"))
+assert(engine.Cleaner:IsHidden("MainStatusTrackingBarContainer"), "parked, not restored")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30))
 set("status.enabled", true)
 -- Watching the faction last gained.
@@ -801,7 +804,8 @@ assert(edge:LayoutEdge(panelFrame, "TOP", 0) == 20 and edgeRow.points[1][1] == "
 engine.Layout:Publish("AuroPanel", "panelEdge", nil)
 regen()
 assert(engine.Layout:GetShared("progressEdge") == nil and status:IsShown(), "the panel off: back above the bars")
-assert(edgeRow:GetParent() == status)
+assert(edgeRow:GetParent() == status and at("status").y == 24 + 168 + 36 + 30 + 6, "re-placed in the stack")
+assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"), "still parked")
 set("status.placement", "bars")
 
 -- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
@@ -1144,6 +1148,12 @@ saved.bags = nil
 fixed = bars:Repair(saved)
 assert(saved.status.height == 10 and saved.micro.scale == 1 and saved.bars["2"].fade == "never")
 assert(saved.status.text == "hover" and saved.fadeIn == 0.2 and saved.bags.enabled == true and #fixed == 6)
+-- A profile from before AuroBars owned the status bars: on, along AuroPanel. Once only.
+saved.statusOwned, saved.status.enabled, saved.status.placement = nil, false, "bars"
+assert(#bars:Repair(saved) == 0 and saved.status.enabled and saved.status.placement == "panel")
+saved.status.enabled = false
+bars:Repair(saved)
+assert(saved.status.enabled == false, "a choice made since the upgrade stays")
 
 assert(#state.errors == 0, tostring(state.errors[1]))
 print("AuroBars: Blizzard's buttons on AuroBars' bars, pages and the page snippet, the grid, the Ever layout and "
