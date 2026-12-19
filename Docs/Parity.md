@@ -46,7 +46,7 @@ checks in [Acceptance](#acceptance).
 | EverMeter | AuroMeter | Done | M14: every EverMeter display, segment, tooltip, breakdown, death recap and report, and the second window (off by default); Blizzard's meter parked through the engine Cleaner instead of hooks. Off until turned on. |
 | EverAlts | AuroAlts | Done | M15: every EverAlts record, tab, tooltip line and command; records in the module's account-wide store, a LibDBIcon button instead of its own, tooltips through the data processor only. Off until turned on. |
 | EverGuild | AuroGuild | Postponed | Postponed after 1.0 (2026-12-14). Needs AuroComm guild sync contracts (plan step 4). |
-| EverFishing | AuroFishing | Postponed | Postponed after 1.0 (2026-12-14). Needs secure click contracts (plan step 4). |
+| EverFishing | AuroFishing | Done | M17 (2026-12-19, postponement reversed): click-to-cast through AuroFishing's own cast button and binding owner, auto-lure, auto-loot, pausing and status. The louder splash, catch log and gear swap are not in the rows and are not built. Off until turned on. |
 | LibEverComm | LibAuro (AuroComm etc.) | Partial | Renamed library embedded; real-client validation outstanding. |
 
 ## AuroEngine (EverCore)
@@ -389,11 +389,11 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| FSH-01 | Click-to-cast: button, single/double click, delay | — | |
-| FSH-02 | Auto-lure with smart / weakest / strongest strategy | — | |
-| FSH-03 | Auto-loot while a rod is equipped | — | |
-| FSH-04 | Pause in combat, while moving or looting; `pause` / `resume` | — | |
-| FSH-05 | `status` command | — | |
+| FSH-01 | Click-to-cast: button, single/double click, delay | Done | M17: left, right, middle, 4 or 5; single or double click, window 0.1–0.8 s. The press is bound to AuroFishing's hidden cast button only out of combat, and a secure state driver clears the binding as combat starts. The world is "no frame under the cursor, or WorldFrame"; nothing is written on Blizzard's frames. In-game check pending. |
+| FSH-02 | Auto-lure with smart / weakest / strongest strategy | Done | M17: EverFishing's six lures; none while the pole has one; Smart saves them at full skill. |
+| FSH-03 | Auto-loot while a rod is equipped | Done | M17: takes every slot and closes the window; a failure is said once. |
+| FSH-04 | Pause in combat, while moving or looting; `pause` / `resume` | Done | M17: also while casting or with the cursor on a unit or a window; `/auro fishing pause` and `resume`. |
+| FSH-05 | `status` command | Done | M17: `/auro fishing` (or `/afishing`) says what stops a cast or what the next click does, and the lures in your bags. |
 
 ## Acceptance
 

@@ -1116,6 +1116,31 @@ on from its page under Interface, or `/auro alts enable`.
 - [ ] `/auro alts disable`: the window and minimap button go, tooltips have
   no AuroAlts lines, without a reload. Records stay for when it is on again.
 
+## M17: AuroFishing
+
+AuroFishing is a new addon folder: add a junction `AddOns\AuroFishing` to
+this repo's `AuroFishing` folder, then restart the client. It starts off:
+`/auro enable fishing`.
+
+- [ ] With a fishing pole equipped, standing by water: double-click the water
+  with the left mouse button. Fishing is cast. Ordinary single clicks still
+  move the camera and select things.
+- [ ] Without a pole, moving, with the cursor on a unit or a window, or in
+  combat: double-clicking does nothing special, and `/auro fishing` says
+  why.
+- [ ] **Click** Single: one click on the water casts. **Cast with** Right
+  mouse: the right button casts; the left behaves as normal.
+- [ ] With lures in your bags and skill below its maximum: the first click
+  puts a lure on the pole, the next one casts. With a lure already on, it
+  casts at once. **Lure choice** Strongest first picks the best lure.
+- [ ] A catch is looted at once with the pole equipped. With a weapon
+  equipped instead, the loot window stays.
+- [ ] Enter combat right after arming a click (first click of a double):
+  the second click does not cast and nothing errors.
+- [ ] `/auro fishing pause` stops casting; `resume` starts it again.
+- [ ] `/auro disable fishing`: clicks on the water do nothing special.
+- [ ] Nothing in BugSack during any of the above.
+
 ## R1: Suite review
 
 Run this before the module lists above: it changes AuroBars paging and how

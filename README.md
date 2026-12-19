@@ -38,8 +38,10 @@ each off until turned on:
 - **AuroAlts:** gold, items, mail, currencies, professions, recipes and
   lockouts across your characters, with item tooltips that say who holds,
   crafts or can learn what.
+- **AuroFishing:** click the water to cast, with a lure put on the pole
+  first (smart, weakest or strongest) and the catch looted; never in combat.
 
-Release 1.0 is next (AuroGuild and AuroFishing are postponed);
+Release 1.0 waits for the fine-tuning to finish;
 [Docs/BuildPlan.md](Docs/BuildPlan.md) lists the rest.
 
 The planned shared runtime is AuroEngine. Each feature module will require
@@ -59,7 +61,7 @@ lists what to check in game for each milestone.
 
 The suite and library are separate Git repositories. The suite repository
 contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars`,
-`AuroClick`, `AuroMaps`, `AuroPanel`, `AuroChat`, `AuroBags`, `AuroPlates`, `AuroMeter` and `AuroAlts` addon folders. To install this preview, copy those folders into
+`AuroClick`, `AuroMaps`, `AuroPanel`, `AuroChat`, `AuroBags`, `AuroPlates`, `AuroMeter`, `AuroAlts` and `AuroFishing` addon folders. To install this preview, copy those folders into
 the game's `Interface\AddOns` directory; changes in either location do not
 update the other.
 
@@ -85,6 +87,7 @@ lua dev\tests\platform.lua
 lua dev\tests\comm.lua
 lua dev\tests\layout.lua
 lua dev\tests\fonts.lua
+lua dev\tests\fishing.lua
 lua dev\tests\widgets.lua
 lua dev\tests\appearance.lua
 lua dev\tests\blizzard.lua

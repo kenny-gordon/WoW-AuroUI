@@ -39,4 +39,7 @@ engine.UsedAPIs = {
         "C_Item.GetDetailedItemLevelInfo", "C_Item.GetItemInfoInstant", "C_Item.GetItemQualityByID",
         "C_Item.GetItemQualityColor", "C_Timer.After",
     },
+    AuroFishing = {
+        "C_Item.GetItemCount", "C_Item.GetItemInfoInstant", "C_Spell.GetSpellName",
+    },
 }

@@ -10,6 +10,17 @@ function engine.IsSecret(value)
     return isSecret(value) == true
 end
 
+-- The frame under the cursor, or nil when none takes the mouse (the world).
+local mouseFocus = client and client.UI and client.UI.GetMouseFocus
+function engine.GetMouseFocus()
+    if mouseFocus then return mouseFocus() end
+    if type(GetMouseFoci) == "function" then
+        local foci = GetMouseFoci()
+        return type(foci) == "table" and foci[1] or nil
+    end
+    return type(GetMouseFocus) == "function" and GetMouseFocus() or nil
+end
+
 -- A plain number, or fallback when the value is restricted, not a number or NaN.
 function engine.SafeNumber(value, fallback)
     if isSecret(value) or type(value) ~= "number" or value ~= value then return fallback end
