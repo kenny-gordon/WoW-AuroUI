@@ -342,11 +342,23 @@ do
     assert(not ok and message:find("keys and the wheel"), "mouse clicks in the world stay the game's")
     assert(click:Bind("global", "ctrl-key-g", { type = "spell", spell = "Renew" }))
     local global = click:GlobalState()
-    assert(global.button:GetAttribute("unit") == "mouseover" and global.button:GetAttribute("spell-acg") == "Renew")
+    assert(global.button:GetAttribute("unit") == "mouseover" and global.button:GetAttribute("ctrl-spell-acg") == "Renew"
+        and global.button:GetAttribute("ctrl-type-acg") == "spell" and global.button:GetAttribute("spell-acg") == nil)
+    -- As Blizzard's Frame:GetAttribute(prefix, name, suffix) resolves it with
+    -- Ctrl held: the modified name first, never the bare "type-acg".
+    local function resolve(frame, prefix, name, suffix)
+        for _, key in ipairs({ prefix .. name .. suffix, "*" .. name .. suffix, prefix .. name .. "*",
+            "*" .. name .. "*", name }) do
+            local value = frame:GetAttribute(key)
+            if value ~= nil then return value end
+        end
+    end
+    assert(resolve(global.button, "ctrl-", "type", "-acg") == "spell", "Ctrl-G resolves to the spell")
+    assert(resolve(global.button, "ctrl-", "spell", "-acg") == "Renew")
     assert(state.overrides["CTRL-G"] and state.overrides["CTRL-G"].button == "AuroClickGlobal")
     assert(state.overrides["CTRL-G"].click == "acg" and attr(auroPlayer, "ctrl-type-acg") == nil)
     assert(click:Unbind("global", "ctrl-key-g") and state.overrides["CTRL-G"] == nil)
-    assert(global.button:GetAttribute("spell-acg") == nil)
+    assert(global.button:GetAttribute("ctrl-spell-acg") == nil)
 end
 
 -- Changes in combat wait --------------------------------------------------------------------------
@@ -416,6 +428,24 @@ do
     local setup = header:GetAttribute("ac-setup")
     assert(setup:find('"shift-type3"', 1, true) and setup:find('"Renew"', 1, true), "the combat bindings as a snippet")
     assert(header:GetAttribute("clickcast_register"):find("export_register", 1, true))
+    -- Restricted snippets may only call Blizzard's frame handle methods
+    -- (RestrictedFrames.lua): there is no WrapScript in restricted code, so
+    -- keys on a frame made in combat go through Clique's clickcast_onenter.
+    local HANDLE = {}
+    for name in ("GetName GetID IsShown IsVisible GetWidth GetHeight GetScale GetEffectiveScale GetRect "
+        .. "GetFrameLevel GetFrameStrata IsObjectType IsProtected GetAttribute GetFrameRef GetEffectiveAttribute "
+        .. "GetChildren GetChildList GetParent IsUnderMouse Show Hide SetAttribute ClearBindings ClearBinding "
+        .. "SetBindingClick SetBinding SetBindingSpell SetBindingMacro SetBindingItem SetParent Run RunFor "
+        .. "RunAttribute ChildUpdate CallMethod"):gmatch("%a+") do HANDLE[name] = true end
+    local H = click.Header
+    for label, body in pairs({ register = H.REGISTER, unregister = H.UNREGISTER, enter = H.CC_ENTER,
+        leave = H.CC_LEAVE, refresh = click.HOVER_REFRESH, condition = click.CONDITION,
+        hoverEnter = click.HOVER_ENTER, hoverLeave = click.HOVER_LEAVE }) do
+        for method in body:gmatch(":(%a+)%(") do
+            assert(HANDLE[method], label .. " calls " .. method .. ", which restricted frame handles do not have")
+        end
+    end
+    assert(H.REGISTER:find('button:SetAttribute("clickcast_onenter"', 1, true))
     -- A header child registering itself (restricted code exports it).
     local child = button("GridChild1", "raid2")
     header.scripts.OnAttributeChanged(header, "export_register", child)

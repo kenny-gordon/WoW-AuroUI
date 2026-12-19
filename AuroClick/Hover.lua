@@ -142,7 +142,13 @@ function click:ApplyGlobal(running)
         local key, name = self:HoverKey(entry.combo)
         if key then
             local action = entry.action
+            -- Blizzard reads "<modifiers>type-<button>" with the keys held, and
+            -- falls back to "type", never to "type-<button>": a modified key
+            -- needs its modifiers in the name, as on the unit frames.
+            local prefix = self:ParseCombo(entry.combo)
+            prefix = self.SECURE_PREFIX[prefix] or prefix
             local function set(attribute, value)
+                attribute = prefix .. attribute
                 state.written[attribute] = true
                 state.button:SetAttribute(attribute, value)
             end

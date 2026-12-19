@@ -1202,6 +1202,15 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
   their names get the whole width. **Portrait** on brings one back.
 - [ ] A druid in bear or cat form: the mana bar sits on the top edge of the
   player frame, beside the portrait, sharing its border.
+
+AuroClick review (2026-12-19):
+
+- [ ] Anywhere with a modifier: bind Ctrl+G (or Shift+G) to a spell in
+  Anywhere, hover a mob or player in the world and press it: it casts. Before
+  this fix only plain keys worked.
+- [ ] With Grid2 or another oUF layout, a key binding in AuroClick: join a
+  group in combat so a new raid frame appears: no Lua error, the new frame
+  shows the player and its clicks work; after combat its keys work too.
 - [ ] Player, target and focus: the name is on the top line of the health
   bar, uncut ("Landcare Australia" in full), and the health number on the
   bottom line at the right, in combat too. **Name and health on two lines**

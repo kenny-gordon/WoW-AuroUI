@@ -2,8 +2,14 @@
 -- oUF (and ElvUI), Grid2, Shadowed Unit Frames and other group-header addons.
 -- Their header children call it from restricted code, so a frame made in
 -- combat gets its In combat bindings at once, keys included. Out of combat
--- AuroClick binds frames itself and these wrappers stand aside. Ported from
+-- AuroClick binds frames itself and these snippets stand aside. Ported from
 -- EverClick's Header.lua. Another addon's header (Clique) is left alone.
+--
+-- Restricted code cannot wrap scripts (Blizzard's frame handles have no
+-- WrapScript), so keys on a frame made in combat follow Clique's convention:
+-- the frame gets clickcast_onenter / clickcast_onleave snippets, which
+-- header templates that support Clique run on hover. After combat AuroClick
+-- binds the frame itself, keys included, on every template.
 local addonName, click = ...
 local engine = AuroEngine
 local H = { attributes = {}, touched = setmetatable({}, { __mode = "k" }) }
@@ -17,13 +23,8 @@ local REGISTER = [[
     if PlayerInCombat() and setup and setup ~= "" then
         self:RunFor(button, setup)
         if self:GetAttribute("ac-hover") then
-            if not acwrapped then acwrapped = newtable() end
-            if not acwrapped[button] then
-                acwrapped[button] = true
-                self:WrapScript(button, "OnEnter", self:GetAttribute("ac-wrap-enter"))
-                self:WrapScript(button, "OnLeave", self:GetAttribute("ac-wrap-leave"))
-                self:WrapScript(button, "OnHide", self:GetAttribute("ac-wrap-leave"))
-            end
+            button:SetAttribute("clickcast_onenter", self:GetAttribute("ac-cc-enter"))
+            button:SetAttribute("clickcast_onleave", self:GetAttribute("ac-cc-leave"))
         end
     end
     self:SetAttribute("export_register", button)
@@ -36,15 +37,19 @@ local UNREGISTER = [[
     self:SetAttribute("export_unregister", button)
     self:SetAttribute("export_unregister", nil)
 ]]
--- Only while the frame still carries a combat registration.
-local WRAP_ENTER = [[
-    if self:GetAttribute("ac-header-saved") then
-        local body = control:GetAttribute("ac-enter")
-        if body and body ~= "" then control:RunFor(self, body) end
-    end
+-- Run on the frame (self) by its header template, as Clique's are: the
+-- header holds a frame ref to ClickCastHeader. Only while the frame still
+-- carries a combat registration.
+local CC_ENTER = [[
+    if not self:GetAttribute("ac-header-saved") then return end
+    local parent = self:GetParent()
+    local header = parent and parent:GetFrameRef("clickcast_header")
+    if not header then return end
+    local body = header:GetAttribute("ac-enter")
+    if body and body ~= "" then header:RunFor(self, body) end
 ]]
-local WRAP_LEAVE = [[self:ClearBindings()]]
-H.REGISTER = REGISTER
+local CC_LEAVE = [[self:ClearBindings()]]
+H.REGISTER, H.UNREGISTER, H.CC_ENTER, H.CC_LEAVE = REGISTER, UNREGISTER, CC_ENTER, CC_LEAVE
 
 local function literal(value)
     if type(value) == "string" then return string.format("%q", value) end
@@ -64,8 +69,8 @@ function H:Create()
     frame:SetAttribute("clickcast_unregister", UNREGISTER)
     frame:SetAttribute("ac-setup", "")
     frame:SetAttribute("ac-enter", "")
-    frame:SetAttribute("ac-wrap-enter", WRAP_ENTER)
-    frame:SetAttribute("ac-wrap-leave", WRAP_LEAVE)
+    frame:SetAttribute("ac-cc-enter", CC_ENTER)
+    frame:SetAttribute("ac-cc-leave", CC_LEAVE)
     frame:SetScript("OnAttributeChanged", function(_, name, value)
         if value == nil then return end
         if name == "export_register" then
@@ -86,6 +91,8 @@ function H:Undo(frame)
         frame:SetAttribute(key, nil)
     end
     frame:SetAttribute("ac-header-saved", nil)
+    if frame:GetAttribute("clickcast_onenter") == CC_ENTER then frame:SetAttribute("clickcast_onenter", nil) end
+    if frame:GetAttribute("clickcast_onleave") == CC_LEAVE then frame:SetAttribute("clickcast_onleave", nil) end
     if type(ClearOverrideBindings) == "function" then ClearOverrideBindings(frame) end
 end
 
