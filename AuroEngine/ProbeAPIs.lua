@@ -42,4 +42,7 @@ engine.UsedAPIs = {
     AuroFishing = {
         "C_Item.GetItemCount", "C_Item.GetItemInfoInstant", "C_Spell.GetSpellName",
     },
+    AuroGuild = {
+        "C_GuildInfo.GuildRoster",
+    },
 }

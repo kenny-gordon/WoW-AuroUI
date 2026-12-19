@@ -191,7 +191,7 @@ Status: **Done**, **Now**, **Next**, or blank for later.
 | M13 | AuroPlates | Done (in-game check pending; Blizzard's auras stay) |
 | M14 | AuroMeter | Done (in-game check pending; the second window is deferred) |
 | M15 | AuroAlts | Done (in-game check pending) |
-| M16 | AuroGuild | Postponed (2026-12-14) |
+| M16 | AuroGuild | Done (in-game check pending). Review: [M16-AuroGuild.md](Reviews/M16-AuroGuild.md) |
 | M17 | AuroFishing | Done (in-game check pending). Review: [M17-AuroFishing.md](Reviews/M17-AuroFishing.md) |
 | R1 | Suite review: AuroBars paging taint, micro menu error, engine-owned module switch, options window | Done (in-game check pending). Review: [Suite-Review-2026-12.md](Reviews/Suite-Review-2026-12.md) |
 | T | Fine-tuning: module cleanup, menus review, layouts (L1–L6), the in-game pass and its fixes, polish | Now |
@@ -560,9 +560,13 @@ Module order and notes:
     engine helper (`Launcher:RegisterModuleButton`), tooltips through the
     data processor only, and mail to alts through a `SendMail` hook. Review:
     [M15-AuroAlts.md](Reviews/M15-AuroAlts.md).
-- **M16 AuroGuild, M17 AuroFishing:** postponed after 1.0 (asked
-  2026-12-14). They need the messaging and secure-click contracts; D8 is
-  decided with AuroGuild.
+- **M16 AuroGuild, M17 AuroFishing:** first postponed after 1.0 (asked
+  2026-12-14), then built on 2026-12-19 when the user asked to finish
+  everything before release.
+  - **M16:** done: every EverGuild view, the scan, the budget and opt-in
+    sharing through the engine's message router in pages; the engine's
+    list moved from AuroAlts so both share it. Review:
+    [M16-AuroGuild.md](Reviews/M16-AuroGuild.md).
 
 ### T: Fine-tuning
 

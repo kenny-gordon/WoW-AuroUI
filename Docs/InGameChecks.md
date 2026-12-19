@@ -1141,6 +1141,33 @@ this repo's `AuroFishing` folder, then restart the client. It starts off:
 - [ ] `/auro disable fishing`: clicks on the water do nothing special.
 - [ ] Nothing in BugSack during any of the above.
 
+## M16: AuroGuild
+
+AuroGuild is a new addon folder: add a junction `AddOns\AuroGuild` to this
+repo's `AuroGuild` folder, then restart the client. It starts off:
+`/auro enable guild`.
+
+- [ ] Open the guild bank. A moment later the status line says the logs
+  scan; the gold log and each tab you may view are read. A **Guild ledger**
+  button sits under the bank and opens the dashboard.
+- [ ] Overview: the balance, gold in and out, net, a chart and the top
+  contributors match the bank's own log tabs.
+- [ ] Members, Ledger and Items list what the logs show. The period, source,
+  gold or items and search controls filter them; clicking a member shows only
+  them, clicking again shows everyone.
+- [ ] Close and reopen the bank: nothing is counted twice.
+- [ ] Click a log tab in Blizzard's bank during a scan: the scan stops with a
+  message and nothing errors.
+- [ ] `/auro guild budget 100`: the budget card shows what is left or over.
+  `0` turns it off.
+- [ ] With a second account or a guild member using AuroUI, both press **Sync
+  now**: each gets the other's entries, marked Shared; Local only hides them.
+- [ ] **Scan when the bank opens** off: opening the bank does not scan;
+  Refresh does.
+- [ ] `/auro disable guild`: the button and window go; opening the bank does
+  nothing.
+- [ ] Nothing in BugSack during any of the above.
+
 ## R1: Suite review
 
 Run this before the module lists above: it changes AuroBars paging and how

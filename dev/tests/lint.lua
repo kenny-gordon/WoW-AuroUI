@@ -8,7 +8,7 @@
 -- come from a small parser that tracks local scopes (checked against a sample
 -- below before the real files are linted).
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel", "AuroChat",
-    "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing" }
+    "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild" }
 
 -- Client templates that are behaviour, not look, like the Secure* ones:
 -- the aura container (the only aura display Forever allows in combat) and
@@ -34,6 +34,7 @@ local allowedGlobals = {
     AuroMeter = {},
     AuroAlts = {},
     AuroFishing = {},
+    AuroGuild = {},
 }
 
 local function tocFiles(addon)

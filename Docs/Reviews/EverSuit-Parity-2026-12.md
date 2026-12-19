@@ -43,8 +43,8 @@ Positions, the Classic and Modern layouts and Blizzard's art are covered in
 | EverChat | AuroChat | 2,302 / 2,429 | Close | Tab text size; short channels (decided against) |
 | EverMeter | AuroMeter | 1,786 / 1,981 | Close | Second window |
 | EverAlts | AuroAlts | 3,597 / 3,490 | Parity | None |
-| EverGuild | — | 0 / 1,593 | Postponed | After 1.0 |
-| EverFishing | — | 0 / 1,098 | Postponed | After 1.0 |
+| EverGuild | AuroGuild | 1,689 / 1,593 | Parity | In-game check (built 2026-12-19) |
+| EverFishing | AuroFishing | 449 / 1,098 | Parity | In-game check (built 2026-12-19) |
 
 Lines count each addon's own `.lua` files, without libraries. AuroUI is
 smaller mostly because shared code lives in the engine: the unit-frame, aura,
@@ -307,7 +307,11 @@ At parity. AuroAlts adds:
 
 ### AuroGuild and AuroFishing
 
-Postponed after 1.0 (2026-12-14). No change.
+First postponed after 1.0 (2026-12-14), then built on 2026-12-19: every
+GLD and FSH row is Done. AuroFishing is smaller because the engine owns the
+binding and secure helpers; AuroGuild uses the engine's message router and
+list. Reviews: [M16-AuroGuild.md](M16-AuroGuild.md),
+[M17-AuroFishing.md](M17-AuroFishing.md).
 
 ## Ranked work list
 
@@ -318,25 +322,21 @@ blocks the menus work or the layouts work; L6 in-game checks come first.
 | --- | --- | --- | --- | --- |
 | P1 | Blizzard UI scale steps on the Appearance page; suite scale settled as Differs | ENG-91, ENG-96 | Engine | Done |
 | P2 | AuroPanel zone readout falls back to `GetZoneText` and never asserts | bug | Panel | Done |
-| P3 | Own nameplate aura row with priority highlight | PLT-07 | Plates | Large; needs a review (M13 decision 1 reopened) |
-| P4 | Flat micro and bag buttons; EverSuit's bag row | BAR-09 | Bars | Medium |
+| P3 | Own nameplate aura row with priority highlight | PLT-07 | Plates | Done |
+| P4 | Flat micro and bag buttons; EverSuit's bag row | BAR-09 | Bars | Done |
 | P5 | Party spacing to EverSuit's 104 in Aurochs | Layouts L2 | Frames | Small, after the in-game recapture |
-| P6 | Totem bar placement | BAR-15 | Bars | Medium (secure frames) |
-| P7 | Custom unit colors (reaction, power, dispel) for AuroFrames | ENG-90 | Engine, Frames | Medium |
-| P8 | Small settings: per-bar opacity, class-colored experience, strip flash, tab text size, Keep plates on screen | BAR-16, BAR-17, PNL-10, CHT-10, PLT-13 | several | Small each |
-| P9 | Second meter window | MTR-01 | Meter | Medium |
-| P10 | HoT and DoT estimates | FRM-15b | Frames, Engine | Large; needs its own review |
-| P11 | Readability presets, shared fonts, preview options, version notices | ENG-94, ENG-92, ENG-97, ENG-105, ENG-107 | Engine | Small to medium |
+| P6 | Totem bar placement | BAR-15 | Bars | Done |
+| P7 | Custom unit colors (reaction, power, dispel) for AuroFrames | ENG-90 | Engine, Frames | Done |
+| P8 | Small settings: per-bar opacity, class-colored experience, strip flash, tab text size, Keep plates on screen | BAR-16, BAR-17, PNL-10, CHT-10, PLT-13 | several | Done |
+| P9 | Second meter window | MTR-01 | Meter | Done |
+| P10 | HoT and DoT estimates | FRM-15b | Frames, Engine | Done |
+| P11 | Readability presets, shared fonts, preview options, version notices | ENG-94, ENG-92, ENG-97, ENG-105, ENG-107 | Engine | Done |
 
-Not planned unless asked:
-
-- BAR-18 (paging)
-- FRM-36 (class resource placement)
-- ENG-11 (shortcut commands)
-- CHT-03 (short channels)
-- BAG-09 to BAG-11 (bank)
-
-Each of these has a recorded reason.
+Not planned at first, built on 2026-12-19 when the user asked to finish
+everything: BAR-18 (paging), FRM-36 (class resource placement), ENG-11
+(shortcut commands) and BAG-09 to BAG-11 (bank). CHT-03 stays Partial: the
+fixed chat types' short prefixes would mean writing Blizzard's chat format
+strings, which taints the chat frames (reason in Parity.md).
 
 ## Parity.md changes
 

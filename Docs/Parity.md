@@ -45,7 +45,7 @@ checks in [Acceptance](#acceptance).
 | EverChat | AuroChat | Partial | M11: Blizzard's chat windows dressed through message filters and their own methods; the main window placed bottom left (or left to Edit Mode) and the chat shortcut menu styled. No short channel names (they need Blizzard's chat calls hooked). Off until turned on. |
 | EverMeter | AuroMeter | Done | M14: every EverMeter display, segment, tooltip, breakdown, death recap and report, and the second window (off by default); Blizzard's meter parked through the engine Cleaner instead of hooks. Off until turned on. |
 | EverAlts | AuroAlts | Done | M15: every EverAlts record, tab, tooltip line and command; records in the module's account-wide store, a LibDBIcon button instead of its own, tooltips through the data processor only. Off until turned on. |
-| EverGuild | AuroGuild | Postponed | Postponed after 1.0 (2026-12-14). Needs AuroComm guild sync contracts (plan step 4). |
+| EverGuild | AuroGuild | Done | M16 (2026-12-19, postponement reversed): bank-log scans, the dashboard, the budget and opt-in sharing through the `AUROUI` router. Off until turned on. |
 | EverFishing | AuroFishing | Done | M17 (2026-12-19, postponement reversed): click-to-cast through AuroFishing's own cast button and binding owner, auto-lure, auto-loot, pausing and status. The louder splash, catch log and gear swap are not in the rows and are not built. Off until turned on. |
 | LibEverComm | LibAuro (AuroComm etc.) | Partial | Renamed library embedded; real-client validation outstanding. |
 
@@ -379,11 +379,11 @@ Review: [M9-AuroMaps.md](Reviews/M9-AuroMaps.md).
 
 | ID | EverSuit behavior | Status | Notes |
 | --- | --- | --- | --- |
-| GLD-01 | Guild-bank log scanning (auto on bank open, manual refresh) | — | |
-| GLD-02 | Dashboard: Overview, Members, Ledger, Items | — | |
-| GLD-03 | Advisory seven-day gold budget | — | |
-| GLD-04 | Opt-in guild sharing of ledger snapshots | — | Must use the `AUROUI` typed router (ENG-106), not a separate prefix. |
-| GLD-05 | Per-guild history, 10,000 entries | — | Needs ENG-29. |
+| GLD-01 | Guild-bank log scanning (auto on bank open, manual refresh) | Done | M16: the gold log, then each tab the player may view, 0.75 s after the bank opens (a setting) or with Refresh and `/auro guild scan`. Overlap with the last read is removed and gaps are marked; restricted or unknown entries stop the read and keep the records; a query from anything else stops the scan. In-game check pending. |
+| GLD-02 | Dashboard: Overview, Members, Ledger, Items | Done | M16: cards, a cash-flow chart, rankings; period, source, gold or items, search and member filters; the engine's list (moved from AuroAlts). A Guild ledger button is AuroGuild's own, anchored under the bank. |
+| GLD-03 | Advisory seven-day gold budget | Done | M16: the footer box or `/auro guild budget <gold>`; advice only. |
+| GLD-04 | Opt-in guild sharing of ledger snapshots | Done | M16: four router message types on `AUROUI` (ENG-106); an announce on GUILD, the request and the ledger by whisper in pages of up to 200,000 bytes. Members only; Auto sync per guild or a one-hour Sync now. |
+| GLD-05 | Per-guild history, 10,000 entries | Done | M16: one record per guild in the account-wide store (ENG-29), trimmed to the newest 10,000. |
 
 ## AuroFishing (EverFishing)
 
