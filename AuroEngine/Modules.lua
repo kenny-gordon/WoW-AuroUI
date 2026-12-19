@@ -159,6 +159,7 @@ function engine:OnLogin()
     self:SyncDualSpec(true)
     self.Spec:Refresh()
     self.Skin:Apply()
+    if self.Boxes then self.Boxes:Init() end
     self.Launcher:Register()
     self.loggedIn = true
     self:RunPendingModules()

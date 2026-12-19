@@ -40,6 +40,7 @@ Dialogs.lua
 AppearanceOptions.lua
 Readability.lua
 Layout.lua
+Boxes.lua
 Cleaner.lua
 Native.lua
 EditMode.lua

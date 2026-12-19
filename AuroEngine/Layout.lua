@@ -929,7 +929,8 @@ function Layout:Reset(owner)
     if InCombatLockdown() then return nil, "Positions cannot be reset during combat." end
     local count = 0
     for _, entry in ipairs(order) do
-        if owner == nil or entry.owner == owner then
+        -- Frames the player placed (Boxes) stay unless their owner is reset by name.
+        if (owner == nil and not entry.spec.userPlaced) or entry.owner == owner then
             local mover = movers[entry.id]
             if mover then stopDrag(mover, false) end
             local position, default = entry.spec.get(), self:GetDefault(entry)
@@ -1020,13 +1021,24 @@ function engine:BuildLayoutSettings()
           set = function(value) assert(Layout:SetOption("align", value)) end },
         { type = "header", label = "Reset positions" },
         { type = "button", label = "Reset all positions", confirm = true,
-          description = "Return every module's frames to their places in the active layout.",
+          description = "Return every module's frames to their places in the active layout. Boxes stay; "
+              .. "Reset Boxes below moves them.",
           action = function()
               local ok, failure = Layout:Reset()
               if not ok then print("AuroUI: " .. failure) end
           end },
     }) do
         result[#result + 1] = setting
+    end
+    -- The Boxes section goes before Reset positions.
+    if engine.Boxes and engine.Boxes.entries then
+        local at = #result + 1
+        for i, setting in ipairs(result) do
+            if setting.type == "header" and setting.label == "Reset positions" then at = i; break end
+        end
+        for offset, setting in ipairs(engine.Boxes:BuildSettings()) do
+            table.insert(result, at + offset - 1, setting)
+        end
     end
     for _, owner in ipairs(Layout:GetOwners()) do
         result[#result + 1] = {

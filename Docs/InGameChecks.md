@@ -1135,6 +1135,28 @@ From Docs/Reviews/Menus-Review-2026-12.md.
   Blizzard's places.
 - [ ] Switch talent group and character profile: each keeps its own looks.
 
+## B: Boxes (2026-12-19)
+
+Needs a client restart (a new engine file).
+
+- [ ] `/auro`, Layout, Boxes: choose Box 1 and turn on **Show this box**. A
+  dark box appears near the screen's centre with a 1 px border.
+- [ ] **Unlock frames**: the box has a mover labelled "Boxes: Box 1"; drag it
+  behind the action bars, resize it with **Box width** and **Box height** so
+  it frames them. Name it: the mover label follows.
+- [ ] **Box color** Accent, then Custom color with a color of your choice;
+  **Box opacity** changes how see-through it is; **Box border** off removes
+  the edge.
+- [ ] **Box layer**: Behind everything sits under the bars; Among bars and
+  frames can cover them.
+- [ ] **Show box** In combat: hidden now, shown when you enter combat, hidden
+  after. Unlock frames still shows it to move.
+- [ ] Choose Blizzard Classic: the box starts at the centre there; move it.
+  Back to Aurochs: the box is where you left it. Reset all positions leaves
+  it; **Reset Boxes** puts it back at the centre.
+- [ ] Switch character profile or talent group profile: each has its own
+  boxes.
+
 ## L4 and L5: Classic and Modern in Blizzard's places
 
 From Docs/Reviews/Layouts-2026-12.md ("L4 and L5: what changed, and what is left").

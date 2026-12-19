@@ -346,7 +346,8 @@ local labels = {}
 for _, row in ipairs(page.rows) do
     if not row.hidden then labels[#labels + 1] = row.label and row.label.text or row.control:GetText() end
 end
-assert(labels[#labels] == "Reset Example" and labels[#labels - 1] == "Reset all positions")
+assert(labels[#labels] == "Reset Example" and labels[#labels - 1] == "Reset Boxes"
+    and labels[#labels - 2] == "Reset all positions")
 -- The Layouts section: the active layout cannot be chosen again; another one, confirmed, applies.
 local aurochsRow = client.row(engine, page, "Use Aurochs")
 assert(not aurochsRow.control:IsEnabled())
@@ -443,4 +444,53 @@ local kept = { x = 7, y = 8 }
 settle("Current", "c", kept)
 assert(kept.x == 7 and kept.y == 8 and kept.point == nil, "current spots stay")
 assert(#state.output == outputBefore + 1, "said once")
+-- Boxes: eight flat panels per profile, each with its own place in every layout.
+do
+    local Boxes = engine.Boxes
+    fireAll("PLAYER_REGEN_ENABLED")
+    assert(Boxes.entries and #Boxes.entries == 8, "eight boxes registered")
+    assert(Boxes.frames[1] == nil and not Boxes.entries[1].spec.isActive(), "a box that is off has no frame or mover")
+    local rows, byLabel = engine:BuildLayoutSettings(), {}
+    for _, row in ipairs(rows) do byLabel[row.label] = row end
+    assert(byLabel.Boxes and byLabel.Boxes.type == "header" and byLabel["Show this box"], "a Boxes section")
+    local resetAt, boxesAt
+    for i, row in ipairs(rows) do
+        if row.label == "Reset positions" then resetAt = i elseif row.label == "Boxes" then boxesAt = i end
+    end
+    assert(boxesAt < resetAt, "before Reset positions")
+    byLabel["Show this box"].set(true)
+    local frame = Boxes.frames[1]
+    assert(frame and frame:IsShown() and frame.width == 240 and frame.height == 60 and Boxes.entries[1].spec.isActive())
+    assert(frame.points[1][1] == "CENTER" and frame.points[1][5] == 150, "at the screen's centre")
+    byLabel["Box name"].set("Bars")
+    assert(Boxes.entries[1].spec.label == "Box 1: Bars")
+    byLabel["Box color"].set("custom")
+    byLabel["Box custom color"].set({ 0.2, 0.4, 0.6 })
+    local fill = frame.fill.colorTexture
+    assert(frame.fill:IsShown() and fill[1] == 0.2 and fill[3] == 0.6 and math.abs(fill[4] - 0.7) < 1e-9)
+    -- Shown in combat only.
+    byLabel["Show box"].set("combat")
+    assert(not frame:IsShown())
+    state.combat = true
+    fireAll("PLAYER_REGEN_DISABLED")
+    assert(frame:IsShown(), "shown in combat")
+    state.combat = false
+    fireAll("PLAYER_REGEN_ENABLED")
+    assert(not frame:IsShown())
+    byLabel["Show box"].set("always")
+    -- Its own place per layout; choosing a layout and Reset all positions keep it.
+    local aurochs = Boxes:Position(1)
+    aurochs.x = 55
+    assert(Layout:ApplyLayout("classic"))
+    assert(Boxes:Position(1).x == 0 and Boxes:Position(1) ~= aurochs, "Classic has its own place")
+    assert(Layout:ApplyLayout("aurochs") and Boxes:Position(1).x == 55, "Aurochs' place kept")
+    assert(Layout:Reset() and Boxes:Position(1).x == 55, "Reset all positions leaves boxes")
+    assert(Layout:Reset("Boxes") and Boxes:Position(1).x == 0, "Reset Boxes moves them")
+    -- Damaged settings are repaired.
+    engine.settings.boxes[2] = { width = -5, color = "plaid", show = 4 }
+    local repaired = Boxes:Get(2)
+    assert(repaired.width == 240 and repaired.color == "surface" and repaired.show == "always" and repaired.enabled == false)
+    byLabel["Show this box"].set(false)
+    assert(not frame:IsShown() and not Boxes.entries[1].spec.isActive())
+end
 print("AuroEngine: layout editor, skin, settings pages and commands passed")

@@ -430,6 +430,15 @@ aurochs|classic|modern`. `Layout:ApplyLayout(name)` saves the choice in the
 profile, fires `LayoutPresetChanged` so modules can set the layout's sizes,
 then puts every frame at its place; `Layout:Reset` uses the active layout.
 
+**Boxes.** The Layout page's Boxes section draws up to eight flat panels per
+profile (`AuroEngine/Boxes.lua`), for backdrops behind the bars or frames
+around chat. Each box has a size, the suite's surface, panel or accent color
+or a custom one, an opacity, a border, a layer (behind everything, behind bars
+and frames, or among them) and when it shows (always, in combat, out of
+combat). Boxes move in the layout editor and keep a place per layout; a
+registered entry with `userPlaced = true` is left alone by choosing a layout
+and by Reset all positions, and moved by Reset Boxes.
+
 While editing, a dropped frame aligns with nearby frames and the screen: edges
 meet edges and centres meet centres within 8 units, with accent guide lines
 while dragging (**Align** toggles it; grid snapping replaces it). Click a
