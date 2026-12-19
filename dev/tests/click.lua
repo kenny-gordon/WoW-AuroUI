@@ -463,6 +463,24 @@ do
         "All units and the reaction sets are replayed too")
 end
 
+-- The page's Bindings section: each set's clicks, to check them in place --------------------------
+
+do
+    local rows, byLabel = engine.modules.AuroClick.options.settings, {}
+    for _, row in ipairs(rows) do byLabel[row.label] = row end
+    assert(byLabel.Bindings and byLabel.Bindings.type == "header", "a Bindings section")
+    assert(byLabel["Bindings intro"].text():find("^Priest's bindings"))
+    local general = byLabel["Bindings general"].text()
+    assert(general:find("Left|r   Target unit  |cff808080(default)", 1, true), general)
+    assert(not byLabel["All units"].hidden(), "All units always has the defaults")
+    -- A set with nothing in it is left out.
+    assert(next(click:Set("global")) == nil and byLabel["Anywhere (mouseover)"].hidden())
+    assert(click:Bind("global", "key-g", { type = "spell", spell = "Greater Heal" }))
+    assert(not byLabel["Anywhere (mouseover)"].hidden())
+    assert(byLabel["Bindings global"].text() == "|cffffffffG|r   Greater Heal  |cff808080(not learned)|r")
+    assert(click:Unbind("global", "key-g"))
+end
+
 -- Tooltips ---------------------------------------------------------------------------------------
 
 do

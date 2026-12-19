@@ -327,6 +327,46 @@ end
 -- Settings --------------------------------------------------------------------------------------
 
 local function noNative() return not click:NativeAvailable() end
+
+-- The Bindings section: what each click does, set by set, to check without
+-- opening the editor. Built when the page draws, so it follows every change.
+local SECTION_SETS = { "general", "friendly", "hostile", "combat", "ooc", "global" }
+
+function click:BindingSummary(set)
+    if not self.db then return {} end
+    local index = self:KnownSpellIndex()
+    local lines = {}
+    for _, entry in ipairs(self:Entries(set)) do
+        local action = self:ActionLabel(entry.action)
+        local note
+        if entry.isDefault then note = "default"
+        elseif entry.action.type == "spell" and index and not self:SpellKnown(entry.action.spell, index) then
+            note = "not learned"
+        elseif self:IgnoredByBlizzard(entry.combo, entry.action, set) then note = "Blizzard ignores this click" end
+        lines[#lines + 1] = "|cffffffff" .. self:ComboLabel(entry.combo) .. "|r   " .. action
+            .. (note and ("  |cff808080(" .. note .. ")|r") or "")
+    end
+    return lines
+end
+
+local function bindingsIntro()
+    if not click.db then return "" end
+    local className = engine.SafeString((UnitClass("player")), "Your class")
+    local whose = className .. "'s bindings" .. (click.db.perSpec and (", " .. (click.specLabel or "this talent group")) or "")
+    local paused = click.nativeConflict and " Paused while Blizzard Click Casting has its own bindings." or ""
+    return whose .. ". Reaction sets win over the combat sets, which win over All units. Change them with Bindings "
+        .. "at the top of the page." .. paused
+end
+
+local function setRows(rows)
+    for _, set in ipairs(SECTION_SETS) do
+        local function empty() return #click:BindingSummary(set) == 0 end
+        rows[#rows + 1] = { type = "subheader", label = click.SET_LABELS[set], hidden = empty }
+        rows[#rows + 1] = { type = "note", label = "Bindings " .. set, hidden = empty,
+            text = function() return table.concat(click:BindingSummary(set), "\n") end }
+    end
+    return rows
+end
 local function paused() return click.nativeConflict == true end
 
 local settings = {
@@ -359,7 +399,10 @@ local settings = {
     { type = "note", label = "Blizzard Click Casting note", hidden = function() return noNative() or paused() end,
       text = "Blizzard Click Casting is at its defaults, so AuroClick handles clicks. If you add bindings there, "
           .. "AuroClick pauses and offers to import them." },
+    { type = "header", label = "Bindings" },
+    { type = "note", label = "Bindings intro", text = bindingsIntro },
 }
+setRows(settings)
 
 -- Module ----------------------------------------------------------------------------------------
 

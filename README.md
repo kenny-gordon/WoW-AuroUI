@@ -13,7 +13,8 @@ each off until turned on:
   opacity and fading, the micro menu, bags, the shaman totem bar and XP,
   reputation and honor bars.
 - **AuroClick:** click casting on AuroUI's, Blizzard's and other addons'
-  unit frames.
+  unit frames. Bindings are kept per class; the Click Casting page lists them
+  set by set under **Bindings**, and the Bindings window changes them.
 - **AuroMaps:** a square, flat minimap with zone text, coordinates, flat
   icons and click menus, and a drawer for addon buttons.
 - **AuroPanel:** an information bar (bottom edge in Aurochs, top edge in

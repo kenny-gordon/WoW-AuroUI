@@ -1215,6 +1215,11 @@ AuroClick review (2026-12-19):
   of Protection, Blessing of Kings): they are gone from its tooltip, and the
   free Middle slot takes Swiftmend once learned. Log in a paladin on the same
   profile: it has its own bindings, Blessing of Protection included.
+- [ ] `/auro`, Click Casting, **Bindings** in the sidebar: the page lists
+  each set's clicks (All units with its Left Target and Right Unit menu
+  defaults, Friendly units, and so on; empty sets left out), unlearned
+  spells marked. Change a binding in the Bindings window: the list follows
+  without leaving the page.
 - [ ] Click Casting page: **Set up class bindings** fills free clicks with
   your class's spells; the editor header reads "Druid bindings" (plus the
   talent group with Bindings per talent group on). With Blizzard Click
