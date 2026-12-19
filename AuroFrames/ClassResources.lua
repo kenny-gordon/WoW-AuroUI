@@ -9,8 +9,8 @@
 --   * totem timers for shamans: one icon per totem slot with the client's
 --     countdown. Right-click destroys the totem through a secure button.
 --     Placing totems belongs to AuroBars (M7).
--- They sit above the player frame, clear of its top-edge icons, and fade
--- and hide with it.
+-- The strip and totems sit above the player frame, clear of its top-edge
+-- icons; the mana bar sits under it. They fade and hide with it.
 --
 -- Nothing is written to, hooked on or reparented from Blizzard's resource
 -- bars. They belong to Blizzard's player frame, which the Cleaner parks with
@@ -142,8 +142,9 @@ function frames:UpdateClassResources()
     local vehicle = inVehicle()
     local px = engine.Pixel:Px(1, player)
     local width, y = player:GetWidth(), holder.gap
-    -- Druid mana while shapeshifted, attached to the top of the frame over
-    -- its bars (the portrait corner keeps its icons), borders shared.
+    -- Druid mana while shapeshifted, under the power bar (Blizzard's and
+    -- Shadowed Unit Frames' place), beside the portrait, borders shared; the
+    -- rows under the frame move down while it shows.
     local mana = holder.mana
     local current = powerType()
     if cfg.druidMana and playerClass() == "DRUID" and not vehicle and current ~= nil and current ~= MANA then
@@ -152,18 +153,19 @@ function frames:UpdateClassResources()
         local left = math.max(0, (tonumber(state.barLeft) or edge) - edge)
         local right = math.max(0, (tonumber(state.barRight) or edge) - edge)
         mana:ClearAllPoints()
-        mana:SetPoint("BOTTOMLEFT", player, "TOPLEFT", left, -px)
+        mana:SetPoint("TOPLEFT", player, "BOTTOMLEFT", left, px)
         mana:SetSize(math.max(1, width - left - right), MANA_HEIGHT)
         local ok, max = pcall(UnitPowerMax, "player", MANA)
         if ok then pcall(mana.SetMinMaxValues, mana, 0, max) end
         local got, value = pcall(UnitPower, "player", MANA)
         if not (got and pcall(mana.SetValue, mana, value)) then mana:SetValue(0) end
         mana:Show()
-        y = math.max(y, MANA_HEIGHT - px + ROW_GAP)
+        UnitFrame:SetBelowOffset(player, MANA_HEIGHT - px)
     else
         mana:Hide()
+        UnitFrame:SetBelowOffset(player, 0)
     end
-    -- The point strip above it.
+    -- The point strip above the frame.
     local spec, max = nil, nil
     if not vehicle then spec, max = self:PointPower() end
     local strip = holder.strip
@@ -302,6 +304,7 @@ function frames:ApplyClassResources(db, shown)
     if own and not holder then holder = build(player) end
     if holder then
         holder.active = own and true or false
+        if not own and player then UnitFrame:SetBelowOffset(player, 0) end
         holder.gap = topGap(db)
         listen(own)
         holder:SetShown(own and true or false)

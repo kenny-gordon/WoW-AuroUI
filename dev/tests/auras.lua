@@ -330,6 +330,12 @@ assert(targetBox.groups.buffs.opts.maxFrameCount == 8 and targetBox.groups.debuf
 assert(focus.auraRow.height == 57 and focus.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
 assert(pet.auraRow.height == 13 and pet.auro.auraContainer.layouts.buffs.elementWidth == 12)
 assert(pet.auraRow.points[1][5] == -1, "no detail row on the pet")
+-- Something attached under a frame (a druid's mana bar) moves the detail row
+-- and the aura row down by its height, and back.
+UnitFrame:SetBelowOffset(player, 6)
+assert(row.points[1][5] == -20 and player.detailText.points[1][5] == -7)
+UnitFrame:SetBelowOffset(player, 0)
+assert(row.points[1][5] == -14 and player.detailText.points[1][5] == -1)
 
 -- Aura rows hang into the room the layout leaves: no frame moves for them.
 assert(positions().focus.y == 219.5 and positions().focustarget.y == 228)

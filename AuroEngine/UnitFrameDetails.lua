@@ -439,6 +439,16 @@ local function build(frame)
     end)
 end
 
+-- The row under the frame, below anything attached there (belowOffset).
+function UnitFrame:PlaceDetails(frame)
+    local text = frame.detailText
+    if not text then return end
+    local y = -1 - (frame.auro.belowOffset or 0)
+    text:ClearAllPoints()
+    text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, y)
+    text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, y)
+end
+
 local function configure(frame)
     if not frame.detailText then build(frame) end
     local size = option(frame, "textSize")
@@ -446,9 +456,7 @@ local function configure(frame)
     UnitFrame:StyleText(frame, text, math.max(8, size - 1))
     UnitFrame:StyleText(frame, frame.feedback.text, size + 4)
     local right = option(frame, "portraitSide") == "RIGHT"
-    text:ClearAllPoints()
-    text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -1)
-    text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -1)
+    UnitFrame:PlaceDetails(frame)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
     -- The level badge on the portrait's bottom corner toward the bars.
     local badge = frame.levelBadge

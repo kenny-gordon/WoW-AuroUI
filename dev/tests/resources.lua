@@ -206,14 +206,21 @@ holder = env.AuroFramesClassResources
 local mana
 strip, mana = holder.strip, holder.mana
 assert(strip.hidden and mana.hidden, "caster form: nothing")
--- Cat form: the mana bar attached on top of the bars (beside the portrait,
--- borders shared), the combo points above it, clear of the corner icons.
+-- Cat form: the mana bar under the power bar (beside the portrait, borders
+-- shared); the rows under the frame move down by it; the combo points stay
+-- above the frame.
+local player = frames.created.player
+local detailY = player.detailText and player.detailText.points[1][5]
 state.powerType = 3
 fire("UPDATE_SHAPESHIFT_FORM")
-local px = engine.Pixel:Px(1, frames.created.player)
-local barLeft = frames.created.player.auro.barLeft - frames.created.player.auro.edge
-assert(not mana.hidden and mana.points[1][4] == barLeft and mana.points[1][5] == -px and mana.height == 6)
+local px = engine.Pixel:Px(1, player)
+local barLeft = player.auro.barLeft - player.auro.edge
+assert(not mana.hidden and mana.points[1][1] == "TOPLEFT" and mana.points[1][3] == "BOTTOMLEFT")
+assert(mana.points[1][4] == barLeft and mana.points[1][5] == px and mana.height == 6)
 assert(barLeft > 0 and math.abs(mana.width - (260 - barLeft)) < 0.01)
+assert(math.abs(player.auro.belowOffset - (6 - px)) < 0.001)
+if detailY then assert(math.abs(player.detailText.points[1][5] - (detailY - 6 + px)) < 0.001, "the row moves down") end
+if player.auraRow then assert(player.auraRow.points[1][5] < -(6 - px), "the aura row moves down") end
 assert(mana.minimum == 0 and mana.maximum == 1000 and mana.value == 400)
 assert(not strip.hidden and strip.points[1][5] == 11 and #holder.squares == 5)
 -- Bear form: mana, no combo points.
@@ -230,6 +237,7 @@ state.power[0] = 400
 state.powerType = 3
 set("classResources.druidMana", false)
 assert(mana.hidden and not strip.hidden and strip.points[1][5] == 11)
+assert(player.auro.belowOffset == 0, "the rows come back up")
 assert(#state.errors == 0, tostring(state.errors[1]))
 
 -- Paladin: holy power, in its own color ------------------------------------------------------------

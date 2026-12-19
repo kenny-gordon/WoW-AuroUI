@@ -399,10 +399,10 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   clear of the combat icon. They fill as you gain combo points, in combat
   too, with no error. A talent that adds a point adds a square.
 - [ ] A paladin: holy power fills its squares in Blizzard's holy power color.
-- [ ] A druid: bear, cat and travel form show a thin mana bar attached to
-  the top of the frame over the bars, with no gap (since 2026-12-19); it
+- [ ] A druid: bear, cat and travel form show a thin mana bar attached
+  under the rage or energy bar, with no gap (since 2026-12-19); it
   drains as you spend mana; caster form hides it. In cat form the combo
-  points sit above the mana bar, clear of the combat icon.
+  points sit above the frame, clear of the combat icon.
 - [ ] A shaman: drop totems. Each shows above the player frame with its time
   counting down, in combat too. Right-click one: it is destroyed, in and out
   of combat. Try it with "Cast action keybinds on key down" both on and off
@@ -1200,8 +1200,10 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
   beside the health number instead of running under it, in combat too.
 - [ ] The pet, target of target and focus target frames have no portrait;
   their names get the whole width. **Portrait** on brings one back.
-- [ ] A druid in bear or cat form: the mana bar sits on the top edge of the
-  player frame, beside the portrait, sharing its border.
+- [ ] A druid in bear or cat form: the mana bar sits under the rage or energy
+  bar, beside the portrait, sharing its border; the buffs and the row under
+  the frame move down by its height, also when you shift in combat. Caster
+  form: they move back up.
 
 AuroClick review (2026-12-19):
 
