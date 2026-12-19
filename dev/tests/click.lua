@@ -479,6 +479,28 @@ do
     assert(not byLabel["Anywhere (mouseover)"].hidden())
     assert(byLabel["Bindings global"].text() == "|cffffffffG|r   Greater Heal  |cff808080(not learned)|r")
     assert(click:Unbind("global", "key-g"))
+    -- Editing on the page: a binding from the choices, then removed again.
+    local form = click.pageForm
+    assert(byLabel.Click.type == "select" and byLabel["Add binding"].type == "button")
+    form.button, form.mods, form.kind, form.set, form.value = "middle", "ctrl-", "target", "friendly", ""
+    assert(click:AddPageBinding(), form.result)
+    assert(click:Set("friendly")["ctrl-middle"].type == "target" and form.result:find("^Bound Ctrl%-Middle"))
+    assert(byLabel["Binding to remove"].get() ~= nil and not byLabel["Remove binding"].hidden())
+    local found
+    for _, choice in ipairs(click:RemovableBindings()) do
+        if choice.value == "friendly|ctrl-middle" then found = choice end
+    end
+    assert(found and found.label == "Ctrl-Middle: Target unit (Friendly units)", found and found.label)
+    byLabel["Binding to remove"].set("friendly|ctrl-middle")
+    assert(click:RemovePageBinding() and click:Set("friendly")["ctrl-middle"] == nil)
+    -- A typed item; a mouse click is refused in Anywhere.
+    form.kind, form.value, form.set = "item", "Hearthstone", "general"
+    assert(byLabel["Name, ID or macro text"].hidden() == false and byLabel.Spell.hidden())
+    assert(click:AddPageBinding() and click:Set("general")["ctrl-middle"].item == "Hearthstone")
+    assert(click:Unbind("general", "ctrl-middle"))
+    form.set = "global"
+    assert(not click:AddPageBinding() and form.result:find("^Anywhere bindings"))
+    form.kind, form.set, form.result = "spell", "general", nil
 end
 
 -- Tooltips ---------------------------------------------------------------------------------------

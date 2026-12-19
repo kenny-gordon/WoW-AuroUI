@@ -1248,6 +1248,14 @@ AuroClick review (2026-12-19):
   your class's spells; the editor header reads "Druid bindings" (plus the
   talent group with Bindings per talent group on). With Blizzard Click
   Casting at its defaults the page shows a note, not a button.
+- [ ] Bindings section, **Add a binding**: choose Click, Modifier, Action
+  (Spell offers your learned spells; Item and Macro take a typed name) and
+  Applies to, then **Add binding**: the line under the button says what was
+  bound, the set's list shows it and it works on a frame at once. A mouse
+  click in Anywhere is refused with a reason.
+- [ ] **Remove a binding** lists your own bindings ("Ctrl-Middle: Target
+  unit (Friendly units)"); **Remove binding** takes the chosen one away. With
+  none, the group is hidden. The Bindings window, if open, follows.
 
 - [ ] Anywhere with a modifier: bind Ctrl+G (or Shift+G) to a spell in
   Anywhere, hover a mob or player in the world and press it: it casts. Before

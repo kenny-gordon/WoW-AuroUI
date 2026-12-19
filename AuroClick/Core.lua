@@ -354,8 +354,132 @@ local function bindingsIntro()
     local className = engine.SafeString((UnitClass("player")), "Your class")
     local whose = className .. "'s bindings" .. (click.db.perSpec and (", " .. (click.specLabel or "this talent group")) or "")
     local paused = click.nativeConflict and " Paused while Blizzard Click Casting has its own bindings." or ""
-    return whose .. ". Reaction sets win over the combat sets, which win over All units. Change them with Bindings "
-        .. "at the top of the page." .. paused
+    return whose .. ". Add and remove them here; Bindings at the top of the page also records keys and takes "
+        .. "spells dragged from the spellbook." .. paused
+end
+
+-- Editing on the page: a binding from choices (mouse buttons and the wheel;
+-- keys need the editor's recording), and one to remove. The choices last
+-- the session; only bindings are saved.
+local CLICK_CHOICES = {
+    { value = "left", label = "Left" }, { value = "right", label = "Right" },
+    { value = "middle", label = "Middle" }, { value = "button4", label = "Mouse 4" },
+    { value = "button5", label = "Mouse 5" }, { value = "wheelup", label = "Wheel up" },
+    { value = "wheeldown", label = "Wheel down" },
+}
+local MOD_CHOICES = {
+    { value = "", label = "None" }, { value = "shift-", label = "Shift" }, { value = "ctrl-", label = "Ctrl" },
+    { value = "alt-", label = "Alt" }, { value = "shift-ctrl-", label = "Shift-Ctrl" },
+    { value = "shift-alt-", label = "Shift-Alt" }, { value = "ctrl-alt-", label = "Ctrl-Alt" },
+    { value = "shift-ctrl-alt-", label = "Shift-Ctrl-Alt" },
+}
+local pageForm = { button = "left", mods = "shift-", kind = "spell", spell = nil, value = "", set = "general",
+    remove = nil, result = nil }
+click.pageForm = pageForm
+
+local function spellChoices()
+    local list = {}
+    for _, spell in ipairs((click:SearchSpells("", nil))) do
+        list[#list + 1] = { value = spell.name, label = spell.name }
+    end
+    return list
+end
+
+local function actionChoices()
+    local list = {}
+    for _, choice in ipairs(click.ACTION_TYPES) do list[#list + 1] = choice end
+    return list
+end
+
+local function setChoiceList()
+    local list = {}
+    for _, set in ipairs(click.SETS) do list[#list + 1] = { value = set, label = click.SET_LABELS[set] } end
+    return list
+end
+
+local function picksSpell() return pageForm.kind == "spell" and #spellChoices() > 0 end
+local function typesValue() return click.NEEDS_VALUE[pageForm.kind] == true and not picksSpell() end
+
+-- Every binding of this class (or talent group) the player made, as "set|combo".
+function click:RemovableBindings()
+    local list = {}
+    if not self.db then return list end
+    for _, set in ipairs(SECTION_SETS) do
+        for _, entry in ipairs(self:Entries(set)) do
+            if not entry.isDefault then
+                list[#list + 1] = { value = set .. "|" .. entry.combo, label = self:ComboLabel(entry.combo) .. ": "
+                    .. self:ActionLabel(entry.action) .. " (" .. self.SET_LABELS[set] .. ")" }
+            end
+        end
+    end
+    return list
+end
+
+local function chosenRemoval()
+    local list = click:RemovableBindings()
+    for _, choice in ipairs(list) do
+        if choice.value == pageForm.remove then return choice.value end
+    end
+    return list[1] and list[1].value or nil
+end
+
+function click:AddPageBinding()
+    local value = pageForm.kind == "spell" and picksSpell() and (pageForm.spell or spellChoices()[1].value)
+        or pageForm.value
+    local action, problem = self:MakeAction(pageForm.kind, value)
+    local ok, text = false, problem
+    if action then ok, text = self:Bind(pageForm.set, pageForm.mods .. pageForm.button, action) end
+    pageForm.result = text
+    say(text)
+    if ok and self.Editor then self.Editor:Refresh() end
+    return ok
+end
+
+function click:RemovePageBinding()
+    local chosen = chosenRemoval()
+    if not chosen then return false end
+    local set, combo = chosen:match("^(%a+)|(.+)$")
+    local ok = set and self:Unbind(set, combo)
+    pageForm.result = ok and ("Removed " .. self:ComboLabel(combo) .. " from " .. self.SET_LABELS[set] .. ".")
+        or "That binding is already gone."
+    pageForm.remove = nil
+    say(pageForm.result)
+    if ok and self.Editor then self.Editor:Refresh() end
+    return ok
+end
+
+local function formRows(rows)
+    local function field(name) return function() return pageForm[name] end end
+    local function store(name) return function(value) pageForm[name] = value end end
+    local list = {
+        { type = "subheader", label = "Add a binding" },
+        { type = "select", label = "Click", choices = CLICK_CHOICES, get = field("button"), set = store("button"),
+          description = "For a keyboard key, record it in Bindings at the top of the page." },
+        { type = "select", label = "Modifier", choices = MOD_CHOICES, get = field("mods"), set = store("mods") },
+        { type = "select", label = "Action", choices = actionChoices, get = field("kind"), set = store("kind") },
+        { type = "select", label = "Spell", choices = spellChoices, hidden = function() return not picksSpell() end,
+          get = function() return pageForm.spell or (spellChoices()[1] or {}).value end, set = store("spell"),
+          description = "Your learned spells. A spell bound by name casts its highest rank." },
+        { type = "text", label = "Name, ID or macro text", hidden = function() return not typesValue() end,
+          get = field("value"), set = store("value"), maxLetters = 255 },
+        { type = "select", label = "Applies to", choices = setChoiceList, get = field("set"), set = store("set"),
+          description = "Friendly and Hostile win over In and Out of combat, which win over All units. "
+              .. "Anywhere takes the wheel over any unit in the world." },
+        { type = "button", label = "Add binding", action = function() click:AddPageBinding() end,
+          description = "Replaces what that click did in that set." },
+        { type = "subheader", label = "Remove a binding",
+          hidden = function() return #click:RemovableBindings() == 0 end },
+        { type = "select", label = "Binding to remove", choices = function() return click:RemovableBindings() end,
+          hidden = function() return #click:RemovableBindings() == 0 end, get = chosenRemoval,
+          set = store("remove") },
+        { type = "button", label = "Remove binding", hidden = function() return #click:RemovableBindings() == 0 end,
+          action = function() click:RemovePageBinding() end,
+          description = "A set-up class binding you remove stays removed." },
+        { type = "note", label = "Bindings result", hidden = function() return pageForm.result == nil end,
+          text = function() return pageForm.result or "" end },
+    }
+    for _, row in ipairs(list) do rows[#rows + 1] = row end
+    return rows
 end
 
 local function setRows(rows)
@@ -402,6 +526,7 @@ local settings = {
     { type = "header", label = "Bindings" },
     { type = "note", label = "Bindings intro", text = bindingsIntro },
 }
+formRows(settings)
 setRows(settings)
 
 -- Module ----------------------------------------------------------------------------------------
