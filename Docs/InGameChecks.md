@@ -1143,9 +1143,14 @@ From Docs/Reviews/Menus-Review-2026-12.md.
 Needs a client restart (a new engine file).
 
 - [ ] Choose Blizzard Classic, then Modern: Box 1 ("Bar backdrop") is a dark
-  panel behind the bottom bars, from bar 2's left edge to bar 3's right edge
-  (status bars, micro menu and bags inside it) and from the screen's bottom
-  to just above bars 2 and 3. Aurochs has no backdrop.
+  panel behind the bottom bars, 4 px out from bar 2's left edge, bar 3's and
+  the bags' right edge, the top of bars 2 and 3 and the bottom of bar 1, the
+  same on every side. Aurochs has no backdrop.
+- [ ] Box 1's **Fit around** reads Bottom action bars; change **Fit margin**:
+  every side moves together. Turn off the bag bar: the backdrop still covers
+  the rest. Width, height and its mover are greyed out while fitted.
+- [ ] Box 2, **Fit around** Chat (or Damage Meter): it frames that window and
+  follows it when you move or resize it.
 - [ ] `/auro`, Layout, Boxes: choose Box 2 and turn on **Show this box**. A
   dark box appears near the screen's centre with a 1 px border.
 - [ ] **Unlock frames**: the box has a mover labelled "Boxes: Box 1"; drag it

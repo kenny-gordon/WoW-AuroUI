@@ -807,6 +807,7 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
         frame = menu.holder,
         config = function() return configFor(key) end,
         size = function() return footprint(key) end,
+        inset = PAD,
         shown = function() return configFor(key).enabled and source(key) ~= nil and (key ~= "totem" or hasTotems()) end,
         -- The Aurochs corner: the bag bar at the bottom right, the micro menu 13 above it.
         -- The totem bar joins the bottom stack instead (Bars.lua).

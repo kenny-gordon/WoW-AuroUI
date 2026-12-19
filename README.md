@@ -436,8 +436,10 @@ around chat. Each box has a size, the suite's surface, panel or accent color
 or a custom one, an opacity, a border, a layer (behind everything, behind bars
 and frames, or among them) and when it shows (always, in combat, out of
 combat) and which layouts show it (every layout, Aurochs, or Blizzard Classic
-and Modern). Box 1 starts as the backdrop behind Classic's and Modern's
-bottom bars. **Reset this box** and **Reset all boxes** bring back the
+and Modern). **Fit around** makes a box follow a frame's edges, or a group's (Bottom
+action bars), with a margin; a layout entry's optional `inset` is the room
+its frame keeps around what it shows. Box 1 starts as the backdrop fitted
+around Classic's and Modern's bottom bars. **Reset this box** and **Reset all boxes** bring back the
 out-of-box settings and places. Boxes move in the layout editor and keep a
 place per layout; a
 registered entry with `userPlaced = true` is left alone by choosing a layout

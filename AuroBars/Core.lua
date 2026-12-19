@@ -623,6 +623,8 @@ handle = engine:RegisterModule(addonName, {
                     local width, height = extra.size()
                     return math.max(width, 20), math.max(height, 8)
                 end,
+                -- The holder's room around the menu's buttons, left out when a box fits around it.
+                inset = extra.inset,
                 isActive = function() return bars:IsShownBar(key) end,
                 apply = apply,
             })

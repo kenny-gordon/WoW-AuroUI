@@ -464,12 +464,49 @@ do
     local backdrop = Boxes:Get(1)
     assert(backdrop.enabled and backdrop.layouts == "blizzard" and backdrop.width == 1200 and backdrop.height == 128)
     assert(not Boxes.entries[1].spec.isActive() and not Boxes.frames[1]:IsShown(), "not in Aurochs")
+    assert(backdrop.fit == "bottom" and backdrop.margin == 4)
+    -- With no bottom bars loaded there is nothing to back: hidden.
+    assert(Layout:ApplyLayout("classic") and not (Boxes.frames[1] and Boxes.frames[1]:IsShown()))
+    -- Stand-ins for bar 1 and the micro menu (its holder 2 larger all round).
+    local barSpot = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 2 }
+    local microSpot = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -37, y = 0 }
+    local microShown = true
+    Layout:Register("AuroBars", "bar1", { label = "Bar 1", default = { x = 0, y = 0, point = "BOTTOMRIGHT",
+        relPoint = "BOTTOM" }, get = function() return barSpot end, size = function() return 456, 36 end,
+        apply = function() end })
+    Layout:Register("AuroBars", "micro", { label = "Micro menu", default = { point = "BOTTOMLEFT",
+        relPoint = "BOTTOM", x = -37, y = 0 }, get = function() return microSpot end,
+        size = function() return 304, 40 end, inset = 2, isActive = function() return microShown end,
+        apply = function() end })
+    barSpot.x, barSpot.y = -39, 2
     for _, name in ipairs({ "classic", "modern" }) do
         assert(Layout:ApplyLayout(name))
-        local spot = Boxes:Position(1)
-        assert(spot.point == "BOTTOM" and spot.x == -5 and spot.y == 0, name)
-        assert(Boxes.frames[1]:IsShown() and Boxes.entries[1].spec.isActive(), name .. " shows the backdrop")
+        barSpot.x, barSpot.y, barSpot.point, barSpot.relPoint = -39, 2, "BOTTOMRIGHT", "BOTTOM"
+        Boxes.FollowFits()
+        local box = Boxes.frames[1]
+        assert(box:IsShown() and not Boxes.entries[1].spec.isActive(), name .. " shows the backdrop, without a mover")
+        -- Bar 1 from -495 to -39, the micro menu's buttons from -35 to 265, both 2 to 38 up; 4 to spare.
+        assert(box.width == 768 and box.height == 44, name .. " " .. box.width .. "x" .. box.height)
+        assert(box.points[1][1] == "CENTER" and box.points[1][4] == -115 and box.points[1][5] == -280)
     end
+    -- It follows: the micro menu hides, bar 1 moves.
+    microShown = false
+    barSpot.x = -9
+    Boxes.FollowFits()
+    assert(Boxes.frames[1].width == 464 and Boxes.frames[1].points[1][4] == -237, "follows its frames")
+    microShown = true
+    -- Fit around Nothing gives the box its own size and place back.
+    byLabel["Fit around"].set("none")
+    assert(Boxes.frames[1].width == 1200 and Boxes.entries[1].spec.isActive() and not byLabel["Box width"].disabled())
+    local choices = byLabel["Fit around"].choices()
+    local hasGroup, hasMicro
+    for _, choice in ipairs(choices) do
+        hasGroup = hasGroup or choice.value == "bottom"
+        hasMicro = hasMicro or choice.value == "AuroBars:micro"
+    end
+    assert(hasGroup and hasMicro, "the group and every frame are choices")
+    byLabel["Fit around"].set("bottom")
+    assert(byLabel["Box width"].disabled() and byLabel["Reset this box's place"].disabled())
     assert(Layout:ApplyLayout("aurochs") and not Boxes.frames[1]:IsShown())
     -- Box 2, from off.
     assert(Boxes.frames[2] == nil and not Boxes.entries[2].spec.isActive(), "a box that is off has no frame or mover")
@@ -527,6 +564,10 @@ do
     engine.settings.boxesVersion = nil
     engine.settings.boxes = { { enabled = true, name = "Mine", width = 500, height = 60 } }
     assert(Boxes:Get(1).name == "Mine" and Boxes:Get(1).width == 500, "kept")
+    assert(Boxes:Get(1).fit == "none", "a changed box 1 is not fitted")
+    engine.settings.boxesVersion = 2
+    engine.settings.boxes = { { enabled = true, name = "Bar backdrop", width = 1200, height = 128 }, { enabled = true } }
+    assert(Boxes:Get(1).fit == "bottom" and Boxes:Get(2).fit == "none", "version 2's backdrop fits the bars")
     assert(Boxes:ResetAll())
 end
 print("AuroEngine: layout editor, skin, settings pages and commands passed")
