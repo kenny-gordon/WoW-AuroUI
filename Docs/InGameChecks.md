@@ -1182,7 +1182,8 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
 - [ ] `/way Stormwind City 60 70` (or another zone by name, and `#mapID`):
   the waypoint is in that zone; the world map shows its pin there.
 - [ ] Questie: Ctrl-click a quest icon on the map, or the tracker's TomTom
-  entry: AuroNavigation's arrow points there. Ctrl-click again removes it.
+  entry: AuroNavigation's arrow points there. Ctrl-click again removes it,
+  also after a `/reload`.
 - [ ] World map and minimap pins: hovering shows the name, zone and
   distance; click points the arrow; right-click removes. Past the minimap's
   edge the pin sits on the edge. A rotating minimap keeps pins right.
@@ -1190,7 +1191,15 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
   along the route and shows its hint (a flight path, a boat, your
   hearthstone); the purple line shows on the world map and the minimap.
   Without FarstriderLib the arrow points straight and nothing errors.
-- [ ] Another continent: the arrow says so instead of pointing.
+- [ ] Another continent: the arrow says so instead of pointing. A waypoint
+  in the zone you stand in always points with a distance (never "another
+  continent"), also after `/reload` and inside a dungeon.
+- [ ] OpenMap's stitched map: a waypoint in a neighbouring zone and one on
+  another continent show their pins where OpenMap draws those zones, over
+  its art; with FarstriderLib the route line runs across the stitched map.
+  They follow panning and zoom. OpenMap's own pin with "TomTom waypoint
+  too" sets AuroNavigation's arrow, and clearing the pin removes it.
+  OpenMap's stitched map off: pins only on the zone shown, as before.
 - [ ] `/way list`, `/cway`, `/wayback`, `/way reset all`. Right-click the
   arrow: its menu works.
 - [ ] Log out and in: kept waypoints come back.

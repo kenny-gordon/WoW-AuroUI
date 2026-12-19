@@ -127,6 +127,28 @@ no other addon has it. `/auro nav` and `/anav` open the list and settings.
 **Decision 8: saving.** Persistent waypoints are saved per character and
 restored at login. TomTom's own saved waypoints are not imported.
 
+**Decision 9: OpenMap's stitched map.** OpenMap keeps Blizzard's world map
+frame but draws every zone stitched together over its canvas, past the
+rectangle of the map underneath and above it in frame level. AuroNavigation
+changes nothing of OpenMap's (AuroUI never edits other addons) and uses only
+its public `OpenMapAPI`, feature-detected and called through `pcall`:
+
+- `IsStitched()` says when the stitched map shows. Then every position (pins,
+  the route line, the player) goes through `WorldFromMap` and `MapFromWorld`
+  on the map underneath, so pins in neighbouring zones and on other
+  continents land where OpenMap draws them, and are not limited to the
+  rectangle of the map underneath.
+- `ArtTopLevel()`: the layer sits above OpenMap's art, as OpenMap asks of
+  addons that draw on the canvas.
+- The layer is placed every 0.1 s while the map shows, so it follows OpenMap's
+  panning and zoom without its callbacks.
+
+Without OpenMap, or with its stitched map off, nothing changes. Not covered:
+OpenMap's controller ("pad") view, a separate map that shows other addons'
+pins only through HereBeDragons. OpenMap's "TomTom waypoint too" option
+reaches AuroNavigation through the TomTom interface (`AddWaypoint` with
+`from = "OpenMap"`, `RemoveWaypoint`).
+
 ## Tests
 
 `dev/tests/navigation.lua` covers:
@@ -139,4 +161,6 @@ restored at login. TomTom's own saved waypoints are not imported.
   back, and rebuilding;
 - Chaikin rounding and clipping;
 - `/way` parsing, `/cway`, `/wayback`, `reset`, `list`;
+- OpenMap's stitched map through a fake `OpenMapAPI`: pins past the map's
+  rectangle, the layer above its art, the line across continents;
 - saving and restoring, the conflict pause, and turning it off.

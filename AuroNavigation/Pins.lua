@@ -128,29 +128,105 @@ local function worldCanvas()
     return map, canvas, okID and SafeNumber(mapID) or nil, okScale and SafeNumber(scale, 1) or 1
 end
 
+-- OpenMap's stitched map (Decision 9): its public OpenMapAPI while the
+-- stitched map shows, else nil. Nothing of OpenMap's is changed.
+local function stitchedMap()
+    local api = rawget(_G, "OpenMapAPI")
+    if type(api) ~= "table" or type(api.IsStitched) ~= "function" or type(api.WorldFromMap) ~= "function"
+        or type(api.MapFromWorld) ~= "function" then
+        return nil
+    end
+    local ok, stitched = pcall(api.IsStitched)
+    if ok and stitched == true then return api end
+end
+nav.StitchedMap = stitchedMap
+
+-- Past this, a position on the stitched map is taken for nonsense.
+local STITCHED_REACH = 50
+
+-- Map m's x, y on the canvas showing mapID: 0-1 across its rectangle, and
+-- past it on the stitched map; or nil.
+local function onCanvas(stitched, mapID, m, x, y)
+    if m == mapID then return x, y end
+    if stitched then
+        local ok, u, v = pcall(stitched.WorldFromMap, m, x, y)
+        u, v = ok and SafeNumber(u) or nil, ok and SafeNumber(v) or nil
+        if u and v then
+            local okMap, cx, cy = pcall(stitched.MapFromWorld, mapID, u, v)
+            cx, cy = okMap and SafeNumber(cx) or nil, okMap and SafeNumber(cy) or nil
+            if cx and cy and math.abs(cx) <= STITCHED_REACH and math.abs(cy) <= STITCHED_REACH then return cx, cy end
+        end
+    end
+    local instance, wx, wy = Geo.World(m, x, y)
+    if instance then return Geo.MapPosition(instance, wx, wy, mapID) end
+end
+nav.OnCanvas = onCanvas
+
+local function visible(stitched, x, y)
+    if not x or not y then return false end
+    if stitched then return true end
+    return x >= 0 and x <= 1 and y >= 0 and y <= 1
+end
+
+-- The route's line on the canvas showing mapID: the player, the route's
+-- points and the waypoint, up to the first that is not on it.
+local function routeCanvas(stitched, mapID)
+    local uid = nav.arrow
+    local route = nav.route
+    if not uid or not nav.db.routeLine or not route or route.failed then return nil end
+    local list = {}
+    local playerMap, px, py = Geo.PlayerMap()
+    local x, y
+    if px then x, y = onCanvas(stitched, mapID, playerMap, px, py) end
+    if not x then
+        local instance, wx, wy = Geo.PlayerWorld()
+        if instance then x, y = Geo.MapPosition(instance, wx, wy, mapID) end
+    end
+    if not x then return nil end
+    list[1] = { x, y }
+    local complete = true
+    for _, point in ipairs(route.points) do
+        x, y = onCanvas(stitched, mapID, point.mapID, point.x, point.y)
+        if not x then complete = false break end
+        list[#list + 1] = { x, y }
+    end
+    if complete then
+        x, y = onCanvas(stitched, mapID, uid[1], uid[2], uid[3])
+        if x then list[#list + 1] = { x, y } end
+    end
+    if #list < 2 then return nil end
+    return list
+end
+
+local function worldLevel(canvas, stitched)
+    local level = (canvas:GetFrameLevel() or 0) + 100
+    if stitched and type(stitched.ArtTopLevel) == "function" then
+        local ok, top = pcall(stitched.ArtTopLevel)
+        top = ok and SafeNumber(top) or nil
+        if top and top + 1 > level then level = top + 1 end
+    end
+    return math.min(level, 9000)
+end
+
 local function placeWorld()
     local map, canvas, mapID, scale = worldCanvas()
     if not map or not mapID or not nav.active then
         if world then world:Hide() end
         return
     end
-    world:SetParent(canvas)
+    local stitched = stitchedMap()
+    if world:GetParent() ~= canvas then world:SetParent(canvas) end
     world:ClearAllPoints()
     world:SetAllPoints(canvas)
-    world:SetFrameLevel((canvas:GetFrameLevel() or 0) + 100)
+    local level = worldLevel(canvas, stitched)
+    if world:GetFrameLevel() ~= level then world:SetFrameLevel(level) end
     world:Show()
     local width, height = SafeNumber(canvas:GetWidth(), 0), SafeNumber(canvas:GetHeight(), 0)
     local count = 0
     if nav.db.worldPins then
         for _, uid in ipairs(nav.order) do
-            local x, y
-            if uid[1] == mapID then
-                x, y = uid[2], uid[3]
-            else
-                local instance, wx, wy = Geo.World(uid[1], uid[2], uid[3])
-                if instance then x, y = Geo.MapPosition(instance, wx, wy, mapID) end
-            end
-            if uid.world ~= false and x and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+            local x, y = onCanvas(stitched, mapID, uid[1], uid[2], uid[3])
+            if uid.world ~= false and visible(stitched, x, y) then
                 count = count + 1
                 local pin = acquirePin(world, "world", count)
                 pin.uid = uid
@@ -163,12 +239,9 @@ local function placeWorld()
         end
     end
     hideFrom(world.pins, count + 1)
-    local points, instance = routeWorld()
     local onMap = {}
-    for _, point in ipairs(points or {}) do
-        local x, y = Geo.MapPosition(instance, point[1], point[2], mapID)
-        if not x then onMap = {} break end
-        onMap[#onMap + 1] = { x * width, y * height }
+    for _, point in ipairs(routeCanvas(stitched, mapID) or {}) do
+        onMap[#onMap + 1] = { point[1] * width, point[2] * height }
     end
     if #onMap >= 2 then drawLine(world, onMap, LINE_WIDTH / scale) else hideFrom(world.lines, 1) end
 end

@@ -404,6 +404,72 @@ TomTom:RemoveWaypoint(target)
 env.FarstriderLib_API = nil
 at(0.5, 0.5)
 
+-- OpenMap's stitched map, through a stand-in OpenMapAPI (Decision 9) ------------------------------
+
+-- The stitched world: Elwynn and Durotar side by side in OpenMap's u, v.
+local RECTS = { [1429] = { 0.40, 0.60, 0.10 }, [1411] = { 0.70, 0.50, 0.08 } }
+local stitchedOn = false
+env.OpenMapAPI = {
+    IsStitched = function() return stitchedOn end,
+    WorldFromMap = function(m, x, y)
+        local r = RECTS[m]
+        if r then return r[1] + x * r[3], r[2] + y * r[3] end
+    end,
+    MapFromWorld = function(m, u, v)
+        local r = RECTS[m]
+        if r then return (u - r[1]) / r[3], (v - r[2]) / r[3] end
+    end,
+    ArtTopLevel = function() return 600 end,
+}
+local function shownPins()
+    local list = {}
+    for _, p in ipairs(nav.worldLayer.pins) do if p:IsShown() then list[#list + 1] = p end end
+    return list
+end
+local function lineReach()
+    local most, count = 0, 0
+    for _, line in ipairs(nav.worldLayer.lines) do
+        if line:IsShown() then
+            count = count + 1
+            most = math.max(most, line.startPoint[3], line.endPoint[3])
+        end
+    end
+    return count, most
+end
+local orgrimmar = TomTom:AddWaypoint(1411, 0.5, 0.5, { title = "Orgrimmar", crazy = false })
+env.WorldMapFrame:Show()
+state.shownMap = 1429
+nav:RefreshPins()
+assert(#shownPins() == 0, "Blizzard's map: a pin on another continent is not on Elwynn's")
+stitchedOn = true
+nav:RefreshPins()
+local pins = shownPins()
+assert(#pins == 1 and pins[1].uid == orgrimmar, "OpenMap's stitched map: it is")
+assert(near(pins[1].points[1][4], 3400) and near(pins[1].points[1][5], 420), "where OpenMap draws Durotar")
+assert(nav.worldLayer:GetFrameLevel() == 601, "above OpenMap's art")
+-- The route line across continents on the stitched map; on Blizzard's only
+-- as far as the shown continent goes.
+nav:SetArrow(orgrimmar)
+nav.route = { uid = orgrimmar, steps = { { mapID = 1411, x = 0.5, y = 0.5, text = "Take the boat" } },
+    points = { { mapID = 1429, x = 0.5, y = 0.45 }, { mapID = 1411, x = 0.4, y = 0.4 } } }
+nav:RefreshPins()
+local count, most = lineReach()
+assert(count > 0 and most > 1000, "the line reaches Durotar on the stitched map")
+stitchedOn = false
+nav:RefreshPins()
+count, most = lineReach()
+assert(count > 0 and most <= 1000, "and stops at Elwynn's edge on Blizzard's")
+assert(nav.worldLayer:GetFrameLevel() == canvas:GetFrameLevel() + 100, "back to its own level")
+-- A broken OpenMapAPI is Blizzard's map.
+env.OpenMapAPI = { IsStitched = function() error("broken") end, WorldFromMap = print, MapFromWorld = print }
+nav:RefreshPins()
+assert(#shownPins() == 0, "a failing OpenMapAPI changes nothing")
+env.OpenMapAPI = nil
+nav.route = nil
+TomTom:RemoveWaypoint(orgrimmar)
+env.WorldMapFrame:Hide()
+tick()
+
 -- Geometry ------------------------------------------------------------------------------------
 
 local rounded = Geo.Chaikin({ { 0, 0 }, { 10, 0 }, { 10, 10 } }, 1)
