@@ -4,9 +4,11 @@
 --   * `/auro enable|disable|reset|allow X` names a module (name, title or command);
 --   * quoted file names (`Name.lua`, `dev/tests/x.lua`) exist;
 --   * quoted `AuroEngine.X` / `AuroEngine:X` names exist in AuroEngine;
---   * the Status page's in-game table matches the ticks in InGameChecks.md.
-local DOCS = { "README.md", "CONTRIBUTING.md", "Docs/UserGuide.md", "Docs/ModuleAPI.md", "Docs/Status.md",
-    "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/TestSession.md" }
+--   * the Status page's in-game table matches the ticks in InGameChecks.md;
+--   * CHANGELOG.md's top section is the TOCs' version, and the README and
+--     Status page name its latest dated release.
+local DOCS = { "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "Docs/UserGuide.md", "Docs/ModuleAPI.md",
+    "Docs/Status.md", "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/TestSession.md", "Docs/ReleaseTest.md" }
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel",
     "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Engine commands that take a module.
@@ -169,6 +171,31 @@ for name, count in pairs(total) do
     local row = "| " .. name .. " | " .. (ticked[name] or 0) .. " of " .. count .. " |"
     if not status:find(row, 1, true) then
         problems[#problems + 1] = "Docs/Status.md: the table should say " .. row
+    end
+end
+
+-- The changelog's top section is the version being built: the TOCs' version,
+-- "(unreleased)" while it ends in -dev. The first dated section is the latest
+-- release, and the README and Status page must name it.
+local toc = assert(read("AuroEngine/AuroEngine.toc"), "AuroEngine.toc is missing")
+local tocVersion = assert(toc:match("## Version:%s*([^\r\n]-)%s*\r?\n"), "AuroEngine.toc has no ## Version")
+local changelog = read("CHANGELOG.md") or ""
+local topVersion, topNote = changelog:match("\n## (%d+%.%d+%.%d+) %(([^)]+)%)")
+local building, dev = tocVersion:match("^(.-)(%-dev)$")
+if not topVersion then
+    problems[#problems + 1] = "CHANGELOG.md: no \"## X.Y.Z (date or unreleased)\" section"
+elseif topVersion ~= (building or tocVersion) then
+    problems[#problems + 1] = "CHANGELOG.md: the top section is " .. topVersion .. " but the TOCs say " .. tocVersion
+elseif dev and topNote ~= "unreleased" then
+    problems[#problems + 1] = "CHANGELOG.md: " .. topVersion .. " is still -dev, so its section should say (unreleased)"
+end
+local latest = changelog:match("\n## (%d+%.%d+%.%d+) %(%d%d%d%d%-%d%d%-%d%d%)")
+if latest then
+    if not (read("README.md") or ""):find("latest release " .. latest .. ")", 1, true) then
+        problems[#problems + 1] = "README.md: the status line should say (latest release " .. latest .. ")"
+    end
+    if not status:find("The latest release is **" .. latest .. "**", 1, true) then
+        problems[#problems + 1] = "Docs/Status.md: should say The latest release is **" .. latest .. "**"
     end
 end
 

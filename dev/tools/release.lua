@@ -4,11 +4,14 @@
 --                                                 the version must match it
 --   lua dev/tools/release.lua archive vX.Y.Z [out.zip]
 --                                                 the checks, then the archive
+--   lua dev/tools/release.lua notes vX.Y.Z      print that version's
+--                                                 CHANGELOG.md section
 -- The checks:
 --   * every addon's TOC carries the same ## Version;
 --   * with a tag, that version is the tag without its "v" and is a release
 --     version (engine.RELEASE_VERSION in AuroEngine/Version.lua, the same
---     pattern the engine reads at runtime);
+--     pattern the engine reads at runtime), and CHANGELOG.md has a dated
+--     section for it, "## X.Y.Z (YYYY-MM-DD)";
 --   * every bundled library matches its tree in dev/libs.pin
 --     (dev/tools/libs.lua check);
 --   * no addon file is stored with CRLF or mixed line endings, so the archive
@@ -61,6 +64,16 @@ end
 
 local libs = assert(loadfile("dev/tools/libs.lua"))("module")
 
+-- The body of CHANGELOG.md's section for a version, and the note in its
+-- heading (a date, or "unreleased").
+local function changelogSection(version)
+    local text = (read("CHANGELOG.md") or ""):gsub("\r\n", "\n") .. "\n## "
+    local escaped = version:gsub("%p", "%%%0")
+    local note, body = text:match("\n## " .. escaped .. " %(([^)]+)%)\n(.-)\n## ")
+    if body then body = body:gsub("^%s+", ""):gsub("%s+$", "") end
+    return body, note
+end
+
 -- Returns the list of problems (empty when all is well) and the version.
 local function check(tag, needClean)
     local problems, list = {}, addons()
@@ -85,6 +98,13 @@ local function check(tag, needClean)
         end
         if version and not version:match(releasePattern()) then
             problems[#problems + 1] = tostring(version) .. " is not a release version (engine.RELEASE_VERSION)"
+        end
+        local body, note = changelogSection(wanted or tag)
+        if not body then
+            problems[#problems + 1] = "CHANGELOG.md has no section for " .. tostring(wanted or tag)
+        elseif not note:match("^%d%d%d%d%-%d%d%-%d%d$") then
+            problems[#problems + 1] = "CHANGELOG.md: the " .. wanted .. " section needs its release date, not ("
+                .. note .. ")"
         end
     end
 
@@ -116,7 +136,8 @@ end
 
 local mode, tag, out = ...
 if mode == "module" then
-    return { check = check, addons = addons, tocVersion = tocVersion, releasePattern = releasePattern }
+    return { check = check, addons = addons, tocVersion = tocVersion, releasePattern = releasePattern,
+        changelogSection = changelogSection }
 end
 if mode == "check" then
     local problems, version, list = check(tag, false)
@@ -132,7 +153,14 @@ elseif mode == "archive" and tag then
         os.exit(1)
     end
     print("Wrote " .. file .. " with " .. #detail .. " addon folders.")
+elseif mode == "notes" and tag then
+    local body = changelogSection(tag:match("^v(.+)$") or tag)
+    if not body then
+        io.stderr:write("CHANGELOG.md has no section for " .. tag .. "\n")
+        os.exit(1)
+    end
+    print(body)
 else
-    io.stderr:write("Usage: lua dev/tools/release.lua check [vX.Y.Z] | archive vX.Y.Z [out.zip]\n")
+    io.stderr:write("Usage: lua dev/tools/release.lua check [vX.Y.Z] | archive vX.Y.Z [out.zip] | notes vX.Y.Z\n")
     os.exit(2)
 end

@@ -4,7 +4,7 @@ A modular interface for **WoW: Forever**. AuroUI is a set of addons that
 share one engine (AuroEngine). You turn on only the modules you want, and
 turn them off again from the same place.
 
-> **Status: early baseline (latest release 0.1.0). Not ready for everyday use.**
+> **Status: early baseline (latest release 0.1.2). Not ready for everyday use.**
 > Every module is built and passes AuroUI's offline tests, which run against a
 > mocked game client. Only AuroClick and AuroMaps have been checked through
 > their full in-game lists so far. AuroUI targets WoW: Forever only.
@@ -63,6 +63,9 @@ Most module commands also work on their own as `/a<command>`, for example
 - [In-game checks](Docs/InGameChecks.md): what to test in game, module by module.
 - [Test session](Docs/TestSession.md): the most important checks, in one
   sitting.
+- [Release test](Docs/ReleaseTest.md): what is new since the last release, to
+  check before the next one.
+- [Changelog](CHANGELOG.md): what changed in each release.
 - [Contributing](CONTRIBUTING.md): set up, run the tests, the rules for changes.
 - [Module API](Docs/ModuleAPI.md): how a module plugs into AuroEngine.
 - [Licenses](Docs/Licenses.md): bundled libraries, fonts and icons.
