@@ -96,6 +96,14 @@ function nav:ArrowState(now)
         time = timeLeft(distance, now) }
 end
 
+-- The "Send to" entries for uid: one per channel you can send to now.
+local function sendEntries(root, uid)
+    if not uid then return end
+    for _, entry in ipairs(nav:ShareChannels()) do
+        root:CreateButton("Send to " .. entry[2]:lower(), function() nav:SendWaypoint(uid, entry[1]) end)
+    end
+end
+
 local function menu(owner)
     local util = rawget(_G, "MenuUtil")
     if type(util) ~= "table" or type(util.CreateContextMenu) ~= "function" then
@@ -107,10 +115,26 @@ local function menu(owner)
         root:CreateButton("Remove this waypoint", function() if nav.arrow then nav:Remove(nav.arrow) end end)
         root:CreateButton("Point to the closest", function() nav:SetArrow(nav:Closest()) end)
         root:CreateButton("Remove all waypoints", function() nav:ClearAll() end)
+        sendEntries(root, nav.arrow)
         root:CreateButton("Settings", function()
             engine:SelectOptionsPage(addonName)
             engine:ToggleOptions(true)
         end)
+    end)
+end
+
+-- A pin's right-click: remove it, or send it. Without menus, it removes.
+function nav:PinMenu(owner, uid)
+    local util = rawget(_G, "MenuUtil")
+    if type(util) ~= "table" or type(util.CreateContextMenu) ~= "function" or #self:ShareChannels() == 0 then
+        self:Remove(uid)
+        return
+    end
+    util.CreateContextMenu(owner, function(_, root)
+        root:CreateTitle(uid.title or "Waypoint")
+        root:CreateButton("Remove", function() nav:Remove(uid) end)
+        root:CreateButton("Point the arrow here", function() nav:SetArrow(uid) end)
+        sendEntries(root, uid)
     end)
 end
 

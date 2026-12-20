@@ -5,7 +5,9 @@
 -- FarstriderLib (the travel hint, a step elsewhere, failure falling back,
 -- rebuilding); the route line and pins on the minimap and the world map;
 -- Chaikin rounding and clipping; /way, /cway and /wayback; saving and
--- restoring; repair; and turning it off.
+-- restoring; repair; sharing in TomTom's format; the corpse arrow;
+-- Ctrl+right-click on the world map; AddZWaypoint; the broker feeds; and
+-- turning it off.
 -- Usage: lua dev/tests/navigation.lua
 local client = dofile("dev/tests/support/client.lua")
 
@@ -57,6 +59,15 @@ end
 env.CreateVector2D = vector
 env.Enum = { UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3 } }
 env.C_Map = {
+    GetMapChildrenInfo = function(mapID)
+        local list = {}
+        for id, map in pairs(MAPS) do
+            if map.type == 3 and map.instance == (MAPS[mapID] or {}).instance then
+                list[#list + 1] = { mapID = id, name = map.name, mapType = map.type }
+            end
+        end
+        return list
+    end,
     GetBestMapForUnit = function() return state.player[1] end,
     GetPlayerMapPosition = function(mapID)
         if mapID ~= state.player[1] then return nil end
@@ -92,6 +103,27 @@ env.UnitOnTaxi = function() return false end
 env.PlaySound = function() state.sounds = state.sounds + 1 end
 env.SOUNDKIT = { MAP_PING = 3175 }
 env.C_AddOns = { IsAddOnLoaded = function() return false end }
+-- Addon messages, groups, death and the Ctrl key, for sharing, the corpse
+-- arrow and world map clicks.
+state.sent, state.prefixes, state.ghost, state.ctrl = {}, {}, false, false
+env.C_ChatInfo = {
+    RegisterAddonMessagePrefix = function(prefix) state.prefixes[prefix] = true; return true end,
+    SendAddonMessage = function(prefix, text, channel, target)
+        state.sent[#state.sent + 1] = { prefix = prefix, text = text, channel = channel, target = target }
+        return 0
+    end,
+}
+env.UnitName = function() return "Tester" end
+env.Ambiguate = function(name) return (name:gsub("%-.*$", "")) end
+env.IsInGroup = function() return state.group == "party" or state.group == "raid" end
+env.IsInRaid = function() return state.group == "raid" end
+env.IsInGuild = function() return state.guild == true end
+env.IsControlKeyDown = function() return state.ctrl end
+env.UnitIsGhost = function() return state.ghost end
+env.C_DeathInfo = { GetCorpseMapPosition = function(mapID)
+    local corpse = state.corpse
+    if corpse and corpse[1] == mapID then return { x = corpse[2], y = corpse[3] } end
+end }
 
 local created = client.install(env)
 env.Minimap = client.widget("Frame", "Minimap", env.UIParent)
@@ -106,6 +138,7 @@ state.shownMap = 1429
 function env.WorldMapFrame:GetCanvas() return canvas end
 function env.WorldMapFrame:GetMapID() return state.shownMap end
 function env.WorldMapFrame:GetCanvasScale() return 1 end
+function env.WorldMapFrame:AddCanvasClickHandler(handler) state.mapClick = handler end
 local tip = env.GameTooltip
 function tip:SetOwner() state.tooltip = {} end
 function tip:SetText(text) state.tooltip[#state.tooltip + 1] = tostring(text) end
@@ -139,7 +172,8 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Commands", "Core" }) do
+for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Corpse", "MapClick", "Sharing",
+    "Broker", "Commands", "Core" }) do
     load("AuroNavigation/" .. file .. ".lua", "AuroNavigation", nav)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -592,10 +626,181 @@ assert(repaired.showArrow and repaired.arrivalDistance and repaired.arrowPositio
     and saved.showArrow == true and saved.arrivalDistance == 15
     and type(saved.arrowPosition) == "table", "repair")
 
+-- Sharing waypoints in TomTom's format ---------------------------------------------------------
+
+local function fire(event, ...)
+    for _, frame in ipairs(created) do
+        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+    end
+end
+local throttle = env.LibStub("AuroThrottle-1.0")
+assert(state.prefixes.TOMTOM3, "TomTom's prefix is registered")
+TomTom:ClearAllWaypoints()
+at(0.5, 0.5)
+local camp = TomTom:AddWaypoint(1429, 0.5, 0.4, { title = "Kobold Camp" })
+assert(nav:ShareText(camp) == "1429:0.500000:0.400000:Kobold Camp", "TomTom's layout: " .. nav:ShareText(camp))
+local pm, px, py, ptitle = nav:ParseShare(nav:ShareText(camp))
+assert(pm == 1429 and near(px, 0.5, 1e-6) and near(py, 0.4, 1e-6) and ptitle == "Kobold Camp", "reads back")
+assert(nav:ParseShare("1429:0.5:0.4:") and select(4, nav:ParseShare("1429:0.5:0.4:")) == nil, "no title")
+assert(select(4, nav:ParseShare("1429:0.5:0.4:Inn: upstairs")) == "Inn: upstairs", "a colon in the title")
+assert(not nav:ParseShare("1429:2:0.4:x") and not nav:ParseShare("hello") and not nav:ParseShare(nil), "nonsense")
+local long = TomTom:AddWaypoint(1429, 0.1, 0.9, { title = string.rep("\195\169", 200), crazy = false })
+local longText = nav:ShareText(long)
+assert(#longText <= 255 and not longText:find("[\192-\255]$"), "kept to one message, whole characters")
+state.group, state.guild = nil, false
+assert(#nav:ShareChannels() == 0, "alone: nowhere to send")
+state.group, state.guild = "party", true
+local channels = nav:ShareChannels()
+assert(channels[1][1] == "PARTY" and channels[2][1] == "GUILD", "party and guild")
+state.group = "raid"
+assert(nav:ShareChannels()[1][1] == "RAID", "a raid")
+state.sent = {}
+assert(nav:SendWaypoint(camp, "RAID"), "queued")
+throttle:_Tick()
+assert(#state.sent == 1 and state.sent[1].prefix == "TOMTOM3" and state.sent[1].channel == "RAID"
+    and state.sent[1].text == "1429:0.500000:0.400000:Kobold Camp", "sent as TomTom sends")
+assert(TomTom:SendWaypoint(camp, "BATTLEGROUND"), "TomTom's call")
+throttle:_Tick()
+assert(state.sent[2] and state.sent[2].channel == "INSTANCE_CHAT", "the instance group")
+assert(not nav:SendWaypoint(camp, "SAY") and not nav:SendWaypoint({}, "PARTY"), "only group channels and real waypoints")
+-- Receiving: a TomTom user's message, with and without a title.
+state.output = {}
+fire("CHAT_MSG_ADDON", "TOMTOM3", "1411:0.250000:0.750000:", "PARTY", "Friend-Realm")
+local got = TomTom:GetClosestWaypoint() and nil
+for _, uid in ipairs(nav.order) do if uid[1] == 1411 then got = uid end end
+assert(got and near(got[2], 0.25, 1e-6) and got.title == "Waypoint from Friend" and got.from == "Friend",
+    "a shared waypoint, named for its sender")
+assert(hasOutput("Friend sent a waypoint"), "said in chat")
+assert(nav.arrow == got, "it takes the arrow, as any new waypoint")
+local count = #nav.order
+fire("CHAT_MSG_ADDON", "TOMTOM3", "1411:0.250000:0.750000:", "PARTY", "Friend-Realm")
+assert(#nav.order == count, "the same one twice is one")
+fire("CHAT_MSG_ADDON", "TOMTOM3", "1429:0.1:0.1:Mine", "PARTY", "Tester")
+fire("CHAT_MSG_ADDON", "TOMTOM3", "1429:0.1:0.1:Say", "SAY", "Friend")
+fire("CHAT_MSG_ADDON", "OTHER", "1429:0.1:0.1:Other", "PARTY", "Friend")
+fire("CHAT_MSG_ADDON", "TOMTOM3", "garbage", "PARTY", "Friend")
+assert(#nav.order == count, "not our own, not other channels or prefixes, not nonsense")
+nav.db.shareReceive = false
+fire("CHAT_MSG_ADDON", "TOMTOM3", "1429:0.2:0.2:Off", "GUILD", "Friend")
+assert(#nav.order == count, "turned off: none accepted")
+nav.db.shareReceive = true
+fire("CHAT_MSG_ADDON", "TOMTOM3", "1429:0.2:0.2:Inn: upstairs", "GUILD", "Friend")
+assert(#nav.order == count + 1 and nav.order[#nav.order].title == "Inn: upstairs", "guild, with a title")
+state.group, state.guild = nil, false
+
+-- The corpse arrow ------------------------------------------------------------------------------
+
+TomTom:ClearAllWaypoints()
+local before = TomTom:AddWaypoint(1429, 0.6, 0.6, { title = "Before" })
+assert(nav.arrow == before, "an arrow before dying")
+fire("PLAYER_DEAD")
+assert(nav.corpse == nil, "dead but not released: nothing yet")
+state.ghost, state.corpse = true, { 1411, 0.4, 0.4 }
+fire("PLAYER_ALIVE")
+assert(nav.corpse == nil and nav.arrow == before, "the corpse is on another map: nothing yet")
+state.corpse = { 1429, 0.5, 0.45 }
+tick()
+assert(nav.corpse == nil, "tried again only after a while")
+tick(2)
+local corpse = nav.corpse
+assert(corpse and corpse[1] == 1429 and corpse.title == "Your corpse" and not corpse.persistent and nav.arrow == corpse,
+    "a ghost: the arrow points to the corpse")
+at(0.5, 0.4505)
+tick()
+tick()
+assert(TomTom:IsValidWaypoint(corpse), "walking onto it does not remove it")
+state.ghost = false
+fire("PLAYER_UNGHOST")
+assert(nav.corpse == nil and not TomTom:IsValidWaypoint(corpse) and nav.arrow == before, "alive: gone, the arrow is back")
+-- Removed by hand, it stays removed; turned off, there is none.
+state.ghost = true
+fire("PLAYER_ALIVE")
+assert(nav.corpse and TomTom:IsValidWaypoint(nav.corpse), "again")
+TomTom:RemoveWaypoint(nav.corpse)
+tick(3)
+assert(nav.corpse and not TomTom:IsValidWaypoint(nav.corpse), "removed by hand: not put back")
+state.ghost = false
+fire("PLAYER_UNGHOST")
+nav.db.corpseArrow = false
+state.ghost = true
+fire("PLAYER_ALIVE")
+assert(nav.corpse == nil, "the setting turns it off")
+state.ghost, state.corpse = false, nil
+nav.db.corpseArrow = true
+at(0.5, 0.5)
+
+-- Ctrl+right-click on the world map -------------------------------------------------------------
+
+assert(type(state.mapClick) == "function", "a click handler on the world map")
+TomTom:ClearAllWaypoints()
+local mapCanvas = { GetMapID = function() return 1453 end }
+assert(not state.mapClick(mapCanvas, "RightButton", 0.2, 0.3), "without Ctrl: the map zooms out as usual")
+state.ctrl = true
+assert(not state.mapClick(mapCanvas, "LeftButton", 0.2, 0.3), "Ctrl+left-click is left alone")
+assert(state.mapClick(mapCanvas, "RightButton", 0.2, 0.3) == true, "Ctrl+right-click is taken")
+local dropped = nav.order[1]
+assert(dropped and dropped[1] == 1453 and near(dropped[2], 0.2) and near(dropped[3], 0.3), "a waypoint at the cursor")
+assert(not state.mapClick(mapCanvas, "RightButton", 1.2, 0.3), "off the map: nothing")
+nav.db.worldClick = false
+assert(not state.mapClick(mapCanvas, "RightButton", 0.4, 0.4), "the setting turns it off")
+nav.db.worldClick = true
+env.OpenMapAPI = { IsStitched = function() return true end, WorldFromMap = print, MapFromWorld = print }
+assert(not state.mapClick(mapCanvas, "RightButton", 0.4, 0.4), "OpenMap's stitched map keeps its own clicks")
+env.OpenMapAPI = nil
+state.ctrl = false
+
+-- AddZWaypoint ---------------------------------------------------------------------------------
+
+TomTom:ClearAllWaypoints()
+local byName = TomTom:AddZWaypoint(nil, "Durotar", 45, 30, "By name")
+assert(byName and byName[1] == 1411 and near(byName[2], 0.45) and byName.title == "By name", "by zone name")
+local byIndex = TomTom:AddZWaypoint(2, 3, 10, 20, "By index", false, true, true, nil, true, false)
+assert(byIndex and byIndex[1] == 1453 and not byIndex.persistent and not byIndex.crazy,
+    "by continent and zone index (Stormwind is the third zone, by name)")
+local byID = TomTom:AddZWaypoint(nil, 1429, 50, 50)
+assert(byID and byID[1] == 1429, "by map ID")
+assert(not TomTom:AddZWaypoint(nil, "Nowhere", 1, 1) and not TomTom:AddZWaypoint(2, 99, 1, 1), "unknown zones")
+nav:SyncProfile()
+assert(TomTom.db.profile.general.corpse_arrow == true and TomTom.db.profile.worldmap.clickcreate == true
+    and TomTom.db.profile.comm.enable == true, "TomTom's profile names follow the settings")
+
+-- Broker feeds -------------------------------------------------------------------------------------
+
+TomTom:ClearAllWaypoints()
+local broker = env.LibStub("LibDataBroker-1.1")
+local coordsFeed, arrowFeed = broker:GetDataObjectByName("TomTom_Coords"), broker:GetDataObjectByName("TomTom_CrazyArrow")
+assert(coordsFeed and arrowFeed and coordsFeed.type == "data source", "TomTom's two feeds")
+at(0.5, 0.5)
+tick()
+assert(coordsFeed.text == "50.0, 50.0", "coordinates: " .. tostring(coordsFeed.text))
+assert(arrowFeed.text == "", "no waypoint: no text")
+TomTom:AddWaypoint(1429, 0.5, 0.4, { title = "North" })
+state.facing = 0
+tick()
+assert(arrowFeed.text == "200 yd" and arrowFeed.icon:find("ArrowSheet", 1, true), "the distance and the arrow")
+assert(arrowFeed.iconCoords[1] == 0 and arrowFeed.iconCoords[3] == 0, "pointing ahead: the first cell")
+state.facing = math.pi / 2
+tick()
+local cell, index = nav.ArrowCell(3 * math.pi / 2)
+assert(index == 48 and arrowFeed.iconCoords[3] == cell[3] and cell[3] == 6 / 8, "facing west: turned right")
+assert(select(2, nav.ArrowCell(math.pi / 2)) == 16 and select(2, nav.ArrowCell(2 * math.pi - 0.01)) == 0, "cells")
+state.facing = 0
+local tipLines = {}
+local fakeTip = { AddLine = function(_, text) tipLines[#tipLines + 1] = text end }
+arrowFeed.OnTooltipShow(fakeTip)
+assert(tipLines[1] == "North" and tipLines[2] == "200 yd", "the feed's tooltip")
+TomTom:ClearAllWaypoints()
+tick()
+assert(arrowFeed.text == "" and arrowFeed.icon:find("Dot", 1, true), "cleared")
+
 -- Turning it off ------------------------------------------------------------------------------------
 
 env.SlashCmdList.AUROENGINE("nav disable")
 assert(not nav.active and env.TomTom == nil and not arrow:IsShown(), "off: the TomTom name is free and the arrow goes")
+assert(coordsFeed.text == "" and arrowFeed.text == "", "the feeds go blank")
+state.ctrl = true
+assert(not state.mapClick(mapCanvas, "RightButton", 0.4, 0.4), "no map clicks while off")
+state.ctrl = false
 state.output = {}
 env.SlashCmdList.AUROUI_NAV_WAY("10 10")
 assert(hasOutput("turn AuroNavigation on first"), "/way waits for it")
@@ -613,4 +818,5 @@ env.SlashCmdList.AUROENGINE("nav disable")
 assert(env.TomTom == other, "and keeps it when off")
 assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))
 
-print("AuroNavigation: TomTom calls, arrow, routes, pins and lines, geometry, /way, saving, repair and turning off passed")
+print("AuroNavigation: TomTom calls, arrow, routes, pins and lines, geometry, /way, saving, repair, sharing, "
+    .. "the corpse arrow, map clicks, AddZWaypoint, broker feeds and turning off passed")

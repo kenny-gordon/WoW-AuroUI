@@ -45,4 +45,7 @@ engine.UsedAPIs = {
     AuroGuild = {
         "C_GuildInfo.GuildRoster",
     },
+    AuroNavigation = {
+        "C_ChatInfo.RegisterAddonMessagePrefix", "C_DeathInfo.GetCorpseMapPosition", "C_Map.GetMapChildrenInfo",
+    },
 }

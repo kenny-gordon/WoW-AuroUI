@@ -133,6 +133,11 @@ AuroUI sends addon messages only in these cases:
   what. Other members may see entries from bank tabs they can't open
   themselves. Records only come from and go to members of the same guild, by
   whisper.
+- **AuroNavigation sharing** sends a waypoint only when you pick **Send
+  to** on a pin or the arrow. It sends the zone, the coordinates and the
+  waypoint's name, in TomTom's format, so TomTom users get it too. Waypoints
+  others send you are added unless you turn off **Accept shared
+  waypoints**.
 
 Nothing else is sent to other players.
 
@@ -144,9 +149,12 @@ Nothing else is sent to other players.
   been checked with AuroUI's and Blizzard's frames only. Other addons' frames
   are untested.
 - **TomTom (AuroNavigation)** provides the TomTom functions other addons
-  call, so addons written for TomTom can use AuroUI's arrow. It stands aside
-  if TomTom itself is installed. FarstriderLib (optional) adds routes. None
-  of this has been checked in game yet.
+  call, so addons written for TomTom can use AuroUI's arrow. It also does
+  what TomTom players expect: the arrow to your corpse, Ctrl+right-click on
+  the world map for a waypoint, sharing waypoints with TomTom users both
+  ways, and TomTom's two broker feeds. It stands aside if TomTom itself is
+  installed. FarstriderLib (optional) adds routes. None of this has been
+  checked in game yet.
 - AuroUI is built for WoW: Forever. It is not tested on other clients.
 
 ## Unit frames and action bars

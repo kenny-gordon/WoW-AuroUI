@@ -14,5 +14,9 @@ Route.lua
 Arrow.lua
 Pins.lua
 TomTom.lua
+Corpse.lua
+MapClick.lua
+Sharing.lua
+Broker.lua
 Commands.lua
 Core.lua
