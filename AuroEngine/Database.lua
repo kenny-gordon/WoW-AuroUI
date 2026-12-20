@@ -25,6 +25,8 @@ local engineDefaults = {
         window = { width = 860, height = 600, advanced = false },
         -- The minimap button (LibDBIcon reads and writes this table).
         launcher = { hide = false },
+        -- The first-login welcome (Welcome.lua): seen once per account.
+        welcome = { seen = false },
     },
 }
 

@@ -3,7 +3,7 @@
 ## Notes: Fishing for AuroUI: click the water to cast, with lures put on for you and the catch looted.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0
+## Version: 0.1.1
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\Trade_Fishing
 

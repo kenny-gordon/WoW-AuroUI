@@ -4,7 +4,7 @@ A modular interface for **WoW: Forever**. AuroUI is a set of addons that
 share one engine (AuroEngine). You turn on only the modules you want, and
 turn them off again from the same place.
 
-> **Status: 0.1.0, an early baseline. Not ready for everyday use.**
+> **Status: 0.1.1, an early baseline. Not ready for everyday use.**
 > Every module is built and passes AuroUI's offline tests, which run against a
 > mocked game client. Only AuroClick and AuroMaps have been checked through
 > their full in-game lists so far. AuroUI targets WoW: Forever only.
@@ -12,11 +12,12 @@ turn them off again from the same place.
 
 ## Install
 
-1. Download a release archive (none has been published yet), or copy the
-   folders whose names start with `Auro` from this repository.
-2. Put those folders in the game's `Interface\AddOns` folder. `AuroEngine` is
-   required; every other module is optional.
-3. Log in and type `/auro` to open the settings window.
+1. Download the zip from the
+   [latest release](https://github.com/kenny-gordon/WoW-AuroUI/releases/latest).
+2. Unzip it into the game's `Interface\AddOns` folder. `AuroEngine` is
+   required; you can delete any other module you don't want.
+3. Log in. A welcome window explains where to start. `/auro` opens the
+   settings window at any time.
 
 Modules start **off**. Turn one on in the `/auro` window's Overview, or with
 `/auro enable <module>`.

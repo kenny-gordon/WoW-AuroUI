@@ -593,4 +593,45 @@ do
     modern.C_SpecializationInfo.GetNumSpecGroups = function() return 1 end
     assert(fake.Spec:Active() == "spec:65")
 end
+-- The first-login welcome: shown once per account, reopened by /auro welcome.
+do
+    local welcomeEnv, welcomeFrame, welcomeEngine = start()
+    login(welcomeFrame)
+    local welcome = welcomeEnv.AuroEngineWelcome
+    assert(welcome and welcome:IsShown(), "a new account sees the welcome at login")
+    assert(welcomeEngine.Welcome:IsShown() and not welcomeEngine.ace.global.welcome.seen)
+    assert(welcome.message:GetText():find("Nothing is on yet", 1, true))
+    -- Choose modules: the welcome closes, counts as seen, and settings open.
+    welcome.modules:Click()
+    assert(not welcome:IsShown() and welcomeEngine.ace.global.welcome.seen)
+    assert(welcomeEnv.AuroEngineOptions and welcomeEnv.AuroEngineOptions:IsShown(), "settings open")
+    local saved = welcomeEnv.AuroEngineDB
+    assert(saved.global.welcome.seen == true, "seen is saved account-wide")
+
+    -- The next login on the same account stays quiet.
+    local againEnv, againFrame, againEngine, againState = start(saved)
+    login(againFrame)
+    assert(not againEngine.Welcome:IsShown() and #againState.errors == 0)
+    -- /auro welcome shows it again; Close hides it.
+    againEnv.SlashCmdList.AUROENGINE("welcome")
+    local again = againEnv.AuroEngineWelcome
+    assert(again:IsShown())
+    again.done:Click()
+    assert(not again:IsShown())
+    -- The guide button shows the link to copy.
+    againEnv.SlashCmdList.AUROENGINE("welcome")
+    again.guide:Click()
+    assert(not again:IsShown() and againEnv.AuroEngineShare:IsShown())
+    assert(againEnv.AuroEngineShare.text:GetText() == againEngine.Welcome.GUIDE_URL)
+    -- The layout button opens settings on the Layout page.
+    againEnv.SlashCmdList.AUROENGINE("welcome")
+    again.layout:Click()
+    assert(not again:IsShown())
+    -- Escape closes it like any AuroUI window.
+    local special = false
+    for _, name in ipairs(againEnv.UISpecialFrames) do special = special or name == "AuroEngineWelcome" end
+    assert(special)
+    againEnv.SlashCmdList.AUROENGINE("help")
+    assert(table.concat(againState.output, "\n"):find("/auro welcome", 1, true))
+end
 print("AuroEngine: saved data, profiles, dual spec, lifecycle, combat deferral and commands passed")

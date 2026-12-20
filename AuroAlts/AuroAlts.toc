@@ -3,7 +3,7 @@
 ## Notes: Alts for AuroUI: gold, items, mail, professions, recipes and lockouts across your characters.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0
+## Version: 0.1.1
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10
 
