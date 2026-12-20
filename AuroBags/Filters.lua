@@ -38,6 +38,8 @@ local KEYWORDS = {
     boe = function(info) return info.isBound ~= true and bags.BindType(info) == 2 end,
     set = function(_, bag, slot) return bag ~= nil and slot ~= nil and bags.EquipmentSets(bag, slot) ~= nil end,
 }
+KEYWORDS.upgrade = function(info) return bags.UpgradeOver(info) ~= nil end
+KEYWORDS.upgrades = KEYWORDS.upgrade
 KEYWORDS.consumables, KEYWORDS.weapons, KEYWORDS.keys, KEYWORDS.bags, KEYWORDS.sets =
     KEYWORDS.consumable, KEYWORDS.weapon, KEYWORDS.key, KEYWORDS.container, KEYWORDS.set
 

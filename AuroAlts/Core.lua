@@ -457,6 +457,23 @@ local function apply(on)
     showLauncher()
 end
 
+-- Other modules' read-only view of the account's characters: the characters
+-- not hidden, other than the one played, each with name, class, level, when
+-- it was seen and its bags and bank as itemID -> count; plus an item lookup
+-- (name, icon, quality).
+function alts.Inventories()
+    local data, current = alts.data, alts.CurrentKey()
+    local list = {}
+    for key, char in pairs(data and data.chars or {}) do
+        if key ~= current and not Data.IsHidden(data, key) then
+            list[#list + 1] = { key = key, name = Data.ShortName(key), class = char.class, level = char.level,
+                seen = char.lastSeen, bankSeen = char.bankSeen, bags = char.bags or {}, bank = char.bank or {} }
+        end
+    end
+    table.sort(list, function(a, b) return a.key < b.key end)
+    return list, Data.ItemMeta
+end
+
 handle = engine:RegisterModule(addonName, {
     title = "Alts",
     minApi = 1,
@@ -493,6 +510,8 @@ handle = engine:RegisterModule(addonName, {
     onEnable = function()
         apply(true)
         registerEvents()
+        -- AuroBags' view of other characters' bags and bank reads through this.
+        handle:Publish("altInventories", alts.Inventories)
         -- Turning it on records the character being played.
         scheduleCollection()
     end,

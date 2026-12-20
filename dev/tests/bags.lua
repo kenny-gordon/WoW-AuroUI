@@ -1,7 +1,7 @@
 -- M12: AuroBags. The window on Blizzard's item button template (bag frames
 -- carry the bag ID, buttons the slot), following Blizzard's open state and
 -- AuroBags' own toggle, the panel's bagToggle, compact and collapsed
--- layouts, By type order, search (Blizzard's and keywords), tabs and saved
+-- layouts, By type order, sections, upgrade arrows, other characters, search (Blizzard's and keywords), tabs and saved
 -- tabs, cues, the bag bar and footer, junk marking, protecting and selling
 -- (fail closed), sorting, the combat freeze, moving, repair, and everything
 -- given back when AuroBags turns off.
@@ -163,6 +163,16 @@ env.PickupBagFromSlot = function(slot) state.bagCalls[#state.bagCalls + 1] = "pi
 env.PutItemInBag = function(slot) state.bagCalls[#state.bagCalls + 1] = "put:" .. slot end
 env.GetInventoryItemTexture = function(_, slot) return slot <= 32 and ("bagicon" .. slot) or nil end
 env.GetMoney = function() return 123456 end
+env.date = os.date
+-- Worn gear by slot, the player's class and level (upgrade arrows).
+state.worn = { [15] = "|Hitem:910::|h[Old Cloak]|h", [16] = "|Hitem:920::|h[Old Sword]|h" }
+ITEMS[910] = { name = "Old Cloak", class = 4, subclass = 1, equipLoc = "INVTYPE_CLOAK", level = 30, price = 1 }
+ITEMS[920] = { name = "Old Sword", class = 2, subclass = 7, equipLoc = "INVTYPE_WEAPON", level = 50, price = 1 }
+ITEMS[930] = { name = "Big Staff", class = 2, subclass = 10, equipLoc = "INVTYPE_2HWEAPON", level = 60, price = 1 }
+ITEMS[940] = { name = "Plate Helm", class = 4, subclass = 4, equipLoc = "INVTYPE_HEAD", level = 70, price = 1 }
+env.GetInventoryItemLink = function(_, slot) return state.worn[slot] end
+env.UnitClass = function() return "Mage", "MAGE" end
+env.UnitLevel = function() return 60 end
 env.C_AddOns = { IsAddOnLoaded = function() return false end }
 
 -- Blizzard's bag functions: one open flag for every bag, as the combined bag
@@ -253,7 +263,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Model", "Slot", "Filters", "Window", "Actions", "Bank", "Transfer", "Core" }) do
+for _, file in ipairs({ "Model", "Sections", "Slot", "Filters", "Window", "Actions", "Bank", "Transfer", "Others", "Core" }) do
     load("AuroBags/" .. file .. ".lua", "AuroBags", bags)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -461,6 +471,25 @@ set("order", "type")
 ids = shownIDs()
 assert(ids[1] == 100 and ids[2] == 700 and ids[3] == 200 and ids[4] == 400 and ids[5] == 600
     and ids[6] == 500 and ids[7] == 300, "by type, junk last: " .. table.concat(ids, ","))
+-- In sections (BAG-14): the same groups under headings, each on its own row.
+set("order", "sections")
+ids = shownIDs()
+assert(table.concat(ids, ",", 1, 7) == "100,700,200,400,600,500,300", "in sections: " .. table.concat(ids, ","))
+local labels = {}
+for _, label in ipairs(window().sectionLabels) do
+    if label:IsShown() then labels[#labels + 1] = label.text end
+end
+assert(table.concat(labels, ",") == "Equipment,Consumables,Trade goods,Quest,Junk,Empty", table.concat(labels, ","))
+do
+    local px = engine.Pixel
+    local step, heading = px:Px(36) + px:Px(2), px:Px(11 + 6)
+    local _, _, _, x1, y1 = unpack(window().slots[1].point)
+    local _, _, _, x3, y3 = unpack(window().slots[3].point)
+    assert(x1 == 0 and y1 == -heading, "the first heading above the first row")
+    assert(x3 == 0 and math.abs(y3 + (heading * 2 + step)) < 0.01, "a new section starts a new row: " .. y3)
+end
+set("order", "bag")
+assert(not window().sectionBreaks and not window().sectionLabels[1]:IsShown(), "no headings in bag order")
 set("order", "bag")
 set("compact", false)
 ids = shownIDs()
@@ -475,6 +504,83 @@ local _, _, _, x9, y9 = unpack(window().slots[9].point)
 assert(x9 == 0 and y9 == -s, "slot 9 starts row 2 with eight per row")
 set("perRow", 10)
 noWrites("layouts")
+
+-- Upgrade arrows (BAG-15) ------------------------------------------------------------------------
+
+local function slotOf(itemID)
+    for i = 1, window().slotCount do
+        local info = part(i).info
+        if info and info.itemID == itemID then return part(i) end
+    end
+end
+bags:Rebuild()
+assert(slotOf(700).upgrade:IsShown(), "a level 40 cloak over a level 30 one")
+assert(slotOf(100).upgrade:IsShown(), "a level 55 sword over a level 50 sword")
+assert(not slotOf(200).upgrade:IsShown() and not slotOf(500).upgrade:IsShown(), "only gear")
+bags:SetSearch("upgrade")
+assert(bags:MatchesSearch(slotOf(700).info) and not bags:MatchesSearch(slotOf(200).info), "search upgrade")
+bags:SetSearch("")
+-- Wearing better: no arrow after the equipment changes.
+state.worn[15] = "|Hitem:700::|h[Fine Cloak]|h"
+fire("PLAYER_EQUIPMENT_CHANGED", 15)
+runTimers()
+assert(not slotOf(700).upgrade:IsShown(), "the same level is no upgrade")
+-- A two-hander in hand: a one-handed sword is not compared with it.
+state.worn[16] = "|Hitem:930::|h[Big Staff]|h"
+fire("PLAYER_EQUIPMENT_CHANGED", 16)
+runTimers()
+assert(not slotOf(100).upgrade:IsShown(), "not against another kind of weapon")
+assert(bags.UpgradeOver({ itemID = 940, quality = 2, hyperlink = "|Hitem:940::|h[Plate Helm]|h" }) == nil,
+    "a mage can't wear plate")
+env.UnitClass = function() return "Warrior", "WARRIOR" end
+bags.ForgetWorn()
+assert(bags.UpgradeOver({ itemID = 940, quality = 2, hyperlink = "|Hitem:940::|h[Plate Helm]|h" }) == 70,
+    "a warrior at 60 can, over an empty head")
+env.UnitClass = function() return "Mage", "MAGE" end
+set("upgradeMarks", false)
+assert(not slotOf(100).upgrade:IsShown())
+state.worn[15], state.worn[16] = "|Hitem:910::|h[Old Cloak]|h", "|Hitem:920::|h[Old Sword]|h"
+fire("PLAYER_EQUIPMENT_CHANGED", 15)
+runTimers()
+assert(not slotOf(700).upgrade:IsShown(), "turned off")
+set("upgradeMarks", true)
+assert(slotOf(700).upgrade:IsShown())
+noWrites("upgrades")
+
+-- Other characters (BAG-16) ----------------------------------------------------------------------
+
+state.output = {}
+command("alts")
+local others = env.AuroBagsAlts
+assert(others and others:IsShown() and others.note.text:find("Turn on AuroAlts", 1, true), "needs AuroAlts")
+local alts = {
+    { key = "Alt-Realm", name = "Alt", class = "PRIEST", level = 20, seen = 1700000000, bankSeen = 1700000000,
+      bags = { [400] = 40, [200] = 3, [100] = 1 }, bank = { [600] = 12 } },
+    { key = "Bank-Realm", name = "Bank", class = "MAGE", level = 1, seen = 1700000000, bags = {}, bank = {} },
+}
+local function meta(itemID) return ITEMS[itemID].name, "icon" .. itemID, QUALITY[itemID] end
+engine.Layout:Publish("AuroAlts", "altInventories", function() return alts, meta end)
+assert(others.count == 3 and others.note.text:find("3 kinds of item", 1, true), "read from AuroAlts")
+local items = bags.OtherItems()
+assert(items[1].itemID == 100 and items[2].itemID == 200 and items[3].itemID == 400 and items[3].count == 40,
+    "by type")
+assert(others.slots[3].countText.text == "40", "counts on the slots")
+others.search:SetText("linen")
+others.search.scripts.OnTextChanged(others.search)
+assert(others.count == 1, "search")
+others.search:SetText("")
+others.search.scripts.OnTextChanged(others.search)
+bags.othersView.source = "bank"
+bags:RefreshOthers()
+assert(others.count == 1 and bags.OtherItems()[1].itemID == 600, "the bank")
+bags.othersView.source = "bags"
+command("alts bank")
+assert(bags.othersView.key == "Bank-Realm" and others.count == 0, "by name")
+bags.othersView.key = "Alt-Realm"
+engine.Layout:Publish("AuroAlts", "altInventories", nil)
+assert(others.note.text:find("Turn on AuroAlts", 1, true), "AuroAlts turned off")
+others:Hide()
+noWrites("others")
 
 -- Open state -------------------------------------------------------------------------------------
 
@@ -777,4 +883,5 @@ command("sort")
 assert(hasOutput("turn AuroBags on first"))
 noWrites("off")
 assert(#state.errors == 0, state.errors[1])
-print("AuroBags: window, open state, search, tabs, layouts, junk, sorting, combat, the bank view, moving, restock and repair passed")
+print("AuroBags: window, open state, search, tabs, layouts, sections, upgrades, other characters, junk, sorting,"
+    .. " combat, the bank view, moving, restock and repair passed")

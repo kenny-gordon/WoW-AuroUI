@@ -1000,6 +1000,21 @@ on from its page under Interface, or `/auro bags enable`.
 - [ ] Buying a bank tab in Blizzard's bank works with the view open, and
   `taint.log` has no AuroBags entries.
 
+### Sections, upgrades and other characters (BAG-14 to BAG-16)
+
+- [ ] **Order** In sections: headings (Equipment, Consumables, Trade goods,
+  Quest, Other, Junk, Empty) with each group on its own rows. Loot
+  something in combat: the slots hold still and regroup after combat.
+- [ ] Gear with a higher item level than what you wear shows a green arrow.
+  Equip it: the arrow goes. Armor heavier than your class wears and a
+  one-hander while you hold a two-hander show none. Search `upgrade` keeps
+  only the arrowed items.
+- [ ] With AuroAlts on and a second character recorded (bags, and its bank
+  opened once), click **Alts**: that character's bags, by type, with
+  counts and a search; switch to Bank. Hover an item: its tooltip.
+  `/auro bags alts <name>` opens on that character. With AuroAlts off the
+  window says to turn it on.
+
 ## M13: AuroPlates
 
 AuroPlates is a new addon folder: add a junction `AddOns\AuroPlates` to this
