@@ -3,8 +3,9 @@
 -- marking gaps; scanning when the bank opens, the time-out and a query from
 -- someone else interrupting it; sums, buckets and the budget; sharing
 -- (authorization, the announce, request and paged ledger, merging, the
--- snapshot round trip and pages); the window's views and filters; the bank
--- button; commands; repair; and turning the module off.
+-- snapshot round trip and pages); the window's views and filters; bank
+-- contents, export and withdrawal warnings; the bank button; commands;
+-- repair; and turning the module off.
 -- Usage: lua dev/tests/guild.lua
 local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
@@ -81,6 +82,18 @@ env.GetNumGuildBankTransactions = function(tab) return #(state.logs[tab] or {}) 
 env.GetGuildBankTransaction = function(tab, i) return unpack(state.logs[tab][i], 1, 10) end
 env.GetNumGuildBankMoneyTransactions = function() return #(state.logs[9] or {}) end
 env.GetGuildBankMoneyTransaction = function(i) return unpack(state.logs[9][i], 1, 7) end
+-- The tab the bank shows and its slots: state.slots[tab][slot] = { id, count }.
+state.currentTab, state.slots = 1, {}
+env.GetCurrentGuildBankTab = function() return state.currentTab end
+env.GetGuildBankItemLink = function(tab, slot)
+    local held = state.slots[tab] and state.slots[tab][slot]
+    if held == secret then return secret end
+    return held and ("|cffffffff|Hitem:" .. held[1] .. "::::::::60:::::|h[Item " .. held[1] .. "]|h|r") or nil
+end
+env.GetGuildBankItemInfo = function(tab, slot)
+    local held = state.slots[tab] and state.slots[tab][slot]
+    return "icon", held and held[2] or 0, false
+end
 
 -- hooksecurefunc over the environment's globals.
 env.hooksecurefunc = function(name, hook)
@@ -154,7 +167,7 @@ local function deliver(kind, payload, channel, peer)
     return true
 end
 
-for _, file in ipairs({ "Data", "Scan", "Sync", "Window", "Core" }) do
+for _, file in ipairs({ "Data", "Scan", "Sync", "Contents", "Window", "Core" }) do
     load("AuroGuild/" .. file .. ".lua", "AuroGuild", guild)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -355,6 +368,94 @@ guild.store.view.tab, guild.store.view.period, guild.store.view.order = "overvie
 command("show")
 assert(not guild:WindowShown(), "toggles")
 
+-- Contents, export and warnings ---------------------------------------------------------------
+
+state.bank = true
+fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 10)
+wait(2)
+state.slots[1] = { [1] = { 2589, 20 }, [2] = { 2589, 15 }, [7] = { 4306, 5 } }
+fire("GUILDBANKBAGSLOTS_CHANGED")
+wait(1)
+assert(record.contents[1] and record.contents[1].used == 3 and record.contents[1].name == "Tab 1", "tab 1 recorded")
+-- Tab 2 is not viewable: nothing recorded.
+state.currentTab, state.slots[2] = 2, { [1] = { 2589, 1 } }
+fire("GUILDBANKBAGSLOTS_CHANGED")
+wait(1)
+assert(not record.contents[2], "a tab you can't view is not recorded")
+state.viewable[2] = true
+fire("GUILDBANKBAGSLOTS_CHANGED")
+wait(1)
+rows = guild:Rows("contents")
+assert(#rows == 2 and rows[1].cells[1] == "Item 2589" and rows[1].cells[2] == "36" and rows[1].cells[3] == "Tab 1, Tab 2"
+    and rows[2].cells[2] == "5", "counts across tabs")
+guild.search = "4306"
+assert(#guild:Rows("contents") == 1, "search")
+guild.search = nil
+-- A restricted slot keeps the last record; a later read replaces it.
+state.slots[2] = { [1] = secret }
+fire("GUILDBANKBAGSLOTS_CHANGED")
+wait(1)
+assert(record.contents[2].used == 1, "kept")
+state.slots[2] = {}
+fire("GUILDBANKBAGSLOTS_CHANGED")
+wait(1)
+assert(record.contents[2].used == 0 and guild:Rows("contents")[1].cells[2] == "35", "re-read")
+state.output = {}
+command("contents")
+assert(hasOutput("Tab 1: 3 slots used") and hasOutput("Tab 2: 0 slots used"), "the contents command")
+-- A tab the guild lost goes.
+state.tabs = 1
+state.currentTab = 1
+fire("GUILDBANKBAGSLOTS_CHANGED")
+wait(1)
+assert(not record.contents[2], "lost tabs go")
+state.tabs, state.currentTab, state.viewable[2] = 2, 1, false
+-- The bank closed: nothing is read.
+state.bank = false
+fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 10)
+assert(not guild:ReadContents(), "only with the bank open")
+guild.store.view.tab = "contents"
+command("")
+assert(guild:WindowShown())
+command("show")
+
+-- Export: the view as comma-separated text.
+guild.store.view.period, guild.store.view.metric = 0, "all"
+local text, count = guild:ExportText("ledger")
+assert(count == #guild:Rows("ledger") and select(2, text:gsub("\n", "")) == count, "a line per row and a header")
+assert(text:find("^Date,Member,Action,Asset,In,Out,Source\n"), "the header")
+assert(text:find("Item 2589", 1, true) and not text:find("|c", 1, true), "plain text")
+local quoted = guild:ExportText("contents")
+assert(quoted:find("Item,Count,Tabs", 1, true), "contents export")
+command("export ledger")
+assert(env.AuroEngineShare and env.AuroEngineShare:IsShown(), "the export window")
+assert(env.AuroEngineShare.text:GetText() == text, "with the text")
+env.AuroEngineShare:Hide()
+guild.store.view.period, guild.store.view.metric = 7, "items"
+
+-- Warnings: off by default, once each.
+state.output = {}
+assert(guild:CheckWithdrawals() == 0, "off by default")
+assert(engine:SetOption("AuroGuild", "warnGold", 10))
+assert(guild:CheckWithdrawals() == 1 and hasOutput("Bob-TestRealm took"), "a 20g withdrawal over 10g")
+assert(guild:CheckWithdrawals() == 0, "said once")
+-- After a scan, a new one is said (and then taken back out, for the tests below).
+local keptEntries, keptLog = { unpack(record.entries) }, record.logs[9]
+state.logs[9][#state.logs[9] + 1] = money("withdraw", "Dave-TestRealm", 150000, 0, 0)
+state.bank = true
+state.output = {}
+command("scan")
+fire("GUILDBANKLOG_UPDATE")
+wait(1)
+fire("GUILDBANKLOG_UPDATE")
+wait(1)
+assert(hasOutput("Dave-TestRealm took") and not hasOutput("Bob-TestRealm took"), "a new withdrawal after a scan")
+assert(engine:SetOption("AuroGuild", "warnGold", 0))
+table.remove(state.logs[9])
+record.entries, record.logs[9] = keptEntries, keptLog
+state.bank = false
+fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 10)
+
 -- The bank button ------------------------------------------------------------------------------
 
 env.GuildBankFrame = client.widget("Frame", "GuildBankFrame", env.UIParent)
@@ -469,13 +570,17 @@ fire("PLAYER_GUILD_UPDATE")
 
 -- Repair and profiles ---------------------------------------------------------------------------
 
-local saved = { autoScan = "yes", bankButton = true }
+local saved = { autoScan = "yes", bankButton = true, warnGold = -5 }
 local fixed = guild:Repair(saved)
-assert(#fixed == 1 and saved.autoScan == true, "repair")
-local store = { guilds = { good = { entries = {}, budget = -4 }, bad = "x", worse = { entries = 3 } } }
+assert(#fixed == 2 and saved.autoScan == true and saved.warnGold == 0, "repair")
+local store = { guilds = { good = { entries = {}, budget = -4, contents = { [1] = { name = "A", stamp = 1,
+    items = { [5] = { link = "x", count = 2 }, [6] = "bad" } }, [2] = "bad" } }, bad = "x", worse = { entries = 3 } } }
 guild:RepairStore(store)
 assert(store.guilds.good and store.guilds.good.budget == 0 and store.guilds.good.logs
     and not store.guilds.bad and not store.guilds.worse, "damaged guild records are dropped")
+local contents = store.guilds.good.contents
+assert(contents[1].items[5] and not contents[1].items[6] and not contents[2] and contents[1].used == 0,
+    "damaged contents are cleaned")
 
 -- Turning it off --------------------------------------------------------------------------------
 
@@ -504,4 +609,5 @@ command("enable")
 assert(sync.registered, "sharing back")
 assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))
 
-print("AuroGuild: logs, scans, overlap, sums, budget, sharing, window, button, commands, repair and turning off passed")
+print("AuroGuild: logs, scans, overlap, sums, budget, contents, export, warnings, sharing, window, button, commands,"
+    .. " repair and turning off passed")

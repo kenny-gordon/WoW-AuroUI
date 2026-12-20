@@ -6,12 +6,18 @@ local engine = AuroEngine
 local Data = guild.Data
 local handle
 
-local defaults = { autoScan = true, bankButton = true }
+local WARN_MAX = 10000
+local defaults = { autoScan = true, bankButton = true, warnGold = 0 }
 
 local function repair(saved)
     local fixed = {}
+    local warn = saved.warnGold
+    if type(warn) ~= "number" or warn ~= warn or warn < 0 or warn > WARN_MAX then
+        saved.warnGold = defaults.warnGold
+        fixed[#fixed + 1] = "warnGold"
+    end
     for key, value in pairs(defaults) do
-        if type(saved[key]) ~= "boolean" then
+        if type(value) == "boolean" and type(saved[key]) ~= "boolean" then
             saved[key] = value
             fixed[#fixed + 1] = key
         end
@@ -35,6 +41,7 @@ local function repairStore(store)
                 record.budget = 0
             end
             if record.autoSync ~= nil and type(record.autoSync) ~= "boolean" then record.autoSync = false end
+            Data.RepairContents(record)
         end
     end
 end
@@ -55,6 +62,15 @@ local function onCommand(rest)
         guild:Scan()
     elseif command == "sync" then
         guild.sync:Hello(true)
+    elseif command == "export" then
+        guild:Export(argument ~= "" and argument:lower() or nil)
+    elseif command == "contents" then
+        local record = guild:Record()
+        local seen = record and guild:ContentsSeen(record) or {}
+        if #seen == 0 then return handle:Say("no bank tabs recorded yet: open the guild bank and click each tab.") end
+        for _, tab in ipairs(seen) do
+            handle:Say(tab.name .. ": " .. tab.used .. " slots used, seen " .. date("%Y-%m-%d %H:%M", tab.stamp) .. ".")
+        end
     elseif command == "budget" then
         if guild:SetBudget(argument) then
             local record = guild:Record()
@@ -62,7 +78,7 @@ local function onCommand(rest)
                 or "budget off.")
         end
     else
-        handle:Say("use /auro guild [show], scan, sync, budget <gold>, enable or disable.")
+        handle:Say("use /auro guild [show], scan, sync, contents, export, budget <gold>, enable or disable.")
     end
 end
 
@@ -75,6 +91,10 @@ local settings = {
     { type = "toggle", key = "bankButton", label = "Show the ledger button on the bank", safe = true,
       apply = refreshButton,
       description = "A Guild ledger button under the guild bank opens the dashboard." },
+    { type = "range", key = "warnGold", label = "Warn about withdrawals over", min = 0, max = WARN_MAX, step = 10,
+      format = function(value) return value == 0 and "Off" or (value .. " g") end,
+      description = "After a scan, gold taken out over this amount in the last seven days is said in chat, "
+        .. "once each. 0 turns it off." },
     { type = "header", label = "Sharing" },
     { type = "note", label = "What is shared", text = "Sharing sends this guild's recorded log entries to guild "
         .. "members who use AuroGuild and share too. They can then see bank tabs you can see and they cannot. "
@@ -114,11 +134,13 @@ handle = engine:RegisterModule(addonName, {
     globalDefaults = {},
     category = "Tools",
     command = "guild",
-    description = "A ledger of the guild bank's gold and items, with rankings, a budget and optional sharing.",
+    description = "A ledger of the guild bank's gold and items, with its contents, rankings, a budget, export and "
+        .. "optional sharing.",
     settings = settings,
     about = "Reads the guild bank's logs when you open the bank and keeps them past Blizzard's short history. "
-        .. "Shows who put in and took out gold and items, a seven-day budget reminder, and can compare records "
-        .. "with guild members who also use AuroGuild.",
+        .. "Shows who put in and took out gold and items, what each bank tab held when you last looked, a "
+        .. "seven-day budget reminder and large-withdrawal warnings, exports any view as text, and can compare "
+        .. "records with guild members who also use AuroGuild.",
     selfTest = function(add)
         if guild.sync then add("pass", "Sharing is set up.") else add("fail", "Sharing was not set up.") end
         if type(rawget(_G, "QueryGuildBankLog")) == "function" then add("pass", "The bank-log API exists.")
@@ -140,6 +162,9 @@ handle = engine:RegisterModule(addonName, {
         handle:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", onBankHide)
         handle:RegisterEvent("GUILDBANKLOG_UPDATE", function() guild:OnLogUpdate() end)
         handle:RegisterEvent("GUILDBANK_UPDATE_MONEY", function() guild:OnBalance() end)
+        handle:RegisterEvent("GUILDBANKBAGSLOTS_CHANGED", function()
+            handle:Coalesce("contents", function() guild:ReadContents() end, 0.2)
+        end)
         handle:RegisterEvent("PLAYER_GUILD_UPDATE", function() guild:OnGuildChanged() end)
         handle:RegisterEvent("GUILD_ROSTER_UPDATE", function()
             guild.sync:CheckGuild()

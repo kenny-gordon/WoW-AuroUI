@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: AuroGuild
-## Notes: Guild bank ledger for AuroUI: gold and items in and out, rankings, a budget and optional sharing.
+## Notes: Guild bank ledger for AuroUI: gold and items in and out, bank contents, rankings, a budget, export and optional sharing.
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.2.0-dev
@@ -10,5 +10,6 @@
 Data.lua
 Scan.lua
 Sync.lua
+Contents.lua
 Window.lua
 Core.lua

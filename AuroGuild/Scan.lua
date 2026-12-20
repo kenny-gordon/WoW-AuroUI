@@ -138,6 +138,7 @@ local function readPending(request)
     if not entries then stop(problem) return end
     local imported, importProblem = Data.Import(record, request.tab, entries, now())
     if not imported then stop(importProblem) return end
+    if request.tab == Data.MoneyTab() then guild:CheckWithdrawals() end
     guild.scanDone = guild.scanDone + 1
     guild:Refresh()
     local queue = guild.queue

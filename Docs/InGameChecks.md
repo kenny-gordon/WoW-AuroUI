@@ -1197,6 +1197,21 @@ repo's `AuroGuild` folder, then restart the client. It starts off:
   nothing.
 - [ ] Nothing in BugSack during any of the above.
 
+### Contents, export and warnings (GLD-06 to GLD-08)
+
+- [ ] Open the guild bank and click each tab. The **Contents** tab lists
+  every item with its total and the tabs it is in. Hovering an item shows
+  the item and the count in each tab. `/auro guild contents` says when each
+  tab was seen. Tabs you can't view are not listed.
+- [ ] Move an item between tabs, then look at both tabs again: the counts
+  follow.
+- [ ] **Export** in the footer (or `/auro guild export`): a box with the view
+  as comma-separated text. Paste it into a spreadsheet and the columns line
+  up. `/auro guild export ledger` exports the Ledger.
+- [ ] **Warn about withdrawals over** 10 g, then take out more than that and
+  reopen the bank: one chat line names who took it, once. Set it back to
+  Off and nothing is said.
+
 ## M19: AuroNavigation
 
 AuroNavigation is a new addon folder: add a junction `AddOns\AuroNavigation` to
