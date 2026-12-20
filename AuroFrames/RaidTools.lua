@@ -11,6 +11,11 @@
 -- snippets; otherwise they open and switch out of combat only. Buttons you
 -- cannot use now are dimmed. Blizzard's manager is parked by the Cleaner
 -- while the tools are on and comes back working when they are off.
+-- The open drawer sits above unit frames and opens clear of the group frames
+-- beside its tab. Escape closes it; so does a one-shot button (a check, the
+-- pull, convert, leave) and, after a few seconds away from it, the mouse
+-- (both can be turned off). Closing waits out combat, as the drawer holds
+-- secure buttons.
 local _, frames = ...
 local engine = AuroEngine
 local UnitFrame = engine.UnitFrame
@@ -27,6 +32,10 @@ local COLUMNS = 5
 local PAD, GAP, ROW, HEADER = 6, 2, 20, 14
 local TAB_WIDTH, TAB_HEIGHT = 56, 20
 local DIM = 0.35
+local IDLE = 6   -- seconds away from the open drawer before it closes on its own
+-- Group frames the drawer opens clear of: AuroUI's and Blizzard's.
+local BLOCKERS = { "AuroFramesParty", "AuroFramesRaid", "AuroFramesMainTank", "CompactPartyFrame",
+    "CompactRaidFrameContainer", "PartyFrame" }
 local INSTANCE = LE_PARTY_CATEGORY_INSTANCE
 
 frames.raidToolsShows = {
@@ -60,6 +69,18 @@ local function inRaid() return flag(IsInRaid) end
 local function inGroup(category) return flag(IsInGroup, category) end
 local function leader() return flag(UnitIsGroupLeader, "player") end
 local function lead() return leader() or flag(UnitIsGroupAssistant, "player") end
+
+-- Closes the open drawer, out of combat (it holds secure buttons).
+function frames:CloseRaidTools()
+    if not (tools and tools.drawer:IsShown()) or InCombatLockdown() then return false end
+    tools.drawer:Hide()
+    return true
+end
+
+-- After a one-shot button: closes the drawer when that is chosen.
+local function done()
+    if frames.db and frames.db.raidTools.autoClose then frames:CloseRaidTools() end
+end
 
 local party = type(C_PartyInfo) == "table" and C_PartyInfo or {}
 local function countdownFn() return party.DoCountdown end
@@ -163,6 +184,7 @@ local function armedButton(parent, label, run)
             self.armed = nil
             self.text:SetText(label)
             run()
+            done()
             return
         end
         local token = {}
@@ -239,7 +261,10 @@ local function markerGrid(drawer, world)
 end
 
 local function toolButton(drawer, list, label, title, text, need, onClick)
-    local button = plainButton(drawer, onClick)
+    local button = plainButton(drawer, function(self, mouse)
+        onClick(self, mouse)
+        done()
+    end)
     textSkin(button, label)
     tooltip(button, title, text)
     button.need = need
@@ -267,6 +292,9 @@ local function build()
 
     drawer = CreateFrame("Frame", "AuroFramesRaidToolsDrawer", tab)
     drawer:Hide()
+    -- Above unit frames, so the open drawer is never half under them.
+    drawer:SetFrameStrata("DIALOG")
+    drawer:SetClampedToScreen(true)
     drawer.panel = CreateFrame("Frame", nil, drawer)
     drawer.panel:SetAllPoints(drawer)
     drawer.panel:SetFrameLevel(drawer:GetFrameLevel())
@@ -346,6 +374,31 @@ local function build()
         region:HookScript("OnShow", changed)
         region:HookScript("OnHide", changed)
     end
+    -- A plain frame that follows the open drawer: Escape hides it (through
+    -- UISpecialFrames), which closes the drawer; its clock closes the drawer
+    -- once the mouse has been away for a while.
+    local closer = CreateFrame("Frame", "AuroFramesRaidToolsCloser", UIParent)
+    closer:Hide()
+    closer.idle = 0
+    closer:SetScript("OnHide", function() frames:CloseRaidTools() end)
+    closer:SetScript("OnUpdate", function(self, elapsed)
+        local cfg = frames.db and frames.db.raidTools
+        local near = drawer:IsMouseOver() or tab:IsMouseOver()
+        if near or InCombatLockdown() or not (cfg and cfg.autoClose) or engine.Layout:IsUnlocked() then
+            self.idle = 0
+            return
+        end
+        self.idle = self.idle + (tonumber(elapsed) or 0)
+        if self.idle >= IDLE then frames:CloseRaidTools() end
+    end)
+    drawer:HookScript("OnShow", function()
+        closer.idle = 0
+        closer:Show()
+        if not InCombatLockdown() then frames:AnchorRaidToolsDrawer() end
+    end)
+    drawer:HookScript("OnHide", function() closer:Hide() end)
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "AuroFramesRaidToolsCloser") end
+    drawer.closer = closer
     tools = tab
     frames.raidTools = tab
     return tab
@@ -424,15 +477,62 @@ local function layoutDrawer(tab, cfg)
     drawer.panel:SetShown(cfg.panel)
 
     tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
-    local side = frames:RaidToolsSide(tab)
+    frames:AnchorRaidToolsDrawer()
+end
+
+-- A frame's edges in screen pixels, or nil while it is hidden or unplaced.
+local function edges(frame)
+    if type(frame) ~= "table" or type(frame.IsVisible) ~= "function" or not frame:IsVisible() then return nil end
+    local safe = engine.SafeNumber
+    local left, top = safe(frame:GetLeft()), safe(frame:GetTop())
+    local width, height = safe(frame:GetWidth()), safe(frame:GetHeight())
+    local scale = safe(frame:GetEffectiveScale()) or 1
+    if not (left and top and width and height) then return nil end
+    return left * scale, (left + width) * scale, top * scale, (top - height) * scale
+end
+
+-- How far past the tab's edge the drawer must sit to clear the group frames
+-- it would cover, in the drawer's own units.
+function frames:RaidToolsClearance(tab, side)
+    local drawer = tab.drawer
+    local left, right, top = edges(tab)
+    if not left then return 0 end
+    local scale = engine.SafeNumber(drawer:GetEffectiveScale()) or 1
+    local width, height = drawer:GetWidth() * scale, drawer:GetHeight() * scale
+    local shift = 0
+    -- Twice: moving past one frame can land on the next.
+    for _ = 1, 2 do
+        for _, name in ipairs(BLOCKERS) do
+            local bLeft, bRight, bTop, bBottom = edges(_G[name])
+            if bLeft and bTop > top - height and bBottom < top then
+                if side == "LEFT" then
+                    local edge = left - shift * scale - 2 * scale
+                    if bRight > edge - width and bLeft < edge then shift = math.max(shift, (left - bLeft) / scale) end
+                else
+                    local edge = right + shift * scale + 2 * scale
+                    if bLeft < edge + width and bRight > edge then shift = math.max(shift, (bRight - right) / scale) end
+                end
+            end
+        end
+    end
+    return math.floor(shift + 0.5)
+end
+
+-- Where the drawer hangs: toward the centre, clear of the group frames. Out of
+-- combat only.
+function frames:AnchorRaidToolsDrawer()
+    local tab = tools
+    if not tab or InCombatLockdown() then return end
+    local drawer = tab.drawer
+    local side = self:RaidToolsSide(tab)
     tab.side = side
     drawer:ClearAllPoints()
     if side == "DOWN" then
         drawer:SetPoint("TOP", tab, "BOTTOM", 0, -2)
     elseif side == "LEFT" then
-        drawer:SetPoint("TOPRIGHT", tab, "TOPLEFT", -2, 0)
+        drawer:SetPoint("TOPRIGHT", tab, "TOPLEFT", -2 - self:RaidToolsClearance(tab, side), 0)
     else
-        drawer:SetPoint("TOPLEFT", tab, "TOPRIGHT", 2, 0)
+        drawer:SetPoint("TOPLEFT", tab, "TOPRIGHT", 2 + self:RaidToolsClearance(tab, side), 0)
     end
 end
 

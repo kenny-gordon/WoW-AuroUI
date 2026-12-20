@@ -31,6 +31,7 @@ local function start(full)
     client.methods.SetWordWrap = function() end
     client.methods.RegisterForClicks = function(self, ...) self.clicks = { ... } end
     client.methods.SetDesaturated = function(self, value) self.desaturated = value end
+    client.methods.SetFrameStrata = function(self, value) self.strata = value end
     client.methods.SetFrameRef = function(self, key, frame) self.refs = self.refs or {}; self.refs[key] = frame end
     client.methods.GetFrameRef = function(self, key) return self.refs and self.refs[key] end
     for _, name in ipairs({ "PlayerFrame", "TargetFrame", "FocusFrame", "PetFrame", "BuffFrame", "DebuffFrame",
@@ -193,8 +194,9 @@ state.group, state.leader, state.members = true, true, 3
 fire("GROUP_ROSTER_UPDATE")
 assert(ready.allowed and pull.allowed and convert.allowed and leave.allowed and groundSkull.alpha == 1)
 assert(not everyone.allowed and drawer.title.text == "Party" and drawer.count.text == "3/5")
+assert(not drawer.hidden)
 ready:Click()
-assert(last(state)[1] == "ready")
+assert(last(state)[1] == "ready" and drawer.hidden, "a check closes the drawer")
 roles:Click()
 assert(last(state)[1] == "roles")
 pull:Click("LeftButton")
@@ -270,7 +272,6 @@ assert(engine.Layout:SetUnlocked(false))
 assert(tab.drivers.visibility == "[group] show; hide" and skull.alpha == 0.35)
 
 -- Fading the tab: out of combat while closed and not hovered.
-runClick(env, tab)
 assert(drawer.hidden and tab.alpha == 1)
 set("raidTools.fade", true)
 assert(tab.alpha == 0.3)
@@ -288,6 +289,66 @@ assert(tab.alpha == 1, "in combat")
 state.combat = false
 fire("PLAYER_REGEN_ENABLED")
 set("raidTools.fade", false)
+
+-- The open drawer sits above unit frames and gets out of the way.
+local closer = drawer.closer
+assert(drawer.strata == "DIALOG")
+local listed = false
+for _, name in ipairs(env.UISpecialFrames) do listed = listed or name == "AuroFramesRaidToolsCloser" end
+assert(listed and closer.hidden, "Escape closes it")
+runClick(env, tab)
+assert(not drawer.hidden and not closer.hidden)
+closer:Hide()
+assert(drawer.hidden, "Escape")
+runClick(env, tab)
+state.combat = true
+closer:Hide()
+assert(not drawer.hidden, "in combat it stays open")
+state.combat = false
+fire("PLAYER_REGEN_ENABLED")
+runClick(env, tab)
+runClick(env, tab)
+assert(not drawer.hidden and not closer.hidden)
+-- The mouse away for six seconds closes it; over it, never.
+closer.scripts.OnUpdate(closer, 5)
+assert(not drawer.hidden)
+drawer.mouseOver = true
+closer.scripts.OnUpdate(closer, 5)
+assert(not drawer.hidden, "hovered")
+drawer.mouseOver = false
+closer.scripts.OnUpdate(closer, 3)
+assert(not drawer.hidden, "the clock starts again once the mouse leaves")
+closer.scripts.OnUpdate(closer, 3)
+assert(drawer.hidden)
+-- Turned off: buttons and the clock leave it open; Escape still closes it.
+set("raidTools.autoClose", false)
+runClick(env, tab)
+ready:Click()
+closer.scripts.OnUpdate(closer, 30)
+assert(not drawer.hidden)
+closer:Hide()
+assert(drawer.hidden)
+set("raidTools.autoClose", true)
+-- It opens clear of group frames beside the tab.
+local blockers = { "AuroFramesParty", "AuroFramesRaid", "AuroFramesMainTank", "CompactPartyFrame",
+    "CompactRaidFrameContainer", "PartyFrame" }
+local saw = {}
+for _, name in ipairs(blockers) do
+    if env[name] then saw[name] = env[name].hidden; env[name]:Hide() end
+end
+local party = env.CompactPartyFrame
+party.hidden, party.parent = false, env.UIParent
+party.left, party.top, party.width, party.height = 4, 480, 120, 200
+tab.left, tab.top = 4, 500
+frames:AnchorRaidToolsDrawer()
+assert(drawer.points[1][4] == 2 + (124 - 60), "past the party frames")
+party.top = 100
+frames:AnchorRaidToolsDrawer()
+assert(drawer.points[1][4] == 2, "nothing below it: beside the tab")
+tab.left, tab.top = nil, nil
+for name, wasHidden in pairs(saw) do env[name].hidden = wasHidden end
+party.left, party.top, party.width, party.height = nil, nil, 100, 20
+frames:AnchorRaidToolsDrawer()
 
 -- Size and panel.
 set("raidTools.size", 30)
@@ -369,5 +430,6 @@ assert(#state.errors == 0, tostring(state.errors[1]))
 
 print("AuroFrames: raid tools: secure markers and world markers, the secure tab and Unit / Ground switches, "
     .. "plain fallbacks without snippets, ready and role checks, pull, convert, everyone assistant, two-click leave, "
+    .. "closing on its own and on Escape, opening clear of group frames, "
     .. "permissions, visibility, fading, size, the side it opens to, Blizzard's raid manager, combat deferral, "
     .. "repair and the module turned off passed")
