@@ -56,6 +56,8 @@ come from this file.
 
 ### Fixed
 
+- A Lua error from Blizzard's experience bar when AuroBars had hidden it
+  (seen at logout).
 - Bars: bar 1 kept showing the old page after a form, stance or vehicle
   change in combat, with an "Invalid frame handle" error.
 - The minimap's zone color and the Role accent color used game functions

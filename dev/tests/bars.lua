@@ -754,6 +754,11 @@ assert(status:IsShown() and status.width == 476 and status.height == 10 + 2 + 10
 assert(at("status").y == 24 + 168 + 36 + 30 + 6, "above the pet bar")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30 + 6 + 22), "AuroFrames sits above them")
 assert(engine.Cleaner:IsHidden("StatusTrackingBarManager") and engine.Cleaner:IsHidden("MainStatusTrackingBarContainer"))
+-- Blizzard's container still asks its parent to lay out when a bar shows
+-- (StatusTrackingManager's UpdateShownState); parked, that must not fail.
+local parkedIn = env.MainStatusTrackingBarContainer:GetParent()
+-- (rawget: the mock answers any method; a real frame has no such method.)
+assert(parkedIn == engine.Cleaner.hiddenParent and type(rawget(parkedIn, "CheckForLayoutChange")) == "function")
 -- New experience redraws without a layout pass; text shows on mouseover.
 state.xp = 1000
 fire("PLAYER_XP_UPDATE")

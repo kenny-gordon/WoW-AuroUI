@@ -124,6 +124,10 @@ end
 local hidden = CreateFrame("Frame")
 hidden:Hide()
 Cleaner.hiddenParent = hidden
+-- Blizzard's experience and reputation bar containers ask their parent to lay
+-- out again whenever a bar shows or hides; parked, that parent is this frame,
+-- and the missing method was a Lua error. Nothing here needs laying out.
+function hidden.CheckForLayoutChange() end
 
 local requests = {}                                  -- group -> owner -> true
 local state = setmetatable({}, { __mode = "k" })     -- frame -> { parent, where, events }
