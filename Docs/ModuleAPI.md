@@ -59,25 +59,24 @@ existing profiles.
 
 ## Turning on and off
 
-Whether a module is on is saved per profile by the engine.
-`enabledByDefault = false` starts it off. `onEnable(db, store)` runs when it
-turns on (after setup, and again whenever it is turned back on);
-`onDisable(db, store)` undoes it, then the engine removes the module's events,
-timers, tickers and queued work. A module without `onDisable`, or with
-`reloadToDisable = true`, turns off after `/reload`. `secure` modules turn on
-and off only out of combat; a change made in combat waits. A failing
-`onEnable` leaves the module off and is logged. Use
-`AuroEngine:SetModuleEnabled(name, on)` and `IsModuleEnabled(name)` (the saved
-choice); `handle:IsEnabled()` says whether it is running now. In game,
-`/auro modules` lists each module as on, off or failed, and
-`/auro enable <module>` or `/auro disable <module>` turns one on or off.
-`<module>` may be the addon name (AuroFrames), the menu title (Unit Frames)
-or the module's command (frames). Each module's command also works on its
-own as `/a<command>` (`/abags`, `/achat`, ...) unless another addon already
-uses that slash command; `shortcut` in `RegisterModule` names a different one
-and `shortcut = false` turns it off. An optional `title` in `RegisterModule`
-sets the name players see in the settings window, mover labels and chat
-messages; the addon name stays the key for saved settings and logs.
+The engine saves whether a module is on, per profile.
+
+- `enabledByDefault = false` starts it off (every AuroUI module does).
+- `onEnable(db, store)` runs each time it turns on, after `setup`.
+- `onDisable(db, store)` undoes what `onEnable` did. The engine then removes
+  the module's events, timers and queued work. Without `onDisable`, or with
+  `reloadToDisable = true`, the module turns off at the next `/reload`.
+- `secure = true` modules only turn on and off out of combat; a change made
+  in combat waits.
+- A failing `onEnable` leaves the module off and logs the error.
+- `AuroEngine:SetModuleEnabled(name, on)` and `IsModuleEnabled(name)` read
+  and change the saved choice. `handle:IsEnabled()` says whether it is
+  running right now.
+- `title` is the name players see. The addon name stays the key for saved
+  settings and logs.
+- `command` adds `/auro <command>`, and also `/a<command>` unless another
+  addon has it. `shortcut` names a different short command, and
+  `shortcut = false` turns it off.
 
 ## The handle
 
@@ -124,49 +123,30 @@ change) `MediaChanged` (the font choice changed, or another addon registered med
 
 ## Diagnostics and versions
 
-`AuroEngine.Log` keeps errors, warnings and actions in its own
-saved variable (`AuroEngineLog`, at most 500 entries / 256 KiB, routine entries
-pruned first). Repeats are counted, not duplicated. Lua errors from Auro files
-are captured through BugGrabber when it is installed, or a chained error
-handler otherwise; blocked actions are logged too. `AuroEngine:Protect(module,
-event, fn, ...)` runs `fn` and logs a failure instead of stopping the caller.
-`/auro logs [errors|warnings|<module>]` opens the log in a window to copy from.
-Each error and warning records what was happening (layout, combat, instance,
-group, modules on), and each error also keeps the last 20 steps before it
-(engine events, addon messages sent and received). A module that keeps
-producing new problems is capped at 40 per session so it cannot push the rest
-out. A failing `AuroEngine:On` listener or addon-message handler is logged
-under its module. A new client build is noted at login. `/auro debug` keeps
-detailed entries (such as events this client lacks) until turned off.
-`/auro report` (or **Bug report** in the log window) builds one text with a
-check of the engine (addon versions match, the message channel opened, the
-readability presets hold valid sizes) and of every module (its state, its
-frames, and its own `selfTest(add)` checks, such as AuroBars noticing a micro
-menu, bag bar or totem bar taken back by another addon), the client APIs AuroUI uses that this client lacks, and this
-session's problems. Character and profile names are left out. Nothing is
-uploaded.
-
-Every addon in a release carries the same TOC `## Version`. A
-mismatch (a partial update) is reported once at login; `/auro version` lists
-them. About 20 seconds after login AuroUI asks your guild and group which
-version they run and says once a session when a newer one is out;
-`/auro version notice` turns that message off or on. Only release builds (a
-plain `x.y.z` version) ask or answer; development builds such as `0.1.0-dev`
-stay quiet.
-
-After adding or removing a `C_` API call, regenerate the list with
-`lua dev/tools/api-usage.lua write`; the platform test fails
-while it is out of date.
+- `AuroEngine:Protect(module, event, fn, ...)` runs `fn` and logs a failure
+  instead of stopping the caller. `handle:Protect` and `handle:Log` do the
+  same for the module.
+- `AuroEngine.Log` keeps errors, warnings and actions in the `AuroEngineLog`
+  saved variable: at most 500 entries or 256 KiB, routine entries pruned
+  first, and at most 40 new problems per module per session. Errors from
+  AuroUI files are caught through BugGrabber when it is installed.
+- `selfTest = function(add) ... end` adds the module's own checks to
+  `/auro report`. Call `add("pass"|"warn"|"fail", message)` for each check, for example
+  AuroBars noticing that another addon took its micro menu back.
+- Every addon's TOC carries the same `## Version`; a mismatch is reported
+  once at login. Only release builds (a plain `x.y.z` version, see
+  `engine.RELEASE_VERSION`) ask the guild and group for their version.
+- After adding or removing a call to a `C_` client API, run
+  `lua dev/tools/api-usage.lua write`. The platform test fails until the list
+  is up to date.
 
 ## Commands and quick actions
 
-Modules can register a unique command and handler under `/auro`; commands are
-available only after their module has started successfully.
-Modules may register up to two `controls` (quick actions) with `label` and
-`action` functions and an optional `description` (text or a function) for the
-button's tooltip. They show beside the switch at the top of the module's page,
-only while the module is on, and the page does not repeat them as buttons; callbacks are owned by the module and must
-handle combat restrictions.
+- A module's `/auro <command>` handler runs only once the module has started.
+- `controls` adds up to two quick-action buttons beside the module's on/off
+  switch: each has a `label`, an `action` and an optional `description` for
+  the tooltip. They show only while the module is on. The action must cope
+  with combat itself.
 
 ## Settings pages
 
@@ -224,20 +204,9 @@ Each `header` starts a section.
     (with `defaults`). Reset offers Reset positions (when the module has
     movable frames) and Reset all settings, both confirmed and applied at once.
 
-The sidebar starts with the engine's **Profiles**, **Layout** and **Appearance**
-pages (under Setup), then the modules grouped by their `category`: one of
-`Frames`, `Combat`, `Interface` or `Tools` (anything else is refused; none
-means **Modules**). Within a group, modules sort by name. The sidebar is text
-only (the TOC `IconTexture` stays for Blizzard's addon list); the module's slash
-command shows beside its page title, and the sidebar has a word for a module
-that is not running: off, paused, failed, starting or n/a. The **Overview**
-lists the modules in the same groups and order: a tick box turns each on or
-off, and its name and one-line `description` open its page. It names a state
-only when the tick box does not say it (paused, could not start, off after a
-reload). The footer shows the last saved change,
-how many changes wait for combat, **Show advanced settings** and **Reload UI**.
-The window remembers its size and position, shrinks to fit small screens, and
-minimises to a restore bar.
+`category` puts the module in a sidebar group: `Frames`, `Combat`,
+`Interface` or `Tools` (anything else is refused). `description` is the
+one line shown in the Overview.
 
 ## Drawing
 
@@ -284,11 +253,8 @@ custom look; children inherit their parent's owner.
 surfaces repaint in place when the palette, accent or surface opacity changes,
 including in combat; geometry never changes. Read live colors from
 `Skin.colors` and use `Skin:OnChange(fn)` for anything a module paints itself
-(it returns a function that removes the listener). The Appearance page offers
-ten palettes (Charcoal by default), ten accents plus Class color and Role
-color (blue for tanks, green for healers, red for damage; Gold by default)
-and surface opacity from 35%. An invalid saved choice shows the
-default without overwriting the saved value.
+(it returns a function that removes the listener). An invalid saved choice shows the default without overwriting the saved
+value.
 
 ### Media
 
@@ -333,13 +299,13 @@ AuroEngine.Layout:Register("MyModule", "key", {
 `Layout:Place(frame, position)` anchors a frame at a saved position.
 `Layout:Refresh()` updates movers after a module changes sizes or visibility;
 `Layout:Reset(owner)` restores defaults. Positions stay in each module's own
+profile settings; the engine's layout editor (`/auro unlock`) moves them.
 
 AuroUI has three layouts: **Aurochs** (the default), **Blizzard
 Classic** and **Blizzard Modern**. A layout is data: a registered frame's
 `default` is one position, or positions by layout (`{ aurochs = ..., classic =
 ..., modern = ... }`, Aurochs required, a missing layout falls back to
-Aurochs). Choose one on the Layout page or with `/auro layout
-aurochs|classic|modern`. `Layout:ApplyLayout(name)` saves the choice in the
+Aurochs). `Layout:ApplyLayout(name)` saves the choice in the
 profile, fires `LayoutPresetChanged` so modules can set the layout's sizes,
 then puts every frame at its place; `Layout:Reset` uses the active layout.
 
@@ -373,15 +339,16 @@ A module that replaces a Blizzard frame hides it with
 `module:HideBlizzard(group)` and gets it back with `module:RestoreBlizzard(group)`.
 Groups are `player`, `target`, `targettarget`, `focus`, `focustarget`, `pet`,
 `boss`, `party`, `raid`, `castbar`, `raidManager`, `buffs`, `bars`, `bags` and
-`containerFrames`. A frame stays hidden while any module wants it hidden, and a
-module that turns off gives back everything it hid. Hidden frames are parked
-under a hidden parent with their events intact, so they come back working. The
-buff frames also have their aura events paused, and the same events are
-registered again on restore. AuroUI never writes to a Blizzard frame: no
-fields, no replaced methods. Changes wait for combat to end. Unit frames
-reappear while Blizzard's Edit Mode is open so it can move them.
-`/auro blizzard` lists the groups and their frames on this client;
-`/auro blizzard hide|restore <group|all>` tries them by hand until `/reload`.
+`containerFrames`.
+
+- A frame stays hidden while any module wants it hidden. A module that turns
+  off gives back everything it hid.
+- Hidden frames are parked under a hidden parent with their events intact, so
+  they come back working.
+- AuroUI never writes to a Blizzard frame: no fields, no replaced methods.
+  Changes wait for combat to end.
+- `/auro blizzard` lists the groups on this client, and
+  `/auro blizzard hide|restore <group|all>` tries them by hand.
 
 A module that moves a Blizzard frame instead of rebuilding it calls
 `module:PlaceNative(frame, {point, relPoint, x, y})` (anchored to UIParent) and

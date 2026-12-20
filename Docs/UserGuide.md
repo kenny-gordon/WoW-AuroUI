@@ -90,8 +90,8 @@ The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
 setting scales AuroUI with the rest of the interface. **Blizzard fonts**
 (off by default) puts AuroUI's font on Blizzard's own text too.
 
-Fonts and textures that other addons register with LibSharedMedia can be
-chosen. If that addon is missing later, AuroUI shows its default and keeps
+Fonts and bar textures that other addons share (through LibSharedMedia) can
+be chosen too. If that addon is missing later, AuroUI shows its default and keeps
 your choice.
 
 ## When something goes wrong
