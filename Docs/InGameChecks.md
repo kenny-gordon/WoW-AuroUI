@@ -1074,6 +1074,17 @@ on from its page under Interface, or `/auro plates enable`.
 - [ ] Only mine, the counts and the size change the row at once. Aura
   display Blizzard brings Blizzard's auras back.
 
+### Chosen mobs (PLT-14)
+
+- [ ] Target an enemy mob, `/auro plates unit color red` and
+  `/auro plates unit size 1.3`: its bar turns red and grows, and so does
+  every other copy of that mob. **Color my target** on the page picks any
+  color. Tapped copies still show grey.
+- [ ] `/auro plates unit list` names it; `/auro plates unit clear` (with it
+  targeted) puts it back. Targeting a player says it can't be chosen.
+- [ ] In a dungeon, in combat: chosen mobs keep their color, or show the
+  usual one if the game hides who they are. No errors.
+
 ## M14: AuroMeter
 
 AuroMeter is a new addon folder: add a junction `AddOns\AuroMeter` to this

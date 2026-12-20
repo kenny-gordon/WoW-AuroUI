@@ -35,7 +35,7 @@ Overview, or with `/auro enable <module>` (`/auro enable all` for everything).
 | AuroPanel | An information bar: zone, friends, guild, gold, durability, time and more | `/auro panel` |
 | AuroChat | A flat chat look, links, highlights, short channel names, Alt-click invite, history and a copy box | `/auro chat` |
 | AuroBags | All bags in one window with search, tabs, sections, upgrade arrows, sorting, junk selling and your other characters' bags | `/auro bags` |
-| AuroPlates | Flat nameplates with threat colors, cast bars and auras | `/auro plates` |
+| AuroPlates | Flat nameplates with threat colors, cast bars, auras and your own colors and sizes for chosen mobs | `/auro plates` |
 | AuroMeter | Damage, healing and threat meter over the client's own meter data | `/auro meter` |
 | AuroAlts | Gold, items, professions, cooldowns and lockouts across your characters | `/auro alts` |
 | AuroFishing | Click the water to cast, with lures, gear swaps, louder splashes and a catch log | `/auro fishing` |
