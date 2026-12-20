@@ -319,6 +319,9 @@ page("2")
 assert(bar1.attributes.actionpage == 2 and bar1.attributes["auro-page"] == 2)
 assert(one.attributes["auro-page"] == 2 and env.ActionButton12.attributes["auro-page"] == 2)
 assert(one.attributes.actionpage == nil and bar1:GetFrameRef("spare").attributes.actionpage == 2)
+-- The snippet reaches the spare frame in combat, where the game only allows
+-- protected frames, even when no button waits on it.
+assert(client.lockdown:IsProtected(bar1:GetFrameRef("spare")), "bar 1's spare frame is not secure")
 page("7")
 assert(bar1.attributes.actionpage == 7, "a stance or form page")
 page("possess", { HasBonusActionBar = function() return true end, GetBonusBarIndex = function() return 11 end })

@@ -198,10 +198,13 @@ end
 -- Frames ---------------------------------------------------------------------------------------
 
 -- Buttons past the bar's count wait on a hidden child of the bar, which
--- carries the bar's page too, so their action stays the same.
+-- carries the bar's page too, so their action stays the same. It is a secure
+-- frame: bar 1's page snippet reaches it in combat, and the game refuses a
+-- plain frame there ("Invalid frame handle"), which stopped the snippet
+-- before the buttons got their new page.
 local function spareOf(bar)
     if not bar.spare then
-        bar.spare = CreateFrame("Frame", nil, bar.header)
+        bar.spare = CreateFrame("Frame", nil, bar.header, "SecureFrameTemplate")
         bar.spare:Hide()
         if bar.spec.page then bar.header:SetFrameRef("spare", bar.spare) end
     end

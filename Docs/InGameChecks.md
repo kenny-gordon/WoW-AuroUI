@@ -665,6 +665,9 @@ added `AuroBars\Buttons.lua`: a new file, so restart the client once.
 - [ ] Defaults: bar 1 pages as Blizzard's: Shift+2 turns to page 2; a
   druid's cat and bear forms and a rogue's stealth show their own page; a
   vehicle shows its actions.
+- [ ] In combat with all 12 buttons on bar 1: a form, stance or vehicle
+  change turns bar 1's icons to the new page, with no "Invalid frame
+  handle" error.
 - [ ] **Follow the action bar page** off: Shift+2 no longer turns bar 1.
   **Stance and form pages** off: forms keep page 1.
 - [ ] **Alt held** Page 2 (advanced): holding Alt shows page 2, releasing

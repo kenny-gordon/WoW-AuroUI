@@ -56,6 +56,8 @@ come from this file.
 
 ### Fixed
 
+- Bars: bar 1 kept showing the old page after a form, stance or vehicle
+  change in combat, with an "Invalid frame handle" error.
 - The minimap's zone color and the Role accent color used game functions
   Forever doesn't have.
 - Guild: other members were no longer told "busy" after a ledger send to

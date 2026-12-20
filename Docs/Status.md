@@ -31,7 +31,7 @@ build from `/auro probe` beside a tick.
 | --- | --- | --- |
 | AuroEngine and suite-wide | 11 of 168 | Unconfirmed |
 | AuroFrames | 4 of 115 | Unconfirmed |
-| AuroBars | 2 of 45 | Unconfirmed |
+| AuroBars | 2 of 46 | Unconfirmed |
 | AuroTips | 3 of 14 | Unconfirmed |
 | AuroClick | 16 of 16 | Confirmed |
 | AuroMaps | 20 of 20 | Confirmed |
