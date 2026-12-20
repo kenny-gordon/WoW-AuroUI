@@ -140,7 +140,7 @@ end
 
 local function levelAllows(info)
     local get = rawget(_G, "C_Item")
-    get = type(get) == "table" and get.GetItemInfo or rawget(_G, "GetItemInfo")
+    get = type(get) == "table" and get.GetItemInfo
     if type(get) ~= "function" then return true end
     local ok, _, _, _, _, minLevel = pcall(get, info.hyperlink)
     minLevel = ok and SafeNumber(minLevel) or nil

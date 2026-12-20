@@ -54,14 +54,14 @@ local function api(space, name)
     return type(t) == "table" and t[name] or nil
 end
 
--- Item lookups: Forever keeps these on C_Item; the old globals are the fallback.
-local function itemInfo(item) return call(api("C_Item", "GetItemInfo") or global("GetItemInfo"), item) end
+-- Item lookups: Forever has these on C_Item only (no globals in its UI source).
+local function itemInfo(item) return call(api("C_Item", "GetItemInfo"), item) end
 Data.ItemInfo = itemInfo
 local function itemInfoInstant(item)
-    return call(api("C_Item", "GetItemInfoInstant") or global("GetItemInfoInstant"), item)
+    return call(api("C_Item", "GetItemInfoInstant"), item)
 end
 local function subClassName(class, subclass)
-    return call(api("C_Item", "GetItemSubClassInfo") or global("GetItemSubClassInfo"), class, subclass)
+    return call(api("C_Item", "GetItemSubClassInfo"), class, subclass)
 end
 
 local function text(value) return SafeString(value) end

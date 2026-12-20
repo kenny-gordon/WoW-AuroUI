@@ -417,6 +417,15 @@ assert(not guild:ReadContents(), "only with the bank open")
 guild.store.view.tab = "contents"
 command("")
 assert(guild:WindowShown())
+-- An item's tooltip lists the tabs that hold it.
+local contentsRow = guild.list.items[1]
+assert(contentsRow and contentsRow.contents and contentsRow.tooltip, "a contents row with a tooltip")
+local tipItemByID = tip.SetItemByID
+tip.SetItemByID = function(self) state.tooltip = state.tooltip or {} end
+state.tooltip = {}
+contentsRow.tooltip(tip, contentsRow)
+tip.SetItemByID = tipItemByID
+assert(table.concat(state.tooltip, "|"):find("Tab 1 = ", 1, true), "where it is, tab by tab")
 command("show")
 
 -- Export: the view as comma-separated text.

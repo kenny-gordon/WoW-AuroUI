@@ -246,8 +246,8 @@ end
 
 function bags.ItemLabel(itemID)
     local api = rawget(_G, "C_Item") or {}
-    local getters = { api.GetItemNameByID, api.GetItemInfo, rawget(_G, "GetItemInfo") }
-    for i = 1, 3 do
+    local getters = { api.GetItemNameByID, api.GetItemInfo }
+    for i = 1, 2 do
         local get = getters[i]
         if type(get) == "function" then
             local ok, name = pcall(get, itemID)

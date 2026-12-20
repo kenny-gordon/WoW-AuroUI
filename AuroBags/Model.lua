@@ -150,9 +150,10 @@ end
 
 -- Items ------------------------------------------------------------------------------------------
 
+-- Forever has these on C_Item only (no globals in its UI source).
 local function itemAPI(name)
     local items = rawget(_G, "C_Item")
-    return (type(items) == "table" and items[name]) or rawget(_G, name)
+    return type(items) == "table" and items[name] or nil
 end
 
 -- Class, subclass and equip slot, read once per item ID without a server

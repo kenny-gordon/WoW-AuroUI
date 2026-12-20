@@ -915,10 +915,23 @@ target.scripts.OnEvent(target, "UNIT_PHASE", "target")
 assert(stateIcon.hidden)
 set("units.target.showStateIcons", false)
 
+-- Forever: C_PetInfo.GetPetHappiness and Blizzard's happiness atlases.
+env.C_PetInfo = { GetPetHappiness = function() return state.happiness end }
+state.happiness = 3
+pet.scripts.OnEvent(pet, "UNIT_HAPPINESS", "pet")
+assert(not pet.statusIcons.happiness.hidden and pet.statusIcons.happiness.atlas == "UI-PetHappiness")
+state.happiness = 1
+pet.scripts.OnEvent(pet, "UNIT_HAPPINESS", "pet")
+assert(pet.statusIcons.happiness.atlas == "UI-PetMad")
+-- Older clients: the global, and the old texture where the atlas is unknown.
+env.C_PetInfo = nil
+local setAtlas = client.methods.SetAtlas
+client.methods.SetAtlas = function() error("unknown atlas") end
 env.GetPetHappiness = function() return state.happiness end
 state.happiness = 3
 pet.scripts.OnEvent(pet, "UNIT_HAPPINESS", "pet")
 assert(not pet.statusIcons.happiness.hidden and pet.statusIcons.happiness.texCoord[1] == 0)
+client.methods.SetAtlas = setAtlas
 state.happiness = secret
 pet.scripts.OnEvent(pet, "UNIT_HAPPINESS", "pet")
 assert(pet.statusIcons.happiness.hidden)

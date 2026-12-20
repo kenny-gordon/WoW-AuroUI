@@ -80,7 +80,7 @@ end
 function Sync:Member(sender)
     local wanted = self:Key(sender)
     if not wanted or wanted == self:Key(self.player) then return false end
-    local count = engine.SafeNumber(GetNumGuildMembers and GetNumGuildMembers(), 0)
+    local count = GetGuildRosterInfo and engine.SafeNumber(GetNumGuildMembers and GetNumGuildMembers(), 0) or 0
     for i = 1, count do
         local name = GetGuildRosterInfo(i)
         if self:Key(name) == wanted then return true end

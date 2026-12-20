@@ -282,6 +282,9 @@ local READY = { ready = "Interface\\RaidFrame\\ReadyCheck-Ready",
 local SUMMON_ATLAS = { [1] = "Raid-Icon-SummonPending", [2] = "Raid-Icon-SummonAccepted", [3] = "Raid-Icon-SummonDeclined" }
 local RESURRECT = "Interface\\RaidFrame\\Raid-Icon-Rez"
 local PHASE = "Interface\\TargetingFrame\\UI-PhasingIcon"
+-- Pet happiness 1 to 3: Forever's atlases (Blizzard_FrameXML/PetHappiness.lua),
+-- else the old texture's thirds.
+local HAPPINESS_ATLAS = { [1] = "UI-PetMad", [2] = "UI-PetNeutral", [3] = "UI-PetHappiness" }
 local HAPPINESS = { [1] = { 0.375, 0.5625, 0, 0.359375 }, [2] = { 0.1875, 0.375, 0, 0.359375 },
     [3] = { 0, 0.1875, 0, 0.359375 } }
 local ICON_ORDER = { "combat", "resting", "role", "state", "happiness" }
@@ -293,12 +296,12 @@ local function art(icon, texture, coords, r, g, b)
     return true
 end
 
-local function atlas(icon, name, fallback)
+local function atlas(icon, name, fallback, coords)
     if name and icon.SetAtlas and pcall(icon.SetAtlas, icon, name) then
         icon:SetVertexColor(1, 1, 1, 1)
         return true
     end
-    return art(icon, fallback)
+    return art(icon, fallback, coords)
 end
 
 -- One state at a time, most urgent first: ready check, summon, resurrection, phase.
@@ -335,9 +338,11 @@ function UnitFrame:UpdateIcons(frame)
         if role then shown.role = art(icons.role, ICONS .. role[1] .. ".tga", nil, role[2], role[3], role[4]) end
     end
     if frame.unitToken == "pet" and option(frame, "showHappiness") then
-        local happiness = read(GetPetHappiness)
+        -- Forever has C_PetInfo.GetPetHappiness; older clients the global.
+        local happiness = read(C_PetInfo and C_PetInfo.GetPetHappiness) or read(GetPetHappiness)
         if HAPPINESS[happiness] then
-            shown.happiness = art(icons.happiness, "Interface\\PetPaperDollFrame\\UI-PetHappiness", HAPPINESS[happiness])
+            shown.happiness = atlas(icons.happiness, HAPPINESS_ATLAS[happiness],
+                "Interface\\PetPaperDollFrame\\UI-PetHappiness", HAPPINESS[happiness])
         end
     end
     -- Shown icons pack from the portrait's bottom inner corner outward,
