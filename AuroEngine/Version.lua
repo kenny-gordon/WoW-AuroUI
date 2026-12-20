@@ -2,7 +2,7 @@
 -- version (TOC ## Version). A mismatch means a partial update, which is the
 -- usual cause of "worked yesterday" bugs, so it is reported once at login.
 local addonName, engine = ...
-local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local getMetadata = C_AddOns and C_AddOns.GetAddOnMetadata
 
 local function metadata(addon, field)
     if type(getMetadata) ~= "function" then return end

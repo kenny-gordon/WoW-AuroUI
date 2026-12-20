@@ -288,7 +288,7 @@ local function conflictingAddon(module, settings)
     local allowed = settings.allowConflicts[module.name]
     assert(allowed == nil or type(allowed) == "boolean", "Invalid conflict preference for " .. module.name)
     if allowed then return end
-    local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
     assert(type(isLoaded) == "function", "Cannot check addon conflicts on this client.")
     for _, addon in ipairs(module.options.conflicts) do
         if isLoaded(addon) then return addon end

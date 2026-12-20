@@ -19,7 +19,7 @@ maps.COLLECTORS = { "HidingBar", "MinimapButtonButton", "MBB", "MinimapButtonBag
     "GlassMinimapBar", "ForeverMinimap" }
 
 function maps.ButtonCollector()
-    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or rawget(_G, "IsAddOnLoaded")
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
     if type(loaded) ~= "function" then return nil end
     for _, name in ipairs(maps.COLLECTORS) do
         local ok, isLoaded = pcall(loaded, name)

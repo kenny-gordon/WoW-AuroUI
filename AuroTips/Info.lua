@@ -279,10 +279,6 @@ end
 local function quality(item)
     if C_Item and C_Item.GetItemQualityByID then
         local ok, value = pcall(C_Item.GetItemQualityByID, item)
-        if ok and SafeNumber(value) then return value end
-    end
-    if GetItemInfo then
-        local ok, _, _, value = pcall(GetItemInfo, item)
         if ok then return SafeNumber(value) end
     end
 end
