@@ -601,9 +601,13 @@ assert(shown(), "/auro bags toggles")
 -- Escape hides it like any panel; the state follows.
 window():Hide()
 assert(not bags:WantShown(), "Escape closes it for good")
--- An explicit open-all realigns.
-blizzard("OpenAllBags")
-assert(shown() and state.open)
+-- An explicit open-all realigns, a frame later: Blizzard's panels open the
+-- bags from their own OnShow (the bank buys a new character's free tab right
+-- after), so nothing of AuroBags may run inside the call.
+env.OpenAllBags()
+assert(not shown(), "nothing runs inside Blizzard's open-all")
+runTimers()
+assert(shown() and state.open, "the window follows on the next frame")
 -- A close-all that closed nothing keeps the window.
 state.opener = "MerchantFrame"
 blizzard("CloseAllBags", "MailFrame")

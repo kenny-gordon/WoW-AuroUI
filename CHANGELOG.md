@@ -56,6 +56,10 @@ come from this file.
 
 ### Fixed
 
+- **Bags**: opening the bank no longer shows "AuroBags has been blocked
+  from an action only available to the Blizzard UI". The bags window now
+  opens a moment after Blizzard's bank instead of during it, so the bank's
+  free first tab for a new character goes through.
 - The minimap's zone color and the Role accent color used game functions
   Forever doesn't have.
 - Guild: other members were no longer told "busy" after a ledger send to

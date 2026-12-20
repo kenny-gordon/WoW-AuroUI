@@ -1008,6 +1008,10 @@ on from its page under Interface, or `/auro bags enable`.
   **Restock when the bank opens**: it happens on its own next visit.
 - [ ] Buying a bank tab in Blizzard's bank works with the view open, and
   `taint.log` has no AuroBags entries.
+- [ ] With AuroBags on, open the bank on a character that has never used
+  it: no "blocked from an action" message, no AuroBags `taint.forbidden`
+  entry in `/auro logs`, and the bank has its free first tab. Opening the
+  bank on any character shows no block message either.
 
 ### Sections, upgrades and other characters (BAG-14 to BAG-16)
 
