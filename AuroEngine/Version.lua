@@ -72,10 +72,7 @@ function engine:StartVersionNotice()
     if not self:AskVersions() or not self:VersionNoticeOn() or not C_Timer then return end
     C_Timer.After(ASK_DELAY, function()
         if type(IsInGuild) == "function" and IsInGuild() then self:AskVersions({ channel = "GUILD" }) end
-        if type(IsInRaid) == "function" and IsInRaid() then
-            self:AskVersions({ channel = "RAID" })
-        elseif type(IsInGroup) == "function" and IsInGroup() then
-            self:AskVersions({ channel = "PARTY" })
-        end
+        -- GROUP: AuroComm picks INSTANCE_CHAT, RAID or PARTY.
+        if LibStub("AuroComm-1.0"):GroupChannel() then self:AskVersions({ channel = "GROUP" }) end
     end)
 end

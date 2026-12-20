@@ -766,8 +766,14 @@ assert(not engine:IsReleaseBuild() and #asked == 0 and not state.said("do not ma
 engine.version = "unknown"
 assert(not engine:IsReleaseBuild())
 engine.version = "0.1.0"
+env.IsInGuild = function() return false end
+env.IsInGroup = function() return true end
+env.IsInRaid = function() return false end
 engine:StartVersionNotice()
 assert(engine:IsReleaseBuild() and asked[1] == "open")
+-- In a group, the delayed ask uses GROUP, so AuroComm picks the channel.
+state.advance(120)
+assert(type(asked[2]) == "table" and asked[2].channel == "GROUP" and asked[3] == nil)
 
 -- Log commands --------------------------------------------------------------------------
 local shown = {}

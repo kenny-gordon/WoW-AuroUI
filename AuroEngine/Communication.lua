@@ -80,7 +80,7 @@ function open()
 end
 
 -- Keeps the endpoint open for the session so other AuroUI users can ask our
--- version, then asks route (GUILD, PARTY, RAID) when given.
+-- version, then asks route (GUILD or GROUP) when given.
 function engine:AskVersions(route)
     versionService = true
     local opened, fault = open()
