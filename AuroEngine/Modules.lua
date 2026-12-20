@@ -6,7 +6,7 @@ local commands = {}
 local shortcuts = {}
 local reserved = { allow = true, blizzard = true, controls = true, cpu = true, db = true, debug = true, disable = true, enable = true, export = true, grid = true,
     help = true, import = true, layout = true, lock = true, logs = true, minimap = true, modules = true, options = true,
-    positions = true, probe = true, profile = true, report = true, reset = true, unlock = true, version = true }
+    positions = true, probe = true, profile = true, report = true, reset = true, unlock = true, version = true, welcome = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }
 -- Sidebar groups, in order. Engine pages sit under Setup.
 engine.categories = { "Frames", "Combat", "Interface", "Tools" }
@@ -241,6 +241,7 @@ function engine:OnLogin()
     self:RunPendingModules()
     self:CheckVersions()
     self:StartVersionNotice()
+    if self.Welcome then self.Welcome:ShowIfNew() end
 end
 
 -- The Reset section at the end of a module's page: its frame positions (when

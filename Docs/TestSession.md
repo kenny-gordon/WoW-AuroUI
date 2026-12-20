@@ -34,8 +34,10 @@ the smaller modules come in later sessions.
 
 ### Step 1. First login (5 minutes)
 
-- Log in. Expect no errors and at most one chat line about settings being
-  reset.
+- Log in. Expect no errors, at most one chat line about settings being
+  reset, and the welcome window. Read it: is it clear what to do next? Try
+  each button (`/auro welcome` brings it back), then `/reload`: it stays
+  closed.
 - `/auro` opens the settings window on the Overview page.
 - `/auro probe`: a copy window opens. Copy it and keep it to send with your
   results; it shows what the client offers AuroUI.

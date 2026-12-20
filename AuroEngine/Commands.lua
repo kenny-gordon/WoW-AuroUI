@@ -109,7 +109,8 @@ SlashCmdList.AUROENGINE = function(message)
     local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
     command = command:lower()
     if command == "help" then
-        say("/auro opens settings. /auro profile manages profiles; /auro reset [module] restores defaults.")
+        say("/auro opens settings; /auro welcome shows the first-login welcome again.")
+        say("/auro profile manages profiles; /auro reset [module] restores defaults.")
         say("/auro unlock and /auro lock move frames; /auro grid toggles the alignment grid;"
             .. " /auro positions [module] resets positions;"
             .. " /auro layout aurochs|classic|modern picks a layout.")
@@ -134,6 +135,8 @@ SlashCmdList.AUROENGINE = function(message)
     end
     if command == "" or command == "options" then
         engine:ToggleOptions()
+    elseif command == "welcome" then
+        engine.Welcome:Show()
     elseif command == "layout" and rest ~= "" then
         local name = rest:lower()
         if report(engine.Layout:ApplyLayout(name)) then

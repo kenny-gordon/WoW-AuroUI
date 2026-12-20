@@ -16,7 +16,8 @@ turn them off again from the same place.
    [latest release](https://github.com/kenny-gordon/WoW-AuroUI/releases/latest).
 2. Unzip it into the game's `Interface\AddOns` folder. `AuroEngine` is
    required; you can delete any other module you don't want.
-3. Log in and type `/auro` to open the settings window.
+3. Log in. A welcome window explains where to start. `/auro` opens the
+   settings window at any time.
 
 Modules start **off**. Turn one on in the `/auro` window's Overview, or with
 `/auro enable <module>`.
