@@ -25,7 +25,7 @@ local FONT_FLAGS = {
     { value = "", label = "None" }, { value = "OUTLINE", label = "Outline" },
     { value = "THICKOUTLINE", label = "Thick outline" },
 }
-local CHOICES = { buttons = chat.BUTTON_MODES, fontFlags = FONT_FLAGS }
+local CHOICES = { buttons = chat.BUTTON_MODES, fontFlags = FONT_FLAGS, shortChannels = chat.CHANNEL_MODES }
 
 local defaults = {
     -- The main window's place and size (Aurochs).
@@ -35,7 +35,7 @@ local defaults = {
     editBoxArea = true, sharedFont = true, fontFlags = "", buttons = "mouseover", tabFontSize = 11,
     -- Text.
     urls = true, highlightName = true, keywords = "", keywordSound = false, keywordSoundName = "whisper",
-    repeatFilter = true, repeatSeconds = 30,
+    repeatFilter = true, repeatSeconds = 30, shortChannels = "short", altInvite = true,
     -- Scrolling and fading.
     shiftScroll = true, fade = true, fadeTime = 60,
     -- History and copying.
@@ -287,6 +287,12 @@ local settings = {
       min = LIMITS.repeatSeconds[1], max = LIMITS.repeatSeconds[2], step = 5,
       description = "A repeat later than this shows again." },
       "repeatFilter", "Turn on Hide repeated messages first."),
+    setting({ type = "select", key = "shortChannels", label = "Channel names", choices = chat.CHANNEL_MODES,
+      description = "Numbered channels: General, Trade, Local Defense and the like become one or two letters, "
+          .. "or just their number. Guild, party and raid labels stay Blizzard's. New messages only." }),
+    setting({ type = "toggle", key = "altInvite", label = "Alt-click a name to invite",
+      description = "Alt-click a player's name in chat to invite them to your group. Blizzard's whisper box "
+          .. "opens too; Escape closes it." }),
     { type = "header", label = "Scrolling" },
     setting({ type = "toggle", key = "shiftScroll", label = "Shift+wheel jumps to the ends",
       description = "Hold Shift while scrolling to jump to the oldest or newest line." }),

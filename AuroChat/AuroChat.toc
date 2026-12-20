@@ -9,6 +9,7 @@
 
 Blizzard.lua
 Text.lua
+Channels.lua
 Skin.lua
 Buttons.lua
 History.lua

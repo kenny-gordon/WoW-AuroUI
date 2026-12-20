@@ -215,12 +215,14 @@ function fishing:OnMouse(event, which)
     end
 end
 
--- Loot ---------------------------------------------------------------------------------------
+-- Loot (the catch log counts it first: Log.lua) ------------------------------------------------
 
 function fishing:OnLoot(event)
     state.lootOpen = event ~= "LOOT_CLOSED"
     clearBinding()
-    if event ~= "LOOT_OPENED" or not (self.db.autoLoot and self:PoleEquipped()) then return end
+    if event ~= "LOOT_OPENED" then return end
+    self:RecordCatch()
+    if not (self.db.autoLoot and self:PoleEquipped()) then return end
     local ok = pcall(function()
         for slot = SafeNumber(GetNumLootItems(), 0), 1, -1 do LootSlot(slot) end
         CloseLoot()

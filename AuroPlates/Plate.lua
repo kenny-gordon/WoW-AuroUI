@@ -146,6 +146,10 @@ local function classify(frame)
         size = size * db.eliteScale
     end
     if not player and call(UnitPlayerControlled, unit) == true then size = size * db.petScale end
+    -- A mob given its own size (Units.lua).
+    local entry = plates:UnitEntry(unit)
+    frame.unitEntry = entry
+    if entry and entry.scale then size = size * entry.scale end
     if frame.isTarget and db.showTarget then size = size * db.targetScale end
     frame.size = math.min(2, math.max(0.5, size))
     -- Other plates fade only while you have a target they are known not to be.
@@ -388,6 +392,11 @@ end
 local function updateColor(frame)
     local unit, health = frame.unit, frame.health
     local r, g, b, state, tanking = plates:BarColor(unit)
+    -- A mob given its own color keeps it, except when tapped by others.
+    local entry = frame.unitEntry
+    if entry and entry.color and state ~= "tapped" and state ~= "class" then
+        r, g, b, state = entry.color[1], entry.color[2], entry.color[3], "unit"
+    end
     health:SetStatusBarColor(r, g, b, 1)
     Media:SetBarBackground(health.bg, r * 0.22, g * 0.22, b * 0.22, 1)
     if state == "gradientHidden" then

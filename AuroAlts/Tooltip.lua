@@ -138,6 +138,9 @@ end
 function Tooltip.AddLines(tooltip, itemID, lines)
     if not alts.active or not alts.data or not supported(tooltip) then return false end
     if engine.IsSecret(itemID) or type(itemID) ~= "number" then return false end
+    if alts.db and alts.db.tooltipInCombat == false and rawequal(Data.Call(rawget(_G, "InCombatLockdown")), true) then
+        return false
+    end
     local state = {}
     if option("tooltipLearners") then addLearners(tooltip, itemID, lines, state) end
     local owners, total, crafters = Data.ItemOwners(alts.data, itemID)

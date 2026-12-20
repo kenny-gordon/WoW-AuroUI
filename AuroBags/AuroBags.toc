@@ -8,10 +8,12 @@
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
 
 Model.lua
+Sections.lua
 Slot.lua
 Filters.lua
 Window.lua
 Actions.lua
 Bank.lua
 Transfer.lua
+Others.lua
 Core.lua

@@ -11,13 +11,15 @@ local db, handle
 -- min, max (whole numbers).
 local LIMITS = { slotSize = { 24, 48 }, spacing = { 0, 8 }, perRow = { 6, 24 }, fontSize = { 8, 16 } }
 
-local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label = "By type" } }
+local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label = "By type" },
+    { value = "sections", label = "In sections" } }
 
 -- Defaults. The bank view and restock are off by default: Blizzard's bank is
 -- then exactly as before.
 local defaults = {
     compact = true, collapseEmpty = false, order = "bag", tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
+    upgradeMarks = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
     restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
@@ -182,6 +184,8 @@ local function onCommand(rest)
         handle:SetEnabled(command == "enable")
     elseif command == "" or command == "toggle" then
         if active() then toggle() end
+    elseif command == "alts" or command == "others" then
+        if active() then bags:ShowOthers(argument) end
     elseif command == "sort" then
         if active() then bags:Sort() end
     elseif command == "selljunk" or command == "sell" then
@@ -222,7 +226,7 @@ local function onCommand(rest)
         end
     else
         say("use /auro bags [toggle], sort, selljunk, junk <item>, protect <item ID>, deposit, withdraw, "
-            .. "restock, reset, enable or disable.")
+            .. "restock, alts [name], reset, enable or disable.")
     end
 end
 
@@ -258,7 +262,8 @@ local settings = {
     needsCompact({ type = "toggle", key = "collapseEmpty", label = "Collapse empty slots",
       description = "One empty slot per kind of bag, with the free count on it." }),
     needsCompact({ type = "select", key = "order", label = "Order", choices = ORDERS,
-      description = "By type: weapons, armor, consumables, trade goods and so on; junk last. "
+      description = "By type: weapons, armor, consumables, trade goods and so on; junk last. In sections: the "
+          .. "same, under headings (Equipment, Consumables, Trade goods, Quest, Other, Junk). "
           .. "The order holds still in combat." }),
     setting({ type = "toggle", key = "tabs", label = "Filter tabs",
       description = "Gear, Consumables, Trade, Quest and Junk, and your own saved searches." }),
@@ -275,6 +280,9 @@ local settings = {
     setting({ type = "toggle", key = "setMarkers", label = "Equipment set markers",
       description = "A blue line along the top of items in one of your equipment sets. "
           .. "Search \"set\" to find them.", apply = restyle }),
+    setting({ type = "toggle", key = "upgradeMarks", label = "Upgrade arrows",
+      description = "A green arrow on gear with a higher item level than what you wear in that slot. Only gear "
+          .. "you can wear; it goes by item level, not stats. Search \"upgrade\" to find them." }),
     { type = "header", label = "Junk and sorting" },
     setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
       description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "
@@ -315,6 +323,9 @@ local settings = {
 engine:On("MediaChanged", function()
     if bags.active then bags:Restyle() end
 end)
+engine:On("LayoutShared", function(name)
+    if name == "altInventories" and bags.active then bags:RefreshOthers() end
+end)
 
 local function whenShown(fn)
     return function(...)
@@ -352,6 +363,14 @@ local function registerEvents()
         handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.2)
     end))
     handle:RegisterEvent("PLAYER_MONEY", whenShown(function() bags:UpdateMoney() end))
+    for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
+        handle:RegisterEvent(event, function()
+            bags.ForgetWorn()
+            if bags.active and bags.window and bags.window:IsShown() then
+                handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.05)
+            end
+        end)
+    end
     handle:RegisterEvent("CURSOR_CHANGED", whenShown(function() bags:UpdateHeader() end))
     for _, event in ipairs(OPENERS) do
         handle:RegisterEvent(event, function()
@@ -395,7 +414,8 @@ handle = engine:RegisterModule(addonName, {
     charDefaults = { restock = {} },
     category = "Interface",
     command = "bags",
-    description = "One window with search, filter tabs, junk selling, sorting and a bank view.",
+    description = "One window with search, filter tabs, sections, upgrade arrows, junk selling, sorting, a bank "
+        .. "view and your other characters' bags.",
     settings = settings,
     readability = {
         compact = { slotSize = 32 }, comfortable = { slotSize = 36 },
@@ -446,6 +466,7 @@ handle = engine:RegisterModule(addonName, {
     end,
     onDisable = function()
         bags.atMerchant = false
+        bags:HideOthers()
         bags:StopMoves()
         bags:HideBankView()
         bags:Apply(false)

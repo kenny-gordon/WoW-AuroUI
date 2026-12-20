@@ -349,17 +349,21 @@ function chat:SetFilters(on)
     local change = on and add or remove
     for _, event in ipairs(chat.MESSAGE_EVENTS) do change(event, chat.MessageFilter) end
     for _, event in ipairs(chat.REPEAT_EVENTS) do change(event, chat.RepeatFilter) end
+    change("CHAT_MSG_CHANNEL", chat.ChannelFilter)
     registered = on
     if not on then chat.ResetRepeats() end
     return true
 end
 
--- Link clicks: EventRegistry passes every addon link; AuroChat's open the copy box.
+-- Link clicks: EventRegistry passes every link; AuroChat's open the copy box,
+-- and an Alt-click on a player's name invites them (Channels.lua).
 local registry = rawget(_G, "EventRegistry")
 if type(registry) == "table" and type(registry.RegisterCallback) == "function" then
     registry:RegisterCallback("SetItemRef", function(_, link)
         if chat.active and isString(link) and link:sub(1, #chat.URL_LINK) == chat.URL_LINK then
             chat:ShowCopy("Copy link (Ctrl+C)", link:sub(#chat.URL_LINK + 1), false)
+        elseif chat.AltInvite then
+            chat.AltInvite(link)
         end
     end, chat)
 end
