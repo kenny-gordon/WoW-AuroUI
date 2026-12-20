@@ -58,8 +58,8 @@ local function arrived(_, uid)
     end
 end
 
-local function pinClick(_, uid, _, button)
-    if button == "RightButton" then nav:Remove(uid) else nav:SetArrow(uid) end
+local function pinClick(_, uid, pin, button)
+    if button == "RightButton" then nav:PinMenu(pin, uid) else nav:SetArrow(uid) end
 end
 
 local function pinTooltip(_, tooltip, uid, distance)
@@ -68,7 +68,7 @@ local function pinTooltip(_, tooltip, uid, distance)
     tooltip:AddLine(string.format("%s %.1f, %.1f", zone, uid[2] * 100, uid[3] * 100), 1, 1, 1)
     if distance then tooltip:AddLine(Geo.FormatDistance(distance, nav.db and nav.db.metric) .. " away", 0.8, 0.8, 0.8) end
     if uid.from then tooltip:AddLine("From " .. tostring(uid.from), 0.6, 0.6, 0.6) end
-    tooltip:AddLine("Click: point the arrow here. Right-click: remove.", 0.6, 0.6, 0.6, true)
+    tooltip:AddLine("Click: point the arrow here. Right-click: remove or send.", 0.6, 0.6, 0.6, true)
     tooltip:Show()
 end
 

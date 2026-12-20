@@ -14,6 +14,7 @@ nav.TomTom = TomTom
 -- The values addons read from TomTom's profile, kept in step with ours.
 local profile = {
     arrow = {}, persistence = {}, minimap = {}, worldmap = {}, general = {}, poi = {}, block = {}, feeds = {},
+    comm = {},
 }
 TomTom.profile = profile
 TomTom.db = { profile = profile }
@@ -30,6 +31,11 @@ function nav:SyncProfile()
     profile.minimap.enable = db.minimapPins
     profile.worldmap.enable = db.worldPins
     profile.general.announce = db.announce
+    profile.general.corpse_arrow = db.corpseArrow
+    profile.worldmap.clickcreate = db.worldClick
+    profile.comm.enable = db.shareReceive
+    profile.feeds.coords = true
+    profile.feeds.arrow = true
 end
 
 -- Waypoints ------------------------------------------------------------------------------------
@@ -59,6 +65,47 @@ function TomTom:AddWaypointToCurrentZone(x, y, desc)
     x, y = SafeNumber(x), SafeNumber(y)
     if not m or not x or not y then return nil end
     return nav:Add(m, x / 100, y / 100, { title = desc })
+end
+
+-- Old continents by their index in the client's old continent list.
+local CONTINENTS = { 1414, 1415, 1945, 113 }
+
+-- The zone for the old AddZWaypoint: a zone name, a map ID, or the old
+-- continent and zone indexes (zones of a continent in name order).
+local function zoneFor(c, z)
+    if type(z) == "string" then
+        local found = nav.Commands.FindZone(z)
+        return found
+    end
+    z, c = SafeNumber(z), SafeNumber(c)
+    if not z then return nil end
+    local continent = c and CONTINENTS[c]
+    if continent and C_Map and type(C_Map.GetMapChildrenInfo) == "function" then
+        local ok, children = pcall(C_Map.GetMapChildrenInfo, continent, Enum and Enum.UIMapType
+            and Enum.UIMapType.Zone)
+        if ok and type(children) == "table" then
+            local zones = {}
+            for _, info in ipairs(children) do
+                if type(info) == "table" and SafeNumber(info.mapID) and engine.SafeString(info.name) then
+                    zones[#zones + 1] = info
+                end
+            end
+            table.sort(zones, function(a, b) return a.name < b.name end)
+            if zones[z] then return zones[z].mapID end
+        end
+    end
+    if not c and nav:MapName(z) then return z end
+    return nil
+end
+
+-- AddZWaypoint(c, z, x, y, desc, persistent, minimap, world, callbacks,
+-- silent, crazy) with x and y 0-100: an old form some addons still use.
+function TomTom:AddZWaypoint(c, z, x, y, desc, persistent, minimap, world, callbacks, silent, crazy)
+    local m = zoneFor(c, z)
+    x, y = SafeNumber(x), SafeNumber(y)
+    if not m or not x or not y then return nil end
+    return nav:Add(m, x / 100, y / 100, { title = desc, persistent = persistent, minimap = minimap, world = world,
+        callbacks = callbacks, silent = silent, crazy = crazy })
 end
 
 function TomTom:SetCustomWaypoint(m, x, y, opts, ...)
@@ -111,6 +158,13 @@ function TomTom:DefaultCallbacks(opts) return nav:DefaultCallbacks(opts) end
 
 function TomTom:GetKey(uid) return nav:Key(uid) end
 function TomTom:GetKeyArgs(m, x, y, title) return nav:KeyArgs(m, x, y, title) end
+
+-- Sends uid to "PARTY", "RAID", "INSTANCE_CHAT" or "GUILD" in TomTom's
+-- format (and "BATTLEGROUND", TomTom's old name for the instance group).
+function TomTom:SendWaypoint(uid, channel)
+    if channel == "BATTLEGROUND" then channel = "INSTANCE_CHAT" end
+    return nav:SendWaypoint(uid, channel)
+end
 
 -- Positions and distances ------------------------------------------------------------------------
 

@@ -12,7 +12,7 @@ local defaults = {
     showArrow = true, arrowScale = 1, ring = true, showDistance = true, showTitle = true, showHint = true,
     showTime = true, arrivalDistance = 15, clearDistance = 10, arrivalSound = false,
     autoArrow = true, nextClosest = true, persistent = true, announce = true,
-    worldPins = true, minimapPins = true, routes = true, routeLine = true, minimapLine = true, metric = false,
+    worldPins = true, minimapPins = true, corpseArrow = true, worldClick = true, shareReceive = true, routes = true, routeLine = true, minimapLine = true, metric = false,
     arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 },
 }
 
@@ -71,6 +71,8 @@ updater:SetScript("OnUpdate", function(_, elapsed)
     if clocks.distance >= DISTANCE_TICK then
         clocks.distance = 0
         nav:CheckDistances()
+        nav:CheckCorpse(now)
+        nav:UpdateFeeds()
     end
     if clocks.arrow >= ARROW_TICK then
         nav:UpdateArrow(clocks.arrow, now)
@@ -130,6 +132,13 @@ local settings = {
     setting({ type = "toggle", key = "announce", label = "Say new waypoints in chat" }),
     setting({ type = "toggle", key = "worldPins", label = "World map pins" }),
     setting({ type = "toggle", key = "minimapPins", label = "Minimap pins" }),
+    setting({ type = "toggle", key = "worldClick", label = "Ctrl+right-click the world map",
+      description = "Ctrl+right-click on the world map adds a waypoint there." }),
+    setting({ type = "toggle", key = "corpseArrow", label = "Point to your corpse",
+      description = "When you release, the arrow points to your corpse until you are alive again." }),
+    setting({ type = "toggle", key = "shareReceive", label = "Accept shared waypoints",
+      description = "Add waypoints that group or guild members send, from AuroNavigation or TomTom. "
+          .. "Right-click a pin or the arrow to send one." }),
     { type = "header", label = "Routes" },
     { type = "note", label = "Routes note", text = function()
         return Route.Available() and "FarstriderLib is installed: the arrow follows the way there."
@@ -211,14 +220,20 @@ handle = engine:RegisterModule(addonName, {
         nav:Restore()
         for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
             "PLAYER_ENTERING_WORLD" }) do
-            handle:RegisterEvent(event, function() nav.rebuilt = true end)
+            handle:RegisterEvent(event, function() nav.rebuilt = true; nav.corpseRetry = nil end)
         end
         handle:RegisterEvent("ADDON_LOADED", function(_, name)
             if name == "FarstriderLib" or name == "FarstriderLibData" then
                 Route.Watch()
                 nav.rebuilt = true
+            elseif name == "Blizzard_WorldMap" then
+                nav:HookWorldMap()
             end
         end)
+        nav:HookWorldMap()
+        nav:WatchCorpse(handle)
+        nav:WatchShares(handle)
+        nav:BuildFeeds()
         updater:Show()
         nav:Changed()
     end,
@@ -228,7 +243,9 @@ handle = engine:RegisterModule(addonName, {
         nav:RemoveTomTom()
         nav.hijack, nav.route = nil, nil
         if nav.arrowFrame then nav.arrowFrame:Hide() end
+        nav:ClearCorpse()
         nav:RefreshPins()
+        nav:UpdateFeeds()
     end,
     onProfile = function(saved)
         repair(saved)

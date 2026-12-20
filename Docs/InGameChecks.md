@@ -1200,8 +1200,13 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
   entry: AuroNavigation's arrow points there. Ctrl-click again removes it,
   also after a `/reload`.
 - [ ] World map and minimap pins: hovering shows the name, zone and
-  distance; click points the arrow; right-click removes. Past the minimap's
-  edge the pin sits on the edge. A rotating minimap keeps pins right.
+  distance; click points the arrow. Right-click removes when you are alone;
+  in a group or guild it opens a menu with Remove, Point the arrow here and
+  Send to. Past the minimap's edge the pin sits on the edge. A rotating
+  minimap keeps pins right.
+- [ ] Ctrl+right-click on the world map: a waypoint where you clicked, and
+  the map does not zoom out. A plain right-click still zooms out. On
+  OpenMap's stitched map nothing changes (OpenMap's own pins do this).
 - [ ] With FarstriderLib: a waypoint in another zone. The arrow points
   along the route and shows its hint (a flight path, a boat, your
   hearthstone); the purple line shows on the world map and the minimap.
@@ -1218,6 +1223,18 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
 - [ ] `/way list`, `/cway`, `/wayback`, `/way reset all`. Right-click the
   arrow: its menu works.
 - [ ] Log out and in: kept waypoints come back.
+- [ ] Die and release: the arrow points to "Your corpse". It stays when you
+  reach the corpse, and goes once you are alive; the arrow then points where
+  it did before. Dying in one zone and arriving as a ghost in another
+  points once you reach the corpse's zone.
+- [ ] Sharing, with a party member: right-click the arrow, Send to party.
+  They get the waypoint with your name in chat. A friend running TomTom
+  gets it too, and a waypoint they send from TomTom (right-click its pin,
+  Send waypoint to, Party) reaches you. With "Accept shared waypoints" off,
+  nothing arrives.
+- [ ] A broker bar (Titan Panel or ChocolateBar): the TomTom_Coords feed
+  shows your coordinates, and TomTom_CrazyArrow a small arrow that turns
+  with the waypoint and the distance. Hovering shows the waypoint.
 - [ ] The layout editor moves the arrow; Arrow size and the text options
   apply at once.
 - [ ] `/auro disable nav`: the arrow and pins go; Questie's TomTom entries

@@ -49,6 +49,44 @@ const dist = (x, y, cx, cy) => Math.hypot(x - cx, y - cy);
 // The pointer: a navigation arrowhead pointing up, centred on the grid.
 const ARROW = [[12, 2.5], [19.6, 20.6], [12, 16.6], [4.4, 20.6]];
 tga("Arrow", 64, (x, y) => inPolygon(ARROW, x, y + 0.4));
+// The broker feed's arrow: the pointer turned in 64 steps, an 8 x 8 sheet of
+// 32-pixel cells. Cell i (left to right, then down, from 0) is turned i/64 of
+// a full turn counter-clockwise, as the arrow's SetRotation.
+(function sheet() {
+    const cells = 8, cell = 32, size = cells * cell;
+    const header = Buffer.alloc(18);
+    header[2] = 2;
+    header.writeUInt16LE(size, 12);
+    header.writeUInt16LE(size, 14);
+    header[16] = 32;
+    header[17] = 8 | 0x20;
+    const pixels = Buffer.alloc(size * size * 4);
+    const samples = 4;
+    for (let i = 0; i < cells * cells; i++) {
+        const angle = (i / (cells * cells)) * 2 * Math.PI;
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        const ox = (i % cells) * cell, oy = Math.floor(i / cells) * cell;
+        for (let py = 0; py < cell; py++) {
+            for (let px = 0; px < cell; px++) {
+                let hit = 0;
+                for (let sy = 0; sy < samples; sy++) {
+                    for (let sx = 0; sx < samples; sx++) {
+                        // Turn the sample back by the cell's angle (screen y
+                        // grows down, so counter-clockwise on screen).
+                        const x = ((px + (sx + 0.5) / samples) / cell) * 24 - 12;
+                        const y = ((py + (sy + 0.5) / samples) / cell) * 24 - 12;
+                        const rx = x * cos - y * sin + 12, ry = x * sin + y * cos + 12;
+                        if (inPolygon(ARROW, rx, ry + 0.4)) hit++;
+                    }
+                }
+                const j = ((oy + py) * size + ox + px) * 4;
+                pixels[j] = 255; pixels[j + 1] = 255; pixels[j + 2] = 255;
+                pixels[j + 3] = Math.round((hit / (samples * samples)) * 255);
+            }
+        }
+    }
+    fs.writeFileSync(path.join(out, "ArrowSheet.tga"), Buffer.concat([header, pixels]));
+})();
 // The dial's ring: thin, near the edge.
 tga("Ring", 128, (x, y) => { const d = dist(x, y, 12, 12); return d <= 11.6 && d >= 10.6; });
 // The dial's face.
