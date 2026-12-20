@@ -605,7 +605,9 @@ function bars:SelfTest(add)
     local shown = 0
     for _, spec in ipairs(self.SPECS) do
         local bar = list[spec.key]
-        if enabled(spec.key) then
+        -- A character with no forms or stances has nothing to hold: the bar hides.
+        local formless = spec.stance and stanceCount() == 0
+        if enabled(spec.key) and not formless then
             shown = shown + 1
             local count = bar and bar.adopted and math.floor(math.min(self:ButtonCount(spec.key), #bar.buttons)) or 0
             local held = 0

@@ -1113,6 +1113,14 @@ assert(not selfTest():find("fail") and not selfTest():find("warn") and selfTest(
 one:SetParent(env.UIParent)
 assert(selfTest():find("warn Bar 1: 1 of 12 buttons were taken back", 1, true), selfTest())
 one:SetParent(bar1)
+-- A character with no forms: the hidden stance bar is not a failure.
+state.forms = 0
+assert(not selfTest():find("fail"), selfTest())
+state.forms = 3
+-- A character with no forms: the hidden stance bar is not a failure.
+state.forms = 0
+assert(not selfTest():find("fail"), selfTest())
+state.forms = 3
 
 -- Edit Mode: Blizzard's bars come back so it can move them, then AuroBars takes them again.
 engine.EditMode:Set(true)
