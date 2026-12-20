@@ -79,7 +79,7 @@ local function start(full)
         env.C_PartyInfo.DoCountdown = record("countdown")
         env.PlaceRaidMarker = function() end
         env.SecureHandlerExecute = function(frame, body)
-            assert(load("local self = ...\n" .. body, "snippet", "t", env))(frame)
+            assert(client.compile("local self = ...\n" .. body, "snippet", env))(frame)
         end
     end
 
@@ -109,7 +109,7 @@ end
 -- A secure click handler's snippet, as the client would run it.
 local function runClick(env, button)
     local body = button.attributes._onclick
-    assert(load("local self, button, down = ...\n" .. body, "click", "t", env))(button, "LeftButton", false)
+    assert(client.compile("local self, button, down = ...\n" .. body, "click", env))(button, "LeftButton", false)
 end
 
 local function last(state) return state.calls[#state.calls] end

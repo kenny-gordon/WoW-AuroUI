@@ -183,7 +183,7 @@ assert(slider.value:GetText() == "250")
 slider.slider:SetValue(252.4)
 assert(width == 250 and slider.value:GetText() == "250")
 slider.slider:SetValue(263)
-assert(width == 265 and math.type(width) == "integer")
+assert(width == 265 and (not math.type or math.type(width) == "integer"))
 
 -- The diagnostics window: filters keep an accent border, Clear confirms.
 engine.Log:Warn("AuroEngine", "test.warn", "A warning")

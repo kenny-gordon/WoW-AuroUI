@@ -26,7 +26,7 @@ for index, name in ipairs(SHARED) do rank[name] = index end
 local function read(path)
     local file = io.open(path, "rb")
     if not file then return nil end
-    local text = file:read("a")
+    local text = file:read("*a")
     file:close()
     return text
 end

@@ -28,7 +28,7 @@ if [ -z "$lua" ] && command -v lua >/dev/null 2>&1; then
     lua=lua
 fi
 if [ -z "$lua" ]; then
-    echo "No Lua found: set LUA to a Lua 5.4+ interpreter or the LuaLS executable." >&2
+    echo "No Lua found: set LUA to a Lua 5.1 or 5.4 interpreter or the LuaLS executable." >&2
     exit 2
 fi
 

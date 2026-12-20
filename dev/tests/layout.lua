@@ -29,23 +29,16 @@ local function runTimers()
 end
 
 local allFrames = {}
--- Movers are the frames the layout editor gives an entry.
-local movers = setmetatable({}, {
-    __index = function(_, index)
-        local found = {}
-        for _, frame in ipairs(allFrames) do
-            if frame.entry then found[#found + 1] = frame end
-        end
-        return found[index]
-    end,
-    __len = function()
-        local count = 0
-        for _, frame in ipairs(allFrames) do
-            if frame.entry then count = count + 1 end
-        end
-        return count
-    end,
-})
+-- Movers are the frames the layout editor gives an entry. (A function, not
+-- __len: Lua 5.1 ignores __len on tables.)
+local function moverList()
+    local found = {}
+    for _, frame in ipairs(allFrames) do
+        if frame.entry then found[#found + 1] = frame end
+    end
+    return found
+end
+local movers = setmetatable({}, { __index = function(_, index) return moverList()[index] end })
 client.install(env, { onCreate = function(frame) allFrames[#allFrames + 1] = frame end })
 
 local function load(path, addon, namespace)
@@ -129,7 +122,7 @@ assert(saved.layout.grid == false and saved.layout.gridSize == 32 and saved.layo
 -- Unlocking shows a labeled mover per active entry and the toolbar.
 assert(not engine.Layout:IsUnlocked())
 env.SlashCmdList.AUROENGINE("unlock")
-assert(engine.Layout:IsUnlocked() and #movers == 2)
+assert(engine.Layout:IsUnlocked() and #moverList() == 2)
 local one, two = movers[1], movers[2]
 assert(one.key == "one" and one.label.text == "Example: First" and one.width == 120 and one.height == 30)
 assert(one.point[4] == 10 and one.point[5] == 20 and not two.hidden)

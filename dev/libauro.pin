@@ -1,6 +1,0 @@
-# LibAuro (AuroEngine/Libs/LibAuro) is maintained here, in this repository.
-# This pin guards it against accidental edits: dev/tests/release.lua and
-# release packaging fail when the committed files no longer match the tree
-# below. After an intended change, commit it, then set tree to the output of
-# `git rev-parse HEAD:AuroEngine/Libs/LibAuro`.
-tree 59f3fb006a4d67c6f72ee49f32a55fc6d61dafcd

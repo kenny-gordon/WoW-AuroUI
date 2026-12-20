@@ -9,6 +9,7 @@
 -- launcher and minimap button; commands; repair that sets damaged records
 -- aside; profiles; and turning it off.
 -- Usage: lua dev/tests/alts.lua
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 
 local env = setmetatable({}, { __index = _G })
@@ -156,7 +157,7 @@ env.GetProfessions = function()
     for i in ipairs(state.professions) do list[i] = i end
     return list[1], list[2], list[3], list[4], list[5]
 end
-env.GetProfessionInfo = function(i) return table.unpack(state.professions[i]) end
+env.GetProfessionInfo = function(i) return unpack(state.professions[i]) end
 state.recipes = {
     [2963] = { name = "Bolt of Linen Cloth", item = 2996, reagents = { { 2589, 2 } } },
     [3914] = { name = "Brown Linen Pants", item = 4343, reagents = { { 2996, 2 } } },
@@ -216,14 +217,14 @@ env.hooksecurefunc = function(object, method, hook)
     rawset(object, method, function(...)
         local result = { original(...) }
         hook(...)
-        return table.unpack(result)
+        return unpack(result)
     end)
 end
 
 -- Lockouts.
 state.saved = { { "Molten Core", 0, 3600 * 30, 0, true, false, 0, true, 40, "40 Player", 10, 4 } }
 env.GetNumSavedInstances = function() return #state.saved end
-env.GetSavedInstanceInfo = function(i) return table.unpack(state.saved[i]) end
+env.GetSavedInstanceInfo = function(i) return unpack(state.saved[i]) end
 
 -- The tooltip data processor.
 state.postCalls = {}

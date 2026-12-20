@@ -16,6 +16,17 @@ local unpack = table.unpack or unpack
 local client = {}
 local methods = {}
 client.methods = methods
+
+-- Compiles a secure snippet or other source text to run with env as its
+-- globals, on Lua 5.1 (the game's) and 5.4 alike.
+function client.compile(source, name, env)
+    if setfenv then
+        local chunk, failure = loadstring(source, name)
+        if chunk then setfenv(chunk, env) end
+        return chunk, failure
+    end
+    return load(source, name, "t", env)
+end
 -- Combat lockdown (support/lockdown.lua): in combat, protected frames refuse
 -- insecure changes. client.lockdown:AsBlizzard(fn) runs fn as secure code.
 local lockdown = dofile("dev/tests/support/lockdown.lua").new(function()

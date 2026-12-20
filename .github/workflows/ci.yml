@@ -1,5 +1,7 @@
 # Every push to main and every pull request runs the offline test suites,
-# which include the docs, lint, line-ending and release checks.
+# which include the docs, lint, line-ending and release checks, on Lua 5.1
+# (the game's Lua) and Lua 5.4. A second job checks that the embedded LibAuro
+# is the WoW-LibAuro commit in dev/libs.pin and runs LibAuro's own tests.
 name: Tests
 
 on:
@@ -13,9 +15,22 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lua: [lua5.1, lua5.4]
     steps:
       - uses: actions/checkout@v4
       - name: Install Lua
-        run: sudo apt-get update && sudo apt-get install -y lua5.4
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.lua }}
       - name: Run every suite
-        run: LUA=lua bash dev/tools/run-tests.sh
+        run: LUA=${{ matrix.lua }} bash dev/tools/run-tests.sh
+
+  libauro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Check the embedded LibAuro against WoW-LibAuro
+        run: lua5.1 dev/tools/libs.lua libauro

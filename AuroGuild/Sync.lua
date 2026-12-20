@@ -219,7 +219,15 @@ function Sync:Send(kind, payload, target, complete, failed)
     local ok, failure = engine:SendMessage(addonName, kind, payload, route, {
         deadline = not (record and record.autoSync) and self.manualUntil or nil,
         canSend = function() return self:Allowed(generation, key, target) end,
-        onComplete = function() if self:Allowed(generation, key, target) and complete then complete() end end,
+        -- A send that finishes after sharing stopped being allowed (the member
+        -- left, say) counts as failed, so no transfer stays open.
+        onComplete = function()
+            if self:Allowed(generation, key, target) then
+                if complete then complete() end
+            elseif failed then
+                failed()
+            end
+        end,
         onError = onError,
     })
     if not ok then onError(failure) return false end
@@ -377,6 +385,9 @@ function Sync:Receive(kind, text, context)
         local function failed()
             if self.outgoing == job then self.outgoing = nil end
         end
+        -- However the sends end, the job never outlives a Sync now window,
+        -- so other members are not told "busy" forever.
+        guild.handle:After(WINDOW, failed)
         for page, part in ipairs(self.pages) do
             if not self:Send("guildLedger", table.concat({ f[2], page, #self.pages }, "\t") .. "\n" .. part,
                 sender, finished, failed) then

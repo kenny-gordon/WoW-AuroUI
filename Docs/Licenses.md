@@ -21,9 +21,9 @@ Versions and sources are in `AuroEngine/Libs/UPSTREAM.md`. Each library's
 folder holds its license.
 
 **LibAuro** is AuroUI's own set of libraries, by the same author and under
-the same MIT License. It is maintained in this repository and pinned in
-`dev/libauro.pin`, so release packaging refuses a copy that was changed by
-accident. The communication test harness (`dev/tests/comm-harness.lua`) is
+the same MIT License. Its home is
+[WoW-LibAuro](https://github.com/kenny-gordon/WoW-LibAuro); AuroUI bundles an
+unchanged copy of the commit named in `dev/libs.pin`. The communication test harness (`dev/tests/comm-harness.lua`) is
 MIT-licensed as well.
 
 ## Optional addons AuroUI works with

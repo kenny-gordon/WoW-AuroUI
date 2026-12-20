@@ -6,6 +6,7 @@
 -- snapshot round trip and pages); the window's views and filters; the bank
 -- button; commands; repair; and turning the module off.
 -- Usage: lua dev/tests/guild.lua
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 
 local env = setmetatable({}, { __index = _G })
@@ -77,9 +78,9 @@ env.GetNumGuildBankTabs = function() return state.tabs end
 env.GetGuildBankTabInfo = function(tab) return "Tab " .. tab, "", state.viewable[tab] end
 env.GetGuildBankMoney = function() return state.money end
 env.GetNumGuildBankTransactions = function(tab) return #(state.logs[tab] or {}) end
-env.GetGuildBankTransaction = function(tab, i) return table.unpack(state.logs[tab][i], 1, 10) end
+env.GetGuildBankTransaction = function(tab, i) return unpack(state.logs[tab][i], 1, 10) end
 env.GetNumGuildBankMoneyTransactions = function() return #(state.logs[9] or {}) end
-env.GetGuildBankMoneyTransaction = function(i) return table.unpack(state.logs[9][i], 1, 7) end
+env.GetGuildBankMoneyTransaction = function(i) return unpack(state.logs[9][i], 1, 7) end
 
 -- hooksecurefunc over the environment's globals.
 env.hooksecurefunc = function(name, hook)
@@ -87,7 +88,7 @@ env.hooksecurefunc = function(name, hook)
     env[name] = function(...)
         local results = { real(...) }
         hook(...)
-        return table.unpack(results)
+        return unpack(results)
     end
 end
 
@@ -139,6 +140,7 @@ end
 function engine:SendMessage(owner, kind, payload, route, options)
     assert(owner == "AuroGuild" and handlers[kind], "sent on a registered type: " .. kind)
     state.sent[#state.sent + 1] = { kind = kind, payload = payload, route = route, options = options }
+    if state.holdSends then return true end -- finished later by the test
     if options and options.canSend and not options.canSend() then return true end
     if options and options.onComplete then options.onComplete() end
     return true
@@ -426,6 +428,25 @@ assert(sync.status:find("did not arrive whole", 1, true) and #record.entries == 
 table.remove(state.roster, 4)
 assert(not deliver("guildRequest", helloID .. "\t9-2", "WHISPER", "Dave-TestRealm"), "former members are refused")
 state.roster[4] = "Dave-TestRealm"
+-- Dave leaves while our ledger is still on its way to him: the transfer
+-- ends, and the next member is answered rather than told we are busy.
+state.sent, state.holdSends = {}, true
+assert(deliver("guildRequest", helloID .. "\t9-3", "WHISPER", "Dave-TestRealm") and sync.outgoing, "sending to Dave")
+local held = state.sent[1].options
+state.holdSends = false
+table.remove(state.roster, 4)
+held.onComplete()
+state.roster[4] = "Dave-TestRealm"
+assert(not sync.outgoing, "a send that finishes after Dave left ends the transfer")
+state.sent = {}
+assert(deliver("guildRequest", helloID .. "\t9-4", "WHISPER", "Alice-TestRealm"))
+assert(#state.sent == 1 and state.sent[1].kind == "guildLedger", "Alice gets the ledger, not busy")
+-- A transfer whose sends never report back still ends with the window.
+state.sent, state.holdSends = {}, true
+assert(deliver("guildRequest", helloID .. "\t9-5", "WHISPER", "Bob-TestRealm") and sync.outgoing, "sending to Bob")
+state.holdSends = false
+wait(3601)
+assert(not sync.outgoing, "the transfer ends with the Sync now window")
 -- Auto sync for this guild.
 command("budget 20")
 local autoSetting

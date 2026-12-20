@@ -23,13 +23,13 @@ rules that keep AuroUI tidy. For how a module talks to the engine, see
 | Tool | Needed for |
 | --- | --- |
 | git | everything (the tests list files with it) |
-| Lua 5.4 | the tests (`LUA=lua`), or the Lua inside the VS Code Lua extension (LuaLS) |
+| Lua 5.1 or 5.4 | the tests (`LUA=lua`), or the Lua inside the VS Code Lua extension (LuaLS). The game runs Lua 5.1; CI runs the tests on both |
 | bash | `dev/tools/run-tests.sh` (Git Bash on Windows) |
 | Node.js | only `dev/tools/make-nav-media.js` (it draws AuroNavigation's arrow and pins) |
 
 The test runner looks for Lua in `$LUA`, then the newest LuaLS install in
 `~/.vscode/extensions`, then `lua` on PATH. On Ubuntu or Debian,
-`sudo apt-get install lua5.4` is enough.
+`sudo apt-get install lua5.1 lua5.4` is enough.
 
 ## Trying it in game
 
@@ -65,7 +65,7 @@ Some suites guard the repository itself:
 | `lint.lua` | Every file compiles; no stray globals; restricted values only through `AuroEngine.IsSecret`; no Blizzard templates in the engine; TODOs carry an issue; no predecessor names |
 | `docs.lua` | The commands, file names and `AuroEngine` names quoted in the docs exist in the code, and the [Status](Docs/Status.md) table matches the in-game checklist |
 | `eol.lua` | No file mixes line endings, and every file uses your checkout's ending |
-| `release.lua` | Every TOC carries the same version, and the embedded LibAuro matches its pin |
+| `release.lua` | Every TOC carries the same version, and every bundled library matches its pin in `dev/libs.pin` |
 | `platform.lua` | Among others: `AuroEngine/ProbeAPIs.lua` lists the client APIs the code calls (regenerate with `lua dev/tools/api-usage.lua write`) |
 
 **Editing docs can fail the tests.** `docs.lua` reads `README.md`,
@@ -100,16 +100,24 @@ Note the client build (from `/auro probe`) next to the tick.
 
 `AuroEngine/Libs/LibAuro` holds AuroUI's own libraries for addon messages and
 client helpers (AuroThrottle, AuroComm, AuroCodec, AuroEvents, AuroClient).
-They are maintained here, in this repository. `dev/libauro.pin` records their
-git tree, so an accidental edit fails the tests. To change them on purpose:
+Their home is [WoW-LibAuro](https://github.com/kenny-gordon/WoW-LibAuro),
+where other addons get them too. AuroUI embeds an unchanged copy of one
+WoW-LibAuro commit, named in `dev/libs.pin`. CI checks that the copy is
+exactly that commit's code and runs LibAuro's own tests.
 
-1. Edit the files and keep `MINOR` in each library you change counting up, so
-   LibStub loads the newest copy when several addons carry one.
-2. Commit, then put the new tree in `dev/libauro.pin`
-   (`git rev-parse HEAD:AuroEngine/Libs/LibAuro`) and commit that too. Until
-   then, `release.lua` fails on purpose.
-3. Run the tests. `comm.lua` covers AuroComm and AuroThrottle end to end;
-   `runtime.lua` loads every library with the real TOCs.
+To change LibAuro:
 
-The other embedded libraries come from upstream projects, unchanged; they are
-listed in `AuroEngine/Libs/UPSTREAM.md`.
+1. Make the change in WoW-LibAuro, with its tests, and merge it there.
+2. In AuroUI, copy it in from your WoW-LibAuro clone:
+   `lua dev/tools/libs.lua update ../WoW-LibAuro`
+3. Commit, then run `lua dev/tools/libs.lua pin` and commit the pin.
+4. Run the tests, and `lua dev/tools/libs.lua libauro ../WoW-LibAuro` for
+   the same check CI runs.
+
+## Other bundled libraries
+
+They come from upstream projects, unchanged, and are listed in
+`AuroEngine/Libs/UPSTREAM.md`. `dev/libs.pin` pins every folder in
+`AuroEngine/Libs`, so an accidental edit fails the tests. To update one, take
+the upstream files unchanged, update UPSTREAM.md, commit, then run
+`lua dev/tools/libs.lua pin` and commit the pin.
