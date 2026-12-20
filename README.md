@@ -1,5 +1,8 @@
 # AuroUI
 
+[![Latest release](https://img.shields.io/github/v/release/kenny-gordon/WoW-AuroUI)](https://github.com/kenny-gordon/WoW-AuroUI/releases/latest)
+[![Tests](https://github.com/kenny-gordon/WoW-AuroUI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kenny-gordon/WoW-AuroUI/actions/workflows/ci.yml)
+
 A modular interface for **WoW: Forever**. AuroUI is a set of addons that
 share one engine (AuroEngine). You turn on only the modules you want, and
 turn them off again from the same place.
