@@ -3,7 +3,7 @@
 ## Notes: Unit frames for AuroUI: player, target, focus, pet, party, raid and boss frames, and raid tools.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.1
+## Version: 0.1.2
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Misc_Head_Human_01
 

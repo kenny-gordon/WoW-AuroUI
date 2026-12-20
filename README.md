@@ -4,7 +4,7 @@ A modular interface for **WoW: Forever**. AuroUI is a set of addons that
 share one engine (AuroEngine). You turn on only the modules you want, and
 turn them off again from the same place.
 
-> **Status: 0.1.1, an early baseline. Not ready for everyday use.**
+> **Status: 0.1.2, an early baseline. Not ready for everyday use.**
 > Every module is built and passes AuroUI's offline tests, which run against a
 > mocked game client. Only AuroClick and AuroMaps have been checked through
 > their full in-game lists so far. AuroUI targets WoW: Forever only.

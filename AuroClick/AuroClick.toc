@@ -3,7 +3,7 @@
 ## Notes: Click casting for AuroUI: mouse buttons, the wheel and keys on unit frames.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.1
+## Version: 0.1.2
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\Spell_Holy_FlashHeal
 
