@@ -6,7 +6,7 @@ goes out. It is rewritten for each release. For everything else, use
 [TestSession.md](TestSession.md) and [InGameChecks.md](InGameChecks.md).
 
 Part 1 is solo, about 75 minutes. Part 2 needs one friend in a party,
-about 20 minutes. Each step says which section of InGameChecks.md to tick.
+about 30 minutes. Each step says which section of InGameChecks.md to tick.
 
 ## How to run it
 
@@ -103,6 +103,19 @@ about 20 minutes. Each step says which section of InGameChecks.md to tick.
 - If your friend runs TomTom, have them send you one back. With **Accept
   shared waypoints** off, nothing arrives.
 - Tick in: M19 (sharing).
+
+### Step 10. Navigate to your friend (10 minutes)
+
+- Outdoors, right-click your friend's party frame and pick **Navigate
+  to**: the arrow points at them and follows as they move. The menu then
+  says **Stop navigating**. Try it with Blizzard's frames too (Frame type
+  Blizzard).
+- `/auro nav <start of their name>`, then `/auro nav stop`.
+- Bind **Navigate to your target** (Key Bindings, under AddOns), target
+  your friend and press it twice: it follows, then stops.
+- Your friend enters a dungeon while you stay outside: the arrow says
+  "(last seen here)". They leave the group: it stops and says so.
+- Tick in: M19 (navigate to a group member).
 
 ## After the release
 
