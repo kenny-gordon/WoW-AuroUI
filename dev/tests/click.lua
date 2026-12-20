@@ -51,8 +51,8 @@ env.UnitClass = function(unit) if unit == "player" then return "Priest", "PRIEST
 local reactions = { party1 = "friendly", target = "hostile" }
 env.UnitCanAssist = function(_, unit) return reactions[unit] == "friendly" end
 env.UnitCanAttack = function(_, unit) return reactions[unit] == "hostile" end
-env.GetActiveTalentGroup = function() return state.group end
-env.GetNumTalentGroups = function() return state.groups end
+env.C_SpecializationInfo = { GetActiveSpecGroup = function() return state.group end }
+env.GetNumSpecGroups = function() return state.groups end
 
 -- Spells: what the client knows by ID, and what the spellbook holds.
 local SPELLS = { [2061] = "Flash Heal", [2050] = "Lesser Heal", [2060] = "Greater Heal", [2054] = "Heal",

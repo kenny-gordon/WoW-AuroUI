@@ -353,7 +353,7 @@ local function location()
     zone = zone or (type(GetZoneText) == "function" and SafeString(GetZoneText()) or nil)
     zone = zone or lastZone or "..."
     if zone ~= "..." then lastZone = zone end
-    local zonePvP = (C_PvP and C_PvP.GetZonePVPInfo) or rawget(_G, "GetZonePVPInfo")
+    local zonePvP = C_PvP and C_PvP.GetZonePVPInfo
     local okPvP, pvp = call(zonePvP)
     pvp = okPvP and SafeString(pvp) or nil
     return zone, PVP[pvp or ""] or YELLOW

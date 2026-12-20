@@ -76,7 +76,7 @@ env.LOCALIZED_CLASS_NAMES_MALE = { MAGE = "Mage", WARRIOR = "Warrior" }
 env.GetMinimapZoneText = function() return "Goldshire" end
 env.GetZoneText = function() return "Elwynn Forest" end
 env.GetSubZoneText = function() return "Goldshire" end
-env.GetZonePVPInfo = function() return state.pvp end
+env.C_PvP = { GetZonePVPInfo = function() return state.pvp end }
 env.C_Map = {
     GetBestMapForUnit = function() return 1429 end,
     GetPlayerMapPosition = function() return { GetXY = function() return 0.4531, 0.6208 end } end,

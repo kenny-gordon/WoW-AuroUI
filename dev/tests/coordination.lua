@@ -33,8 +33,8 @@ env.UnitExists = function(unit) return unit == "player" or unit == "target" end
 env.UnitHealth = function(unit) if unit == "target" then return SECRET end return 5000 end
 env.UnitHealthMax = function() return 5000 end
 env.UnitPower = function() return 100 end
-env.GetNumTalentGroups = function() return 2 end
-env.GetActiveTalentGroup = function() return 1 end
+env.GetNumSpecGroups = function() return 2 end
+env.C_SpecializationInfo = { GetActiveSpecGroup = function() return 1 end }
 -- Addon memory and CPU.
 local memory = { AuroEngine = 900, Planner = 120, Builder = 300 }
 local cpu = { AuroEngine = 40, Planner = 75, Builder = 10 }

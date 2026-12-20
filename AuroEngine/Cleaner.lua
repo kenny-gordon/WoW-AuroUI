@@ -38,9 +38,9 @@ Cleaner.groups = {
                        "Boss3TargetFrame", "Boss4TargetFrame", "Boss5TargetFrame" }, unit = UNIT },
     party        = { names = { "PartyFrame", "CompactPartyFrame" }, unit = UNIT },
     raid         = { names = { "CompactRaidFrameContainer" }, unit = UNIT },
-    castbar      = { names = { "PlayerCastingBarFrame", "CastingBarFrame" }, unit = UNIT },
+    castbar      = { names = { "PlayerCastingBarFrame" }, unit = UNIT },
     -- Breath, fatigue and feign death timers; they keep their events.
-    mirrorTimers = { names = { "MirrorTimerContainer", "MirrorTimer1", "MirrorTimer2", "MirrorTimer3" } },
+    mirrorTimers = { names = { "MirrorTimerContainer" } },
     -- Keeps its events, so it comes back working.
     raidManager  = { names = { "CompactRaidFrameManager" } },
     -- Hidden aura frames that kept running their own updates raised "secret
@@ -49,7 +49,7 @@ Cleaner.groups = {
                      events = { "UNIT_AURA", "GROUP_ROSTER_UPDATE", "PLAYER_SPECIALIZATION_CHANGED",
                          "PLAYER_ENTERING_WORLD", "PLAYER_IN_COMBAT_CHANGED", "WEAPON_ENCHANT_CHANGED",
                          "WEAPON_SLOT_CHANGED" } },
-    bars         = { names = { "MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight",
+    bars         = { names = { "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight",
                        "MultiBarLeft", "MultiBarRight", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar",
                        "PetActionBar" } },
     bags         = { names = { "BagsBar", "MicroMenu" } },

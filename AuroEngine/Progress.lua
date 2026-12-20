@@ -79,14 +79,10 @@ end
 
 -- The watched faction: { name, current, max, reaction, standing, color, id }.
 function Progress:Reputation()
-    local name, reaction, low, high, value, id
     local data = C_Reputation and call(C_Reputation.GetWatchedFactionData)
-    if type(data) == "table" and engine.CanAccessTable(data) then
-        name, reaction, low, high, value, id = data.name, data.reaction, data.currentReactionThreshold,
-            data.nextReactionThreshold, data.currentStanding, data.factionID
-    else
-        name, reaction, low, high, value, id = call(GetWatchedFactionInfo)
-    end
+    if not (type(data) == "table" and engine.CanAccessTable(data)) then return nil end
+    local name, reaction, low, high, value, id = data.name, data.reaction, data.currentReactionThreshold,
+        data.nextReactionThreshold, data.currentStanding, data.factionID
     name = SafeString(name)
     if not name then return nil end
     reaction = SafeNumber(reaction, 4)
