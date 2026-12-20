@@ -3,7 +3,7 @@
 ## Notes: Guild bank ledger for AuroUI: gold and items in and out, rankings, a budget and optional sharing.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0-dev
+## Version: 0.1.0
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
 

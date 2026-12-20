@@ -88,7 +88,7 @@ Note the client build (from `/auro probe`) next to the tick.
 ## Versions and releases
 
 - Every addon's TOC carries the same `## Version`. Development builds end in
-  `-dev` (now `0.1.0-dev`). Releases are plain `X.Y.Z`.
+  `-dev` (for example `0.2.0-dev`). Releases are plain `X.Y.Z`.
 - A module's `version` field is the shape of its saved settings. Bump it, and
   add a `migrate`, only when a released shape changes.
 - To release: set every TOC to `X.Y.Z`, commit, then tag `vX.Y.Z` and push the
