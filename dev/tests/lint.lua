@@ -38,8 +38,10 @@ local allowedGlobals = {
     AuroAlts = {},
     AuroFishing = {},
     AuroGuild = {},
-    -- The TomTom interface other addons call, and TomTom's name for the arrow.
-    AuroNavigation = { TomTom = true, TomTomCrazyArrow = true },
+    -- The TomTom interface other addons call, TomTom's name for the arrow,
+    -- and the key binding (Bindings.xml) with its names.
+    AuroNavigation = { TomTom = true, TomTomCrazyArrow = true, AuroNavigation_FollowTarget = true,
+        BINDING_HEADER_AURONAVIGATION = true, BINDING_NAME_AURONAVIGATION_FOLLOW_TARGET = true },
 }
 
 local function tocFiles(addon)

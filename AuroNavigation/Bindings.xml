@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="AURONAVIGATION_FOLLOW_TARGET" header="AURONAVIGATION" category="ADDONS">
+        AuroNavigation_FollowTarget()
+    </Binding>
+</Bindings>

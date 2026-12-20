@@ -166,6 +166,15 @@ Nothing else is sent to other players.
   closest quest you track. It reads the game's own quest markers, so no
   quest addon is needed. A waypoint you set keeps the arrow until you focus
   a quest. Not yet checked in game.
+- **Group members (AuroNavigation)**: right-click a party or raid member's
+  frame and pick **Navigate to**: the arrow follows them as they move, until
+  they leave the group, you pick **Stop navigating**, or you type
+  `/auro nav stop`. It works with any unit frames that open the game's own
+  right-click menu: Blizzard's, AuroFrames' and most other addons'. You can
+  also type `/auro nav <name>` or `/auro nav target`, or set the key binding
+  **Navigate to your target** (Key Bindings, under AddOns). The game hides
+  group members' positions inside dungeons and raids, so there the arrow
+  points to where they were last seen. Not yet checked in game.
 - **Routes (AuroNavigation)** are optional. They need two free addons from
   CurseForge, FarstriderLib and FarstriderLib Data. AuroNavigation's
   settings page (under Routes) and `/auro report` show, for each, whether
