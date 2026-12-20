@@ -35,9 +35,10 @@ the smaller modules come in later sessions.
 ### Step 1. First login (5 minutes)
 
 - Log in. Expect no errors, at most one chat line about settings being
-  reset, and the welcome window. Read it: is it clear what to do next? Try
-  each button (`/auro welcome` brings it back), then `/reload`: it stays
-  closed.
+  reset, and the welcome window a few seconds after the loading screen.
+  Read it: is it clear what to do next? Go through it: tick a module, try
+  Turn on everything, pick a layout, then Done. `/reload`: it stays closed.
+  `/auro welcome` brings it back.
 - `/auro` opens the settings window on the Overview page.
 - `/auro probe`: a copy window opens. Copy it and keep it to send with your
   results; it shows what the client offers AuroUI.

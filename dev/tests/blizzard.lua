@@ -87,6 +87,8 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     end
     chunk("AuroEngine", engine)
 end
+-- The welcome's login timer is tested in engine.lua; it would count here.
+engine.Welcome.ShowIfNew = function() end
 local Cleaner, Layout, EditMode = engine.Cleaner, engine.Layout, engine.EditMode
 local hiddenParent = Cleaner.hiddenParent
 

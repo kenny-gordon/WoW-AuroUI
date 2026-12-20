@@ -424,6 +424,22 @@ function engine:SetModuleEnabled(name, enabled)
     return ok, state
 end
 
+-- Turns every module on or off at once. Returns how many changed; modules
+-- that wait for combat or a reload say so in chat as usual.
+function engine:SetAllModulesEnabled(enabled)
+    if not self.ace then return 0 end
+    local changed = 0
+    for _, module in ipairs(order) do
+        if self:IsModuleEnabled(module.name) ~= (enabled and true or false) then
+            self.settings.modules[module.name] = enabled and true or false
+            self:ReconcileModule(module)
+            changed = changed + 1
+        end
+    end
+    self:RefreshOptions()
+    return changed
+end
+
 -- One sentence for the result of a module switch, for chat and the window.
 function engine:ModuleSwitchMessage(name, on, ok, state)
     name = self:ModuleTitle(name)

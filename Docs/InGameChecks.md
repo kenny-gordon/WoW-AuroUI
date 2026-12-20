@@ -21,10 +21,11 @@ so on). [Status.md](Status.md) adds the ticks up per module.
 
 Not yet run.
 
-- [ ] First login with no saved data: no errors, and the welcome window opens.
-  Its buttons open the Overview, the Layout page and the guide link. It
-  stays closed at the next login; `/auro welcome` shows it again. `/auro`
-  opens the settings window on the Overview page.
+- [ ] First login with no saved data: no errors, and the welcome opens a few
+  seconds later. Its module ticks, Turn on everything and layout buttons
+  work inside it. After Done or Skip it stays closed at the next login;
+  `/auro welcome` shows it again. `/auro` opens the settings window on the
+  Overview page.
 - [x] (build 71542) `/auro unlock` shows a labeled mover over each AuroFrames frame and the
   Grid, Snap and Lock toolbar.
 - [x] (build 71542) Dragging a mover moves its frame. After `/reload`, the frame is still there.

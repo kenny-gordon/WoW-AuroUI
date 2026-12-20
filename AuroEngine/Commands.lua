@@ -115,7 +115,7 @@ SlashCmdList.AUROENGINE = function(message)
             .. " /auro positions [module] resets positions;"
             .. " /auro layout aurochs|classic|modern picks a layout.")
         say("Each module's command also works as /a<command>, such as /abags or /achat, unless another addon uses it.")
-        say("/auro modules lists modules; /auro enable|disable <module> turns one on or off;"
+        say("/auro modules lists modules; /auro enable|disable <module|all> turns modules on or off;"
             .. " /auro allow <module> runs one that a conflict paused.")
         say("/auro export shows this profile as text to share; /auro import adds a pasted profile.")
         say("/auro minimap shows or hides the minimap button; /auro controls shows every AuroUI control.")
@@ -179,8 +179,13 @@ SlashCmdList.AUROENGINE = function(message)
         end
     elseif command == "enable" or command == "disable" then
         local name = findModule(rest)
-        if not name then
-            say("use /auro " .. command .. " <module>; /auro modules lists them.")
+        if rest:lower() == "all" then
+            local on = command == "enable"
+            local changed = engine:SetAllModulesEnabled(on)
+            say(changed == 0 and ("every module is already " .. (on and "on." or "off."))
+                or ((on and "turned on " or "turned off ") .. changed .. " module(s)."))
+        elseif not name then
+            say("use /auro " .. command .. " <module> or all; /auro modules lists them.")
         else
             engine.modules[name]:SetEnabled(command == "enable")
         end
