@@ -5,11 +5,17 @@ This guide covers using AuroUI in game. AuroUI is in development: see
 
 ## First login
 
-The first time you log in with AuroUI, a welcome window opens. Nothing is on
-yet, so your game looks the same until you turn modules on. The window offers
-three ways to start: **Choose modules** (the Overview), **Pick a layout** and
-**Read the guide** (a link to this page to copy). It shows once per account;
-`/auro welcome` shows it again.
+A few seconds after your first login with AuroUI, a welcome window opens.
+Nothing is on yet, so your game looks the same until you turn modules on. The
+welcome walks you through two steps:
+
+1. **Choose modules.** Tick the ones you want, or **Turn on everything**.
+2. **Pick a layout.** Aurochs (AuroUI's own), Blizzard Classic or Blizzard
+   Modern.
+
+The last page links to this guide and the settings. Finishing or skipping the
+welcome stops it showing at login (once per account). Closing it with Escape
+does not, so it comes back next time. `/auro welcome` shows it again.
 
 ## The settings window
 
@@ -30,7 +36,8 @@ Options > AddOns. `/auro minimap` hides the minimap button.
   to end.
 
 Turn modules on and off with `/auro enable <module>` and
-`/auro disable <module>`. `<module>` can be the addon name (AuroFrames), the
+`/auro disable <module>`, or all of them with `/auro enable all` and
+`/auro disable all`. The Overview's **Turn all on** button does the same. `<module>` can be the addon name (AuroFrames), the
 page title (Unit Frames) or its command (frames). `/auro modules` lists each
 module's state. If another addon does the same job, the AuroUI module pauses;
 `/auro allow <module>` lets it run anyway on this character.

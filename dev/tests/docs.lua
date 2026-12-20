@@ -77,7 +77,9 @@ local function checkCommand(doc, number, words)
         return
     end
     if engineCommands[first] then
-        if TAKES_MODULE[first] and second and not second:match("^<") and not moduleWords[second:lower()] then
+        local all = (first == "enable" or first == "disable") and second == "all"
+        if TAKES_MODULE[first] and second and not second:match("^<") and not all
+            and not moduleWords[second:lower()] then
             problem(doc, number, "/auro " .. first .. " " .. second .. ": no module is called " .. second)
         end
     elseif moduleByCommand[first] then

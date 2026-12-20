@@ -19,8 +19,8 @@ turn them off again from the same place.
 3. Log in. A welcome window explains where to start. `/auro` opens the
    settings window at any time.
 
-Modules start **off**. Turn one on in the `/auro` window's Overview, or with
-`/auro enable <module>`.
+Modules start **off**. Turn them on in the welcome, in the `/auro` window's
+Overview, or with `/auro enable <module>` (`/auro enable all` for everything).
 
 ## Modules
 
