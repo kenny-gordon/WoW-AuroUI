@@ -74,9 +74,13 @@ node dev\tools\sync-libauro.js
 node dev\tools\sync-libauro.js --check
 ```
 
-Run LibAuro's tests before updating the embedded copy. The original source
-revision is recorded in the sibling library's README; a release pin and
-packaging workflow have not yet been established.
+Run LibAuro's tests before updating the embedded copy, then record the new
+tree in `dev/libauro.pin`; releases refuse an embedded copy that differs.
+
+**Releases.** Pushing a tag `vX.Y.Z` runs every suite, checks that every TOC
+says `X.Y.Z` and that LibAuro matches its pin, and publishes an archive with
+only the addon folders at its root. `lua dev/tools/release.lua check` runs the
+same checks locally.
 
 Run the suite checks from the suite repository root. The communication test
 includes its own copy of the MIT-licensed LibAuro test harness, so the suite
@@ -133,6 +137,7 @@ lua dev\tests\menus.lua
 lua dev\tests\docs.lua
 lua dev\tests\eol.lua
 lua dev\tests\lint.lua
+lua dev\tests\release.lua
 ```
 
 `runtime.lua` loads the real TOCs and checks the module contract every module
