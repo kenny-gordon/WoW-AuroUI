@@ -38,7 +38,7 @@ local owner, button, pending
 -- What the player has ------------------------------------------------------------------------
 
 local function itemInfo(item)
-    local get = (C_Item and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+    local get = C_Item and C_Item.GetItemInfoInstant
     if type(get) ~= "function" then return nil end
     local ok, _, _, _, _, _, classID, subclassID = pcall(get, item)
     if not ok then return nil end
@@ -77,7 +77,7 @@ function fishing:Skill()
 end
 
 local function count(item)
-    local get = (C_Item and C_Item.GetItemCount) or rawget(_G, "GetItemCount")
+    local get = C_Item and C_Item.GetItemCount
     if type(get) ~= "function" then return 0 end
     local ok, value = pcall(get, item)
     return ok and SafeNumber(value, 0) or 0

@@ -52,10 +52,6 @@ local TWO_HAND = { INVTYPE_2HWEAPON = true, INVTYPE_RANGED = true, INVTYPE_RANGE
 local function itemLevel(item)
     if C_Item and C_Item.GetDetailedItemLevelInfo then
         local ok, level = pcall(C_Item.GetDetailedItemLevelInfo, item)
-        if ok and SafeNumber(level) then return level end
-    end
-    if GetItemInfo then
-        local ok, _, _, _, level = pcall(GetItemInfo, item)
         if ok then return SafeNumber(level) end
     end
 end
@@ -63,11 +59,8 @@ end
 local function equipLoc(item)
     if C_Item and C_Item.GetItemInfoInstant then
         local ok, _, _, _, loc = pcall(C_Item.GetItemInfoInstant, item)
-        if ok and SafeString(loc) then return loc end
+        if ok then return SafeString(loc) end
     end
-    if not GetItemInfo then return nil end
-    local ok, _, _, _, _, _, _, _, _, loc = pcall(GetItemInfo, item)
-    return ok and SafeString(loc) or nil
 end
 
 -- The average over every gear slot, as the character sheet counts it: an

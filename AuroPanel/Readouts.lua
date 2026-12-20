@@ -225,7 +225,7 @@ local function ammoEquipped()
     if type(GetInventoryItemID) ~= "function" then return false end
     local id = GetInventoryItemID("player", AMMO_SLOT)
     if id == nil or IsSecret(id) then return false end
-    local instant = (C_Item and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+    local instant = C_Item and C_Item.GetItemInfoInstant
     if type(instant) ~= "function" then return false end
     local ok, _, _, _, _, _, classID = pcall(instant, id)
     return ok and classID == PROJECTILE
@@ -250,7 +250,7 @@ local function ammoTooltip(add)
 end
 
 local function shardCount()
-    local getCount = (C_Item and C_Item.GetItemCount) or rawget(_G, "GetItemCount")
+    local getCount = C_Item and C_Item.GetItemCount
     assert(type(getCount) == "function", "The item count API is not available.")
     return number(getCount(SOUL_SHARD))
 end
@@ -534,7 +534,7 @@ panel.readouts = {
       hint = "Click: character window", click = toggle({ "ToggleCharacter", "PaperDollFrame" }) },
     { id = "shards", label = "Soul shards", get = shards,
       tooltip = function(add) add("Soul shards in bags", tostring(shardCount())) end, events = { "BAG_UPDATE_DELAYED" },
-      supported = function() return playerClass() == "WARLOCK" and (has("C_Item.GetItemCount") or has("GetItemCount")) end,
+      supported = function() return playerClass() == "WARLOCK" and has("C_Item.GetItemCount") end,
       desc = "Soul shards in your bags. Warlocks only.", hint = "Click: open bags", click = toggleBags },
     { id = "performance", label = "Performance", get = performance, tooltip = performanceTooltip, periodic = true,
       supported = function() return has("GetFramerate", "GetNetStats") end,

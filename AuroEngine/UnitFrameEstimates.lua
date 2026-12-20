@@ -61,7 +61,7 @@ function Estimates.Parse(text)
 end
 
 local function describe(id)
-    local api = type(C_Spell) == "table" and C_Spell.GetSpellDescription or GetSpellDescription
+    local api = type(C_Spell) == "table" and C_Spell.GetSpellDescription
     if type(api) ~= "function" then return nil end
     local ok, text = pcall(api, id)
     if ok and not isSecret(text) and type(text) == "string" and text ~= "" then return text end
