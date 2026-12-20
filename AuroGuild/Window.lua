@@ -1,7 +1,8 @@
 -- AuroGuild's dashboard (GLD-02, GLD-03): Overview (cards, cash-flow chart,
--- rankings), Members, Ledger and Items, with the period, source, gold or
+-- rankings), Members, Ledger, Items and Contents (GLD-06, Contents.lua), with
+-- the period, source, gold or
 -- items, search and member filters; the footer has the scan status, Refresh,
--- Sync now, Auto sync and the budget. A Guild ledger button sits under
+-- Sync now, Auto sync, Export and the budget. A Guild ledger button sits under
 -- Blizzard's guild bank (AuroGuild's own button, anchored there).
 local addonName, guild = ...
 local engine = AuroEngine
@@ -17,6 +18,7 @@ local formatDate = date
 guild.TABS = {
     { id = "overview", label = "Overview" }, { id = "members", label = "Members" },
     { id = "ledger", label = "Ledger" }, { id = "items", label = "Items" },
+    { id = "contents", label = "Contents" },
 }
 guild.PERIODS = { { value = 7, label = "7 days" }, { value = 30, label = "30 days" }, { value = 0, label = "Everything" } }
 guild.SOURCES = { { value = "all", label = "Local + shared" }, { value = "local", label = "Local only" } }
@@ -122,6 +124,8 @@ function guild:Rows(tab)
                     flow == "out" and amount or "", entry.localSeen == false and "Shared" or "Local" },
                 roles = { "muted", "text", "text", "text", "accent", "warning", "muted" } }
         end
+    elseif tab == "contents" then
+        return self:ContentRows(record, matches)
     elseif tab == "items" then
         local items = {}
         for _, item in pairs(summary.items) do
@@ -172,7 +176,9 @@ local COLUMNS = {
         { label = "Source", width = 50 } },
     items = { { label = "Item" }, { label = "Deposited", width = 80, align = "RIGHT" },
         { label = "Withdrawn", width = 80, align = "RIGHT" }, { label = "Net", width = 70, align = "RIGHT" } },
+    contents = { { label = "Item" }, { label = "Count", width = 70, align = "RIGHT" }, { label = "Tabs", width = 260 } },
 }
+guild.COLUMNS = COLUMNS
 
 -- Window --------------------------------------------------------------------------------------
 
@@ -195,6 +201,16 @@ local function rowTooltip(tooltip, item)
         end
     elseif itemID(entry) and tooltip.SetItemByID then
         tooltip:SetItemByID(itemID(entry))
+        if item.contents then contentsNote(tooltip, item.contents) end
+    end
+end
+
+function guild.CurrentTab() return view().tab end
+
+local function contentsNote(tooltip, row)
+    tooltip:AddLine(" ")
+    for _, where in ipairs(row.tabs) do
+        tooltip:AddDoubleLine(where.name, tostring(where.count), 0.8, 0.8, 0.8, 1, 1, 1)
     end
 end
 
@@ -265,8 +281,10 @@ function guild:Refresh()
         row.tooltip = rowTooltip
         if row.member then row.onClick = function() selectMember(row.member) end end
     end
-    list:SetEmptyText(record and "Nothing recorded for this view yet. Open the guild bank to scan its logs."
-        or "Join a guild to record its bank.")
+    local empty = saved.tab == "contents"
+        and "No tabs recorded yet. Open the guild bank and click each tab once to record what it holds."
+        or "Nothing recorded for this view yet. Open the guild bank to scan its logs."
+    list:SetEmptyText(record and empty or "Join a guild to record its bank.")
     list:SetItems(rows)
     local sync = self.sync
     footer.status:SetText((sync and sync.status) or self.status or "")
@@ -452,8 +470,12 @@ local function build()
     end)
     UI.Tooltip(footer.budget, "Seven-day budget", "Gold out allowed over seven days, as a reminder only; "
         .. "it never blocks a withdrawal. 0 turns it off.")
+    footer.export = UI.Button(footer, "Export", 70, 24, function() guild:Export() end)
+    footer.export:SetPoint("LEFT", footer.auto, "RIGHT", 6, 0)
+    UI.Tooltip(footer.export, "Export", "This view as comma-separated text to copy into a spreadsheet "
+        .. "(/auro guild export).")
     footer.status = UI.Text(footer, "", "small", "muted")
-    footer.status:SetPoint("LEFT", footer.auto, "RIGHT", 10, 0)
+    footer.status:SetPoint("LEFT", footer.export, "RIGHT", 10, 0)
     footer.status:SetPoint("RIGHT", footer.budget, "LEFT", -10, 0)
     footer.status:SetJustifyH("LEFT")
 end

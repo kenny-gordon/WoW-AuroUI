@@ -178,6 +178,7 @@ env.C_TradeSkillUI = {
         return recipe and { name = recipe.name, learned = true, icon = 5 }
     end,
     GetRecipeOutputItemData = function(id) return { itemID = state.recipes[id].item } end,
+    GetRecipeCooldown = function(id) return state.recipes[id].cooldown end,
     GetRecipeSchematic = function(id)
         local slots = {}
         for i, reagent in ipairs(state.recipes[id].reagents) do
@@ -284,7 +285,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Data", "Window", "Tooltip", "Core" }) do
+for _, file in ipairs({ "Data", "Cooldowns", "Window", "Tooltip", "Core" }) do
     load("AuroAlts/" .. file .. ".lua", "AuroAlts", alts)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -424,6 +425,38 @@ fire("TRADE_SKILL_LIST_UPDATE")
 runTimers()
 assert(char.professions.Tailoring.recipes[2963], "an empty list while loading keeps the recipes")
 state.recipes = recipes
+
+-- Cooldowns (ALT-08): recorded with the recipes, counted down, said once when ready.
+state.recipes[18560] = { name = "Mooncloth", item = 14342, reagents = { { 14256, 2 } }, cooldown = 3600 }
+fire("TRADE_SKILL_LIST_UPDATE")
+runTimers()
+local mooncloth = char.cooldowns.Mooncloth
+assert(mooncloth and mooncloth.profession == "Tailoring" and mooncloth.readyAt == state.now + 3600, "recorded")
+assert(not char.cooldowns["Bolt of Linen Cloth"], "recipes without a cooldown are not")
+local scope = Data.Scope(alts.data, KEY)
+local listed = Data.Cooldowns(scope, nil, { key = "left" })
+assert(#listed == 1 and listed[1].left == 3600, "listed")
+assert(#Data.Cooldowns(scope, "moon") == 1 and #Data.Cooldowns(scope, "zzz") == 0, "search")
+state.output = {}
+assert(alts.CooldownReminder() == 0, "nothing ready yet")
+state.recipes[18560].cooldown = 0
+fire("TRADE_SKILL_LIST_UPDATE")
+runTimers()
+assert(char.cooldowns.Mooncloth.readyAt <= state.now, "seen ready again: kept, marked ready")
+assert(alts.CooldownReminder() == 1 and hasOutput("ready again: Mooncloth"), "said when ready")
+assert(alts.CooldownReminder() == 0, "once")
+assert(engine:SetOption("AuroAlts", "cooldownReminder", false))
+state.recipes[18560].cooldown = 60
+fire("TRADE_SKILL_LIST_UPDATE")
+runTimers()
+state.now = state.now + 61
+assert(alts.CooldownReminder() == 0, "off")
+assert(engine:SetOption("AuroAlts", "cooldownReminder", true))
+-- Unlearned: it goes.
+state.recipes[18560] = nil
+fire("TRADE_SKILL_LIST_UPDATE")
+runTimers()
+assert(not char.cooldowns.Mooncloth, "an unlearned recipe's cooldown goes")
 state.linked = true
 state.open = { professionName = "Alchemy", skillLevel = 300, maxSkillLevel = 300 }
 fire("TRADE_SKILL_SHOW")
@@ -526,6 +559,14 @@ assert(engine:SetOption("AuroAlts", "tooltipCounts", false))
 showItem(2589)
 assert(not hasTip("Bank1"), "counts off")
 assert(engine:SetOption("AuroAlts", "tooltipCounts", true))
+assert(engine:SetOption("AuroAlts", "tooltipInCombat", false))
+state.combat = true
+showItem(2589)
+assert(not hasTip("Bank1"), "kept out of combat tooltips")
+state.combat = false
+showItem(2589)
+assert(hasTip("Bank1"), "back after combat")
+assert(engine:SetOption("AuroAlts", "tooltipInCombat", true))
 alts.data.chars["Bank1-Test Realm"].faction = "Horde"
 assert(engine:SetOption("AuroAlts", "tooltipFaction", "same"))
 showItem(2589)
@@ -635,6 +676,11 @@ Window.SelectTab("lockouts")
 assert(rowFor("Molten Core") and rowFor("Molten Core").cells[3]:find("Alt", 1, true), "free max-level characters")
 Window.SelectTab("professions")
 assert(rowFor("Tailoring"), "professions")
+char.cooldowns["Transmute: Arcanite"] = { profession = "Alchemy", readyAt = state.now + 90000 }
+Window.SelectTab("cooldowns")
+assert(rowFor("Transmute: Arcanite") and rowFor("Transmute: Arcanite").cells[4] == "1d 1h", "the Cooldowns tab")
+char.cooldowns["Transmute: Arcanite"] = nil
+Window.SelectTab("professions")
 frame.expandAll:Click()
 assert(rowFor("Bolt of Linen Cloth"), "expand all")
 
@@ -714,6 +760,8 @@ command("recipes")
 assert(frame:IsShown() and Window.state.tab == "recipes", "recipes opens that tab")
 command("lockouts")
 assert(Window.state.tab == "lockouts", "lockouts too")
+command("cooldowns")
+assert(Window.state.tab == "cooldowns", "and cooldowns")
 command("nonsense")
 assert(hasOutput("use /auro alts [show]"), "usage")
 frame:Hide()
@@ -774,6 +822,7 @@ tip:SetOwner(env.UIParent)
 tip:Show()
 command("disable")
 assert(not alts.active and not frame:IsShown(), "off closes the window")
+assert(engine.Layout:GetShared("altInventories") == nil, "the provider goes when off")
 assert(tip:IsShown(), "and leaves other tooltips alone")
 state.output = {}
 command("gold")
@@ -794,6 +843,11 @@ assert(alts.outgoing == nil, "no mail capture while off")
 command("enable")
 runTimers()
 assert(alts.active and char.gold == 99, "on again records at once")
+-- AuroBags reads other characters' bags through the shared provider.
+local provider = engine.Layout:GetShared("altInventories")
+local others, lookup = provider()
+assert(#others >= 1 and others[1].key == ALT and others[1].bags and lookup(2589), "the inventories provider")
+for _, other in ipairs(others) do assert(other.key ~= KEY, "not the character played") end
 alts.Tooltip.Install()
 assert(#state.postCalls == 1, "the post-call is never registered twice")
 assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))

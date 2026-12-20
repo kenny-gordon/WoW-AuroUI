@@ -97,6 +97,12 @@ function bags:VisualOrder(records)
         if record.info then visual[#visual + 1] = record else empties[#empties + 1] = record end
     end
     if db.order == "type" then bags.SortByType(visual) end
+    -- In sections (Sections.lua): grouped under headings; the empty slots last.
+    if db.order == "sections" then
+        for _, record in ipairs(visual) do record.section = self:SectionOf(record) end
+        bags:SortIntoSections(visual)
+        for _, record in ipairs(empties) do record.section = "empty" end
+    end
     if db.collapseEmpty then
         local first = {}
         for _, record in ipairs(empties) do
@@ -154,8 +160,8 @@ end
 
 local function minWidth(window)
     local header = measure(window.title:GetStringWidth()) + Px(90) + measure(window.sort:GetWidth())
-        + measure(window.close:GetWidth())
-        + Px(PAD * 2 + GAP * 3)
+        + measure(window.others:GetWidth()) + measure(window.close:GetWidth())
+        + Px(PAD * 2 + GAP * 4)
     if window.junk:IsShown() then header = header + measure(window.junk:GetWidth()) + Px(GAP) end
     local footer = measure(window.free:GetStringWidth()) + measure(window.items:GetStringWidth())
         + measure(window.money:GetStringWidth())
@@ -319,7 +325,7 @@ function bags:UpdateHeader()
     window.junk:SetShown(junk and true or false)
     window.junk:SetText(self:CursorHasItem() and "Junk" or "Sell")
     window.sort:SetEnabled(self:CanSort())
-    local anchor = junk and window.junk or window.sort
+    local anchor = junk and window.junk or window.others
     window.search:ClearAllPoints()
     window.search:SetPoint("LEFT", window.title, "RIGHT", Px(8), 0)
     window.search:SetPoint("RIGHT", anchor, "LEFT", -Px(GAP + 2), 0)
@@ -404,12 +410,20 @@ function bags:CreateWindow()
         return "Blizzard's bag cleanup. Not in combat."
     end)
 
+    -- Other characters' bags and bank (Others.lua), from AuroAlts' records.
+    window.others = UI.Button(window, "Alts", 40, 20, function() bags:ToggleOthers() end)
+    window.others:SetPoint("RIGHT", window.sort, "LEFT", -Px(GAP), 0)
+    UI.Tooltip(window.others, "Other characters", function()
+        if not bags.OtherCharacters() then return "Turn on AuroAlts to see your other characters' bags and bank." end
+        return "What your other characters held in their bags and bank when last seen. Also /auro bags alts."
+    end)
+
     -- Sells junk at a merchant; with an item on the cursor it is a drop
     -- target that marks the item as junk, or unmarks it.
     window.junk = UI.Button(window, "Sell", 40, 20, function()
         if not bags:DropJunk() then bags:SellJunk() end
     end)
-    window.junk:SetPoint("RIGHT", window.sort, "LEFT", -Px(GAP), 0)
+    window.junk:SetPoint("RIGHT", window.others, "LEFT", -Px(GAP), 0)
     window.junk:SetScript("OnReceiveDrag", function() bags:DropJunk() end)
     window.junk:Hide()
     UI.Tooltip(window.junk, function()
@@ -429,7 +443,7 @@ function bags:CreateWindow()
     window.search:HookScript("OnTextChanged", function(box) bags:SetSearch(box:GetText()) end)
     window.search:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
     UI.Tooltip(window.search, "Search", "Part of a name, or keywords: gear, weapon, armor, consumable, trade, "
-        .. "reagent, recipe, quest, key, junk, bound, boe, rare+ or ilvl>50. The rest dims.")
+        .. "reagent, recipe, quest, key, junk, bound, boe, set, upgrade, rare+ or ilvl>50. The rest dims.")
 
     window.tabBar = CreateFrame("Frame", nil, window)
     window.tabBar.buttons = {}
@@ -452,7 +466,7 @@ function bags:CreateWindow()
     UI.Tooltip(itemsHit, "Items", function() return window.itemsDetail or "" end)
     itemsHit:EnableMouse(true)
 
-    window.slots, window.pool = {}, {}
+    window.slots, window.pool, window.sectionLabels = {}, {}, {}
     self:PlaceWindow()
     return window
 end
@@ -499,6 +513,7 @@ function bags:Layout()
     local n, perRow = window.slotCount or 0, db.perRow
     local size, spacing = Px(db.slotSize), Px(db.spacing)
     local gridWidth = perRow * size + (perRow - 1) * spacing
+    local breaks = window.sectionBreaks or {}
     -- A tab with few items keeps the full width; switching tabs changes only the height.
     local filtered = self.activeTab ~= nil and self.activeTab ~= "all"
     local width = math.max((n > 0 or filtered) and gridWidth + Px(PAD * 2) or 0, minWidth(window))
@@ -507,14 +522,34 @@ function bags:Layout()
     window.tabBar:SetPoint("TOPLEFT", Px(PAD), -header)
     window.grid:ClearAllPoints()
     window.grid:SetPoint("TOPLEFT", Px(PAD), -(header + tabs))
+    -- Each section starts a row of its own under its heading.
+    local labels = window.sectionLabels
+    for _, label in ipairs(labels) do label:Hide() end
+    local labelHeight = Px(db.fontSize + 6)
+    local column, y, used = 0, 0, 0
     for i = 1, n do
+        local heading = breaks[i]
+        if heading then
+            if column > 0 then column, y = 0, y + size + spacing end
+            used = used + 1
+            local label = labels[used]
+            if not label then
+                label = UI.Text(window.grid, "", "small", "muted")
+                labels[used] = label
+            end
+            label:SetText(heading)
+            label:ClearAllPoints()
+            label:SetPoint("TOPLEFT", window.grid, "TOPLEFT", Px(1), -(y + Px(2)))
+            label:Show()
+            y = y + labelHeight
+        end
         local button = window.slots[i]
         button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", window.grid, "TOPLEFT", ((i - 1) % perRow) * (size + spacing),
-            -math.floor((i - 1) / perRow) * (size + spacing))
+        button:SetPoint("TOPLEFT", window.grid, "TOPLEFT", column * (size + spacing), -y)
+        column = column + 1
+        if column == perRow and i < n then column, y = 0, y + size + spacing end
     end
-    local rows = math.ceil(n / perRow)
-    local gridHeight = n > 0 and rows * size + (rows - 1) * spacing or 0
+    local gridHeight = n > 0 and y + size or 0
     window.grid:SetSize(math.max(gridWidth, 1), math.max(gridHeight, 1))
     window:SetSize(width, header + tabs + gridHeight + footer + Px(PAD))
 end
@@ -552,6 +587,7 @@ function bags:Rebuild()
     -- Removed bags, shrunk bags, the hidden keyring and folded empties.
     eachPooled(function(button) if not shown[button] then button:Hide() end end)
     window.slotCount = #visual
+    window.sectionBreaks = self.db.compact and self.db.order == "sections" and bags.SectionBreaks(visual) or nil
     self:UpdateBagBar()
     self:UpdateHeader()
     self:Layout()

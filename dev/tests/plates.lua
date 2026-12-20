@@ -323,7 +323,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Color", "Native", "Plate", "Core" }) do
+for _, file in ipairs({ "Color", "Units", "Native", "Plate", "Core" }) do
     load("AuroPlates/" .. file .. ".lua", "AuroPlates", plates)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -914,15 +914,64 @@ assert(hasOutput("refreshed 3 plates"), state.output[#state.output])
 command("nonsense")
 assert(hasOutput("use /auro plates"))
 
+-- Chosen mobs (PLT-14): their own color and size, by NPC ID ------------------------------------------------------
+
+local ogreNow = overlay("nameplate1")
+units.nameplate1.guid = "Creature-0-1-0-1-3000-00000A"
+command("unit color red")
+assert(hasOutput("target a mob first"), "needs a target")
+state.alias.target = "nameplate2"
+command("unit color red")
+assert(hasOutput("target a mob first"), "players can't be chosen")
+state.alias.target = "nameplate1"
+command("unit color red")
+assert(plates.db.units[3000] and plates.db.units[3000].name == "Ogre Brute", "kept by NPC ID")
+r, g, b = unpack(barColor("nameplate1"))
+assert(r == 0.9 and g == 0.15 and b == 0.15 and ogreNow.colorState == "unit", "its own color")
+command("unit color mauve")
+assert(hasOutput("use /auro plates unit color"), "known colors only")
+local before = ogreNow.width
+command("unit size 1.5")
+assert(plates.db.units[3000].scale == 1.5 and close(ogreNow.width, before * 1.5), "its own size")
+command("unit size 9")
+assert(hasOutput("use /auro plates unit size"), "within limits")
+-- Another copy of the same mob matches; a hidden GUID never does.
+units.nameplate6.guid = "Creature-0-1-0-2-3000-00000B"
+plates:RefreshAll()
+r, g, b = unpack(barColor("nameplate6"))
+assert(r == 0.9 and g == 0.15, "every copy")
+units.nameplate6.guid = secret
+plates:RefreshAll()
+assert(overlay("nameplate6").colorState ~= "unit", "a hidden GUID keeps the usual color")
+units.nameplate6.guid = "Creature-6"
+-- Tapped by others still shows grey.
+units.nameplate1.tapped = true
+plates:RefreshAll()
+assert(ogreNow.colorState == "tapped", "tapped comes first")
+units.nameplate1.tapped = nil
+state.output = {}
+command("unit list")
+assert(hasOutput("Ogre Brute (3000)") and hasOutput("size 1.50"), "the list")
+command("unit clear")
+assert(not plates.db.units[3000] and close(ogreNow.width, before) and ogreNow.colorState ~= "unit", "cleared")
+command("unit list")
+assert(hasOutput("no mobs have their own"))
+state.alias.target = nil
+units.nameplate1.guid = "Creature-1"
+plates:RefreshAll()
+
 -- Repair and profiles --------------------------------------------------------------------------------------------
 
 local damaged = { width = 900, castStyle = "native", threatRole = "healer", threatColors = { secure = "green" },
-    showTarget = "yes", nonTargetAlpha = 0 }
+    showTarget = "yes", nonTargetAlpha = 0, units = { [5] = { name = "A", scale = 9 }, [6] = { name = "B", scale = 1.2,
+    color = "red" }, x = {} } }
 local fixed = plates:Repair(damaged)
 assert(#fixed >= 6 and damaged.width == 110 and damaged.castStyle == "auro" and damaged.threatRole == "auto"
     and damaged.showTarget == true and damaged.nonTargetAlpha == 1 and damaged.threatColors.secure[2] == 0.80,
     table.concat(fixed, ","))
 assert(damaged.threatColors.aggro[1] == 1, "missing colors filled in")
+assert(not damaged.units[5] and damaged.units[6].scale == 1.2 and not damaged.units[6].color and not damaged.units.x,
+    "chosen mobs cleaned")
 set("width", 130)
 assert(engine:CreateProfile("Second"))
 runTimers()

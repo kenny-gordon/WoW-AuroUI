@@ -928,6 +928,13 @@ on from its page under Interface, or `/auro chat enable`.
 - [ ] Shift+wheel over chat jumps to the top or bottom.
 - [ ] `/auro chat disable`: Blizzard's chat art, font, tabs, edit box,
   buttons and fading come back without a reload.
+- [ ] Channel names (CHT-11): Trade and General lines read `[2. T]` and
+  `[1. G]`, keep their colors, and clicking the channel name still opens a
+  message to that channel. **Number only** shows `[2]`; **Blizzard's**
+  brings the full names back. Guild and party lines are unchanged.
+- [ ] Alt-click a player's name in chat (CHT-12): they get a group invite.
+  A plain click still opens a whisper. Turn **Alt-click a name to invite**
+  off: Alt-click does no more than Blizzard's click.
 - [ ] Taint: after a session with AuroChat on (combat, a dungeon, whispers,
   a new whisper tab, Edit Mode), send a message in every chat type; no
   `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
@@ -998,6 +1005,21 @@ on from its page under Interface, or `/auro bags enable`.
 - [ ] Buying a bank tab in Blizzard's bank works with the view open, and
   `taint.log` has no AuroBags entries.
 
+### Sections, upgrades and other characters (BAG-14 to BAG-16)
+
+- [ ] **Order** In sections: headings (Equipment, Consumables, Trade goods,
+  Quest, Other, Junk, Empty) with each group on its own rows. Loot
+  something in combat: the slots hold still and regroup after combat.
+- [ ] Gear with a higher item level than what you wear shows a green arrow.
+  Equip it: the arrow goes. Armor heavier than your class wears and a
+  one-hander while you hold a two-hander show none. Search `upgrade` keeps
+  only the arrowed items.
+- [ ] With AuroAlts on and a second character recorded (bags, and its bank
+  opened once), click **Alts**: that character's bags, by type, with
+  counts and a search; switch to Bank. Hover an item: its tooltip.
+  `/auro bags alts <name>` opens on that character. With AuroAlts off the
+  window says to turn it on.
+
 ## M13: AuroPlates
 
 AuroPlates is a new addon folder: add a junction `AddOns\AuroPlates` to this
@@ -1056,6 +1078,17 @@ on from its page under Interface, or `/auro plates enable`.
   purge or steal come first, in the accent border.
 - [ ] Only mine, the counts and the size change the row at once. Aura
   display Blizzard brings Blizzard's auras back.
+
+### Chosen mobs (PLT-14)
+
+- [ ] Target an enemy mob, `/auro plates unit color red` and
+  `/auro plates unit size 1.3`: its bar turns red and grows, and so does
+  every other copy of that mob. **Color my target** on the page picks any
+  color. Tapped copies still show grey.
+- [ ] `/auro plates unit list` names it; `/auro plates unit clear` (with it
+  targeted) puts it back. Targeting a player says it can't be chosen.
+- [ ] In a dungeon, in combat: chosen mobs keep their color, or show the
+  usual one if the game hides who they are. No errors.
 
 ## M14: AuroMeter
 
@@ -1136,6 +1169,16 @@ on from its page under Interface, or `/auro alts enable`.
 - [ ] `/auro alts disable`: the window and minimap button go, tooltips have
   no AuroAlts lines, without a reload. Records stay for when it is on again.
 
+### Cooldowns and tooltip options (ALT-08)
+
+- [ ] On a character with a cooldown recipe (a transmute, Mooncloth), make
+  it and reopen the profession: the **Cooldowns** tab lists it with the time
+  left. `/auro alts cooldowns` opens that tab. All seven tabs fit the window.
+- [ ] Log in after a cooldown is up: one chat line says it is ready again,
+  once. **Say when cooldowns are ready** off: no line.
+- [ ] **Show in combat** off: in combat, item tooltips have no AuroAlts
+  lines; after combat they come back.
+
 ## M17: AuroFishing
 
 AuroFishing is a new addon folder: add a junction `AddOns\AuroFishing` to
@@ -1160,6 +1203,20 @@ this repo's `AuroFishing` folder, then restart the client. It starts off:
 - [ ] `/auro fishing pause` stops casting; `resume` starts it again.
 - [ ] `/auro disable fishing`: clicks on the water do nothing special.
 - [ ] Nothing in BugSack during any of the above.
+
+### Gear, sound and catch log (FSH-05 to FSH-07)
+
+- [ ] Wear your pole and fishing clothes, `/auro fishing gear save`: it says
+  how many items. Change into your usual gear (weapon too), then
+  `/auro fishing gear`: the fishing gear goes on. Again: your usual gear
+  and weapon come back. In combat it refuses and nothing moves.
+- [ ] **Louder splashes** on: cast, and the effects volume goes up while
+  music and ambience go quiet (check the game's Sound settings). About 20
+  seconds after the last cast, or as soon as combat starts, your own levels
+  come back. `/reload` mid-cast: your levels come back at login.
+- [ ] Catch a few fish, then `/auro fishing log`: the zone, the catches and
+  each fish with its share. `log all` lists every zone, `log clear` empties
+  it. A chest or mob's loot is not counted.
 
 ## M16: AuroGuild
 
@@ -1187,6 +1244,21 @@ repo's `AuroGuild` folder, then restart the client. It starts off:
 - [ ] `/auro disable guild`: the button and window go; opening the bank does
   nothing.
 - [ ] Nothing in BugSack during any of the above.
+
+### Contents, export and warnings (GLD-06 to GLD-08)
+
+- [ ] Open the guild bank and click each tab. The **Contents** tab lists
+  every item with its total and the tabs it is in. Hovering an item shows
+  the item and the count in each tab. `/auro guild contents` says when each
+  tab was seen. Tabs you can't view are not listed.
+- [ ] Move an item between tabs, then look at both tabs again: the counts
+  follow.
+- [ ] **Export** in the footer (or `/auro guild export`): a box with the view
+  as comma-separated text. Paste it into a spreadsheet and the columns line
+  up. `/auro guild export ledger` exports the Ledger.
+- [ ] **Warn about withdrawals over** 10 g, then take out more than that and
+  reopen the bank: one chat line names who took it, once. Set it back to
+  Off and nothing is said.
 
 ## M19: AuroNavigation
 

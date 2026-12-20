@@ -147,6 +147,15 @@ function bags:CreateSlot(grid, bag, slot)
     part.set:SetHeight(Pixel:Px(2))
     part.set:SetColorTexture(SET_COLOR[1], SET_COLOR[2], SET_COLOR[3], 1)
     part.set:Hide()
+    -- Upgrades (BAG-15): a green arrow in the top-right corner.
+    part.upgrade = top:CreateTexture(nil, "OVERLAY")
+    if not (part.upgrade.SetAtlas and pcall(part.upgrade.SetAtlas, part.upgrade, "bags-greenarrow")) then
+        part.upgrade:SetTexture("Interface\\Buttons\\UI-MicroStream-Green")
+        part.upgrade:SetTexCoord(0, 1, 1, 0)
+    end
+    part.upgrade:SetSize(Pixel:Px(12), Pixel:Px(12))
+    part.upgrade:SetPoint("TOPRIGHT", -Pixel:Px(1), -Pixel:Px(1))
+    part.upgrade:Hide()
     part.dim = top:CreateTexture(nil, "OVERLAY", nil, 7)
     part.dim:SetAllPoints(button)
     part.dim:SetColorTexture(0, 0, 0, 0.75)
@@ -237,6 +246,7 @@ function bags:UpdateSlot(button, info, known)
         part.quest:Hide()
         part.junk:Hide()
         part.set:Hide()
+        part.upgrade:Hide()
         part.cooldown:Clear()
         local kind = part.kind
         if kind then
@@ -262,7 +272,9 @@ function bags:UpdateSlot(button, info, known)
     part.new:SetShown(isNew(part, info))
     part.junk:SetShown(self:IsJunk(info) and not info.hasNoValue)
     part.set:SetShown(db.setMarkers and bags.EquipmentSets(part.bag, part.slot) ~= nil)
-    if updateQuest(part) then
+    local quest = updateQuest(part)
+    part.upgrade:SetShown(db.upgradeMarks and not quest and bags.UpgradeOver(info) ~= nil)
+    if quest then
         Skin:SetBorderColor(button, QUEST_BORDER[1], QUEST_BORDER[2], QUEST_BORDER[3], 1)
     elseif db.qualityBorders and quality ~= 1 then
         local r, g, b = bags.QualityColor(quality)

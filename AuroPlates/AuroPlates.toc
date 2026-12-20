@@ -8,6 +8,7 @@
 ## IconTexture: Interface\Icons\Ability_Hunter_MarkedForDeath
 
 Color.lua
+Units.lua
 Native.lua
 Plate.lua
 Core.lua

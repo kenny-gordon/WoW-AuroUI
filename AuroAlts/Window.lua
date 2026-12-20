@@ -25,6 +25,7 @@ Window.TABS = {
     { id = "items", label = "Inventory" },
     { id = "currencies", label = "Currencies" },
     { id = "professions", label = "Professions" },
+    { id = "cooldowns", label = "Cooldowns" },
     { id = "recipes", label = "Recipes" },
     { id = "lockouts", label = "Lockouts" },
 }
@@ -41,6 +42,7 @@ local LOCATIONS = {
 local DEFAULT_SORTS = {
     overview = { key = "name" }, currencies = { key = "name" }, items = { key = "name" },
     professions = { key = "name" }, recipes = { key = "learnable", desc = true }, lockouts = { key = "reset" },
+    cooldowns = { key = "left" },
 }
 -- Columns whose natural order is largest first.
 local DESCENDING = { level = true, gold = true, seen = true, free = true, quantity = true, total = true,
@@ -553,6 +555,34 @@ views.lockouts = function(scope, isAll)
         state.search and "No lockouts match this search."
             or "No active lockouts. Lockouts are recorded when you log in on a character and after boss kills.",
         "Free lists characters at the level cap who are not saved to that raid this reset."
+end
+views.cooldowns = function(scope)
+    local entries = Data.Cooldowns(scope, state.search, state.sorts.cooldowns)
+    local rows, ready = {}, 0
+    for _, entry in ipairs(entries) do
+        if entry.left <= 0 then ready = ready + 1 end
+        rows[#rows + 1] = {
+            cells = { entry.name, Data.ColoredName(entry.key, entry.class), entry.profession,
+                entry.left <= 0 and ("|cff40d060Ready|r") or duration(entry.left) },
+            tooltip = function(tooltip)
+                tooltip:SetText(entry.name, 1, 0.82, 0)
+                line(tooltip, "Character", Data.ShortName(entry.key))
+                line(tooltip, "Profession", entry.profession)
+                line(tooltip, "Ready", entry.left <= 0 and "Now" or date("%Y-%m-%d %H:%M", entry.readyAt))
+            end,
+        }
+    end
+    local columns = {
+        { label = "Cooldown", sortKey = "name" },
+        { label = "Character", width = 150, sortKey = "character" },
+        { label = "Profession", width = 120, sortKey = "profession" },
+        { label = "Ready in", width = 90, align = "RIGHT", sortKey = "left" },
+    }
+    return rows, columns, plural(#entries, "cooldown", "cooldowns") .. ", " .. ready .. " ready",
+        state.search and "No cooldowns match this search."
+            or "No profession cooldowns recorded. Open a profession with a cooldown (a transmute, Mooncloth) on "
+                .. "each character once.",
+        "Recorded when a profession window opens; times count down from there."
 end
 Window.views = views
 

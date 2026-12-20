@@ -47,6 +47,8 @@ local defaults = {
     auraStyle = "blizzard", auraPriority = true, auraOnlyMine = true, auraDebuffs = 4, auraBuffs = 2, auraSize = 18,
     showPrediction = true, predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true,
     predictMaxLoss = true,
+    -- Mobs given their own color or size, by NPC ID (Units.lua).
+    units = {},
 }
 for key, color in pairs(plates.COLORS) do defaults.threatColors[key] = { color[1], color[2], color[3] } end
 plates.defaults = defaults
@@ -85,6 +87,11 @@ local function repair(saved)
     end
     for key, value in pairs(defaults) do
         if type(value) == "boolean" and type(saved[key]) ~= "boolean" then restore(key) end
+    end
+    if type(saved.units) ~= "table" then
+        restore("units")
+    elseif plates.RepairUnits(saved.units) then
+        fixed[#fixed + 1] = "units"
     end
     if type(saved.threatColors) ~= "table" then
         restore("threatColors")
@@ -199,8 +206,51 @@ local function onCommand(rest)
         setRole(argument)
     elseif command == "refresh" or command == "reload" then
         refresh()
+    elseif command == "unit" then
+        plates.UnitCommand(argument)
     else
-        say("use /auro plates threat, role [auto, tank or damage], refresh, enable or disable.")
+        say("use /auro plates threat, role [auto, tank or damage], unit, refresh, enable or disable.")
+    end
+end
+
+-- Mobs' own colors and sizes (PLT-14): /auro plates unit color <name>, size <n>, clear, list.
+function plates.UnitCommand(argument)
+    local word, rest = (argument or ""):match("^(%S*)%s*(.-)%s*$")
+    word = (word or ""):lower()
+    local function done(entry, id)
+        if not entry then return say(id) end
+        if plates.active then plates:RefreshAll() end
+        return entry
+    end
+    if word == "list" then
+        local lines = plates:UnitLines()
+        if #lines == 0 then return say("no mobs have their own color or size.") end
+        for _, line in ipairs(lines) do say(line) end
+    elseif word == "color" then
+        local color = plates.UNIT_COLORS[rest:lower()]
+        if not color then
+            local names = {}
+            for name in pairs(plates.UNIT_COLORS) do names[#names + 1] = name end
+            table.sort(names)
+            return say("use /auro plates unit color " .. table.concat(names, ", ") .. " (with your target).")
+        end
+        if done(plates:SetUnitEntry("target", "color", color)) then say("your target's kind now shows in " .. rest:lower() .. ".") end
+    elseif word == "size" then
+        local value = tonumber(rest)
+        local limits = plates.UNIT_SCALE
+        if not value or value < limits[1] or value > limits[2] then
+            return say("use /auro plates unit size <" .. limits[1] .. " to " .. limits[2] .. "> (with your target).")
+        end
+        if done(plates:SetUnitEntry("target", "scale", value)) then
+            say(string.format("your target's kind now shows at size %.2f.", value))
+        end
+    elseif word == "clear" then
+        local ok, why = plates:SetUnitEntry("target", nil)
+        if not ok then return say(why) end
+        if plates.active then plates:RefreshAll() end
+        say("your target's kind is back to the usual color and size.")
+    else
+        say("use /auro plates unit color <color>, size <n>, clear or list. Color, size and clear work on your target.")
     end
 end
 
@@ -369,6 +419,33 @@ local settings = {
         "NPC bars shade from green to red as health drops, in place of reaction colors. Class, tapped and threat "
         .. "colors come first. Hidden health is shaded by the client."),
     choose("nameColor", "Name color", "White, or the unit's class or reaction color."),
+    { type = "subheader", label = "Chosen mobs" },
+    { type = "note", label = "Chosen mobs note", text = function()
+        local count = 0
+        for _ in pairs(db and db.units or {}) do count = count + 1 end
+        return "Give a kind of mob its own bar color or size: every copy of it matches. Target one and press Color "
+            .. "my target, or use /auro plates unit color red, unit size 1.3, unit clear and unit list. "
+            .. (count == 0 and "None chosen yet." or (count .. (count == 1 and " mob chosen." or " mobs chosen.")))
+    end },
+    { type = "button", label = "Color my target", description = "Pick a bar color for your target's kind of mob.",
+      action = function()
+          if not plates.NpcID("target") then return say("target a mob first.") end
+          local current = plates:UnitEntry("target")
+          local c = current and current.color or plates.UNIT_COLORS.red
+          engine.UI.OpenColorPicker(c[1], c[2], c[3], nil, function(r, g, b)
+              local entry, why = plates:SetUnitEntry("target", "color", { r, g, b })
+              if not entry then return say(why) end
+              if plates.active then plates:RefreshAll() end
+          end, nil, "Your target's color")
+      end },
+    { type = "button", label = "Forget my target", description = "Your target's kind goes back to the usual color "
+        .. "and size.", action = function() plates.UnitCommand("clear") end },
+    { type = "button", label = "Forget all chosen mobs", confirm = true,
+      description = "Every mob goes back to the usual color and size.",
+      action = function()
+          for id in pairs(db.units) do db.units[id] = nil end
+          if plates.active then plates:RefreshAll() end
+      end },
     { type = "subheader", label = "Color choices" },
 }
 
