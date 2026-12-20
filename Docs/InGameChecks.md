@@ -106,7 +106,7 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
 - [ ] `/auro probe`: the "Restricted unit values" part, out of combat and in
   combat with an enemy targeted (send the "Widgets take a restricted value"
   line), and the "Module checks", missing APIs and missing events parts.
-- [ ] `/auro report` with every module on: each module has its own `[ ok ]`
+- [x] (build 71542) `/auro report` with every module on: each module has its own `[ ok ]`
   line (Bars, Unit Frames, Alts, Bags, Chat, Click Casting, Minimap, Damage
   Meter, Info Panel, Nameplates, Tooltips) and no `[FAIL]` line.
 - [x] (build 71542) `/auro report` starts with three AuroEngine lines: "N addon(s) match
@@ -606,7 +606,7 @@ loads. Then `/auro tips enable`.
   keep hovering. In combat the line is left out.
 - [ ] An epic item has a purple border and an Item level line, unless the
   client prints one already. A common item keeps the neutral border.
-- [ ] `/auro tips ids`: Item, Spell and NPC ID lines appear; again: gone.
+- [x] (build 71542) `/auro tips ids`: Item, Spell and NPC ID lines appear; again: gone.
 - [ ] `/auro tips find`, then hover a buff in Blizzard's buff frame: the
   report names GameTooltip, styled. Over an AuroFrames buff box it reports
   no reachable tooltip: that tooltip keeps Blizzard's look (known limit).
@@ -619,7 +619,7 @@ loads. Then `/auro tips enable`.
 - [ ] **Hide in combat** World units: in combat a mob under the cursor
   shows no tooltip; hold Shift and hover it again: it shows. Unit frames
   still show.
-- [ ] `/auro tips disable`: Blizzard's tooltips, fonts, bar and position
+- [x] (build 71542) `/auro tips disable`: Blizzard's tooltips, fonts, bar and position
   come back without a reload.
 
 ## M7: AuroBars
@@ -704,7 +704,7 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   count.
 - [ ] `/auro bars bind` (and the Quick Keybind button): Blizzard's Quick
   Keybind mode opens and binds AuroBars' buttons; in combat it says to wait.
-- [ ] `/auro bars disable`: Blizzard's bars, buttons, micro menu, bag bar
+- [x] (build 71542) `/auro bars disable`: Blizzard's bars, buttons, micro menu, bag bar
   and status bars all come back without a reload.
 
 ## M8: AuroClick
@@ -869,7 +869,7 @@ on from its page under Interface, or `/auro panel enable`.
   Edit Mode brings it back.
 - [ ] Value color Class and Fit content widths: values turn the class
   color (warnings keep theirs); short readouts shrink, long ones get room.
-- [ ] `/auro panel disable`: the bar goes and every moved frame returns to
+- [x] (build 71542) `/auro panel disable`: the bar goes and every moved frame returns to
   the top edge without a reload.
 - [ ] Taint: after a session with AuroPanel on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
@@ -929,7 +929,7 @@ on from its page under Interface, or `/auro chat enable`.
 - [ ] Timestamps, Class-colored names and Whispers on the page match
   Blizzard's own chat settings both ways.
 - [ ] Shift+wheel over chat jumps to the top or bottom.
-- [ ] `/auro chat disable`: Blizzard's chat art, font, tabs, edit box,
+- [x] (build 71542) `/auro chat disable`: Blizzard's chat art, font, tabs, edit box,
   buttons and fading come back without a reload.
 - [ ] Channel names (CHT-11): Trade and General lines read `[2. T]` and
   `[1. G]`, keep their colors, and clicking the channel name still opens a
@@ -983,7 +983,7 @@ on from its page under Interface, or `/auro bags enable`.
   only after combat.
 - [ ] Drag the window somewhere else, `/reload`: it stays there.
   `/auro bags reset` puts it back. The layout editor moves it too.
-- [ ] `/auro bags disable`: Blizzard's bags work again without a reload.
+- [x] (build 71542) `/auro bags disable`: Blizzard's bags work again without a reload.
 - [ ] Taint: after a session with AuroBags on (combat, a dungeon, a vendor,
   the bank, using items from the bags in combat), no
   `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or
@@ -1067,7 +1067,7 @@ on from its page under Interface, or `/auro plates enable`.
   off: no flare above enemies' plates.
 - [ ] Keep plates on screen (PLT-13): on, a flying or tall enemy's plate
   stops at the top edge of the screen; off, it leaves the screen.
-- [ ] `/auro plates disable` (out of combat): Blizzard's plates come back
+- [x] (build 71542) `/auro plates disable` (out of combat): Blizzard's plates come back
   whole, at once, without a reload.
 - [ ] Taint: after a session with AuroPlates on (combat, a dungeon, a
   battleground), no `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in

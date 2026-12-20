@@ -14,8 +14,9 @@ the smaller modules come in later sessions.
 
 - Go through the steps in order. Each one says what to do, what you should
   see, and which section of InGameChecks.md to tick.
-- Tick a line there only when you saw it work. Put the client build from
-  `/auro probe` after the tick.
+- Tick a line there only when you saw it work. A step often tries only
+  part of a line; leave the line open until every part of it has been
+  seen. Put the client build from `/auro probe` after the tick.
 - If something fails, write down the step number and what you saw, then
   carry on. One `/auro report` at the end of the step catches the error
   for you.
