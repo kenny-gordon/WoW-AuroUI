@@ -1313,6 +1313,15 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
   reach the corpse, and goes once you are alive; the arrow then points where
   it did before. Dying in one zone and arriving as a ghost in another
   points once you reach the corpse's zone.
+- [ ] Quests, without Questie: track two quests in this zone. The arrow
+  points to the closest, named after it. Click a quest in Blizzard's tracker
+  to focus it: the arrow moves to it. As objectives finish, it follows the
+  quest's marker, then the turn-in. Focus a quest in another zone: the arrow
+  points to the way there (or says it is elsewhere). `/way 50 50` keeps the
+  arrow until you focus a quest again. Remove the quest waypoint from the
+  arrow's menu: it stays gone until you focus another quest. Untick "Point
+  to your quest": it goes. Note in the report whether the arrow pointed to
+  a zone exit for the other-zone quest.
 - [ ] Sharing, with a party member: right-click the arrow, Send to party.
   They get the waypoint with your name in chat. A friend running TomTom
   gets it too, and a waypoint they send from TomTom (right-click its pin,

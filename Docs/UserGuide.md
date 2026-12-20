@@ -161,6 +161,11 @@ Nothing else is sent to other players.
   the world map for a waypoint, sharing waypoints with TomTom users both
   ways, and TomTom's two broker feeds. It stands aside if TomTom itself is
   installed. None of this has been checked in game yet.
+- **Quests (AuroNavigation)**: with **Point to your quest** on, the arrow
+  points to the quest you focus in Blizzard's quest tracker, or else the
+  closest quest you track. It reads the game's own quest markers, so no
+  quest addon is needed. A waypoint you set keeps the arrow until you focus
+  a quest. Not yet checked in game.
 - **Routes (AuroNavigation)** are optional. They need two free addons from
   CurseForge, FarstriderLib and FarstriderLib Data. AuroNavigation's
   settings page (under Routes) and `/auro report` show, for each, whether
