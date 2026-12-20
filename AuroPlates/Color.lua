@@ -63,7 +63,7 @@ plates.Call = call
 
 local function specializationRole()
     local info = _G.C_SpecializationInfo
-    local slotOf = _G.GetSpecialization or (type(info) == "table" and info.GetSpecialization)
+    local slotOf = type(info) == "table" and info.GetSpecialization
     local roleOf = _G.GetSpecializationRole or (type(info) == "table" and info.GetSpecializationRole)
     local slot = call(slotOf)
     if type(slot) == "number" then return call(roleOf, slot) end

@@ -73,8 +73,8 @@ local function start(options)
             if field == "Version" then return state.meta[addon] end
         end,
     }
-    env.GetNumTalentGroups = function() return nil end
-    env.GetActiveTalentGroup = function() return nil end
+    env.GetNumSpecGroups = function() return nil end
+    env.C_SpecializationInfo = { GetActiveSpecGroup = function() return nil end }
     env.debugstack = function() return "stack line" end
     env.date = function() return "2026-01-01 00:00:00" end
     local libs = loadLibs(env, { name = "Test Character" })
