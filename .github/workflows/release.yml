@@ -1,5 +1,6 @@
 # Pushing a tag vX.Y.Z packages a release: every suite must pass, every TOC
-# must carry X.Y.Z, and the embedded LibAuro must match dev/libauro.pin.
+# must carry X.Y.Z, every bundled library must match dev/libs.pin, and the
+# embedded LibAuro must be the pinned WoW-LibAuro commit.
 # The archive holds only the addon folders, at its root.
 name: Release
 
@@ -19,6 +20,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y lua5.4
       - name: Run every suite
         run: LUA=lua bash dev/tools/run-tests.sh
+      - name: Check the embedded LibAuro against WoW-LibAuro
+        run: lua dev/tools/libs.lua libauro
       - name: Check and package
         run: lua dev/tools/release.lua archive "$GITHUB_REF_NAME" "AuroUI-${GITHUB_REF_NAME#v}.zip"
       - name: Publish the release

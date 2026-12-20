@@ -16,7 +16,7 @@ local OUTPUT = "AuroEngine/ProbeAPIs.lua"
 local function read(path)
     local file = io.open(path, "rb")
     if not file then return nil end
-    local text = file:read("a")
+    local text = file:read("*a")
     file:close()
     return text
 end

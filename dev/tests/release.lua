@@ -1,5 +1,5 @@
 -- The release checks that hold on every commit (dev/tools/release.lua): every
--- TOC carries the same version, the embedded LibAuro matches dev/libauro.pin,
+-- TOC carries the same version, every bundled library matches dev/libs.pin,
 -- and no addon file is stored with CRLF. A development version is not a
 -- release, and a tag that does not match the TOCs is refused.
 local release = assert(loadfile("dev/tools/release.lua"))("module")
@@ -23,4 +23,4 @@ end
 problems = release.check(version, false)
 assert(table.concat(problems, "\n"):find("does not start with v", 1, true))
 
-print("AuroUI: release checks (versions, tag, LibAuro pin, line endings) passed")
+print("AuroUI: release checks (versions, tag, library pins, line endings) passed")

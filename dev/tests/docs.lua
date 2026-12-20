@@ -15,7 +15,7 @@ local TAKES_MODULE = { enable = true, disable = true, reset = true, allow = true
 local function read(path)
     local handle = io.open(path, "rb")
     if not handle then return nil end
-    local text = handle:read("a")
+    local text = handle:read("*a")
     handle:close()
     return text
 end

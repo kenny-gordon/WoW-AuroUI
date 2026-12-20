@@ -3,6 +3,19 @@
 -- and LibAuro) into a test environment and supplies the WoW APIs they read.
 -- Usage: local libs = dofile("dev/tests/support/libs.lua")(env, { name = "Test Character" })
 -- libs.LibStub is the real LibStub; libs.logout() runs AceDB's logout cleanup.
+
+-- bit.band (both = true) or bit.bor of two non-negative numbers, in plain
+-- arithmetic so the tests run on Lua 5.1 (the game's) and 5.4.
+local function bitwise(a, b, both)
+    a, b = math.floor(a), math.floor(b)
+    local result, place = 0, 1
+    while a > 0 or b > 0 do
+        local x, y = a % 2, b % 2
+        if (both and x + y == 2) or (not both and x + y > 0) then result = result + place end
+        a, b, place = (a - x) / 2, (b - y) / 2, place * 2
+    end
+    return result
+end
 return function(env, options)
     options = options or {}
     local function default(name, value)
@@ -18,8 +31,8 @@ return function(env, options)
     default("GetCurrentRegionName", function() return "US" end)
     -- Lua 5.1 globals the libraries read (the tests run on Lua 5.4).
     default("getfenv", function() return env end)
-    default("bit", { band = function(a, b) return math.floor(a) & math.floor(b) end,
-        bor = function(a, b) return math.floor(a) | math.floor(b) end })
+    default("bit", { band = function(a, b) return bitwise(a, b, true) end,
+        bor = function(a, b) return bitwise(a, b, false) end })
     default("C_UIFileAsset", { IsKnownFile = function(path) return type(path) == "string" end })
     default("strmatch", string.match)
     default("tinsert", table.insert)

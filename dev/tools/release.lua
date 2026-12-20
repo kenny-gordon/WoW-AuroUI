@@ -1,5 +1,5 @@
--- Release checks and packaging. Run from the repository root with any Lua 5.1+
--- and git on PATH:
+-- Release checks and packaging. Run from the repository root with Lua 5.1 or
+-- 5.4 and git on PATH:
 --   lua dev/tools/release.lua check [vX.Y.Z]     the checks below; with a tag,
 --                                                 the version must match it
 --   lua dev/tools/release.lua archive vX.Y.Z [out.zip]
@@ -9,24 +9,28 @@
 --   * with a tag, that version is the tag without its "v" and is a release
 --     version (engine.RELEASE_VERSION in AuroEngine/Version.lua, the same
 --     pattern the engine reads at runtime);
---   * the embedded LibAuro matches the tree in dev/libauro.pin;
+--   * every bundled library matches its tree in dev/libs.pin
+--     (dev/tools/libs.lua check);
 --   * no addon file is stored with CRLF or mixed line endings, so the archive
 --     (built from what git stores) has one ending throughout;
 --   * for an archive, the addon folders have no uncommitted changes.
 -- The archive holds only the addon folders, at its root, as committed at HEAD.
 -- dev/tests/release.lua runs the checks that need no tag on every test run.
 
+-- Runs a shell command; returns its output and whether it succeeded. (Lua
+-- 5.1 cannot report an exit status, so success is an echoed marker.)
 local function run(command)
-    local handle = assert(io.popen(command .. " 2>&1"), "could not run " .. command)
-    local output = handle:read("a")
-    local ok = handle:close()
-    return output, ok
+    local handle = assert(io.popen(command .. " 2>&1 && echo AUROUI-OK"), "could not run " .. command)
+    local output = handle:read("*a")
+    handle:close()
+    local before = output:match("^(.-)AUROUI%-OK%s*$")
+    return before or output, before ~= nil
 end
 
 local function read(path)
     local file = io.open(path, "rb")
     if not file then return nil end
-    local text = file:read("a")
+    local text = file:read("*a")
     file:close()
     return text
 end
@@ -55,10 +59,7 @@ local function releasePattern()
     return (assert(source:match('\nengine%.RELEASE_VERSION = "([^"]+)"'), "engine.RELEASE_VERSION not found"))
 end
 
-local function pinnedTree()
-    local text = assert(read("dev/libauro.pin"), "dev/libauro.pin is missing")
-    return (assert(text:match("\ntree (%x+)"), "dev/libauro.pin has no tree line"))
-end
+local libs = assert(loadfile("dev/tools/libs.lua"))("module")
 
 -- Returns the list of problems (empty when all is well) and the version.
 local function check(tag, needClean)
@@ -87,17 +88,7 @@ local function check(tag, needClean)
         end
     end
 
-    local tree, ok = run("git rev-parse HEAD:AuroEngine/Libs/LibAuro")
-    tree = tree:match("%x+")
-    if not ok or not tree then
-        problems[#problems + 1] = "git could not read AuroEngine/Libs/LibAuro at HEAD"
-    elseif tree ~= pinnedTree() then
-        problems[#problems + 1] = "the embedded LibAuro (tree " .. tree .. ") does not match dev/libauro.pin"
-    end
-    local changed = run("git status --porcelain -- AuroEngine/Libs/LibAuro")
-    if changed:find("%S") then
-        problems[#problems + 1] = "the embedded LibAuro has uncommitted changes"
-    end
+    for _, problem in ipairs(libs.check()) do problems[#problems + 1] = problem end
 
     local eol = run("git ls-files --eol -- " .. table.concat(list, " "))
     for line in eol:gmatch("[^\r\n]+") do
@@ -125,8 +116,7 @@ end
 
 local mode, tag, out = ...
 if mode == "module" then
-    return { check = check, addons = addons, tocVersion = tocVersion, releasePattern = releasePattern,
-        pinnedTree = pinnedTree }
+    return { check = check, addons = addons, tocVersion = tocVersion, releasePattern = releasePattern }
 end
 if mode == "check" then
     local problems, version, list = check(tag, false)

@@ -20,6 +20,8 @@
 --   lockdown:Adopt(frame, parent)       -- record a new frame and its parent
 --   lockdown:Guard(frame, "SetPoint")   -- errors if the client would block it
 --   lockdown:AsBlizzard(fn, ...)        -- secure code (headers, state drivers)
+local unpack = table.unpack or unpack
+local function pack(...) return { n = select("#", ...), ... } end
 local M = {}
 
 M.GUARDED = { "Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize", "SetWidth",
@@ -96,10 +98,10 @@ end
 
 function Lockdown:AsBlizzard(fn, ...)
     self.depth = self.depth + 1
-    local results = table.pack(pcall(fn, ...))
+    local results = pack(pcall(fn, ...))
     self.depth = self.depth - 1
     if not results[1] then error(results[2], 0) end
-    return table.unpack(results, 2, results.n)
+    return unpack(results, 2, results.n)
 end
 
 -- Wraps the guarded methods of a method table (or one frame).

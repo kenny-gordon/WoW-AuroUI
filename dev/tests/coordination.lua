@@ -1,6 +1,7 @@
 -- M4b: capabilities, shared layout values, the bottom stack, screen-edge
 -- insets, the click-frame registry, remembered window positions, /auro cpu
 -- and /auro probe, each alone and through mock consumer modules.
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 local env = setmetatable({}, { __index = _G })
 env._G = env
@@ -23,7 +24,7 @@ env.hooksecurefunc = function(object, method, hook)
     rawset(object, method, function(...)
         local result = { original(...) }
         hook(...)
-        return table.unpack(result)
+        return unpack(result)
     end)
 end
 env.GetBuildInfo = function() return "1.16.1", "60001", "Mar 1 2026", 16001 end

@@ -12,6 +12,7 @@
 -- left on the vehicle bar), fading and its driver, free bag slots, Quick
 -- Keybind and the repair of the new settings.
 -- Usage: lua dev/tests/bars.lua
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 
 local env = setmetatable({}, { __index = _G })
@@ -32,7 +33,7 @@ env.hooksecurefunc = function(object, method, hook)
     rawset(object, method, function(...)
         local result = { original(...) }
         hook(...)
-        return table.unpack(result)
+        return unpack(result)
     end)
 end
 env.UIParent = client.widget("Frame", "UIParent")
@@ -61,7 +62,7 @@ end
 -- Secure snippets run on this client.
 env.SecureHandlerExecute = function(frame) frame:SetAttribute("auro-probe", 1) end
 env.GetNumShapeshiftForms = function() return state.forms end
-env.GetActionBarToggles = function() return table.unpack(state.toggles) end
+env.GetActionBarToggles = function() return unpack(state.toggles) end
 env.C_CVar = {
     GetCVar = function(name)
         if name == "displayFreeBagSlots" then return state.freeSlots end
@@ -120,7 +121,7 @@ client.methods.GetAtlas = function(self) return self.atlas end
 client.methods.SetBlendMode = function(self, mode) self.blend = mode end
 client.methods.GetBlendMode = function(self) return self.blend or "BLEND" end
 client.methods.SetDesaturated = function(self, on) self.desaturated = on end
-client.methods.GetVertexColor = function(self) return table.unpack(self.vertexColor or { 1, 1, 1, 1 }) end
+client.methods.GetVertexColor = function(self) return unpack(self.vertexColor or { 1, 1, 1, 1 }) end
 client.methods.RemoveMaskTexture = function(self, mask) self.mask = nil end
 client.methods.AddMaskTexture = function(self, mask) self.mask = mask end
 client.methods.SetHideCountdownNumbers = function(self, hide) self.hideNumbers = hide end
@@ -306,10 +307,10 @@ assert(bars:PageDriver(pageCfg) == "[combat]3;1")
 assert(bar1.attributes["auro-buttons"] == 12 and bar1:GetFrameRef("button12") == env.ActionButton12)
 
 -- Bar 1's page snippet, run as the secure handler would.
-local function page(newstate, client)
-    client = client or {}
-    local snippetEnv = setmetatable({ self = bar1, newstate = newstate, tonumber = tonumber }, { __index = client })
-    local chunk = assert(_G.load(bars.PAGE_SNIPPET, "page", "t", snippetEnv))
+local function page(newstate, clientEnv)
+    local snippetEnv = setmetatable({ self = bar1, newstate = newstate, tonumber = tonumber },
+        { __index = clientEnv or {} })
+    local chunk = assert(client.compile(bars.PAGE_SNIPPET, "page", snippetEnv))
     chunk()
 end
 -- The page goes on the bar (and its spare frame); each button gets a poke

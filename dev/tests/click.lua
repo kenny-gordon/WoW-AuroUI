@@ -7,6 +7,7 @@
 -- presets for Forever's classes; per talent group sets; profiles; tooltips;
 -- commands; the editor; repair; changes in combat wait.
 -- Usage: lua dev/tests/click.lua
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 
 local env = setmetatable({}, { __index = _G })
@@ -38,7 +39,7 @@ env.hooksecurefunc = function(object, method, hook)
     rawset(object, method, function(...)
         local result = { original(...) }
         hook(...)
-        return table.unpack(result)
+        return unpack(result)
     end)
 end
 env.C_AddOns = { IsAddOnLoaded = function() return false end }

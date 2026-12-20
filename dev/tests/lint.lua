@@ -492,9 +492,9 @@ for _, addon in ipairs(ADDONS) do
     for _, path in ipairs(tocFiles(addon)) do
         checked = checked + 1
         local file = assert(io.open(path, "rb"))
-        local source = file:read("a")
+        local source = file:read("*a")
         file:close()
-        local chunk, compileError = load(source, "@" .. path, "t")
+        local chunk, compileError = (loadstring or load)(source, "@" .. path)
         if not chunk then
             problems[#problems + 1] = path .. " does not compile: " .. compileError
         else
@@ -553,7 +553,7 @@ for path in tracked:lines() do
     if not path:find("/Libs/", 1, true) and not path:match("%.[tT][gG][aA]$") and not path:match("%.ttf$")
         and not path:match("%.png$") and not path:match("%.blp$") then
         local handle = io.open(path, "rb")
-        local text = handle and handle:read("a") or ""
+        local text = handle and handle:read("*a") or ""
         if handle then handle:close() end
         local number = 0
         for line in (text .. "\n"):gmatch("([^\n]*)\n") do

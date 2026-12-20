@@ -1,0 +1,15 @@
+# The libraries AuroEngine bundles, each pinned to its git tree, so the tests
+# and release packaging fail when one changes by accident. After an intended
+# change, commit it and run `lua dev/tools/libs.lua pin`.
+#
+# libauro <repository> <commit>: the WoW-LibAuro commit embedded in
+# AuroEngine/Libs/LibAuro. CI checks the embedded copy against it.
+
+libauro https://github.com/kenny-gordon/WoW-LibAuro b018a01c1743db7691c9d861787a7a4cfecc1ef9
+tree AuroEngine/Libs/AceDB-3.0 8e50d3bbe2b352663f6e9fdfdbab184387848f7c
+tree AuroEngine/Libs/CallbackHandler-1.0 fc435a24d774ce850cb8b728f325c3cac1355bce
+tree AuroEngine/Libs/LibAuro 59f3fb006a4d67c6f72ee49f32a55fc6d61dafcd
+tree AuroEngine/Libs/LibDBIcon-1.0 815098806b0c6a964cd9a981b862e745b5cb6a3d
+tree AuroEngine/Libs/LibDataBroker-1.1 78aeb1bd2a5242fa770171c01a9e47813f25d6fa
+tree AuroEngine/Libs/LibDeflate 18ae426bf2f12a8b84ffd255e2a5b2d544902d2e
+tree AuroEngine/Libs/LibSharedMedia-3.0 e5db1a10944cee5b31648fd8f40553fc30e584ac

@@ -42,7 +42,7 @@ local counts = { crlf = 0, lf = 0 }
 for _, path in ipairs(files) do
     local handle = io.open(path, "rb")
     if handle then
-        local text = handle:read("a")
+        local text = handle:read("*a")
         handle:close()
         if not text:find("\0", 1, true) then
             local crlf, lf, cr = endings(text)

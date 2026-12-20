@@ -6,6 +6,7 @@
 -- rank, item levels and inspects, quality borders, ID lines and the health
 -- bar, with restricted values.
 -- Usage: lua dev/tests/tips.lua
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 
 local env = setmetatable({}, { __index = _G })
@@ -28,7 +29,7 @@ env.hooksecurefunc = function(object, method, hook)
     rawset(object, method, function(...)
         local result = { original(...) }
         hook(...)
-        return table.unpack(result)
+        return unpack(result)
     end)
 end
 env.UIParent = client.widget("Frame", "UIParent")
@@ -143,7 +144,7 @@ local function tooltip(name, kind)
     tt.NineSlice = client.widget("Frame", nil, tt)
     tt.padding = { 0, 0, 0, 0 }
     function tt:SetPadding(a, b, c, d) self.padding = { a, b, c, d } end
-    function tt:GetPadding() return table.unpack(self.padding) end
+    function tt:GetPadding() return unpack(self.padding) end
     function tt:SetBackdropStyle() end
     function tt:SetOwner(owner, anchor) self.owner, self.anchorType = owner, anchor end
     function tt:GetOwner() return self.owner end

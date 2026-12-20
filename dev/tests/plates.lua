@@ -10,6 +10,7 @@
 --
 -- Blizzard frames are guarded: a field written onto one fails the test.
 -- Usage: lua dev/tests/plates.lua
+local unpack = table.unpack or unpack
 local client = dofile("dev/tests/support/client.lua")
 
 local env = setmetatable({}, { __index = _G })
@@ -410,9 +411,9 @@ noWrites("on")
 -- Colors (PLT-03) -------------------------------------------------------------------------------------------
 
 -- A friendly player: class color. An enemy NPC with no threat: reaction.
-local r, g, b = table.unpack(barColor("nameplate2"))
+local r, g, b = unpack(barColor("nameplate2"))
 assert(r == 1 and g == 1 and b == 1, "priest class color")
-r, g, b = table.unpack(barColor("nameplate1"))
+r, g, b = unpack(barColor("nameplate1"))
 assert(r == 1 and g == 0.1 and b == 0.1 and ogre.colorState == "reaction", "reaction: " .. tostring(ogre.colorState))
 -- Damage role: pulling aggro is red, high threat yellow.
 units.nameplate1.threat = { true, 3 }
@@ -490,7 +491,7 @@ assert(ogre.colorState == "gradient", "gradient")
 units.nameplate1.health, state.curveFraction = secret, 0.2
 fire("UNIT_HEALTH", "nameplate1")
 assert(ogre.colorState == "gradientHidden" and ogre.health.value == secret, "hidden health goes to the bar as it is")
-r = table.unpack(barColor("nameplate1"))
+r = unpack(barColor("nameplate1"))
 assert(r ~= nil, "the client painted the gradient")
 units.nameplate1.health = 80
 set("healthGradient", false)
