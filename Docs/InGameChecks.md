@@ -557,6 +557,10 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   closes it; so does moving the mouse away for six seconds. In combat it
   stays open until you close it. Turn off **Close the drawer on its own**:
   it stays open until the tab or Escape closes it.
+- [ ] Set **Drawer layout** to Strip: the drawer is one row of buttons
+  beside the tab, with short labels. Turn off **World markers**, **Checks
+  and pull**, **Group commands** and **Leave buttons** one at a time: each
+  part goes and the strip gets shorter. Set it back to Block.
 - [ ] Unit markers: target a mob and click a marker; click it again to take
   it off; the clear button removes it. In combat too.
 - [ ] Ground: click Ground, click a marker, then the ground: it is placed.
