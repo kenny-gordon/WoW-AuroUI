@@ -57,13 +57,13 @@ local function report(fault)
         .. tostring(fault.message))
 end
 
--- The endpoint answers version queries with this release (ENG-105) when the
--- version is a plain x.y.z; replies to our own queries go to OnPeerVersion.
+-- The endpoint answers version queries with this release (ENG-105) only in
+-- a release build (engine:IsReleaseBuild); replies to our own queries go to
+-- OnPeerVersion.
 local function releaseOptions()
-    local release = engine.version
-    if type(release) ~= "string" or not release:match("^%d+%.%d+%.%d+$") then return nil end
+    if not (engine.IsReleaseBuild and engine:IsReleaseBuild()) then return nil end
     return {
-        release = release, build = 0,
+        release = engine.version, build = 0,
         onVersion = function(info) if engine.OnPeerVersion then engine:OnPeerVersion(info) end end,
     }
 end

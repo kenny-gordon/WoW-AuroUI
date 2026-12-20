@@ -460,7 +460,7 @@ end
 
 handle = engine:RegisterModule(addonName, {
     title = "Alts",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     appearance = true,

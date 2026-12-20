@@ -3,7 +3,7 @@
 ## Notes: Action bars for AuroUI: Blizzard's own buttons, with press and hold casting, on AuroUI's bars.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.0.0
+## Version: 0.1.0-dev
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Sword_04
 ## OptionalDeps: Masque

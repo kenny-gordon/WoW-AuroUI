@@ -553,7 +553,7 @@ end)
 
 handle = engine:RegisterModule(addonName, {
     title = "Click Casting",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     secure = true,

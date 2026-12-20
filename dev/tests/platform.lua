@@ -322,6 +322,9 @@ local checkedHandle = engine2:RegisterModule("AuroBroken", {
 checkedHandle:RegisterEvent("NOT_AN_EVENT", function() end)
 engine2:RegisterModule("AuroOff", { setup = function() end, onDisable = function() end, enabledByDefault = false })
 assert(not pcall(engine2.RegisterModule, engine2, "AuroBad", { setup = function() end, selfTest = true }))
+-- A development build opens no channel at login; open it as a release would.
+assert(table.concat((engine2.Diagnostics:CheckModules()), "\n"):find("No version answers: this build has no release number", 1, true))
+engine2:AskVersions()
 local lines, warnings, failures = engine2.Diagnostics:CheckModules()
 local checks = table.concat(lines, "\n")
 assert(checks:find("[ ok ] AuroChecked: bars built", 1, true) and checks:find("[warn] AuroChecked: no page driver", 1, true))
@@ -346,9 +349,7 @@ assert(shown and shown.title == "AuroUI bug report" and shown.text:find("== Prob
 
 -- The list of client APIs the probe checks matches the code.
 local usage = assert(loadfile("dev/tools/api-usage.lua"))("module")
-local current = assert(io.open(usage.output, "rb"))
-assert(current:read("a") == usage.build(), "AuroEngine/ProbeAPIs.lua is out of date; run dev/tools/api-usage.lua write")
-current:close()
+assert(usage.current() == usage.build(), "AuroEngine/ProbeAPIs.lua is out of date; run dev/tools/api-usage.lua write")
 
 -- Events and timers ----------------------------------------------------------------
 env, engine, state = start()
@@ -753,6 +754,20 @@ env, engine, state = start({ meta = { AuroEngine = "1.2.0", AuroSame = "1.2.0" }
 engine:RegisterModule("AuroSame", { setup = function() end, onProfile = function() end })
 state.login()
 assert(not state.said("do not match"))
+
+-- The release-build flag: only a plain x.y.z version asks its guild and group.
+local asked = {}
+assert(engine:IsReleaseBuild())
+env, engine, state = start({ meta = { AuroEngine = "0.1.0-dev", AuroSame = "0.1.0-dev" } })
+engine:RegisterModule("AuroSame", { setup = function() end, onProfile = function() end })
+engine.AskVersions = function(_, route) asked[#asked + 1] = route or "open"; return true end
+state.login()
+assert(not engine:IsReleaseBuild() and #asked == 0 and not state.said("do not match"))
+engine.version = "unknown"
+assert(not engine:IsReleaseBuild())
+engine.version = "0.1.0"
+engine:StartVersionNotice()
+assert(engine:IsReleaseBuild() and asked[1] == "open")
 
 -- Log commands --------------------------------------------------------------------------
 local shown = {}

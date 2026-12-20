@@ -108,7 +108,7 @@ end
 
 handle = engine:RegisterModule(addonName, {
     title = "Guild Bank",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     defaults = defaults,

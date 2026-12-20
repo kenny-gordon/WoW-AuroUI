@@ -623,7 +623,7 @@ for _, entry in ipairs({
 
 handle = engine:RegisterModule(addonName, {
     title = "Action Bars",
-    minApi = 3,
+    minApi = 1,
     version = 3,
     enabledByDefault = false,
     appearance = true,

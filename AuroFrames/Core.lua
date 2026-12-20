@@ -751,7 +751,7 @@ end)
 
 handle = engine:RegisterModule(addonName, {
     title = "Unit Frames",
-    minApi = 3,
+    minApi = 1,
     secure = true,
     version = 6,
     -- Another group addon with a higher weight takes the groups over.
