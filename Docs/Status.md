@@ -35,7 +35,7 @@ build from `/auro probe` beside a tick.
 | AuroClick | 16 of 16 | Confirmed |
 | AuroMaps | 21 of 21 | Confirmed |
 | AuroPanel | 0 of 19 | Unconfirmed |
-| AuroChat | 0 of 16 | Unconfirmed |
+| AuroChat | 0 of 18 | Unconfirmed |
 | AuroBags | 0 of 23 | Unconfirmed |
 | AuroPlates | 0 of 21 | Unconfirmed |
 | AuroMeter | 0 of 13 | Unconfirmed |

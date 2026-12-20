@@ -923,6 +923,13 @@ on from its page under Interface, or `/auro chat enable`.
 - [ ] Shift+wheel over chat jumps to the top or bottom.
 - [ ] `/auro chat disable`: Blizzard's chat art, font, tabs, edit box,
   buttons and fading come back without a reload.
+- [ ] Channel names (CHT-11): Trade and General lines read `[2. T]` and
+  `[1. G]`, keep their colors, and clicking the channel name still opens a
+  message to that channel. **Number only** shows `[2]`; **Blizzard's**
+  brings the full names back. Guild and party lines are unchanged.
+- [ ] Alt-click a player's name in chat (CHT-12): they get a group invite.
+  A plain click still opens a whisper. Turn **Alt-click a name to invite**
+  off: Alt-click does no more than Blizzard's click.
 - [ ] Taint: after a session with AuroChat on (combat, a dungeon, whispers,
   a new whisper tab, Edit Mode), send a message in every chat type; no
   `ADDON_ACTION_BLOCKED` or errors blamed on AuroUI in `/auro logs` or

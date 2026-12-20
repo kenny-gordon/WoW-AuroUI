@@ -33,7 +33,7 @@ Overview, or with `/auro enable <module>` (`/auro enable all` for everything).
 | AuroClick | Click casting on AuroUI's, Blizzard's and other addons' unit frames | `/auro click` |
 | AuroMaps | A square, flat minimap with coordinates and a drawer for addon buttons | `/auro maps` |
 | AuroPanel | An information bar: zone, friends, guild, gold, durability, time and more | `/auro panel` |
-| AuroChat | A flat chat look, links, highlights, history and a copy box | `/auro chat` |
+| AuroChat | A flat chat look, links, highlights, short channel names, Alt-click invite, history and a copy box | `/auro chat` |
 | AuroBags | All bags in one window with search, tabs, sorting and junk selling | `/auro bags` |
 | AuroPlates | Flat nameplates with threat colors, cast bars and auras | `/auro plates` |
 | AuroMeter | Damage, healing and threat meter over the client's own meter data | `/auro meter` |

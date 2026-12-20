@@ -300,7 +300,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Blizzard", "Text", "Skin", "Buttons", "History", "Dock", "Menu", "Core" }) do
+for _, file in ipairs({ "Blizzard", "Text", "Channels", "Skin", "Buttons", "History", "Dock", "Menu", "Core" }) do
     load("AuroChat/" .. file .. ".lua", "AuroChat", chat)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -351,6 +351,18 @@ local function deliver(event, message, author, frame, extra)
     return args[1]
 end
 local function command(text) env.SlashCmdList.AUROENGINE("chat " .. text) end
+-- A numbered channel's line; returns the channel string Blizzard would show.
+local function channelLine(channel, base)
+    lineID = lineID + 1
+    local args = { "hi " .. lineID, "Someone-Realm", "", channel, "", "", 0, 2, base or "Trade - City", 0, lineID }
+    for _, filter in ipairs(state.filters.CHAT_MSG_CHANNEL or {}) do
+        local result = { filter(frame1, "CHAT_MSG_CHANNEL", unpack(args, 1, 11)) }
+        if result[1] then return true end
+        if result[2] ~= nil then args = { unpack(result, 2, 12) } end
+    end
+    assert(args[8] == 2 and args[11] == lineID, "the number and line ID stay")
+    return args[4]
+end
 local function hexOf(color)
     return string.format("%02x%02x%02x", math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5),
         math.floor(color[3] * 255 + 0.5))
@@ -376,7 +388,7 @@ assert(chat.active, "on")
 local selfTest = dofile("dev/tests/support/selftest.lua")
 assert(selfTest(engine, "AuroChat"):find("^pass %d+ chat windows found%.$"), selfTest(engine, "AuroChat"))
 -- CHT-03 and CHT-05: through Blizzard's message filters only.
-assert(filterCount() == #chat.MESSAGE_EVENTS + #chat.REPEAT_EVENTS, "one filter per event")
+assert(filterCount() == #chat.MESSAGE_EVENTS + #chat.REPEAT_EVENTS + 1, "one filter per event, and channel names")
 -- CHT-01: Blizzard's art cleared, the panel behind each window.
 for _, key in ipairs(FRAME_ART) do
     assert(env["ChatFrame1" .. key].texture == nil, key .. " cleared")
@@ -505,6 +517,37 @@ assert(box.edit.text == "https://example.com/a", "the box is for copying")
 box:Hide()
 state.callbacks.SetItemRef.fn(nil, "item:1234")
 assert(box.hidden, "other links are Blizzard's")
+
+-- CHT-11: short channel names; CHT-12: Alt-click invite ------------------------------------------
+
+assert(channelLine("2. Trade - City") == "2. T", "short by default")
+assert(channelLine("1. General - Elwynn Forest", "General - Elwynn Forest") == "1. G")
+assert(channelLine("4. LookingForGroup") == "4. LFG")
+assert(channelLine("5. MyGuildAlts") == "5. MyGuildAlts", "unknown channels keep their name")
+assert(channelLine(secret) == secret, "restricted names pass untouched")
+set("shortChannels", "number")
+assert(channelLine("2. Trade - City") == "2" and channelLine("5. MyGuildAlts") == "5")
+set("shortChannels", "full")
+assert(channelLine("2. Trade - City") == "2. Trade - City", "Blizzard's")
+set("shortChannels", "short")
+state.alt, state.invited = false, {}
+env.IsAltKeyDown = function() return state.alt end
+env.C_PartyInfo = { InviteUnit = function(name) state.invited[#state.invited + 1] = name end }
+state.callbacks.SetItemRef.fn(nil, "player:Bob-Realm:12:WHISPER")
+assert(#state.invited == 0, "a plain click is Blizzard's")
+state.alt = true
+state.callbacks.SetItemRef.fn(nil, "player:Bob-Realm:12:WHISPER")
+assert(state.invited[1] == "Bob-Realm", "Alt-click invites")
+state.callbacks.SetItemRef.fn(nil, "item:1234")
+state.callbacks.SetItemRef.fn(nil, secret)
+assert(#state.invited == 1, "only player links")
+set("altInvite", false)
+state.callbacks.SetItemRef.fn(nil, "player:Bob-Realm:12:WHISPER")
+assert(#state.invited == 1, "off")
+set("altInvite", true)
+env.C_PartyInfo = { InviteUnit = function() error("blocked") end }
+assert(not chat.AltInvite("player:Bob-Realm"), "a failed invite is reported, not raised")
+state.alt = false
 
 -- The repeat filter ------------------------------------------------------------------------------
 
@@ -926,4 +969,4 @@ assert(box.hidden, "links inert while off")
 noWrites("off again")
 assert(#state.errors == 0, state.errors[1])
 
-print("AuroChat: the look on and off, filters (links, keywords, sound, repeats, restricted text), link clicks, copy, history, button modes, the edit box, Shift+wheel, new windows, Blizzard's settings, repair and release passed")
+print("AuroChat: the look on and off, filters (links, keywords, sound, repeats, restricted text), link clicks, channel names, Alt-click invite, copy, history, button modes, the edit box, Shift+wheel, new windows, Blizzard's settings, repair and release passed")
