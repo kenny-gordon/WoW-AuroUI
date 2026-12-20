@@ -38,7 +38,7 @@ Overview, or with `/auro enable <module>` (`/auro enable all` for everything).
 | AuroPlates | Flat nameplates with threat colors, cast bars and auras | `/auro plates` |
 | AuroMeter | Damage, healing and threat meter over the client's own meter data | `/auro meter` |
 | AuroAlts | Gold, items, professions and lockouts across your characters | `/auro alts` |
-| AuroFishing | Click the water to cast, with lures applied and the catch looted | `/auro fishing` |
+| AuroFishing | Click the water to cast, with lures, gear swaps, louder splashes and a catch log | `/auro fishing` |
 | AuroGuild | A guild-bank ledger with rankings, a budget and optional sharing | `/auro guild` |
 | AuroNavigation | Waypoints with an arrow, map pins and `/way`; works with addons that use TomTom | `/auro nav` |
 

@@ -1156,6 +1156,20 @@ this repo's `AuroFishing` folder, then restart the client. It starts off:
 - [ ] `/auro disable fishing`: clicks on the water do nothing special.
 - [ ] Nothing in BugSack during any of the above.
 
+### Gear, sound and catch log (FSH-05 to FSH-07)
+
+- [ ] Wear your pole and fishing clothes, `/auro fishing gear save`: it says
+  how many items. Change into your usual gear (weapon too), then
+  `/auro fishing gear`: the fishing gear goes on. Again: your usual gear
+  and weapon come back. In combat it refuses and nothing moves.
+- [ ] **Louder splashes** on: cast, and the effects volume goes up while
+  music and ambience go quiet (check the game's Sound settings). About 20
+  seconds after the last cast, or as soon as combat starts, your own levels
+  come back. `/reload` mid-cast: your levels come back at login.
+- [ ] Catch a few fish, then `/auro fishing log`: the zone, the catches and
+  each fish with its share. `log all` lists every zone, `log clear` empties
+  it. A chest or mob's loot is not counted.
+
 ## M16: AuroGuild
 
 AuroGuild is a new addon folder: add a junction `AddOns\AuroGuild` to this

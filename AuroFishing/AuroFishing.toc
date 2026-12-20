@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: AuroFishing
-## Notes: Fishing for AuroUI: click the water to cast, with lures put on for you and the catch looted.
+## Notes: Fishing for AuroUI: click the water to cast, with lures, gear swaps, louder splashes and a catch log.
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.2.0-dev
@@ -9,4 +9,6 @@
 
 Data.lua
 Cast.lua
+Gear.lua
+Log.lua
 Core.lua

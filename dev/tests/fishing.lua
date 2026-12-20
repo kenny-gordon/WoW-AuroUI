@@ -1,7 +1,8 @@
 -- M17: AuroFishing. The readiness rules; single and double clicks setting and
 -- clearing AuroFishing's own override binding; combat, moving and casting
 -- clearing it; lures by strategy; auto-loot with and without a pole; pause,
--- resume and status; repair; and turning the module off.
+-- resume and status; repair; gear swaps; louder splashes; the catch log; and
+-- turning the module off.
 -- Usage: lua dev/tests/fishing.lua
 local client = dofile("dev/tests/support/client.lua")
 
@@ -88,6 +89,36 @@ end
 env.GetNumLootItems = function() return state.loot end
 env.LootSlot = function(slot) state.looted[#state.looted + 1] = slot end
 env.CloseLoot = function() state.lootClosed = true end
+-- Worn gear by slot (links), the bags (links by item ID), sound CVars and the loot window's links.
+state.worn = { [1] = "|Hitem:100:0|h[Helm]|h", [16] = "|Hitem:6256:0|h[Fishing Pole]|h", [10] = "|Hitem:101|h[Gloves]|h" }
+state.bagItems = {}
+state.cvars = { Sound_SFXVolume = "0.4", Sound_MusicVolume = "0.6", Sound_AmbienceVolume = "0.5", Sound_EnableSFX = "1" }
+state.lootLinks, state.fishingLoot, state.mapID = {}, true, 1411
+env.GetInventoryItemLink = function(_, slot) return state.worn[slot] end
+local function equipped(slot) return state.worn[slot] and tonumber(state.worn[slot]:match("item:(%d+)")) end
+env.EquipItemByName = function(link, slot)
+    assert(not state.combat, "no equipping in combat")
+    local id = tonumber(link:match("item:(%d+)"))
+    if not state.bagItems[id] then error("not in the bags") end
+    local old = state.worn[slot]
+    state.worn[slot], state.bagItems[id] = link, nil
+    if old then state.bagItems[tonumber(old:match("item:(%d+)"))] = old end
+    if slot == 16 then state.mainHand = id end
+end
+env.C_CVar = {
+    GetCVar = function(name) return state.cvars[name] end,
+    SetCVar = function(name, value) state.cvars[name] = value end,
+}
+env.GetLootSlotLink = function(slot) return state.lootLinks[slot] end
+env.GetLootSlotInfo = function(slot)
+    local link = state.lootLinks[slot]
+    return "icon", link and link:match("%[(.-)%]"), slot == 1 and 2 or 1
+end
+env.IsFishingLoot = function() return state.fishingLoot end
+env.C_Map = {
+    GetBestMapForUnit = function() return state.mapID end,
+    GetMapInfo = function(id) return { name = id == 1411 and "Durotar" or "Elwynn Forest" } end,
+}
 
 local created = client.install(env)
 env.WorldFrame = client.widget("Frame", "WorldFrame")
@@ -113,7 +144,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Data", "Cast", "Core" }) do
+for _, file in ipairs({ "Data", "Cast", "Gear", "Log", "Core" }) do
     load("AuroFishing/" .. file .. ".lua", "AuroFishing", fishing)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -303,17 +334,149 @@ env.SlashCmdList.AUROUI_AFISHING("status")
 
 -- Repair.
 local fixed = fishing:Repair({ button = "Nose", click = "triple", window = 5, lures = "yes", lureChoice = "best",
-    autoLoot = true })
+    autoLoot = true, loudSplash = false, splashVolume = 7, quietOthers = true, catchLog = true })
 table.sort(fixed)
-assert(table.concat(fixed, ",") == "button,click,lureChoice,lures,window", table.concat(fixed, ","))
+assert(table.concat(fixed, ",") == "button,click,lureChoice,lures,splashVolume,window", table.concat(fixed, ","))
 
--- Off: every binding goes and clicks do nothing.
+-- Gear (FSH-05): save what you wear, swap it on, swap back.
+state.output = {}
+command("gear")
+assert(said("No fishing gear saved yet"))
+state.mainHand = 25
+command("gear save")
+assert(said("Equip your fishing pole first"))
+state.mainHand = 6256
+state.worn[3] = "|Hitem:102|h[Fishing Shoulders]|h"
+command("gear save")
+assert(said("fishing gear (4 items)"), state.output[#state.output])
+-- Change into everyday gear: the pole, helm and shoulders go to the bags.
+state.bagItems = { [6256] = state.worn[16], [100] = state.worn[1], [102] = state.worn[3] }
+state.worn = { [1] = "|Hitem:200|h[Crown]|h", [16] = "|Hitem:25|h[Sword]|h", [10] = "|Hitem:101|h[Gloves]|h" }
+state.mainHand = 25
+command("gear")
+assert(said("Fishing gear on (3 items)"), state.output[#state.output])
+assert(equipped(16) == 6256 and equipped(1) == 100 and equipped(3) == 102 and equipped(10) == 101)
+assert(fishing:WearingGear())
+command("gear")
+assert(said("Your usual gear is back on (2 items)"), state.output[#state.output])
+assert(equipped(16) == 25 and equipped(1) == 200 and not fishing:WearingGear())
+-- Shoulders stay on (the slot was empty before); a missing item is said.
+state.bagItems[6256] = nil
+command("gear")
+assert(said("could not be found in your bags"))
+command("gear")
+state.combat = true
+assert(fishing:SwapGear() == "Gear can't be changed in combat.")
+state.combat = false
+command("gear clear")
+assert(not fishing:HasGear())
+command("gear nonsense")
+assert(said("use /auro fishing gear"))
+state.worn = { [16] = "|Hitem:6256:0|h[Fishing Pole]|h" }
+state.mainHand = 6256
+
+-- Louder splashes (FSH-06): off by default.
+local function channel(event, spellID) fire(event, "player", "guid", spellID) end
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+assert(state.cvars.Sound_SFXVolume == "0.4" and not fishing:SoundBoosted(), "off by default")
+channel("UNIT_SPELLCAST_CHANNEL_STOP", 7620)
+assert(engine:SetOption("AuroFishing", "loudSplash", true))
+channel("UNIT_SPELLCAST_CHANNEL_START", 12345)
+assert(state.cvars.Sound_SFXVolume == "0.4", "not for other channels")
+channel("UNIT_SPELLCAST_CHANNEL_START", secret)
+assert(state.cvars.Sound_SFXVolume == "0.4", "not for a restricted spell")
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+assert(state.cvars.Sound_SFXVolume == "1" and state.cvars.Sound_MusicVolume == "0"
+    and state.cvars.Sound_AmbienceVolume == "0")
+channel("UNIT_SPELLCAST_CHANNEL_STOP")
+wait(5)
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+channel("UNIT_SPELLCAST_CHANNEL_STOP")
+wait(5)
+assert(state.cvars.Sound_SFXVolume == "1", "a cast soon after keeps it up")
+wait(fishing.SOUND_RESTORE)
+assert(state.cvars.Sound_SFXVolume == "0.4" and state.cvars.Sound_MusicVolume == "0.6"
+    and state.cvars.Sound_AmbienceVolume == "0.5", "back after the last cast")
+-- Combat brings them back at once; so does the pole coming off.
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+state.combat = true
+fire("PLAYER_REGEN_DISABLED")
+assert(state.cvars.Sound_SFXVolume == "0.4")
+state.combat = false
+fire("PLAYER_REGEN_ENABLED")
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+state.mainHand = 25
+fire("PLAYER_EQUIPMENT_CHANGED", 16)
+assert(state.cvars.Sound_SFXVolume == "0.4")
+state.mainHand = 6256
+assert(engine:SetOption("AuroFishing", "quietOthers", false))
+assert(engine:SetOption("AuroFishing", "splashVolume", 0.8))
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+assert(state.cvars.Sound_SFXVolume == "0.8" and state.cvars.Sound_MusicVolume == "0.6")
+assert(engine:SetOption("AuroFishing", "loudSplash", false))
+assert(state.cvars.Sound_SFXVolume == "0.4", "turning it off restores")
+assert(engine:SetOption("AuroFishing", "loudSplash", true))
+assert(engine:SetOption("AuroFishing", "quietOthers", true))
+wait(fishing.SOUND_RESTORE)
+
+-- Catch log (FSH-07): counted per zone before auto-loot takes it.
+state.output = {}
+state.looted = {}
+state.lootLinks = { "|Hitem:6291|h[Raw Brilliant Smallfish]|h", "|Hitem:6358|h[Oily Blackmouth]|h" }
+state.loot = 2
+fire("LOOT_OPENED")
+fire("LOOT_CLOSED")
+state.lootLinks = { "|Hitem:6291|h[Raw Brilliant Smallfish]|h" }
+state.loot = 1
+fire("LOOT_OPENED")
+fire("LOOT_CLOSED")
+assert(#state.looted == 3, "still looted")
+state.fishingLoot = false
+fire("LOOT_OPENED")
+fire("LOOT_CLOSED")
+state.fishingLoot = true
+state.lootLinks = { secret }
+fire("LOOT_OPENED")
+fire("LOOT_CLOSED")
+command("log")
+assert(said("Durotar: 2 catches.") and said("Raw Brilliant Smallfish x4 (200%)") and said("Oily Blackmouth x1 (50%)"),
+    table.concat(state.output, " / "))
+state.mapID = 12
+command("log")
+assert(said("No catches logged in Elwynn Forest yet."))
+command("log all")
+assert(said("Durotar: 2 catches."))
+command("")
+assert(said("Catches this session: 2."))
+assert(engine:SetOption("AuroFishing", "catchLog", false))
+state.lootLinks = { "|Hitem:6291|h[Raw Brilliant Smallfish]|h" }
+fire("LOOT_OPENED")
+fire("LOOT_CLOSED")
+assert(engine:SetOption("AuroFishing", "catchLog", true))
+assert(fishing.log.zones.Durotar.catches == 2 and not fishing.log.zones["Elwynn Forest"])
+command("log clear")
+command("log all")
+assert(said("no catches logged yet."))
+-- Damaged saved data is cleaned.
+local damaged = { zones = { Durotar = { catches = 1, items = { [1] = { name = "x", count = 1 }, bad = 3 } }, [5] = {},
+    Bad = { catches = "x" } } }
+fishing.RepairLog(damaged)
+assert(damaged.zones.Durotar.items[1] and not damaged.zones.Durotar.items.bad and not damaged.zones[5]
+    and not damaged.zones.Bad)
+state.mapID = 1411
+state.loot = 0
+
+-- Off: every binding goes, sound comes back and clicks do nothing.
+channel("UNIT_SPELLCAST_CHANNEL_START", 7620)
+assert(state.cvars.Sound_SFXVolume == "0.8")
 press(); release()
 assert(state.bindings.BUTTON1)
 assert(engine:SetModuleEnabled("AuroFishing", false))
 assert(next(state.bindings) == nil and button.attributes.type == nil)
+assert(state.cvars.Sound_SFXVolume == "0.4" and not fishing:SoundBoosted(), "sound restored when off")
 wait(1)
 press(); release()
 assert(next(state.bindings) == nil, "nothing while off")
 assert(#state.errors == 0, tostring(state.errors[1]))
-print("AuroFishing: click-to-cast, readiness, combat, lures, loot, pause, status, repair and off passed")
+print("AuroFishing: click-to-cast, readiness, combat, lures, loot, pause, status, repair, gear, sound, catch log"
+    .. " and off passed")
