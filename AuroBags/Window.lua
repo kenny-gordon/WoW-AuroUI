@@ -737,29 +737,53 @@ end
 -- if it closed Blizzard's bags: it does nothing unless that frame opened
 -- them. A bare close-all (the backpack toggle with separate bags) is a
 -- toggle like the others and is followed.
+--
+-- A hook only notes what happened; the window follows on the next frame.
+-- Blizzard's panels call these from their own OnShow and OnHide (the bank's
+-- OnShow opens all bags, then buys a new character's free bank tab with a
+-- call only untainted code may make). Nothing of AuroBags runs inside them:
+-- shown from there, the window and its item buttons ran in the middle of the
+-- bank's OnShow, and the game refused the purchase as AuroBags'.
 local FOLLOW = { "ToggleAllBags", "ToggleBackpack", "ToggleBag", "OpenBag", "CloseBag", "OpenBackpack",
     "CloseBackpack", "OpenAllBagsMatchingContext" }
 local hooked = false
+local realign, closeCheck = false, false
+
+-- The deferred follow: every hook of a frame settles here once.
+local function settle()
+    local wantRealign, check = realign, closeCheck
+    realign, closeCheck = false, false
+    if not bags.active then return end
+    if wantRealign or (check and not bags.BlizzardOpen()) then
+        bags:Realign()
+    else
+        bags:Sync()
+    end
+end
+bags.SettleBlizzard = settle
+
+local function later()
+    if bags.active then bags.handle:Coalesce("sync", settle, 0) end
+end
 
 function bags:HookBlizzard()
     if hooked then return end
     local hook = rawget(_G, "hooksecurefunc")
     if type(hook) ~= "function" then return end
     hooked = true
-    local function follow()
-        if bags.active then bags.handle:Coalesce("sync", function() bags:Sync() end, 0) end
-    end
     for _, name in ipairs(FOLLOW) do
-        if type(rawget(_G, name)) == "function" then hook(name, follow) end
+        if type(rawget(_G, name)) == "function" then hook(name, later) end
     end
     if type(rawget(_G, "OpenAllBags")) == "function" then
-        hook("OpenAllBags", function() if bags.active then bags:Realign() end end)
+        hook("OpenAllBags", function()
+            realign = true
+            later()
+        end)
     end
     if type(rawget(_G, "CloseAllBags")) == "function" then
         hook("CloseAllBags", function(frame)
-            if not bags.active then return end
-            if frame == nil then return follow() end
-            if not bags.BlizzardOpen() then bags:Realign() end
+            if frame ~= nil then closeCheck = true end
+            later()
         end)
     end
 end
