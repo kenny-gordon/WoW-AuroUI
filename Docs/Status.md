@@ -42,7 +42,7 @@ build from `/auro probe` beside a tick.
 | AuroAlts | 0 of 10 | Unconfirmed |
 | AuroGuild | 0 of 10 | Unconfirmed |
 | AuroFishing | 0 of 9 | Unconfirmed |
-| AuroNavigation | 0 of 16 | Unconfirmed |
+| AuroNavigation | 0 of 17 | Unconfirmed |
 
 `dev/tests/docs.lua` recounts these from InGameChecks.md, so the table can't
 drift.

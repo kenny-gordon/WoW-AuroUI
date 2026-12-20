@@ -46,6 +46,8 @@ engine.UsedAPIs = {
         "C_GuildInfo.GuildRoster",
     },
     AuroNavigation = {
+        "C_AddOns.DoesAddOnExist", "C_AddOns.GetAddOnEnableState", "C_AddOns.GetAddOnInfo",
+        "C_AddOns.GetAddOnMetadata", "C_AddOns.IsAddOnLoadOnDemand", "C_AddOns.IsAddOnLoaded",
         "C_ChatInfo.RegisterAddonMessagePrefix", "C_DeathInfo.GetCorpseMapPosition", "C_Map.GetMapChildrenInfo",
     },
 }

@@ -160,8 +160,13 @@ Nothing else is sent to other players.
   what TomTom players expect: the arrow to your corpse, Ctrl+right-click on
   the world map for a waypoint, sharing waypoints with TomTom users both
   ways, and TomTom's two broker feeds. It stands aside if TomTom itself is
-  installed. FarstriderLib (optional) adds routes. None of this has been
-  checked in game yet.
+  installed. None of this has been checked in game yet.
+- **Routes (AuroNavigation)** are optional. They need two free addons from
+  CurseForge, FarstriderLib and FarstriderLib Data. AuroNavigation's
+  settings page (under Routes) and `/auro report` show, for each, whether
+  it is installed, turned on and loaded, and its version. AuroUI can't
+  tell which site an addon was downloaded from; if the addon's TOC names
+  its CurseForge project, that ID is shown.
 - AuroUI is built for WoW: Forever. It is not tested on other clients.
 
 ## Unit frames and action bars

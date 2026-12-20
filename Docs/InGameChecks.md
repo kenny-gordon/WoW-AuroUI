@@ -1211,6 +1211,11 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
   along the route and shows its hint (a flight path, a boat, your
   hearthstone); the purple line shows on the world map and the minimap.
   Without FarstriderLib the arrow points straight and nothing errors.
+- [ ] Routes status: Navigation settings, under Routes, and `/auro report`
+  list FarstriderLib and FarstriderLib Data with their versions and
+  "installed, turned on and loaded", then "Routes are ready". Untick
+  FarstriderLib Data on the AddOns screen and log in: it says "turned off"
+  and that routes need both, free on CurseForge. Re-tick it afterwards.
 - [ ] Another continent: the arrow says so instead of pointing. A waypoint
   in the zone you stand in always points with a distance (never "another
   continent"), also after `/reload` and inside a dungeon.

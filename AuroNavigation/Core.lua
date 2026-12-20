@@ -140,11 +140,7 @@ local settings = {
       description = "Add waypoints that group or guild members send, from AuroNavigation or TomTom. "
           .. "Right-click a pin or the arrow to send one." }),
     { type = "header", label = "Routes" },
-    { type = "note", label = "Routes note", text = function()
-        return Route.Available() and "FarstriderLib is installed: the arrow follows the way there."
-            or "Install FarstriderLib and FarstriderLib Data (separate addons) for routes: the arrow then "
-            .. "follows roads, flight paths, boats and your hearthstone instead of a straight line."
-    end },
+    { type = "note", label = "Routes note", text = function() return Route.StatusText() end },
     setting({ type = "toggle", key = "routes", label = "Use routes",
       description = "Point along FarstriderLib's route, with its travel hints." }),
     setting({ type = "toggle", key = "routeLine", label = "Route line on the world map", disabled = routesOff,
@@ -193,8 +189,7 @@ handle = engine:RegisterModule(addonName, {
     selfTest = function(add)
         if nav.ownsTomTom then add("pass", "Addons that use TomTom reach AuroNavigation.")
         else add("warn", "The TomTom name belongs to another addon; AuroNavigation does not answer it.") end
-        if Route.Available() then add("pass", "FarstriderLib is installed: routes are on offer.")
-        else add("warn", "FarstriderLib is not installed: the arrow points straight.") end
+        Route.Report(add)
     end,
     setup = function(saved, store)
         repair(saved)
