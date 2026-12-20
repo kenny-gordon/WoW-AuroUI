@@ -15,7 +15,7 @@ local ICON = "Interface\\Icons\\INV_Misc_Bag_10"
 -- account-wide (store.global), so a profile reset never touches them.
 local defaults = {
     tooltipCounts = true, tooltipCrafters = true, tooltipLearners = true, tooltipDetail = "auto",
-    tooltipFaction = "all",
+    tooltipFaction = "all", tooltipInCombat = true, cooldownReminder = true,
 }
 alts.defaults = defaults
 
@@ -400,7 +400,7 @@ local function onCommand(rest)
         handle:SetEnabled(command == "enable")
     elseif command == "" or command == "show" then
         if active() then Window.Toggle() end
-    elseif command == "recipes" or command == "lockouts" then
+    elseif command == "recipes" or command == "lockouts" or command == "cooldowns" then
         if active() then Window.ShowTab(command) end
     elseif command == "gold" then
         if active() then goldCommand() end
@@ -414,7 +414,7 @@ local function onCommand(rest)
         alts.SetMinimapShown(not alts.MinimapShown())
         say("minimap button " .. (alts.MinimapShown() and "shown." or "hidden."))
     else
-        say("use /auro alts [show], recipes, lockouts, gold, find <item>, hide <name>, delete <name>, minimap, "
+        say("use /auro alts [show], recipes, lockouts, cooldowns, gold, find <item>, hide <name>, delete <name>, minimap, "
             .. "enable or disable.")
     end
 end
@@ -444,6 +444,12 @@ local settings = {
       description = "Full lists every character; compact is a one-line summary. Hold Shift for the full list either way." },
     { type = "select", key = "tooltipFaction", label = "Characters in tooltips", choices = FACTIONS,
       description = "Mail does not cross factions; limit tooltips to the characters you can mail." },
+    { type = "toggle", key = "tooltipInCombat", label = "Show in combat",
+      description = "Off keeps item tooltips short during combat; the lines come back as it ends." },
+    { type = "header", label = "Cooldowns" },
+    { type = "toggle", key = "cooldownReminder", label = "Say when cooldowns are ready",
+      description = "At login, one chat line names the profession cooldowns on any character that came ready since. "
+          .. "The Cooldowns tab (/auro alts cooldowns) lists them all." },
 }
 
 -- Module -----------------------------------------------------------------------------------------
@@ -514,6 +520,7 @@ handle = engine:RegisterModule(addonName, {
         handle:Publish("altInventories", alts.Inventories)
         -- Turning it on records the character being played.
         scheduleCollection()
+        handle:After(15, alts.CooldownReminder)
     end,
     onDisable = function() apply(false) end,
     onProfile = function(saved)

@@ -1153,6 +1153,16 @@ on from its page under Interface, or `/auro alts enable`.
 - [ ] `/auro alts disable`: the window and minimap button go, tooltips have
   no AuroAlts lines, without a reload. Records stay for when it is on again.
 
+### Cooldowns and tooltip options (ALT-08)
+
+- [ ] On a character with a cooldown recipe (a transmute, Mooncloth), make
+  it and reopen the profession: the **Cooldowns** tab lists it with the time
+  left. `/auro alts cooldowns` opens that tab. All seven tabs fit the window.
+- [ ] Log in after a cooldown is up: one chat line says it is ready again,
+  once. **Say when cooldowns are ready** off: no line.
+- [ ] **Show in combat** off: in combat, item tooltips have no AuroAlts
+  lines; after combat they come back.
+
 ## M17: AuroFishing
 
 AuroFishing is a new addon folder: add a junction `AddOns\AuroFishing` to

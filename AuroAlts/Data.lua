@@ -20,7 +20,8 @@ alts.Say = say
 -- the profession is opened again and claims them.
 Data.UNSORTED = "Other recipes"
 -- Per-character tables every record carries.
-local CHAR_TABLES = { "bags", "bank", "equipped", "mail", "currencies", "professions", "goldHistory", "lockouts" }
+local CHAR_TABLES = { "bags", "bank", "equipped", "mail", "currencies", "professions", "goldHistory", "lockouts",
+    "cooldowns" }
 -- Where items can be, in the window's column order.
 Data.LOCATIONS = { "bags", "bank", "equipped", "mail" }
 -- Gathering professions have no recipes; secondary ones every character can learn.
@@ -219,6 +220,12 @@ function Data.Repair(data)
                     else
                         used[itemID] = true
                     end
+                end
+            end
+            for name, cooldown in pairs(char.cooldowns) do
+                if type(name) ~= "string" or type(cooldown) ~= "table" or type(cooldown.readyAt) ~= "number"
+                    or type(cooldown.profession) ~= "string" then
+                    char.cooldowns[name] = nil
                 end
             end
             for name, prof in pairs(char.professions) do
@@ -759,6 +766,13 @@ local function legacyReagents(numFunc, infoFunc, linkFunc, index)
     return list
 end
 
+-- Cooldowns seen by the running scan: recipe name -> seconds left (Cooldowns.lua).
+local cooldownScan
+local function noteCooldown(name, seconds)
+    if not cooldownScan or not text(name) then return end
+    cooldownScan[name] = SafeNumber(seconds, 0)
+end
+
 local function scanModern(prof)
     local ui = global("C_TradeSkillUI")
     local ids = call(ui.GetAllRecipeIDs)
@@ -768,6 +782,9 @@ local function scanModern(prof)
         if not CanAccessTable(info) or IsSecret(info.learned) then return false end
         if rawequal(info.learned, true) then
             local out = call(ui.GetRecipeOutputItemData, recipeID)
+            if type(ui.GetRecipeCooldown) == "function" then
+                noteCooldown(text(info.name), call(ui.GetRecipeCooldown, recipeID))
+            end
             prof.recipes[recipeID] = {
                 recipeID = recipeID, name = text(info.name) or ("Recipe " .. recipeID),
                 icon = SafeNumber(info.icon, 134400),
@@ -784,6 +801,9 @@ local function scanTradeSkills(prof)
         local name, kind = call(global("GetTradeSkillInfo"), i)
         kind = text(kind)
         if text(name) and kind ~= "header" and kind ~= "subheader" then
+            if type(global("GetTradeSkillCooldown")) == "function" then
+                noteCooldown(name, call(global("GetTradeSkillCooldown"), i))
+            end
             local link = call(global("GetTradeSkillRecipeLink"), i)
             -- Row numbers change with filters, so recipes without a spell ID key by name.
             local id = (type(link) == "string" and not IsSecret(link) and tonumber(link:match("enchant:(%d+)"))) or name
@@ -848,8 +868,12 @@ function Data.ScanOpenProfession(data, key)
     local existing = char.professions[profName]
     local previous = type(existing) == "table" and type(existing.recipes) == "table" and existing.recipes or {}
     local prof = professionRecord(char, profName, skill, max)
+    cooldownScan = {}
+    local scanned = scan(prof)
+    local cooldowns = cooldownScan
+    cooldownScan = nil
     -- A failed scan, or an empty list while the window loads, keeps what was recorded.
-    if scan(prof) == false or (not next(prof.recipes) and next(previous)) then
+    if scanned == false or (not next(prof.recipes) and next(previous)) then
         prof.recipes = previous
         return false
     end
@@ -867,6 +891,7 @@ function Data.ScanOpenProfession(data, key)
     for _, recipe in pairs(prof.recipes) do
         if recipe.itemID then tableIn(data.craftableBy, recipe.itemID)[key] = profName end
     end
+    if Data.RecordCooldowns then Data.RecordCooldowns(char, profName, cooldowns) end
     claimUnsorted(data, key, char, prof)
     return true
 end
@@ -1144,6 +1169,7 @@ local function sortEntries(entries, sort)
     end)
     return entries
 end
+Data.SortEntries = sortEntries
 Data.Sort = sortEntries
 
 local function addBreakdown(entry, key, class, amount)
