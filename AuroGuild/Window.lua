@@ -88,7 +88,7 @@ function guild:Rows(tab)
     elseif tab == "members" then
         local names = {}
         for name in pairs(summary.members) do names[name] = true end
-        local count = engine.SafeNumber(GetNumGuildMembers and GetNumGuildMembers(), 0)
+        local count = GetGuildRosterInfo and engine.SafeNumber(GetNumGuildMembers and GetNumGuildMembers(), 0) or 0
         for i = 1, count do
             local name = engine.SafeString((GetGuildRosterInfo(i)))
             if name then names[name] = names[name] or "roster" end
@@ -182,6 +182,14 @@ guild.COLUMNS = COLUMNS
 
 -- Window --------------------------------------------------------------------------------------
 
+-- Where a bank item sits, tab by tab, under its tooltip.
+local function contentsNote(tooltip, row)
+    tooltip:AddLine(" ")
+    for _, where in ipairs(row.tabs) do
+        tooltip:AddDoubleLine(where.name, tostring(where.count), 0.8, 0.8, 0.8, 1, 1, 1)
+    end
+end
+
 local function rowTooltip(tooltip, item)
     local entry = item.entry
     if not entry then
@@ -207,12 +215,6 @@ end
 
 function guild.CurrentTab() return view().tab end
 
-local function contentsNote(tooltip, row)
-    tooltip:AddLine(" ")
-    for _, where in ipairs(row.tabs) do
-        tooltip:AddDoubleLine(where.name, tostring(where.count), 0.8, 0.8, 0.8, 1, 1, 1)
-    end
-end
 
 local function selectMember(name)
     guild.member = guild.member ~= name and name or nil

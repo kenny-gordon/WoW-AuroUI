@@ -66,6 +66,13 @@ come from this file.
   Forever doesn't have.
 - Guild: other members were no longer told "busy" after a ledger send to
   someone who left the guild.
+- Bars: no "StatusTrackingManager.lua:228: attempt to call a nil value"
+  error when Blizzard's experience or reputation bar changes while AuroBars
+  hides them (seen at logout).
+- Unit Frames: the pet's happiness icon shows on Forever, with Blizzard's
+  happy, content and unhappy icons.
+- Guild: hovering an item on the Contents tab no longer raises an error, and
+  shows which tabs hold it.
 
 ## 0.1.2 (2026-12-20)
 

@@ -229,7 +229,9 @@ totemBar:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 0, 0)
 env.MultiCastActionBarFrame = totemBar
 env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
 env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
-env.MainStatusTrackingBarContainer = client.widget("Frame", "MainStatusTrackingBarContainer", env.UIParent)
+-- Forever: the bar containers are the manager's children (Blizzard_StatusTrackingBar).
+env.MainStatusTrackingBarContainer = client.widget("Frame", "MainStatusTrackingBarContainer",
+    env.StatusTrackingBarManager)
 env.QuickKeybindFrame = client.widget("Frame", "QuickKeybindFrame", env.UIParent)
 env.QuickKeybindFrame:Hide()
 local leave = client.widget("Button", "MainMenuBarVehicleLeaveButton", env.MainActionBar)
@@ -753,7 +755,10 @@ assert(#shownStatus == 2 and shownStatus[1] == "xp" and shownStatus[2] == "reput
 assert(status:IsShown() and status.width == 476 and status.height == 10 + 2 + 10, "bar 1's width, two rows")
 assert(at("status").y == 24 + 168 + 36 + 30 + 6, "above the pet bar")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30 + 6 + 22), "AuroFrames sits above them")
-assert(engine.Cleaner:IsHidden("StatusTrackingBarManager") and engine.Cleaner:IsHidden("MainStatusTrackingBarContainer"))
+assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"))
+-- The containers stay on the manager: Blizzard calls GetParent():CheckForLayoutChange() on them.
+assert(env.MainStatusTrackingBarContainer:GetParent() == env.StatusTrackingBarManager, "containers are not parked")
+assert(not env.MainStatusTrackingBarContainer:IsVisible(), "hidden with the manager")
 -- New experience redraws without a layout pass; text shows on mouseover.
 state.xp = 1000
 fire("PLAYER_XP_UPDATE")
@@ -773,7 +778,7 @@ set("status.text", "hover")
 -- they would sit over bar 1 while AuroBars holds the bars.
 set("status.enabled", false)
 assert(not status:IsShown() and engine.Cleaner:IsHidden("StatusTrackingBarManager"))
-assert(engine.Cleaner:IsHidden("MainStatusTrackingBarContainer"), "parked, not restored")
+assert(env.MainStatusTrackingBarContainer:GetParent() == env.StatusTrackingBarManager, "still on the manager")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30))
 set("status.enabled", true)
 -- Watching the faction last gained.

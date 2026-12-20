@@ -53,9 +53,11 @@ Cleaner.groups = {
                        "MultiBarLeft", "MultiBarRight", "MultiBar5", "MultiBar6", "MultiBar7", "StanceBar",
                        "PetActionBar" } },
     bags         = { names = { "BagsBar", "MicroMenu" } },
-    -- Experience, reputation and honor; they keep their events.
-    status       = { names = { "StatusTrackingBarManager", "MainStatusTrackingBarContainer",
-                       "SecondaryStatusTrackingBarContainer" } },
+    -- Experience, reputation and honor; they keep their events. Only the
+    -- manager parks: its two bar containers are its children and call
+    -- GetParent():CheckForLayoutChange() when a bar shows or hides, so they
+    -- stay on it and hide with it (Forever's StatusTrackingManager.lua).
+    status       = { names = { "StatusTrackingBarManager" } },
     containerFrames = { names = { "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4",
                        "ContainerFrame5", "ContainerFrame6", "ContainerFrame7", "ContainerFrame8",
                        "ContainerFrame9", "ContainerFrame10", "ContainerFrame11", "ContainerFrame12",

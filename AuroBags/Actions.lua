@@ -60,7 +60,7 @@ local function itemQuality(itemID)
         end
     end
     local items = rawget(_G, "C_Item")
-    local get = (type(items) == "table" and items.GetItemInfo) or rawget(_G, "GetItemInfo")
+    local get = type(items) == "table" and items.GetItemInfo
     if type(get) ~= "function" then return nil end
     local ok, _, _, quality = pcall(get, itemID)
     return ok and SafeNumber(quality) or nil
