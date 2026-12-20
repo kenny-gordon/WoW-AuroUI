@@ -3,6 +3,14 @@
 This guide covers using AuroUI in game. AuroUI is in development: see
 [Status.md](Status.md) for what has been confirmed on a live client.
 
+## First login
+
+The first time you log in with AuroUI, a welcome window opens. Nothing is on
+yet, so your game looks the same until you turn modules on. The window offers
+three ways to start: **Choose modules** (the Overview), **Pick a layout** and
+**Read the guide** (a link to this page to copy). It shows once per account;
+`/auro welcome` shows it again.
+
 ## The settings window
 
 `/auro` opens the window. You can also use the minimap button (left-click

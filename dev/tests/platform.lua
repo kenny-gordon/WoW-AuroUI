@@ -92,6 +92,9 @@ local function start(options)
         chunk("AuroEngine", engine)
     end
     state.logout = libs.logout
+    -- These frames are bare event frames, too plain for windows: the welcome
+    -- is tested in engine.lua.
+    engine.Welcome.ShowIfNew = function() end
     -- Every frame registered for an event receives it, as in the client.
     function state.fire(event, ...)
         for _, frame in ipairs(state.frames) do
