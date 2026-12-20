@@ -60,6 +60,8 @@ Most module commands also work on their own as `/a<command>`, for example
   bug reports, privacy and compatibility notes.
 - [Status](Docs/Status.md): what is confirmed in game and what is not.
 - [In-game checks](Docs/InGameChecks.md): what to test in game, module by module.
+- [Test session](Docs/TestSession.md): the most important checks, in one
+  sitting.
 - [Contributing](CONTRIBUTING.md): set up, run the tests, the rules for changes.
 - [Module API](Docs/ModuleAPI.md): how a module plugs into AuroEngine.
 - [Licenses](Docs/Licenses.md): bundled libraries, fonts and icons.
