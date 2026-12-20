@@ -12,7 +12,7 @@ local defaults = {
     showArrow = true, arrowScale = 1, ring = true, showDistance = true, showTitle = true, showHint = true,
     showTime = true, arrivalDistance = 15, clearDistance = 10, arrivalSound = false,
     autoArrow = true, nextClosest = true, persistent = true, announce = true,
-    worldPins = true, minimapPins = true, corpseArrow = true, worldClick = true, shareReceive = true, routes = true, routeLine = true, minimapLine = true, metric = false,
+    worldPins = true, minimapPins = true, corpseArrow = true, questArrow = true, worldClick = true, shareReceive = true, routes = true, routeLine = true, minimapLine = true, metric = false,
     arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 },
 }
 
@@ -72,6 +72,7 @@ updater:SetScript("OnUpdate", function(_, elapsed)
         clocks.distance = 0
         nav:CheckDistances()
         nav:CheckCorpse(now)
+        nav:CheckQuest(now)
         nav:UpdateFeeds()
     end
     if clocks.arrow >= ARROW_TICK then
@@ -136,6 +137,9 @@ local settings = {
       description = "Ctrl+right-click on the world map adds a waypoint there." }),
     setting({ type = "toggle", key = "corpseArrow", label = "Point to your corpse",
       description = "When you release, the arrow points to your corpse until you are alive again." }),
+    setting({ type = "toggle", key = "questArrow", label = "Point to your quest",
+      description = "The arrow points to the quest you focus in the quest tracker, or else the closest quest "
+          .. "you track, using the game's own quest markers. A waypoint you set keeps the arrow." }),
     setting({ type = "toggle", key = "shareReceive", label = "Accept shared waypoints",
       description = "Add waypoints that group or guild members send, from AuroNavigation or TomTom. "
           .. "Right-click a pin or the arrow to send one." }),
@@ -215,7 +219,7 @@ handle = engine:RegisterModule(addonName, {
         nav:Restore()
         for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
             "PLAYER_ENTERING_WORLD" }) do
-            handle:RegisterEvent(event, function() nav.rebuilt = true; nav.corpseRetry = nil end)
+            handle:RegisterEvent(event, function() nav.rebuilt = true; nav.corpseRetry = nil; nav.questDirty = true end)
         end
         handle:RegisterEvent("ADDON_LOADED", function(_, name)
             if name == "FarstriderLib" or name == "FarstriderLibData" then
@@ -227,6 +231,7 @@ handle = engine:RegisterModule(addonName, {
         end)
         nav:HookWorldMap()
         nav:WatchCorpse(handle)
+        nav:WatchQuests(handle)
         nav:WatchShares(handle)
         nav:BuildFeeds()
         updater:Show()
@@ -239,6 +244,7 @@ handle = engine:RegisterModule(addonName, {
         nav.hijack, nav.route = nil, nil
         if nav.arrowFrame then nav.arrowFrame:Hide() end
         nav:ClearCorpse()
+        nav:ClearQuest()
         nav:RefreshPins()
         nav:UpdateFeeds()
     end,

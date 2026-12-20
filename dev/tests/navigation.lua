@@ -5,9 +5,9 @@
 -- FarstriderLib (the travel hint, a step elsewhere, failure falling back,
 -- rebuilding); the route line and pins on the minimap and the world map;
 -- Chaikin rounding and clipping; /way, /cway and /wayback; saving and
--- restoring; repair; sharing in TomTom's format; the corpse arrow;
--- Ctrl+right-click on the world map; AddZWaypoint; the broker feeds; and
--- turning it off.
+-- restoring; repair; sharing in TomTom's format; the corpse arrow; the quest
+-- arrow; Ctrl+right-click on the world map; AddZWaypoint; the broker feeds;
+-- and turning it off.
 -- Usage: lua dev/tests/navigation.lua
 local client = dofile("dev/tests/support/client.lua")
 
@@ -197,8 +197,8 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Corpse", "MapClick", "Sharing",
-    "Broker", "Commands", "Core" }) do
+for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Corpse", "Quest", "MapClick",
+    "Sharing", "Broker", "Commands", "Core" }) do
     load("AuroNavigation/" .. file .. ".lua", "AuroNavigation", nav)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -797,6 +797,100 @@ state.ghost, state.corpse = false, nil
 nav.db.corpseArrow = true
 at(0.5, 0.5)
 
+-- The quest arrow -------------------------------------------------------------------------------
+
+-- Blizzard's quest tracker: the focused (super-tracked) quest, the tracked
+-- quests, their markers on a map and the next step on the way.
+local quests = { watched = {}, onMap = {}, nextFor = {}, nextText = {}, titles = {} }
+env.C_SuperTrack = { GetSuperTrackedQuestID = function() return quests.focus or 0 end }
+env.C_QuestLog = {
+    GetNumQuestWatches = function() return #quests.watched end,
+    GetQuestIDForQuestWatchIndex = function(i) return quests.watched[i] end,
+    GetTitleForQuestID = function(questID) return quests.titles[questID] end,
+    GetQuestsOnMap = function(mapID)
+        local list = {}
+        for questID, p in pairs(quests.onMap) do
+            if p[1] == mapID then list[#list + 1] = { questID = questID, x = p[2], y = p[3] } end
+        end
+        return list
+    end,
+    GetNextWaypointForMap = function(questID, mapID)
+        local p = quests.nextFor[questID]
+        if p and p[1] == mapID then return p[2], p[3] end
+    end,
+    GetNextWaypointText = function(questID) return quests.nextText[questID] end,
+    GetNextWaypoint = function() return nil end,
+}
+quests.titles = { [101] = "Kobold Camp", [102] = "Bandits", [103] = "Far Away" }
+TomTom:ClearAllWaypoints()
+at(0.5, 0.5)
+quests.watched = { 101, 102 }
+quests.onMap = { [101] = { 1429, 0.5, 0.2 }, [102] = { 1429, 0.5, 0.45 } }
+fire("QUEST_WATCH_LIST_CHANGED")
+tick()
+local quest = nav.quest
+assert(quest and quest.title == "Bandits" and quest.from == "Quest tracking" and near(quest[3], 0.45, 1e-6)
+    and nav.arrow == quest, "nothing focused: the closest tracked quest takes the free arrow")
+assert(not quest.persistent and not quest.world and not quest.minimap, "not saved; Blizzard draws its own markers")
+quests.focus = 101
+fire("SUPER_TRACKING_CHANGED")
+tick()
+assert(nav.quest.title == "Kobold Camp" and nav.arrow == nav.quest and #nav.order == 1, "the focused quest")
+local mine = TomTom:AddWaypoint(1429, 0.7, 0.7, { title = "Mine" })
+assert(nav.arrow == mine, "a waypoint of your own takes the arrow")
+quests.onMap[101] = { 1429, 0.52, 0.2 }
+fire("QUEST_POI_UPDATE")
+tick()
+assert(near(nav.quest[2], 0.52, 1e-6) and nav.arrow == mine and #nav.order == 2, "the marker moves; yours keeps it")
+quests.focus = 102
+fire("SUPER_TRACKING_CHANGED")
+tick()
+assert(nav.quest.title == "Bandits" and nav.arrow == nav.quest and #nav.order == 2, "focusing another quest takes it")
+quests.onMap[102] = { 1429, 0.5, 0.46 }
+tick(3)
+assert(near(nav.quest[3], 0.46, 1e-6) and nav.arrow == nav.quest and #nav.order == 2, "moved: it keeps the arrow")
+-- In another zone: Blizzard's next step on your map, with its words.
+quests.watched, quests.focus = { 101, 102, 103 }, 103
+quests.nextFor[103], quests.nextText[103] = { 1429, 0.9, 0.5 }, "Take the road east"
+fire("SUPER_TRACKING_CHANGED")
+tick()
+assert(nav.quest.title == "Far Away" and near(nav.quest[2], 0.9, 1e-6) and nav.arrow == nav.quest
+    and nav.quest.arrowTitle == "Far Away: Take the road east", "a step on the way")
+-- Walking onto it does not remove it; removed by hand, it stays removed.
+at(0.9, 0.5)
+tick()
+tick()
+assert(TomTom:IsValidWaypoint(nav.quest), "arriving keeps it")
+TomTom:RemoveWaypoint(nav.quest)
+tick(3)
+assert(nav.quest == nil and nav.questDismissed == 103, "removed by hand: not put back")
+quests.focus = 101
+fire("SUPER_TRACKING_CHANGED")
+tick()
+assert(nav.quest and nav.quest.title == "Kobold Camp", "another quest brings it back")
+-- A ghost: the corpse keeps the arrow.
+TomTom:RemoveWaypoint(mine)
+nav:SetArrow(nil)
+state.ghost, state.corpse = true, { 1429, 0.3, 0.3 }
+fire("PLAYER_ALIVE")
+quests.focus = 102
+fire("SUPER_TRACKING_CHANGED")
+tick()
+assert(nav.corpse and nav.arrow == nav.corpse and nav.quest.title == "Bandits", "the corpse keeps the arrow")
+state.ghost, state.corpse = false, nil
+fire("PLAYER_UNGHOST")
+-- Off, or nothing tracked: no quest waypoint.
+nav.db.questArrow = false
+tick()
+assert(nav.quest == nil and #nav.order == 0, "the setting turns it off")
+nav.db.questArrow = true
+quests.watched, quests.focus = {}, nil
+fire("QUEST_WATCH_LIST_CHANGED")
+tick()
+assert(nav.quest == nil, "nothing tracked: nothing")
+env.C_SuperTrack, env.C_QuestLog = nil, nil
+at(0.5, 0.5)
+
 -- Ctrl+right-click on the world map -------------------------------------------------------------
 
 assert(type(state.mapClick) == "function", "a click handler on the world map")
@@ -887,4 +981,4 @@ assert(env.TomTom == other, "and keeps it when off")
 assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))
 
 print("AuroNavigation: TomTom calls, arrow, routes, pins and lines, geometry, /way, saving, repair, sharing, "
-    .. "the corpse arrow, map clicks, AddZWaypoint, broker feeds and turning off passed")
+    .. "the corpse arrow, the quest arrow, map clicks, AddZWaypoint, broker feeds and turning off passed")

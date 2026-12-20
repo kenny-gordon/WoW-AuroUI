@@ -15,6 +15,7 @@ Arrow.lua
 Pins.lua
 TomTom.lua
 Corpse.lua
+Quest.lua
 MapClick.lua
 Sharing.lua
 Broker.lua

@@ -49,5 +49,8 @@ engine.UsedAPIs = {
         "C_AddOns.DoesAddOnExist", "C_AddOns.GetAddOnEnableState", "C_AddOns.GetAddOnInfo",
         "C_AddOns.GetAddOnMetadata", "C_AddOns.IsAddOnLoadOnDemand", "C_AddOns.IsAddOnLoaded",
         "C_ChatInfo.RegisterAddonMessagePrefix", "C_DeathInfo.GetCorpseMapPosition", "C_Map.GetMapChildrenInfo",
+        "C_QuestLog.GetNextWaypoint", "C_QuestLog.GetNextWaypointForMap", "C_QuestLog.GetNextWaypointText",
+        "C_QuestLog.GetNumQuestWatches", "C_QuestLog.GetQuestIDForQuestWatchIndex", "C_QuestLog.GetQuestsOnMap",
+        "C_QuestLog.GetTitleForQuestID", "C_SuperTrack.GetSuperTrackedQuestID",
     },
 }
