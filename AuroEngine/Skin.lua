@@ -166,11 +166,12 @@ end
 local function playerRole()
     local role = readRole(UnitGroupRolesAssigned, "player")
     if role then return role end
-    if type(GetSpecialization) == "function" then
-        local ok, spec = pcall(GetSpecialization)
-        if ok and not engine.IsSecret(spec) and type(spec) == "number" then
-            return readRole(GetSpecializationRole, spec)
-        end
+    local specialization = engine.Spec.API.specialization()
+    if not specialization then return end
+    local ok, spec = pcall(specialization)
+    if ok and not engine.IsSecret(spec) and type(spec) == "number" then
+        local info = _G.C_SpecializationInfo
+        return readRole(_G.GetSpecializationRole or (type(info) == "table" and info.GetSpecializationRole), spec)
     end
 end
 Skin.PlayerRole = playerRole

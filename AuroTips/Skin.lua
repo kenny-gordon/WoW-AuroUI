@@ -345,9 +345,6 @@ function tips:FindTooltips(out, delay)
         if type(GetMouseFoci) == "function" then
             local ok, list = pcall(GetMouseFoci)
             foci = ok and type(list) == "table" and list or nil
-        elseif type(GetMouseFocus) == "function" then
-            local ok, focus = pcall(GetMouseFocus)
-            foci = ok and { focus } or nil
         end
         if foci and #foci > 0 then
             for _, focus in ipairs(foci) do

@@ -19,8 +19,9 @@ local PVP_LABELS = {
 maps.ZONE_COLORS = ZONE_COLORS
 
 local function pvpType()
-    if type(GetZonePVPInfo) ~= "function" then return nil end
-    local ok, kind = pcall(GetZonePVPInfo)
+    local zonePvP = type(C_PvP) == "table" and C_PvP.GetZonePVPInfo
+    if type(zonePvP) ~= "function" then return nil end
+    local ok, kind = pcall(zonePvP)
     return ok and engine.SafeString(kind, nil) or nil
 end
 

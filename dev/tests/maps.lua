@@ -64,7 +64,7 @@ env.SetCVar = function(name, value) state.cvars[name] = value == "1" end
 env.GetMinimapZoneText = function() return "Goldshire" end
 env.GetZoneText = function() return "Elwynn Forest" end
 env.GetSubZoneText = function() return "Goldshire" end
-env.GetZonePVPInfo = function() return state.pvp end
+env.C_PvP = { GetZonePVPInfo = function() return state.pvp end }
 env.GetInstanceInfo = function()
     if not state.instance then return "Elwynn Forest", "none", 0, "", 0, 0, false, 0, 0 end
     return "Deadmines", "party", 2, "Heroic", 5, 0, false, 36, 5

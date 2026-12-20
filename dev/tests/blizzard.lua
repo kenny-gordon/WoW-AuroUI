@@ -68,8 +68,8 @@ BuffFrame:RegisterUnitEvent("UNIT_AURA", "player", "vehicle")
 BuffFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 BuffFrame:RegisterEvent("SOME_OTHER_EVENT")
 local DebuffFrame = blizzard("DebuffFrame")
-local MainMenuBar = blizzard("MainMenuBar")
-MainMenuBar:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+local MainActionBar = blizzard("MainActionBar")
+MainActionBar:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
 local MinimapCluster = systemFrame("MinimapCluster")
 MinimapCluster:SetPoint("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, 0)
 local manager = blizzard("EditModeManagerFrame")
@@ -87,6 +87,8 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     end
     chunk("AuroEngine", engine)
 end
+-- The welcome's login timer is tested in engine.lua; it would count here.
+engine.Welcome.ShowIfNew = function() end
 local Cleaner, Layout, EditMode = engine.Cleaner, engine.Layout, engine.EditMode
 local hiddenParent = Cleaner.hiddenParent
 
@@ -145,9 +147,9 @@ noWrites("park")
 
 -- Bars park too: their events stay, so a restored bar still updates.
 Mock:HideBlizzard("bars")
-assert(MainMenuBar:GetParent() == hiddenParent and MainMenuBar:IsEventRegistered("ACTIONBAR_PAGE_CHANGED"))
+assert(MainActionBar:GetParent() == hiddenParent and MainActionBar:IsEventRegistered("ACTIONBAR_PAGE_CHANGED"))
 Mock:RestoreBlizzard("bars")
-assert(MainMenuBar:GetParent() == env.UIParent and MainMenuBar:IsEventRegistered("ACTIONBAR_PAGE_CHANGED"))
+assert(MainActionBar:GetParent() == env.UIParent and MainActionBar:IsEventRegistered("ACTIONBAR_PAGE_CHANGED"))
 
 -- Two owners: hidden until both let go.
 Mock:HideBlizzard("target")
@@ -377,12 +379,12 @@ end
 env.SlashCmdList.AUROENGINE("blizzard")
 assert(said("buffs [silence]: BuffFrame, DebuffFrame") and said("boss [park]: none on this client"))
 env.SlashCmdList.AUROENGINE("blizzard hide all")
-assert(PlayerFrame:GetParent() == hiddenParent and MainMenuBar:GetParent() == hiddenParent)
+assert(PlayerFrame:GetParent() == hiddenParent and MainActionBar:GetParent() == hiddenParent)
 assert(said("hid bags, bars, boss"))
 env.SlashCmdList.AUROENGINE("blizzard")
 assert(said("player [park]: PlayerFrame (hidden); hidden by /auro blizzard"))
 env.SlashCmdList.AUROENGINE("blizzard restore all")
-assert(PlayerFrame:GetParent() == env.UIParent and MainMenuBar:GetParent() == env.UIParent)
+assert(PlayerFrame:GetParent() == env.UIParent and MainActionBar:GetParent() == env.UIParent)
 assert(BuffFrame:IsEventRegistered("UNIT_AURA") and TargetFrameToT:GetParent() == TargetFrame)
 env.SlashCmdList.AUROENGINE("blizzard hide nonsense")
 assert(said("use /auro blizzard hide <group|all>"))

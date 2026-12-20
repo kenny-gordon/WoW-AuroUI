@@ -37,8 +37,8 @@ local function start(saved, isLoggedIn, character, talents)
     env.InCombatLockdown = function() return state.combat end
     env.IsLoggedIn = function() return isLoggedIn or false end
     env.C_AddOns = { IsAddOnLoaded = function(name) return state.loaded[name] or false end }
-    env.GetNumTalentGroups = function() return state.talents and state.talents.count end
-    env.GetActiveTalentGroup = function() return state.talents and state.talents.active end
+    env.GetNumSpecGroups = function() return state.talents and state.talents.count end
+    env.C_SpecializationInfo = { GetActiveSpecGroup = function() return state.talents and state.talents.active end }
     local libs = loadLibs(env, { name = character })
     env.LibStub = libs.LibStub
 
@@ -555,15 +555,15 @@ engine:On("Example", function(value) heard[#heard + 1] = value end)
 engine:Fire("Example", 42)
 assert(heard[1] == 42 and state.errors[#state.errors]:find("listener failure", 1, true))
 removeBroken()
--- Forever 1.60 has no GetActiveTalentGroup, GetNumTalentGroups or
--- GetSpecialization globals (/auro probe, 2026-12-13): the talent group
--- comes from C_SpecializationInfo instead.
+-- Forever 1.60 (/auro probe, build 71542): GetNumSpecGroups is a global,
+-- the rest comes from C_SpecializationInfo.
 do
     local modern = setmetatable({}, { __index = _G })
     modern._G = modern
     local group = 2
+    local groups = 2
+    modern.GetNumSpecGroups = function() return groups end
     modern.C_SpecializationInfo = {
-        GetNumSpecGroups = function() return 2 end,
         GetActiveSpecGroup = function() return group end,
         GetSpecialization = function() return 1 end,
         GetSpecializationInfo = function() return 65, "Holy" end,
@@ -590,47 +590,110 @@ do
     fake.Spec:Refresh()
     assert(fired[2][1] == "SpecChanged" and fired[2][2] == "talent:1", "a switch is noticed")
     -- One talent group: the specialization is the key.
-    modern.C_SpecializationInfo.GetNumSpecGroups = function() return 1 end
+    groups = 1
     assert(fake.Spec:Active() == "spec:65")
 end
--- The first-login welcome: shown once per account, reopened by /auro welcome.
+-- The first-login welcome: a guided start a few seconds after login, until
+-- the account finishes or skips it; /auro welcome shows it again.
 do
-    local welcomeEnv, welcomeFrame, welcomeEngine = start()
-    login(welcomeFrame)
-    local welcome = welcomeEnv.AuroEngineWelcome
-    assert(welcome and welcome:IsShown(), "a new account sees the welcome at login")
-    assert(welcomeEngine.Welcome:IsShown() and not welcomeEngine.ace.global.welcome.seen)
+    local function welcomeStart(saved)
+        local wEnv, wFrame, wEngine, wState = start(saved)
+        local timers = {}
+        wEnv.C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end }
+        local switched = {}
+        for _, name in ipairs({ "AuroOne", "AuroTwo" }) do
+            wEngine:RegisterModule(name, { title = name:sub(5), enabledByDefault = false,
+                setup = function() end, onProfile = function() end,
+                onEnable = function() switched[#switched + 1] = name .. " on" end,
+                onDisable = function() switched[#switched + 1] = name .. " off" end })
+        end
+        login(wFrame)
+        return wEnv, wEngine, wState, timers, switched
+    end
+    local function runTimers(timers)
+        for _, timer in ipairs(timers) do timer.fn() end
+    end
+
+    local wEnv, wEngine, wState, timers, switched = welcomeStart()
+    assert(wEnv.AuroEngineWelcome == nil, "it waits for the loading screen")
+    assert(#timers == 1 and timers[1].delay == wEngine.Welcome.DELAY)
+    runTimers(timers)
+    local welcome = wEnv.AuroEngineWelcome
+    assert(welcome and welcome:IsShown(), "a new account sees the welcome after login")
     assert(welcome.message:GetText():find("Nothing is on yet", 1, true))
-    -- Choose modules: the welcome closes, counts as seen, and settings open.
-    welcome.modules:Click()
-    assert(not welcome:IsShown() and welcomeEngine.ace.global.welcome.seen)
-    assert(welcomeEnv.AuroEngineOptions and welcomeEnv.AuroEngineOptions:IsShown(), "settings open")
-    local saved = welcomeEnv.AuroEngineDB
+    assert(welcome.skip:IsShown() and not welcome.back:IsShown() and welcome.next:GetText() == "Start")
+
+    -- Escape or the close button: not seen, so the next login shows it again.
+    welcome:Hide()
+    assert(not wEngine.Welcome:IsSeen())
+
+    -- Step 1: modules, one by one and all at once, inside the welcome.
+    wEngine.Welcome:Show()
+    welcome.next:Click()
+    local page = welcome.pages[2]
+    assert(page:IsShown() and welcome.back:IsShown() and not welcome.skip:IsShown())
+    assert(#page.toggles == 2 and not page.toggles[1].mark:IsShown())
+    page.toggles[1]:Click()
+    assert(wEngine:IsModuleEnabled("AuroOne") and switched[1] == "AuroOne on" and page.toggles[1].mark:IsShown())
+    page.all:Click()
+    assert(wEngine:IsModuleEnabled("AuroTwo") and switched[2] == "AuroTwo on" and #switched == 2)
+    assert(page.toggles[2].mark:IsShown())
+    assert(wState.output[#wState.output]:find("turned on 1 module", 1, true))
+    page.none:Click()
+    assert(not wEngine:IsModuleEnabled("AuroOne") and not wEngine:IsModuleEnabled("AuroTwo"))
+    page.all:Click()
+
+    -- Step 2: layouts, inside the welcome.
+    welcome.next:Click()
+    page = welcome.pages[3]
+    assert(page:IsShown() and #page.choices == 3)
+    assert(page.choices[1]:GetText():find("(in use)", 1, true))
+    page.choices[2]:Click()
+    assert(wEngine.Layout:GetActiveLayout() == "classic" and page.choices[2]:GetText():find("(in use)", 1, true))
+    welcome.back:Click()
+    assert(welcome.pages[2]:IsShown())
+    welcome.next:Click()
+    welcome.next:Click()
+
+    -- Done: a summary, the guide link and settings.
+    page = welcome.pages[4]
+    assert(page:IsShown() and welcome.next:GetText() == "Done")
+    assert(welcome.message:GetText():find("2 module(s) on, using the Blizzard Classic layout", 1, true))
+    page.guide:Click()
+    assert(wEnv.AuroEngineShare:IsShown() and wEnv.AuroEngineShare.text:GetText() == wEngine.Welcome.GUIDE_URL)
+    assert(welcome:IsShown(), "the guide link leaves the welcome open")
+    welcome.next:Click()
+    assert(not welcome:IsShown() and wEngine.Welcome:IsSeen())
+    local saved = wEnv.AuroEngineDB
     assert(saved.global.welcome.seen == true, "seen is saved account-wide")
 
     -- The next login on the same account stays quiet.
-    local againEnv, againFrame, againEngine, againState = start(saved)
-    login(againFrame)
-    assert(not againEngine.Welcome:IsShown() and #againState.errors == 0)
-    -- /auro welcome shows it again; Close hides it.
+    local againEnv, againEngine, againState, againTimers = welcomeStart(saved)
+    assert(#againTimers == 0 and not againEngine.Welcome:IsShown() and #againState.errors == 0)
+    -- /auro welcome shows it again, from the start; Skip counts as seen.
     againEnv.SlashCmdList.AUROENGINE("welcome")
     local again = againEnv.AuroEngineWelcome
-    assert(again:IsShown())
-    again.done:Click()
+    assert(again:IsShown() and again.pages[1]:IsShown())
+    again.skip:Click()
     assert(not again:IsShown())
-    -- The guide button shows the link to copy.
+    -- Open settings, from the last page.
     againEnv.SlashCmdList.AUROENGINE("welcome")
-    again.guide:Click()
-    assert(not again:IsShown() and againEnv.AuroEngineShare:IsShown())
-    assert(againEnv.AuroEngineShare.text:GetText() == againEngine.Welcome.GUIDE_URL)
-    -- The layout button opens settings on the Layout page.
-    againEnv.SlashCmdList.AUROENGINE("welcome")
-    again.layout:Click()
-    assert(not again:IsShown())
+    again.next:Click(); again.next:Click(); again.next:Click()
+    again.pages[4].settings:Click()
+    assert(not again:IsShown() and againEnv.AuroEngineOptions:IsShown(), "settings open")
     -- Escape closes it like any AuroUI window.
     local special = false
     for _, name in ipairs(againEnv.UISpecialFrames) do special = special or name == "AuroEngineWelcome" end
     assert(special)
+
+    -- /auro enable all and /auro disable all.
+    againEnv.SlashCmdList.AUROENGINE("disable all")
+    assert(not againEngine:IsModuleEnabled("AuroOne") and not againEngine:IsModuleEnabled("AuroTwo"))
+    againEnv.SlashCmdList.AUROENGINE("enable all")
+    assert(againEngine:IsModuleEnabled("AuroOne") and againEngine:IsModuleEnabled("AuroTwo"))
+    assert(againState.output[#againState.output]:find("turned on 2 module", 1, true))
+    againEnv.SlashCmdList.AUROENGINE("enable all")
+    assert(againState.output[#againState.output]:find("already on", 1, true))
     againEnv.SlashCmdList.AUROENGINE("help")
     assert(table.concat(againState.output, "\n"):find("/auro welcome", 1, true))
 end
