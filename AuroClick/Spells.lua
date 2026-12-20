@@ -41,7 +41,6 @@ function click:ReadKnownSpells()
     local modern = C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetSpellBookSkillLineInfo
         and C_SpellBook.GetSpellBookItemInfo
     local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
-    local book = BOOKTYPE_SPELL or "spell"
     local function add(id, name, icon, rank)
         id = number(id)
         assert(id > 0, "The spellbook returned an invalid spell ID.")
@@ -52,58 +51,33 @@ function click:ReadKnownSpells()
         if engine.IsSecret(icon) then icon = nil end
         spells[#spells + 1] = { id = id, name = name, icon = icon, rank = engine.SafeString(rank, "") }
     end
-    assert(modern or (type(GetNumSpellTabs) == "function" and type(GetSpellTabInfo) == "function"
-        and type(GetSpellBookItemInfo) == "function" and type(GetSpellBookItemName) == "function"),
-        "The spellbook cannot be read on this client. Type a spell name instead.")
-    local tabs = number(modern and C_SpellBook.GetNumSpellBookSkillLines() or GetNumSpellTabs())
+    assert(modern, "The spellbook cannot be read on this client. Type a spell name instead.")
+    local tabs = number(C_SpellBook.GetNumSpellBookSkillLines())
     assert(tabs <= 100, "The spellbook returned too many tabs.")
     local spellType = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell or 1
     local flyoutType = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Flyout or 4
     for tab = 1, tabs do
-        local offset, count, hidden
-        if modern then
-            local line = C_SpellBook.GetSpellBookSkillLineInfo(tab)
-            assert(type(line) == "table" and engine.CanAccessTable(line), "A spellbook tab is restricted.")
-            assert(not engine.IsSecret(line.offSpecID) and not engine.IsSecret(line.shouldHide),
-                "A spellbook tab is restricted.")
-            offset, count = line.itemIndexOffset, line.numSpellBookItems
-            hidden = (line.offSpecID ~= nil and line.offSpecID ~= 0) or line.shouldHide
-        else
-            local _, _, start, total, _, offSpec = GetSpellTabInfo(tab)
-            assert(not engine.IsSecret(offSpec), "A spellbook tab is restricted.")
-            offset, count, hidden = start, total, offSpec and offSpec ~= 0
-        end
+        local line = C_SpellBook.GetSpellBookSkillLineInfo(tab)
+        assert(type(line) == "table" and engine.CanAccessTable(line), "A spellbook tab is restricted.")
+        assert(not engine.IsSecret(line.offSpecID) and not engine.IsSecret(line.shouldHide),
+            "A spellbook tab is restricted.")
+        local offset, count = line.itemIndexOffset, line.numSpellBookItems
+        local hidden = (line.offSpecID ~= nil and line.offSpecID ~= 0) or line.shouldHide
         offset, count = number(offset), number(count)
         assert(offset + count <= 10000 and count <= 2000, "A spellbook tab has an invalid range.")
         if not hidden then
             for slot = offset + 1, offset + count do
-                if modern then
-                    local info = C_SpellBook.GetSpellBookItemInfo(slot, bank)
-                    assert(info == nil or (type(info) == "table" and engine.CanAccessTable(info)),
+                local info = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+                assert(info == nil or (type(info) == "table" and engine.CanAccessTable(info)),
+                    "A spellbook entry is restricted.")
+                if info then
+                    assert(not engine.IsSecret(info.isPassive) and not engine.IsSecret(info.isOffSpec)
+                        and not engine.IsSecret(info.itemType) and not engine.IsSecret(info.spellID),
                         "A spellbook entry is restricted.")
-                    if info then
-                        assert(not engine.IsSecret(info.isPassive) and not engine.IsSecret(info.isOffSpec)
-                            and not engine.IsSecret(info.itemType) and not engine.IsSecret(info.spellID),
-                            "A spellbook entry is restricted.")
-                        if info.itemType == spellType and info.spellID and not info.isPassive and not info.isOffSpec then
-                            add(info.spellID, info.name, info.iconID, info.subName)
-                        elseif info.itemType == flyoutType and not info.isOffSpec then
-                            readFlyout(info.actionID, add)
-                        end
-                    end
-                else
-                    local kind, id = GetSpellBookItemInfo(slot, book)
-                    assert(not engine.IsSecret(kind), "A spellbook entry is restricted.")
-                    if kind == "SPELL" then
-                        local passive = type(IsPassiveSpell) == "function" and IsPassiveSpell(slot, book)
-                        assert(not engine.IsSecret(passive), "A spellbook entry is restricted.")
-                        if not passive then
-                            local name, rank = GetSpellBookItemName(slot, book)
-                            local icon = type(GetSpellBookItemTexture) == "function" and GetSpellBookItemTexture(slot, book)
-                            add(id, name, icon or nil, rank)
-                        end
-                    elseif kind == "FLYOUT" then
-                        readFlyout(id, add)
+                    if info.itemType == spellType and info.spellID and not info.isPassive and not info.isOffSpec then
+                        add(info.spellID, info.name, info.iconID, info.subName)
+                    elseif info.itemType == flyoutType and not info.isOffSpec then
+                        readFlyout(info.actionID, add)
                     end
                 end
             end

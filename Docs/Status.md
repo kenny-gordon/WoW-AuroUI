@@ -28,10 +28,10 @@ build from `/auro probe` beside a tick.
 
 | Module | Checks confirmed in game | State |
 | --- | --- | --- |
-| AuroEngine and suite-wide | 0 of 168 | Unconfirmed |
-| AuroFrames | 1 of 113 | Unconfirmed |
-| AuroBars | 0 of 45 | Unconfirmed |
-| AuroTips | 0 of 14 | Unconfirmed |
+| AuroEngine and suite-wide | 10 of 168 | Unconfirmed |
+| AuroFrames | 4 of 113 | Unconfirmed |
+| AuroBars | 1 of 45 | Unconfirmed |
+| AuroTips | 1 of 14 | Unconfirmed |
 | AuroClick | 16 of 16 | Confirmed |
 | AuroMaps | 21 of 21 | Confirmed |
 | AuroPanel | 0 of 19 | Unconfirmed |

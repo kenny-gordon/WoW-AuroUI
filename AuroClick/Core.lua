@@ -162,13 +162,7 @@ local function show(value)
 end
 
 local function hovered()
-    local focus
-    if type(GetMouseFoci) == "function" then
-        local foci = GetMouseFoci()
-        focus = type(foci) == "table" and foci[1] or nil
-    elseif type(GetMouseFocus) == "function" then
-        focus = GetMouseFocus()
-    end
+    local focus = engine.GetMouseFocus()
     for _ = 1, 6 do
         if not focus then return nil end
         if click.frames[focus] then return focus end
@@ -591,7 +585,6 @@ handle = engine:RegisterModule(addonName, {
         handle:RegisterEvent("PLAYER_ENTERING_WORLD", discover)
         handle:RegisterEvent("ADDON_LOADED", discover)
         handle:RegisterEvent("SPELLS_CHANGED", onSpells)
-        handle:RegisterEvent("LEARNED_SPELL_IN_TAB", onSpells)
         handle:Ticker("standard", 1, function() click:SyncStandard() end)
         click:InstallTooltip()
         click:CheckNative()

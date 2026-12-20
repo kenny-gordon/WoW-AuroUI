@@ -4,27 +4,29 @@
 -- specialization, so the talent group is the key whenever there are two.
 -- Missing talent data means "not loaded yet", never "no dual spec".
 --
--- Forever 1.60 has dropped the old globals (GetActiveTalentGroup,
--- GetNumTalentGroups, GetSpecialization: /auro probe, 2026-12-13), so each
--- call uses the C_SpecializationInfo version when the global is gone.
+-- Forever 1.60 has no GetActiveTalentGroup, GetNumTalentGroups,
+-- GetSpecialization or GetActiveSpecGroup globals (/auro probe, build 71542):
+-- the number of groups is the GetNumSpecGroups global, the rest are
+-- C_SpecializationInfo's.
 local _, engine = ...
 local Spec = {}
 engine.Spec = Spec
 
--- The first function found: a global by name, then C_SpecializationInfo's.
-local function api(global, modern)
-    local fn = _G[global]
+local function global(name)
+    local fn = _G[name]
     if type(fn) == "function" then return fn end
-    local info = _G.C_SpecializationInfo
-    fn = type(info) == "table" and info[modern or global]
+end
+local function info(name)
+    local api = _G.C_SpecializationInfo
+    local fn = type(api) == "table" and api[name]
     if type(fn) == "function" then return fn end
 end
 Spec.API = {
-    numGroups = function() return api("GetNumTalentGroups", "GetNumSpecGroups") or api("GetNumSpecGroups") end,
-    activeGroup = function() return api("GetActiveTalentGroup", "GetActiveSpecGroup") or api("GetActiveSpecGroup") end,
-    specialization = function() return api("GetSpecialization") end,
-    specializationInfo = function() return api("GetSpecializationInfo") end,
-    numSpecializations = function() return api("GetNumSpecializations") end,
+    numGroups = function() return global("GetNumSpecGroups") end,
+    activeGroup = function() return info("GetActiveSpecGroup") end,
+    specialization = function() return info("GetSpecialization") end,
+    specializationInfo = function() return info("GetSpecializationInfo") end,
+    numSpecializations = function() return info("GetNumSpecializations") or global("GetNumSpecializations") end,
 }
 
 -- Calls one of Spec.API's functions (nil when this client has none).

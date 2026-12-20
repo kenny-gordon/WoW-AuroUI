@@ -37,8 +37,8 @@ local function start(saved, isLoggedIn, character, talents)
     env.InCombatLockdown = function() return state.combat end
     env.IsLoggedIn = function() return isLoggedIn or false end
     env.C_AddOns = { IsAddOnLoaded = function(name) return state.loaded[name] or false end }
-    env.GetNumTalentGroups = function() return state.talents and state.talents.count end
-    env.GetActiveTalentGroup = function() return state.talents and state.talents.active end
+    env.GetNumSpecGroups = function() return state.talents and state.talents.count end
+    env.C_SpecializationInfo = { GetActiveSpecGroup = function() return state.talents and state.talents.active end }
     local libs = loadLibs(env, { name = character })
     env.LibStub = libs.LibStub
 
@@ -555,15 +555,15 @@ engine:On("Example", function(value) heard[#heard + 1] = value end)
 engine:Fire("Example", 42)
 assert(heard[1] == 42 and state.errors[#state.errors]:find("listener failure", 1, true))
 removeBroken()
--- Forever 1.60 has no GetActiveTalentGroup, GetNumTalentGroups or
--- GetSpecialization globals (/auro probe, 2026-12-13): the talent group
--- comes from C_SpecializationInfo instead.
+-- Forever 1.60 (/auro probe, build 71542): GetNumSpecGroups is a global,
+-- the rest comes from C_SpecializationInfo.
 do
     local modern = setmetatable({}, { __index = _G })
     modern._G = modern
     local group = 2
+    local groups = 2
+    modern.GetNumSpecGroups = function() return groups end
     modern.C_SpecializationInfo = {
-        GetNumSpecGroups = function() return 2 end,
         GetActiveSpecGroup = function() return group end,
         GetSpecialization = function() return 1 end,
         GetSpecializationInfo = function() return 65, "Holy" end,
@@ -590,7 +590,7 @@ do
     fake.Spec:Refresh()
     assert(fired[2][1] == "SpecChanged" and fired[2][2] == "talent:1", "a switch is noticed")
     -- One talent group: the specialization is the key.
-    modern.C_SpecializationInfo.GetNumSpecGroups = function() return 1 end
+    groups = 1
     assert(fake.Spec:Active() == "spec:65")
 end
 -- The first-login welcome: a guided start a few seconds after login, until

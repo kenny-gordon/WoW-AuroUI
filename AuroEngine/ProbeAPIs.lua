@@ -23,7 +23,7 @@ engine.UsedAPIs = {
         "C_Timer.After",
     },
     AuroMaps = {
-        "C_AddOns.IsAddOnLoaded", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition",
+        "C_AddOns.IsAddOnLoaded", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_PvP.GetZonePVPInfo",
     },
     AuroPanel = {
         "C_Container.GetContainerNumFreeSlots", "C_Container.GetContainerNumSlots",

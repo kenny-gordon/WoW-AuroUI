@@ -64,10 +64,10 @@ local function lead() return leader() or flag(UnitIsGroupAssistant, "player") en
 local party = type(C_PartyInfo) == "table" and C_PartyInfo or {}
 local function countdownFn() return party.DoCountdown end
 local function convertFn(toRaid)
-    if toRaid then return party.ConvertToRaid or ConvertToRaid end
-    return party.ConvertToParty or ConvertToParty
+    if toRaid then return party.ConvertToRaid end
+    return party.ConvertToParty
 end
-local function leaveFn() return party.LeaveParty or LeaveParty end
+local function leaveFn() return party.LeaveParty end
 
 -- What the player may use now: markers need lead or assist in a raid
 -- (anyone in a party, and world markers need a group); checks and the

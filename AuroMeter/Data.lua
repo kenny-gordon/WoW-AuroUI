@@ -335,11 +335,6 @@ function meter.SpellName(id)
         local ok, info = pcall(spell.GetSpellInfo, id)
         if ok and CanAccessTable(info) and SafeString(info.name) then return info.name end
     end
-    local getInfo = rawget(_G, "GetSpellInfo")
-    if type(getInfo) == "function" then
-        local ok, name = pcall(getInfo, id)
-        if ok and SafeString(name) then return name end
-    end
 end
 
 -- One source's spells, largest first, up to limit. Returns spells, whether

@@ -166,9 +166,6 @@ function click:SpellName(spell)
     if C_Spell and C_Spell.GetSpellInfo then
         local ok, info = pcall(C_Spell.GetSpellInfo, spell)
         if ok and type(info) == "table" and engine.CanAccessTable(info) then return engine.SafeString(info.name) end
-    elseif type(GetSpellInfo) == "function" then
-        local ok, name = pcall(GetSpellInfo, spell)
-        if ok then return engine.SafeString(name) end
     end
 end
 

@@ -162,7 +162,7 @@ end
 function Launcher:RegisterBlizzardPanel()
     if self.panel then return end
     local modern = Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory
-    if not (modern or InterfaceOptions_AddCategory) then return end
+    if not modern then return end
     local panel = CreateFrame("Frame")
     panel.name = NAME
     panel.OnCommit, panel.OnDefault, panel.OnRefresh = function() end, function() end, function() end
@@ -173,19 +173,14 @@ function Launcher:RegisterBlizzardPanel()
     description:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     panel.open = UI.Button(panel, "Open AuroUI settings", 200, 26, function()
         if SettingsPanel and SettingsPanel:IsShown() then pcall(HideUIPanel, SettingsPanel) end
-        if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then pcall(HideUIPanel, InterfaceOptionsFrame) end
         engine:ToggleOptions(true)
     end)
     panel.open:SetPoint("TOPLEFT", description, "BOTTOMLEFT", 0, -16)
     local hint = UI.Text(panel, "You can also type /auro, or click the AuroUI minimap button.", "label", "muted")
     hint:SetPoint("TOPLEFT", panel.open, "BOTTOMLEFT", 0, -10)
-    if modern then
-        local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, panel, NAME)
-        if ok and category then pcall(Settings.RegisterAddOnCategory, category) end
-        panel.category = ok and category or nil
-    elseif InterfaceOptions_AddCategory then
-        pcall(InterfaceOptions_AddCategory, panel)
-    end
+    local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, panel, NAME)
+    if ok and category then pcall(Settings.RegisterAddOnCategory, category) end
+    panel.category = ok and category or nil
     self.panel = panel
 end
 

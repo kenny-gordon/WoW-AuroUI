@@ -280,8 +280,7 @@ end
 for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "HEARTHSTONE_BOUND" }) do
     handlers[event] = withChar(updateLocation)
 end
-for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
-    "CRAFT_SHOW", "CRAFT_UPDATE" }) do
+for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
     handlers[event] = scheduleProfessionScan
 end
 alts.handlers = handlers

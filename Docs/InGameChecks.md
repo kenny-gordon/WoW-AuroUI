@@ -26,9 +26,9 @@ Not yet run.
   work inside it. After Done or Skip it stays closed at the next login;
   `/auro welcome` shows it again. `/auro` opens the settings window on the
   Overview page.
-- [ ] `/auro unlock` shows a labeled mover over each AuroFrames frame and the
+- [x] (build 71542) `/auro unlock` shows a labeled mover over each AuroFrames frame and the
   Grid, Snap and Lock toolbar.
-- [ ] Dragging a mover moves its frame. After `/reload`, the frame is still there.
+- [x] (build 71542) Dragging a mover moves its frame. After `/reload`, the frame is still there.
 - [ ] Escape, the Lock button and `/auro lock` each close the editor.
 - [ ] `/auro grid` shows the grid while unlocked. Changing the spacing on the
   Layout page redraws it, and Snap lands frames on grid lines.
@@ -52,7 +52,7 @@ settings once, with a chat line saying so.
   being kept.
 - [ ] `/auro` opens on Overview, and the sidebar starts with Profiles, Layout,
   Appearance.
-- [ ] Profiles page: create a profile from the Overview (New). The palette and
+- [x] (build 71542) Profiles page: create a profile from the Overview (New). The palette and
   frame positions change to defaults at once, with no reload. Switching back
   to Default brings your settings back.
 - [ ] "Use a profile just for this character" creates a profile named after the
@@ -60,11 +60,11 @@ settings once, with a chat line saying so.
 - [ ] Log in on a second character: it uses Default.
 - [ ] Copy (Overview) makes a new profile with the current settings.
   `/auro profile from <name>` copies another profile into the active one.
-- [ ] Deleting a profile asks first, and lists any character still using it.
+- [x] (build 71542) Deleting a profile asks first, and lists any character still using it.
   Default and the active profile cannot be deleted.
 - [ ] `/auro reset` asks, then returns the active profile to defaults.
   `/auro reset AuroFrames` restores only AuroFrames.
-- [ ] Profile changes are refused during combat (training dummy) with one
+- [x] (build 71542) Profile changes are refused during combat (training dummy) with one
   chat line.
 - [ ] **Dual spec** (needs dual spec bought at a class trainer): turn on
   "Switch profile with talent group", give talent group 2 another profile,
@@ -109,14 +109,14 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
 - [ ] `/auro report` with every module on: each module has its own `[ ok ]`
   line (Bars, Unit Frames, Alts, Bags, Chat, Click Casting, Minimap, Damage
   Meter, Info Panel, Nameplates, Tooltips) and no `[FAIL]` line.
-- [ ] `/auro report` starts with three AuroEngine lines: "N addon(s) match
+- [x] (build 71542) `/auro report` starts with three AuroEngine lines: "N addon(s) match
   AuroEngine v...", version answers on (or the notice turned off) with the
   message types, and "Readability presets: every size of 5 module(s) is a
   valid setting."
 - [ ] With AuroBars on, a second bar addon that takes the micro menu or bag
   bar makes the Bars line warn "... was taken back by Blizzard or another
   addon." instead of failing silently.
-- [ ] `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
+- [x] (build 71542) `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
   version and no warning at login.
 - [ ] `/auro help` lists the new commands.
 - [ ] Shortcuts (ENG-11): `/abags`, `/abars`, `/aframes`, `/aplates`,
@@ -251,7 +251,7 @@ commands.
 - [ ] `/console scriptProfile 1`, `/reload`, `/auro cpu reset`, fight a
   dummy, `/auro cpu`: CPU times appear "over the last N s". Then
   `/console scriptProfile 0` and `/reload`.
-- [ ] `/auro probe` out of combat opens a copy window: client build and
+- [x] (build 71542) `/auro probe` out of combat opens a copy window: client build and
   interface 16001, scale, `[yes]`/`[ no]` APIs and secure templates, dual spec
   (two talent groups), Edit Mode, Blizzard frames and modules. Ctrl+C copies
   it. Paste it to Claude for the module reviews.
@@ -283,7 +283,7 @@ frames to move, and `/auro unlock`.
   returns it to where it was when the editor opened; **Revert** returns
   everything.
 - [ ] Lock, unlock: Undo and Revert are greyed out (history is per session).
-- [ ] Enter combat while unlocked: the editor closes; arrow keys move the
+- [x] (build 71542) Enter combat while unlocked: the editor closes; arrow keys move the
   character again.
 - [ ] Layout > **Grid opacity** fades the grid from 100% down to 20%, the
   centre lines too.
@@ -451,7 +451,7 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   (Options, Combat).
 - [ ] Set the player frame to Blizzard: Blizzard's own combo points, holy
   power or totems show with it, and AuroUI's go.
-- [ ] `/auro probe` lists the Class resources APIs: send that part.
+- [x] (build 71542) `/auro probe` lists the Class resources APIs: send that part.
 - [ ] **Class resource position** Below: the combo points (or holy power, or
   the shaman's totems) sit 2 px under the player frame; Above puts them back.
   Changed in combat, it applies when combat ends.
@@ -462,7 +462,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 
 ### Party
 
-- [ ] Out of combat, `/auro probe`: the Templates part lists
+- [x] (build 71542) Out of combat, `/auro probe`: the Templates part lists
   `SecureGroupHeaderTemplate` and `SecureGroupPetHeaderTemplate`, and the
   "Secure snippets run" line. Send that part.
 - [ ] Join a party: AuroUI's party frames show at the top left, you first,
@@ -546,7 +546,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 
 ## M5f: Raid tools and group fading
 
-- [ ] Out of combat, `/auro probe`: send the "Raid tools" area and the
+- [x] (build 71542) Out of combat, `/auro probe`: send the "Raid tools" area and the
   `SecureHandlerClickTemplate` line.
 - [ ] Join a group: a Raid tab shows at the top left; Blizzard's raid
   manager tab at the left edge is gone. Leave the group: the tab goes.
@@ -577,7 +577,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 AuroTips is a new folder: restart the client (not just `/reload`) once so it
 loads. Then `/auro tips enable`.
 
-- [ ] Out of combat, `/auro probe`: send the "Tooltips" area.
+- [x] (build 71542) Out of combat, `/auro probe`: send the "Tooltips" area.
 - [ ] Hover a mob, an item in your bags, a spell on your bars and a quest
   with a progress bar: each has the flat dark panel with a 1 px border and
   no stone edges, and the bar has AuroUI's texture.
@@ -620,7 +620,7 @@ added `AuroBars\Buttons.lua`: a new file, so restart the client once.
 
 ### Buttons (step 2)
 
-- [ ] Out of combat, `/auro probe`: send the "Action buttons" area (the
+- [x] (build 71542) Out of combat, `/auro probe`: send the "Action buttons" area (the
   ActionButton1 regions and methods, the cooldown reading, the hooks).
 - [ ] **Button style** Flat: square buttons with a 1 px border and cropped
   icons. No round frame, slot art or mask. The pet and stance buttons match.
@@ -1255,7 +1255,7 @@ every module is turned on and off.
 - [ ] A module page shows its quick actions beside the On switch while the
   module is on (Bindings, Sort, Report, Keybinds, Move and so on), with their
   full labels; they go when it is off.
-- [ ] On the Profiles page: create a profile, copy the current one under a
+- [x] (build 71542) On the Profiles page: create a profile, copy the current one under a
   new name, then choose one and delete it.
 
 ## T: Menus

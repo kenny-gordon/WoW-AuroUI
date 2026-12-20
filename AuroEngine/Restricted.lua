@@ -14,11 +14,9 @@ end
 local mouseFocus = client and client.UI and client.UI.GetMouseFocus
 function engine.GetMouseFocus()
     if mouseFocus then return mouseFocus() end
-    if type(GetMouseFoci) == "function" then
-        local foci = GetMouseFoci()
-        return type(foci) == "table" and foci[1] or nil
-    end
-    return type(GetMouseFocus) == "function" and GetMouseFocus() or nil
+    if type(GetMouseFoci) ~= "function" then return nil end
+    local foci = GetMouseFoci()
+    return type(foci) == "table" and foci[1] or nil
 end
 
 -- A plain number, or fallback when the value is restricted, not a number or NaN.
