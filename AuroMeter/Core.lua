@@ -447,7 +447,7 @@ end)
 
 handle = engine:RegisterModule(addonName, {
     title = "Damage Meter",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     appearance = true,

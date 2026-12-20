@@ -169,7 +169,7 @@ end
 
 handle = engine:RegisterModule(addonName, {
     title = "Navigation",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     defaults = defaults,

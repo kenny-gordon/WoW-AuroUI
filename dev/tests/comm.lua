@@ -1,18 +1,21 @@
-local H = dofile("dev\\tests\\comm-harness.lua")
-local root = "AuroEngine\\Libs\\LibAuro\\"
+local H = dofile("dev/tests/comm-harness.lua")
+local root = "AuroEngine/Libs/LibAuro/"
 local files = {
-    "AuroThrottle-1.0\\AuroThrottle-1.0.lua",
-    "AuroComm-1.0\\AuroComm-1.0.lua",
-    "AuroClient-1.0\\AuroClient-1.0.lua",
+    "AuroThrottle-1.0/AuroThrottle-1.0.lua",
+    "AuroComm-1.0/AuroComm-1.0.lua",
+    "AuroClient-1.0/AuroClient-1.0.lua",
 }
-local world = H.world(root, "LibStub\\LibStub.lua")
+local world = H.world(root, "LibStub/LibStub.lua")
 local errors = {}
 world.errorHandler = function(err) errors[#errors + 1] = tostring(err) end
 
--- What Communication needs from the engine: Protect (as in Log.lua) and the
--- trail. Reported failures are kept as { module, event, err }.
+-- What Communication needs from the engine: Protect (as in Log.lua), the
+-- trail and the release-build flag (as in Version.lua). Reported failures are
+-- kept as { module, event, err }.
 local function engineStub(reportError)
-    local stub = { modules = { Feature = { status = "ready" } }, notes = {}, reports = {} }
+    local stub = { modules = { Feature = { status = "ready" } }, notes = {}, reports = {},
+        version = "0.1.0-dev", RELEASE_VERSION = "^%d+%.%d+%.%d+$" }
+    function stub:IsReleaseBuild() return self.version:match(self.RELEASE_VERSION) ~= nil end
     stub.Log = { Note = function(_, module, message) stub.notes[#stub.notes + 1] = module .. ": " .. message end }
     function stub:ReportError(module, event, err)
         self.reports[#self.reports + 1] = { module = module, event = event, err = tostring(err) }
@@ -39,10 +42,10 @@ local function makePeer(name, registerResult)
     local engine = engineStub(function(err) client.env.geterrorhandler()(err) end)
     local chunk
     if setfenv then
-        chunk = assert(loadfile("AuroEngine\\Communication.lua"))
+        chunk = assert(loadfile("AuroEngine/Communication.lua"))
         setfenv(chunk, client.env)
     else
-        chunk = assert(loadfile("AuroEngine\\Communication.lua", "t", client.env))
+        chunk = assert(loadfile("AuroEngine/Communication.lua", "t", client.env))
     end
     chunk("AuroEngine", engine)
     local peer = { client = client, engine = engine, allowed = true, messages = {} }
@@ -171,10 +174,10 @@ end
 local fake = engineStub()
 local chunk
 if setfenv then
-    chunk = assert(loadfile("AuroEngine\\Communication.lua"))
+    chunk = assert(loadfile("AuroEngine/Communication.lua"))
     setfenv(chunk, fakeEnv)
 else
-    chunk = assert(loadfile("AuroEngine\\Communication.lua", "t", fakeEnv))
+    chunk = assert(loadfile("AuroEngine/Communication.lua", "t", fakeEnv))
 end
 chunk("AuroEngine", fake)
 local deliveries = 0

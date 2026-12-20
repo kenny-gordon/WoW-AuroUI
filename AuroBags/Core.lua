@@ -387,7 +387,7 @@ end
 
 handle = engine:RegisterModule(addonName, {
     title = "Bags",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     appearance = true,

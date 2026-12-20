@@ -1,6 +1,6 @@
 local addonName, engine = ...
 _G.AuroEngine = engine
-engine.apiVersion = 3
+engine.apiVersion = 1
 
 -- Engine events (ProfileChanged, SpecChanged, ...) through CallbackHandler.
 -- engine:On returns a function that removes the listener. A failing listener

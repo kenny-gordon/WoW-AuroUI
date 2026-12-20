@@ -376,7 +376,7 @@ end
 
 handle = engine:RegisterModule(addonName, {
     title = "Chat",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     appearance = true,

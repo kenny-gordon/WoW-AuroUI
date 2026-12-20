@@ -79,7 +79,7 @@ assert(not pcall(engine.RegisterModule, engine, "Example", { setup = function() 
 local db
 local applied = 0
 local module = engine:RegisterModule("Example", {
-    minApi = 2,
+    minApi = 1,
     defaults = { shown = true, positions = { one = { x = 10, y = 20 }, two = { x = -40, y = 0 } } },
     setup = function(settings)
         db = settings

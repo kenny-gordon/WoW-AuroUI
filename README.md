@@ -163,9 +163,9 @@ To run every suite (`frames`, `bars`, `click` and `groups` also with `both`):
 bash dev/tools/run-tests.sh
 ```
 
-Modules register with `AuroEngine:RegisterModule(name, options)`. Engine API 3
+Modules register with `AuroEngine:RegisterModule(name, options)`. Engine API 1
 is frozen: later engine versions add to it but do not change it. Set
-`minApi = 3`.
+`minApi = 1`.
 
 `RegisterModule` returns the module's **handle**. Everything registered through
 the handle belongs to the module and is removed when it turns off.
@@ -272,7 +272,9 @@ uploaded.
 mismatch (a partial update) is reported once at login; `/auro version` lists
 them. About 20 seconds after login AuroUI asks your guild and group which
 version they run and says once a session when a newer one is out;
-`/auro version notice` turns that message off or on.
+`/auro version notice` turns that message off or on. Only release builds (a
+plain `x.y.z` version) ask or answer; development builds such as `0.1.0-dev`
+stay quiet.
 
 Modules can register a unique command and handler under `/auro`; commands are
 available only after their module has started successfully.

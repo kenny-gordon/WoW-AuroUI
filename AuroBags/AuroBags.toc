@@ -3,7 +3,7 @@
 ## Notes: Bags for AuroUI: one window with search, filter tabs, junk selling and sorting.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.0.0
+## Version: 0.1.0-dev
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
 

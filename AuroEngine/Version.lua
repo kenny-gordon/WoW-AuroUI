@@ -12,6 +12,16 @@ end
 
 engine.version = metadata(addonName, "Version") or "unknown"
 
+-- The release-build flag, the single source of truth for "is this a
+-- release?": a release carries a plain x.y.z TOC version. Development builds
+-- (0.1.0-dev) and builds with no version are not releases, so they neither
+-- answer nor send version queries. Release packaging reads this pattern too.
+engine.RELEASE_VERSION = "^%d+%.%d+%.%d+$"
+
+function engine:IsReleaseBuild()
+    return type(self.version) == "string" and self.version:match(self.RELEASE_VERSION) ~= nil
+end
+
 function engine:GetVersions()
     local list = { { name = addonName, version = self.version, matches = true } }
     for _, module in ipairs(self:GetModules()) do
@@ -38,7 +48,7 @@ end
 -- ENG-105: a newer-release notice. The engine answers other AuroUI users'
 -- version queries and, shortly after login, asks its guild and group; a newer
 -- release in a reply is shown once per session. /auro version notice turns
--- the notice off (answering stays on).
+-- the notice off (answering stays on). Only release builds take part.
 local ASK_DELAY = 20
 
 function engine:VersionNoticeOn()
@@ -58,6 +68,7 @@ function engine:OnPeerVersion(info)
 end
 
 function engine:StartVersionNotice()
+    if not self:IsReleaseBuild() then return end
     if not self:AskVersions() or not self:VersionNoticeOn() or not C_Timer then return end
     C_Timer.After(ASK_DELAY, function()
         if type(IsInGuild) == "function" and IsInGuild() then self:AskVersions({ channel = "GUILD" }) end

@@ -259,7 +259,7 @@ end)
 
 handle = engine:RegisterModule(addonName, {
     title = "Minimap",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     -- The page ends with Appearance: follow the suite or use a custom look.

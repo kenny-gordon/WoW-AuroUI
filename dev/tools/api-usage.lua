@@ -5,7 +5,7 @@
 -- Run from the repository root after adding or removing a C_ API call:
 --   <lua> dev/tools/api-usage.lua write
 -- Without "write" it only checks: it exits non-zero if the file is out of date
--- (dev/tests/diagnostics.lua runs that check).
+-- (dev/tests/platform.lua runs that check).
 
 local ADDONS = { "AuroEngine", "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "AuroFrames", "AuroMaps",
     "AuroMeter", "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild", "AuroNavigation" }
@@ -76,21 +76,29 @@ local function build()
         end
     end
     lines[#lines + 1] = "}"
-    return table.concat(lines, "\r\n") .. "\r\n"
+    return table.concat(lines, "\n") .. "\n"
+end
+
+-- Line endings follow the checkout (CRLF on Windows with core.autocrlf, LF
+-- elsewhere), so the check ignores them and a write keeps the file's own.
+local function current()
+    local text = read(OUTPUT)
+    return text and (text:gsub("\r\n", "\n")), text and text:find("\r\n", 1, true) ~= nil
 end
 
 local mode = ... or (arg and arg[1])
 local text = build()
 if mode == "write" then
+    local _, crlf = current()
     local file = assert(io.open(OUTPUT, "wb"))
-    file:write(text)
+    file:write(crlf and (text:gsub("\n", "\r\n")) or text)
     file:close()
     print("Wrote " .. OUTPUT)
 elseif mode ~= "module" then
-    if read(OUTPUT) ~= text then
+    if current() ~= text then
         print(OUTPUT .. " is out of date; run: <lua> dev/tools/api-usage.lua write")
         os.exit(1)
     end
     print(OUTPUT .. " is up to date.")
 end
-return { build = build, output = OUTPUT }
+return { build = build, output = OUTPUT, current = current }

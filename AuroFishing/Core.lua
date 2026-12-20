@@ -95,7 +95,7 @@ local settings = {
 
 handle = engine:RegisterModule(addonName, {
     title = "Fishing",
-    minApi = 3,
+    minApi = 1,
     version = 1,
     enabledByDefault = false,
     defaults = defaults,

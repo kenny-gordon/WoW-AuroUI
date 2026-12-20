@@ -80,7 +80,7 @@ end
 
 -- First run -------------------------------------------------------------------
 local env, frame, engine, state = start()
-assert(env.AuroEngine == engine and env.SLASH_AUROENGINE1 == "/auro" and engine.apiVersion == 3)
+assert(env.AuroEngine == engine and env.SLASH_AUROENGINE1 == "/auro" and engine.apiVersion == 1)
 fire(frame, "ADDON_LOADED", "AnotherAddon")
 assert(env.AuroEngineDB == nil)
 fire(frame, "ADDON_LOADED", "AuroEngine")
