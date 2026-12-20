@@ -1,6 +1,6 @@
 -- AuroMaps: settings, repair, commands and module registration (/auro maps).
 -- Map.lua styles and places the map, Info.lua adds the zone text,
--- coordinates, difficulty badge and pings, Extras.lua the click menus, flat
+-- coordinates and difficulty badge, Extras.lua the click menus, flat
 -- icons, mail and clock, Compartment.lua the addon menu button and
 -- Buttons.lua the addon button drawer.
 local addonName, maps = ...
@@ -34,7 +34,7 @@ local defaults = {
     square = true, border = true, customSize = false, size = 180,
     hideZoom = true, hideArt = true, questAreas = true, autoZoom = 10,
     -- Text.
-    zoneText = true, zoneSize = 12, coords = false, coordsPrecision = 1, difficulty = true, pings = true,
+    zoneText = true, zoneSize = 12, coords = false, coordsPrecision = 1, difficulty = true,
     -- Buttons and clicks.
     flatTracking = true, flatCalendar = true, clickActions = true, flatMail = true, hideDiel = true,
     clockMode = "auto", addonButton = "show",
@@ -232,8 +232,6 @@ local settings = {
       disabled = function() return not db.coords end, disabledReason = "Turn on Player coordinates first." }),
     setting({ type = "toggle", key = "difficulty", label = "Instance difficulty",
       description = "A small badge such as 5, 25H or 40 inside instances." }),
-    setting({ type = "toggle", key = "pings", label = "Show who pinged the map",
-      description = "The name of the player who pinged appears on the map for a few seconds." }),
 }
 
 -- Module ----------------------------------------------------------------------------------------
@@ -316,7 +314,6 @@ handle = engine:RegisterModule(addonName, {
         handle:RegisterEvent("CINEMATIC_STOP", whenActive(function()
             handle:WhenSafe("size", function() maps:ApplySize(db) end)
         end))
-        handle:RegisterEvent("MINIMAP_PING", whenActive(function(_, unit) maps:OnPing(unit) end))
         for _, event in ipairs({ "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
             handle:RegisterEvent(event, whenActive(function() maps:AlignOtherButtons() end))
         end

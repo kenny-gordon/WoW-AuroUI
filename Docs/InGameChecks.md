@@ -794,7 +794,6 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
 - [x] The addon menu button (top-right) shows how many addons have entries
   and opens Blizzard's addon menu (AuroUI's entry included). Hidden:
   the button and Blizzard's are gone.
-- [x] Party member pings the map: their name shows for three seconds.
 - [x] With LibDBIcon addons (Details, DBM, ...): their buttons gather in
   the drawer (the apps button beside the addon menu button); it opens away
   from the screen edge, Escape closes it, the icons are flat and fully
