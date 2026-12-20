@@ -25,7 +25,7 @@ rules that keep AuroUI tidy. For how a module talks to the engine, see
 | git | everything (the tests list files with it) |
 | Lua 5.4 | the tests (`LUA=lua`), or the Lua inside the VS Code Lua extension (LuaLS) |
 | bash | `dev/tools/run-tests.sh` (Git Bash on Windows) |
-| Node.js | only `dev/tools/sync-libauro.js` and `dev/tools/make-nav-media.js` |
+| Node.js | only `dev/tools/make-nav-media.js` (it draws AuroNavigation's arrow and pins) |
 
 The test runner looks for Lua in `$LUA`, then the newest LuaLS install in
 `~/.vscode/extensions`, then `lua` on PATH. On Ubuntu or Debian,
@@ -96,17 +96,20 @@ Note the client build (from `/auro probe`) next to the tick.
   LibAuro pin, and publishes an archive that holds only the addon folders.
   `lua dev/tools/release.lua check vX.Y.Z` runs the same checks locally.
 
-## The embedded LibAuro
+## LibAuro
 
-`AuroEngine/Libs/LibAuro` is a copy of the separate WoW-LibAuro project,
-pinned in `dev/libauro.pin`. To update it, check WoW-LibAuro out beside this
-repository, run its tests, then:
+`AuroEngine/Libs/LibAuro` holds AuroUI's own libraries for addon messages and
+client helpers (AuroThrottle, AuroComm, AuroCodec, AuroEvents, AuroClient).
+They are maintained here, in this repository. `dev/libauro.pin` records their
+git tree, so an accidental edit fails the tests. To change them on purpose:
 
-```
-node dev/tools/sync-libauro.js           # copy
-node dev/tools/sync-libauro.js --check   # verify
-```
+1. Edit the files and keep `MINOR` in each library you change counting up, so
+   LibStub loads the newest copy when several addons carry one.
+2. Commit, then put the new tree in `dev/libauro.pin`
+   (`git rev-parse HEAD:AuroEngine/Libs/LibAuro`) and commit that too. Until
+   then, `release.lua` fails on purpose.
+3. Run the tests. `comm.lua` covers AuroComm and AuroThrottle end to end;
+   `runtime.lua` loads every library with the real TOCs.
 
-Commit the copy, then put the new tree (`git rev-parse HEAD:AuroEngine/Libs/LibAuro`)
-and the LibAuro commit into `dev/libauro.pin`. The other embedded libraries
-are listed in `AuroEngine/Libs/UPSTREAM.md`.
+The other embedded libraries come from upstream projects, unchanged; they are
+listed in `AuroEngine/Libs/UPSTREAM.md`.
