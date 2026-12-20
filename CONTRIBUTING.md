@@ -15,6 +15,10 @@ rules that keep AuroUI tidy. For how a module talks to the engine, see
   Lint refuses one without.
 - **AuroUI stands on its own.** Its code and docs don't name other UI suites
   as predecessors. Lint checks this as well.
+- **A module with its own window opens it from its settings page.** Its first
+  quick action is "Open window" (or "Open bags" and the like); see `controls`
+  in [Docs/ModuleAPI.md](Docs/ModuleAPI.md). Something always on screen gets a
+  Show/Hide button or none.
 - **Keep the docs short and true.** If you change what a command or setting
   does, update the doc that describes it in the same change.
 

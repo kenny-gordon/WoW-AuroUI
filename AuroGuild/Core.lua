@@ -119,6 +119,10 @@ handle = engine:RegisterModule(addonName, {
     about = "Reads the guild bank's logs when you open the bank and keeps them past Blizzard's short history. "
         .. "Shows who put in and took out gold and items, a seven-day budget reminder, and can compare records "
         .. "with guild members who also use AuroGuild.",
+    controls = {
+        { label = function() return "Open window" end, action = function() if guild.active then guild:Show() end end,
+          description = "Also /auro guild, or the Guild ledger button at the guild bank." },
+    },
     selfTest = function(add)
         if guild.sync then add("pass", "Sharing is set up.") else add("fail", "Sharing was not set up.") end
         if type(rawget(_G, "QueryGuildBankLog")) == "function" then add("pass", "The bank-log API exists.")
