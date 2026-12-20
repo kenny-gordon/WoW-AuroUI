@@ -1,4 +1,4 @@
--- The /auro settings window, in EverSuit's design: a title bar, a sidebar
+-- The /auro settings window: a title bar, a sidebar
 -- grouped by category with search, the page, and a footer with the latest
 -- change, work waiting for combat, Reload UI when needed, and the advanced
 -- toggle. It is resizable, remembers its size and position per account, fits

@@ -1,6 +1,6 @@
 -- Unit frame auras (M5d), a part of the engine builder (UnitFrame.lua):
 --   * aura rows under the frame, below its detail row: buffs, then debuffs,
---     left to right, in as many rows as the counts need (EverSuit's rows);
+--     left to right, in as many rows as the counts need;
 --     or, in a compact group cell, one line inside the health bar: debuffs
 --     from the left and buffs from the right (Blizzard's raid frames);
 --   * a debuff type border on the frame (the dispel highlight), and the
@@ -13,11 +13,10 @@
 --
 -- Containers cannot be destroyed and their groups cannot be removed, so each
 -- filter set (the counts and "only mine") gets its own container, kept for
--- reuse when the set comes back (EverSuit's signatures).
+-- reuse when the set comes back.
 --
 -- There is no hidden-aura list: the client draws the rows and takes no list
--- of names to skip. EverSuit's list only reached its own icons, which Forever
--- never used for frame rows.
+-- of names to skip.
 local _, engine = ...
 local UnitFrame, Auras = engine.UnitFrame, engine.Auras
 local isSecret = engine.IsSecret
@@ -288,8 +287,7 @@ local function outlineColors()
     return map
 end
 
--- The badge: line-sized, a quarter of the frame's height (6 to 10), as
--- EverSuit's.
+-- The badge: line-sized, a quarter of the frame's height (6 to 10).
 local BADGE_INSET = 2
 function UnitFrame:BadgeSize(height)
     return math.max(6, math.min(10, math.floor(height * 0.25 + 0.5)))
@@ -455,7 +453,7 @@ UnitFrame:AddPart({
 -- Auras the client keeps from addons entirely (boss mechanics). Addons only
 -- give the client a spot (C_UnitAuras.AddPrivateAuraAnchor) and it draws the
 -- icon there itself. A few slots sit centred on the health bar, above its
--- text, on group cells (EverSuit had them off on the solo frames). An anchor
+-- text, on group cells (off on the solo frames). An anchor
 -- names a unit, so it is made again when the frame's unit changes, and
 -- removed while the frame is hidden.
 

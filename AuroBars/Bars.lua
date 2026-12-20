@@ -241,7 +241,7 @@ local function remember(button)
     if natives[button] then return natives[button] end
     local saved = { parent = button:GetParent(), scale = button:GetScale(), points = {} }
     for i = 1, button:GetNumPoints() do saved.points[i] = { button:GetPoint(i) } end
-    -- The empty slot Blizzard leaves behind would take the clicks (EverSuit).
+    -- The empty slot Blizzard leaves behind would take the clicks.
     local container = saved.parent
     if usable(container) and container ~= UIParent and type(container.IsMouseEnabled) == "function" then
         saved.container, saved.containerMouse = container, container:IsMouseEnabled()
@@ -373,12 +373,12 @@ function bars:VisibilityDriver(key)
 end
 
 -- Positions ------------------------------------------------------------------------------------
--- The Ever layout: bars 1 to 3 as centred rows along the bottom, then bars 6
+-- The Aurochs layout: bars 1 to 3 as centred rows along the bottom, then bars 6
 -- to 8, stance and pet above them; bars 4 and 5 as columns at the right
 -- edge; the vehicle exit beside bar 1. A bar not moved in the layout editor
 -- follows the bars below it, as the sizes change.
 --
--- Blizzard Classic and Modern (Docs/Reviews/Layouts-2026-12.md) share their
+-- Blizzard Classic and Modern share their
 -- bars: fixed spots from Blizzard's presets, captured at 1920x1080. Bar 1's
 -- right edge meets the micro menu, the bag bar follows it at Blizzard's
 -- scale, the status bars span the row from bar 1's left edge to the bags,
@@ -503,7 +503,7 @@ function bars:ComputeDefaults()
         end
     end
     -- The columns sit 22 above the screen's middle, centred between the Aurochs
-    -- bottom panel (44) and the top, as EverSuit's are.
+    -- bottom panel (44) and the top.
     local x = -4
     for _, key in ipairs({ "4", "5" }) do
         local width = self:Footprint(key)

@@ -4,8 +4,7 @@
 -- CastBar.defaults. The bar is not secure, so it can change at any time; the
 -- module places it. Only a bar with something to show runs OnUpdate.
 --
--- Forever restricts some cast values of other units in combat. The rules
--- EverSuit proved are kept:
+-- Forever restricts some cast values of other units in combat. The rules:
 --   * names, icons and times go to the client as they are (SetText,
 --     SetTexture, SetFormattedText arguments, SetTimerDuration);
 --   * a restricted "cannot be interrupted" flag is drawn by the client
@@ -21,7 +20,7 @@ local isSecret, SafeString = engine.IsSecret, engine.SafeString
 local Media = engine.Media
 
 CastBar.defaults = { height = 16, showIcon = true, showTime = true, textStyle = "blizzard", showTarget = false }
--- EverSuit's colors: blue casts and channels, grey when they cannot be
+-- Colors: blue casts and channels, grey when they cannot be
 -- interrupted, red when stopped; empowered stage marks in gold.
 CastBar.colors = {
     cast = { 0.25, 0.55, 0.9 },

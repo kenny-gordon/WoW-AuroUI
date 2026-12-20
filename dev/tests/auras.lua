@@ -234,7 +234,7 @@ set("playerAuras.display", "both")
 assert(not buffs.hidden and env.BuffFrame:GetParent() == env.UIParent)
 set("playerAuras.display", "hidden")
 assert(buffs.hidden and env.BuffFrame:GetParent() == hidden)
-set("playerAuras.display", "ever")
+set("playerAuras.display", "auro")
 assert(not buffs.hidden and not buffBox.hidden and env.BuffFrame:GetParent() == hidden)
 assert(boxes(state) == 2, "the containers are reused")
 
@@ -286,7 +286,7 @@ local fixed = frames:Repair(profile())
 table.sort(fixed)
 assert(table.concat(fixed, ",") == "debuffs.position,playerAuras.display,playerAuras.perRow,playerAuras.showTime,"
     .. "playerAuras.sort", table.concat(fixed, ","))
-assert(saved.perRow == 6 and saved.display == "ever" and saved.sort == "time" and saved.showTime == true)
+assert(saved.perRow == 6 and saved.display == "auro" and saved.sort == "time" and saved.showTime == true)
 
 -- In combat a change waits; Blizzard's frame comes back after it.
 state.combat = true
@@ -294,7 +294,7 @@ set("playerAuras.display", "blizzard")
 assert(not buffs.hidden and env.BuffFrame:GetParent() == hidden)
 afterCombat()
 assert(buffs.hidden and env.BuffFrame:GetParent() == env.UIParent)
-set("playerAuras.display", "ever")
+set("playerAuras.display", "auro")
 
 -- Turning AuroFrames off gives Blizzard's frames back working.
 assert(engine:SetModuleEnabled("AuroFrames", false))
@@ -326,7 +326,7 @@ assert(box.auroUnit == "player" and box.groups.buffs.filter == "HELPFUL" and box
     and box.groups.debuffs.filter == "HARMFUL" and box.groups.debuffs.opts.maxFrameCount == 3)
 assert(box.flowAnchor == "TOPLEFT" and box.growth[1] == "right" and box.lineSize == 246
     and box.layouts.buffs.elementWidth == 18 and box.layouts.debuffs.elementSpacing == 1)
--- EverSuit's counts: the target 8 buffs and only your 12 debuffs (10 a row:
+-- The default counts: the target 8 buffs and only your 12 debuffs (10 a row:
 -- two rows), the focus 8 and 12 (7 a row: three), the small frames 3 and 3 at 12.
 local targetBox = target.auro.auraContainer
 assert(targetBox.groups.buffs.opts.maxFrameCount == 8 and targetBox.groups.debuffs.filter == "HARMFUL|PLAYER"

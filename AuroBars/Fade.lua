@@ -9,7 +9,7 @@
 --     target rules show theirs at once too.
 -- Fading changes opacity only, so a faded bar stays clickable and bound, and
 -- it works in combat. The driver runs only while a fade moves or the pointer
--- is over a bar, and sleeps when everything settles (EverSuit's audit).
+-- is over a bar, and sleeps when everything settles.
 --
 -- AuroFrames' fader stays its own: its rules are about unit frames (health,
 -- casting), these are about bars.

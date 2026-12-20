@@ -1,6 +1,5 @@
 -- AuroFishing: settings, repair, commands and module registration
 -- (/auro fishing). Cast.lua casts, lures and loots.
--- Docs/Reviews/M17-AuroFishing.md.
 local addonName, fishing = ...
 local engine = AuroEngine
 local handle

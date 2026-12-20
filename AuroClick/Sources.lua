@@ -1,5 +1,4 @@
--- The unit buttons AuroClick binds, and where they come from (EverClick's
--- Core.lua and Integration.lua):
+-- The unit buttons AuroClick binds, and where they come from:
 --   auroui    AuroEngine's click-frame registry (AuroFrames);
 --   blizzard  Blizzard's unit frames, by name and through Blizzard's own
 --             unit frame setup functions;

@@ -1,4 +1,4 @@
--- The chat buttons (CHT-02, CHT-08), as EverChat 0.4.1 had them: flat glyphs on
+-- The chat buttons (CHT-02, CHT-08): flat glyphs on
 -- Blizzard's social, channel, voice and menu buttons and each window's
 -- scroll-to-bottom button, and a choice of shown, on mouseover or hidden for
 -- them and the button column. Dock.lua puts them in the tab row beside the
@@ -34,7 +34,7 @@ function chat.ChatButtons()
     return list
 end
 
--- Glyphs AuroEngine's icons do not have, carried over from EverChat.
+-- Glyphs AuroEngine's icons do not have.
 local MEDIA = "Interface\\AddOns\\AuroChat\\Media\\"
 local FILES = { forum = MEDIA .. "forum.tga", group = MEDIA .. "group.tga" }
 -- Parts of the social and channel buttons that carry Blizzard's picture.

@@ -1,6 +1,5 @@
-Fonts bundled with AuroEngine, carried over from EverSuit's EverCore (same
-author). Each is licensed under the SIL Open Font License 1.1; the license sits
-beside the font as <Family>-OFL.txt.
+Fonts bundled with AuroEngine. Each is licensed under the SIL Open Font
+License 1.1; the license sits beside the font as <Family>-OFL.txt.
 
   Inter              Inter-Regular.ttf                 Inter-OFL.txt (default)
   Lato               Lato-Regular.ttf                  Lato-OFL.txt

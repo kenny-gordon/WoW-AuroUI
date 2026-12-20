@@ -1,6 +1,6 @@
 -- M7: AuroBars. Blizzard's own action, pet and stance buttons on AuroBars'
 -- secure bars: adoption and live restore, the actionpage each button gets
--- (fixed pages, bar 1's page driver and snippet), the grid, the Ever layout
+-- (fixed pages, bar 1's page driver and snippet), the grid, the Aurochs layout
 -- and its stacking, moved bars, the bottom stack, visibility drivers, stance
 -- forms, Blizzard's bars parked, Edit Mode, combat deferral, first-run
 -- toggles, short hotkeys, repair and profiles. The buttons (step 2): the
@@ -336,7 +336,7 @@ one.attributes["auro-page"] = nil
 page("1")
 assert(one.attributes["auro-page"] == nil)
 
--- The Ever layout: bars 1 to 3 stacked at the bottom, then bar 6, stance and pet.
+-- The Aurochs layout: bars 1 to 3 stacked at the bottom, then bar 6, stance and pet.
 local function at(key) return (bars.db.bars[key] or bars.db[key]).position end
 assert(at("1").point == "BOTTOM" and at("1").y == 24 and point(bar1)[1] == "BOTTOM" and point(bar1)[5] == 24)
 assert(at("2").y == 24 + 42 and at("3").y == 24 + 84 and at("6").y == 24 + 126)
@@ -814,7 +814,7 @@ set("status.placement", "bars")
 -- bag bar at 0.6 at the bottom right, the micro menu 13 above it. Placement is
 -- checked with Blizzard's look; the game icons and squares come after.
 local micro, bagHolder = env.AuroBarsMicroMenu, env.AuroBarsBagBar
-assert(bars.db.micro.look == "icons" and bars.db.bags.look == "flat", "EverBars' looks by default")
+assert(bars.db.micro.look == "icons" and bars.db.bags.look == "flat", "game icons and flat bags by default")
 set("micro.look", "blizzard")
 set("bags.look", "blizzard")
 assert(microContainer:GetParent() == micro and bagsBar:GetParent() == bagHolder)
@@ -867,7 +867,7 @@ assert(engine.Layout:ApplyLayout("aurochs"))
 assert(microContainer.BorderArt.alpha == 1 and microButton.Background.alpha == 1 and backpack.NormalTexture.alpha == 1)
 assert(bagDivider.alpha == 1 and backpack.icon.mask == backpack.SquareMask and backpack.highlightTexture.atlas == "bag-highlight")
 assert(backpack.highlightTexture.alpha == 0.4, "Blizzard's look keeps Blizzard's menus")
--- Game icons (EverBars'): every Blizzard texture on the micro button faded but its
+-- Game icons: every Blizzard texture on the micro button faded but its
 -- notification glow, a square icon in AuroUI's flat frame, in an even row of the
 -- shared size from the container's left edge; the scale gives way to the size.
 microButton.FlashBorder = microButton:CreateTexture()
@@ -1174,7 +1174,7 @@ bars:Repair(saved)
 assert(saved.menuMatch == true, "a choice made since the upgrade stays")
 
 assert(#state.errors == 0, tostring(state.errors[1]))
-print("AuroBars: Blizzard's buttons on AuroBars' bars, pages and the page snippet, the grid, the Ever layout and "
+print("AuroBars: Blizzard's buttons on AuroBars' bars, pages and the page snippet, the grid, the Aurochs layout and "
     .. "stacking, moved bars, the bottom stack, visibility, stance forms, Blizzard's bars parked, re-anchoring, "
     .. "Edit Mode, combat deferral, first-run toggles, short hotkeys, press and hold casting, live restore and "
     .. "repair, and the buttons: flat skin, Blizzard's and Masque, equipped border, range tint, desaturation, "

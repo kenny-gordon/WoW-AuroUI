@@ -1,7 +1,6 @@
 -- AuroPlates: settings, repair, Blizzard's nameplate settings, commands and
 -- module registration (/auro plates). Color.lua picks colors, Native.lua
 -- handles Blizzard's plate, Plate.lua draws the overlay.
--- Review: Docs/Reviews/M13-AuroPlates.md.
 local addonName, plates = ...
 local engine = AuroEngine
 _G.AuroPlates = plates
@@ -30,10 +29,9 @@ end
 local CHOICES = { threatRole = ROLES, nameColor = NAME_COLORS, castStyle = CAST_STYLES, healthFormat = FORMATS,
     numberStyle = engine.UnitFrame.numberStyles, textStyle = engine.UnitFrame.textStyles, auraStyle = AURA_STYLES }
 
--- EverPlates 0.4.1's defaults, without its display choice (review decision
--- 2). The cast target name (decision 3) came later, in the engine's cast bar;
--- its own aura row (decision 1, reversed) came later as a choice, off by
--- default: Blizzard's auras stay unless the player picks AuroUI's.
+-- Defaults. The cast target name is the engine's cast bar's; AuroPlates' own
+-- aura row is a choice, off by default: Blizzard's auras stay unless the
+-- player picks AuroUI's.
 local defaults = {
     width = 110, height = 10, nameFontSize = 11, textStyle = "outline",
     threatColor = true, threatRole = "auto", offTankColor = true, tappedColor = true, healthGradient = false,
@@ -280,7 +278,7 @@ local COLOR_DESCRIPTIONS = {
     execute = "Enemy bars at or below the execute line.",
 }
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the plate's own parts, then Text,
+-- Sections follow the settings rules (dev/tests/menus.lua): General, the plate's own parts, then Text,
 -- Colors, Size and layout and Blizzard settings.
 local settings = {
     { type = "header", label = "General" },
@@ -407,7 +405,7 @@ for _, entry in ipairs({
         "Blizzard shrinks far plates to 80%; off keeps them full size. Borders stay one pixel either way.", 0.8, 1),
     cvarRange("nameplateOccludedAlphaMult", "Opacity behind walls", 0, 1, 0.05, 0.4,
         "Fades plates of units you cannot see. Blizzard's default is 0.4."),
-    -- PLT-13, as EverPlates: a negative inset lets plates leave the top of the screen; Blizzard's margins hold them.
+    -- PLT-13: a negative inset lets plates leave the top of the screen; Blizzard's margins hold them.
     { type = "toggle", label = "Keep plates on screen",
       description = "Holds plates of units above the screen at its top edge instead of letting them leave it. "
           .. "On uses Blizzard's default margins.",

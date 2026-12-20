@@ -146,7 +146,7 @@ for i, cell in ipairs(header.cells) do
     assert(cell == header.attributes["child" .. i] and cell.auro and cell.auro.owner == "AuroFrames")
     assert(cell.template == "SecureUnitButtonTemplate" and cell:GetParent() == header)
     assert(not cell.watched, "the header shows and hides its buttons")
-    assert(cell.width == 140 and cell.height == 40, "EverSuit's party cell")
+    assert(cell.width == 140 and cell.height == 40, "the default party cell")
     assert(engine.ClickFrames:IsRegistered(cell), "click-casting binds the cells")
 end
 assert(header.attributes.startingIndex == 1, "the starting index trick is undone")
@@ -297,7 +297,7 @@ set("units.party.display", "hidden")
 assert(party.hidden and env.PartyFrame:GetParent() == hidden)
 set("units.party.display", "both")
 assert(not party.hidden and env.PartyFrame:GetParent() == env.UIParent)
-set("units.party.display", "ever")
+set("units.party.display", "auro")
 assert(not party.hidden and env.PartyFrame:GetParent() == hidden and #header.cells == 5)
 assert(engine.UnitFrame:IsActive(header.cells[1]) and header.cells[2].events.UNIT_HEALTH == "party1")
 assert(shownCells(header) == "player,party1,party2,party3")
@@ -441,7 +441,7 @@ assert(engine.Layout:SetUnlocked(false))
 -- Raid frames as Blizzard's.
 set("units.raid.display", "blizzard")
 assert(raid.hidden and env.CompactRaidFrameContainer:GetParent() == env.UIParent)
-set("units.raid.display", "ever")
+set("units.raid.display", "auro")
 assert(not raid.hidden and env.CompactRaidFrameContainer:GetParent() == hidden)
 
 -- The main tank list: a row of raid cells above the raid, on its own spot or docked to it -----------
@@ -481,13 +481,13 @@ set("units.maintank.dock", true)
 -- Docked, but the raid is Blizzard's: its own spot until the raid is AuroUI's again.
 set("units.raid.display", "blizzard")
 assert(tanks.points[1][5] == 329.5 and tankEntry.spec.isActive() and not tanks.hidden)
-set("units.raid.display", "ever")
+set("units.raid.display", "auro")
 assert(tanks.points[1][2] == raid and tanks.points[1][5] == 12)
 set("units.maintank.dockGap", 8)
 -- Hidden: only AuroUI's list goes; Blizzard's raid frames are the raid's.
 set("units.maintank.display", "hidden")
 assert(tanks.hidden and env.CompactRaidFrameContainer:GetParent() == hidden)
-set("units.maintank.display", "ever")
+set("units.maintank.display", "auro")
 assert(not tanks.hidden)
 
 -- Raid pets: a band after the grid -----------------------------------------------------------------
@@ -631,7 +631,7 @@ set("units.boss.display", "blizzard")
 assert(bossBox.hidden and not engine.UnitFrame:IsActive(boss[1]) and not boss[1].watched)
 assert(not engine.CastBar:IsEnabled(boss[1].castBar) and env.Boss1TargetFrame:GetParent() == env.UIParent)
 assert(handler.drivers.bosscount == nil, "no handler left running")
-set("units.boss.display", "ever")
+set("units.boss.display", "auro")
 assert(not bossBox.hidden and boss[1].watched and env.Boss1TargetFrame:GetParent() == hidden)
 
 -- Repair ------------------------------------------------------------------------------------------

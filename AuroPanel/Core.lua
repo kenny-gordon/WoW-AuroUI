@@ -28,10 +28,10 @@ local CHOICES = { edge = EDGES, sizing = SIZING, valueColor = VALUE_COLORS, cloc
     stripText = STRIP_TEXT, stripFormat = STRIP_FORMATS }
 
 local defaults = {
-    -- The bar: the bottom edge, 24 high, as the Aurochs layout's EverSuit profile has it.
+    -- The bar: the bottom edge, 24 high, as the Aurochs layout has it.
     edge = "BOTTOM", height = 24, fontSize = 12, labels = true, valueColor = "accent", sizing = "equal",
     clockSource = "local", clock24 = true, reserveSpace = true, edgePadding = 4,
-    -- Readouts (decision 3: EverPanel's defaults).
+    -- Readouts.
     show = {
         location = true, xp = false, friends = true, guild = true, gold = true, bags = true, durability = true,
         ammo = true, shards = true, performance = true, clock = true, addons = false, menu = false,
@@ -140,7 +140,7 @@ end
 
 local function noHonor() return type(UnitHonorMax) ~= "function" end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, Readouts, Progress strips, then Text.
+-- Sections follow the settings rules (dev/tests/menus.lua): General, Readouts, Progress strips, then Text.
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "select", key = "edge", label = "Screen edge", choices = EDGES,

@@ -58,24 +58,24 @@ local positions, unitDefaults = {}, {}
 for _, info in ipairs(everyFrame) do
     positions[info.unit] = copy(info.position)
     unitDefaults[info.unit] = {
-        display = "ever", width = info.width, height = info.height, powerHeight = info.powerHeight,
+        display = "auro", width = info.width, height = info.height, powerHeight = info.powerHeight,
         textSize = info.textSize or 11, healthFormat = "missing", powerFormat = "none", numberStyle = "short",
         healthCustom = "[cur] / [max]", powerCustom = "[cur]", healthColor = "class",
         healthBackground = "auto", nameLength = 0, tooltip = "always",
-        -- M5b details, as EverFrames' solo defaults: combat feedback and
+        -- M5b details, the solo defaults: combat feedback and
         -- prediction everywhere; portraits, level, leader and PvP on the three
         -- main frames (the small ones keep their width for the name); the
         -- player's raid group; quest bosses on target and focus.
         showPortrait = info.main == true, showCombatFeedback = true, showPrediction = true,
         predictIncoming = true, predictAbsorbs = true, predictHealAbsorbs = true, predictMaxLoss = true,
-        -- FRM-15b: estimates from spell text, off as EverSuit's.
+        -- FRM-15b: estimates from spell text, off.
         estimateHots = false, estimateDots = false,
         showLevel = info.main, showLeader = info.main, showPvP = info.main,
         showGroup = info.unit == "player", showQuestBoss = info.unit == "target" or info.unit == "focus",
         showThreat = false, showRole = false, showRoleIcon = false, showStateIcons = false,
         showCombatIcons = info.unit == "player", showHappiness = info.unit == "pet",
         highlightAggro = false, highlightMouseover = false,
-        -- M5d auras, EverSuit's counts: 3 and 3 on the player and the small
+        -- M5d auras, counts: 3 and 3 on the player and the small
         -- frames, 8 buffs and 12 debuffs on the target (only yours) and
         -- focus; 18 icons on the main frames, 12 on the small ones. The
         -- debuff type border is on everywhere, for every debuff.
@@ -85,13 +85,13 @@ for _, info in ipairs(everyFrame) do
         onlyMyBuffs = false, onlyMyDebuffs = info.unit == "target",
         auraTime = false, auraStacks = true, auraSweep = true,
         dispelHighlight = true, dispelOnlyMine = false,
-        -- M5e: text fitted to the health bar, never below 10 (EverSuit's).
+        -- M5e: text fitted to the health bar, never below 10.
         fitText = true, minTextSize = 10,
         -- Name and health on two lines where the health bar has room: the
         -- solo frames (group cells keep one line).
         twoLineText = not info.group,
     }
-    -- M5e group cells, as EverSuit's: no portrait; role, ready check and
+    -- M5e group cells: no portrait; role, ready check and
     -- summon icons; aggro, target and mouseover borders; the debuffs you can
     -- dispel; private auras; members out of range at 45 %; tooltips out of
     -- combat, so they stay clear while healing. Then each grid's own
@@ -104,7 +104,7 @@ for _, info in ipairs(everyFrame) do
         cell.dispelOnlyMine = true
         cell.privateAuras, cell.privateAuraSize = 2, 18
         cell.tooltip, cell.spacing, cell.rangeAlpha = "notCombat", 2, 45
-        -- The debuff type badge, a raid-frame indicator (off, as EverSuit's).
+        -- The debuff type badge, a raid-frame indicator (off).
         if info.kind ~= "boss" then cell.dispelBadge = false end
         for key, value in pairs(info.cell) do cell[key] = value end
     end
@@ -120,19 +120,19 @@ for key, position in pairs(extraPositions) do positions[key] = copy(position) en
 local defaults = {
     textStyle = "blizzard", showValues = true, showRaidTarget = true,
     -- M5c: cast bars on the target and focus frames, the standalone player
-    -- bar (EverSuit's 220 x 18) and the breath and fatigue timers.
+    -- bar (220 x 18) and the breath and fatigue timers.
     showCastBars = true, castHeight = 16,
-    castBar = { display = "ever", width = 220, height = 18, showIcon = true, showTime = true },
-    mirror = { display = "ever" },
-    -- M5d: the player buff and debuff boxes (EverSuit's 222 x 62, 6 a row).
-    playerAuras = { display = "ever", width = 222, height = 62, perRow = 6, growth = "left", sort = "time",
+    castBar = { display = "auro", width = 220, height = 18, showIcon = true, showTime = true },
+    mirror = { display = "auro" },
+    -- M5d: the player buff and debuff boxes (222 x 62, 6 a row).
+    playerAuras = { display = "auro", width = 222, height = 62, perRow = 6, growth = "left", sort = "time",
         showTime = true, followMinimap = true },
-    -- M5d: class resources above the player frame (EverSuit's 8-high strip).
+    -- M5d: class resources above the player frame (an 8-high strip).
     classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22,
         position = "above" },
     fader = { enabled = false, alpha = 30, focus = false, groups = false },
     -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
-    -- (EverSuit's: shown in a group, markers 22, a 10-second pull).
+    -- (shown in a group, markers 22, a 10-second pull).
     raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, hideBlizzard = true },
     -- ENG-90: the player's own reaction and power colors, off by default (Blizzard's).
     customColors = false, unitColors = {},
@@ -753,6 +753,7 @@ handle = engine:RegisterModule(addonName, {
     title = "Unit Frames",
     minApi = 1,
     secure = true,
+    -- The settings shape. No older shape was released, so there is no migrate.
     version = 6,
     -- Another group addon with a higher weight takes the groups over.
     provides = { partyFrames = 100, raidFrames = 100 },
@@ -760,57 +761,6 @@ handle = engine:RegisterModule(addonName, {
     -- The page ends with Appearance: follow the suite or use a custom look.
     appearance = true,
     defaults = defaults,
-    migrate = function(data, from)
-        -- Version 1 kept the on/off flag in AuroFrames' own settings; the
-        -- engine keeps it per profile.
-        if from < 2 then
-            if type(data.enabled) == "boolean" and engine.settings then
-                engine.settings.modules[addonName] = data.enabled
-            end
-            data.enabled = nil
-        end
-        -- Version 2 was the development preview: 200 x 36 frames at centre
-        -- offsets beside Blizzard's. Frames take the Ever layout and sizes;
-        -- a hidden preview frame keeps Blizzard's; health text off stays off.
-        if from < 3 then
-            for _, info in ipairs(frames.units) do
-                local unit = info.unit
-                data.positions[unit] = copy(info.position)
-                local saved = data.units[unit]
-                saved.display = saved.enabled == false and "blizzard" or "ever"
-                saved.enabled = nil
-                saved.width, saved.height = info.width, info.height
-                if data.showHealthText == false then saved.healthFormat = "none" end
-            end
-            data.showHealthText = nil
-        end
-        -- Version 4 adds the detail row under the frames: the pet and the
-        -- target of target move below it unless they were moved.
-        if from < 4 then
-            for _, info in ipairs(frames.units) do
-                local saved = data.positions[info.unit]
-                if (info.unit == "pet" or info.unit == "targettarget") and saved.point == info.position.point
-                    and saved.x == info.position.x and saved.y == 0 then
-                    saved.y = info.position.y
-                end
-            end
-        end
-        -- Version 5 takes the portrait off the small frames (pet, target of
-        -- target, focus target): their names had no room beside it.
-        if from < 5 then
-            for _, info in ipairs(frames.units) do
-                local saved = data.units[info.unit]
-                if not info.main and not info.group and type(saved) == "table" then saved.showPortrait = false end
-            end
-        end
-        -- Version 6 puts the solo frames' name and health on two lines.
-        if from < 6 then
-            for _, info in ipairs(frames.units) do
-                local saved = data.units[info.unit]
-                if type(saved) == "table" then saved.twoLineText = true end
-            end
-        end
-    end,
     category = "Frames",
     command = "frames",
     description = "Player, target, focus, pet, party, raid, main tanks, group pets and bosses.",

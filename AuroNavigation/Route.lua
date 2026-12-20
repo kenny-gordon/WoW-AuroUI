@@ -3,7 +3,7 @@
 -- a travel hint ("Use your Hearthstone (to Rog'mar)"), and the nodes along
 -- the way, which the route line draws. FarstriderLib is GPL and a separate
 -- addon; AuroNavigation only calls it. This file is the only one that knows
--- its shapes, and reads them defensively. Docs/Reviews/M19-AuroNavigation.md.
+-- its shapes, and reads them defensively.
 local _, nav = ...
 local engine = AuroEngine
 local Geo = nav.Geo

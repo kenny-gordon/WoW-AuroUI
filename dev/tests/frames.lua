@@ -2,7 +2,7 @@
 -- the custom text, colors, names, status, restricted values, frame types
 -- through the Cleaner, vehicle, tooltips, the fader, anchored positions that
 -- follow the action stack, settings, combat deferral, reload, profiles,
--- migration from the preview and repair of damaged settings; portraits and
+-- repair of damaged settings; portraits and
 -- combat feedback, the detail row, status icons, highlights and prediction.
 -- Usage: lua dev/tests/frames.lua [both]   (both: AuroBars loads too)
 local client = dofile("dev/tests/support/client.lua")
@@ -574,7 +574,7 @@ set("units.target.display", "both")
 assert(not target.hidden and target.watched and env.TargetFrame:GetParent() == env.UIParent)
 set("units.target.display", "hidden")
 assert(target.hidden and env.TargetFrame:GetParent() == hidden)
-set("units.target.display", "ever")
+set("units.target.display", "auro")
 assert(not target.hidden and env.TargetFrame:GetParent() == hidden and cast.events.UNIT_SPELLCAST_START)
 
 -- A frame that cannot draw health gives Blizzard's back until the next change.
@@ -607,7 +607,7 @@ set("units.focus.display", "blizzard")
 assert(not focus.hidden and env.FocusFrame:GetParent() == hidden)
 afterCombat()
 assert(player.width == 220 and focus.hidden and env.FocusFrame:GetParent() == env.UIParent)
-set("units.focus.display", "ever")
+set("units.focus.display", "auro")
 
 -- The fader: player and pet fade when nothing needs them.
 set("fader.enabled", true)
@@ -672,7 +672,7 @@ env.SlashCmdList.AUROENGINE("frames reset")
 assert(positions.player.x == -280 and positions.player.y == 68 and point(player)[5] == 68)
 set("units.focus.display", "blizzard")
 assert(movers.focus.hidden, "no mover for a Blizzard frame")
-set("units.focus.display", "ever")
+set("units.focus.display", "auro")
 env.SlashCmdList.AUROENGINE("frames lock")
 assert(mover.hidden)
 assert(engine.Layout:SetOption("align", true))
@@ -1149,48 +1149,9 @@ data.units.player.width, data.units.pet.display, data.positions.focus = 9999, "n
 data.units.target.powerHeight, data.textStyle = 70, "comic"
 data.units.player.showLevel = "yes"
 local fixed = frames:Repair(data)
-assert(#fixed == 6 and data.units.player.showLevel == true and data.units.player.width == 260 and data.units.pet.display == "ever")
+assert(#fixed == 6 and data.units.player.showLevel == true and data.units.player.width == 260 and data.units.pet.display == "auro")
 assert(data.positions.focus.point == "BOTTOMLEFT" and data.units.target.powerHeight == 10 and data.textStyle == "blizzard")
 
--- Version 2 (the preview) moves to the Ever layout and sizes; a hidden
--- preview frame keeps Blizzard's; health text off stays off.
-data._version = 2
-data.showHealthText = false
-data.units.focus.enabled = false
-data.units.player.width, data.units.player.height = 200, 36
-data.positions.player = { x = -230, y = -140 }
-engine, frames = boot()
-hidden = engine.Cleaner.hiddenParent
-assert(engine.modules.AuroFrames.status == "ready" and data._version == 6)
-assert(data.showHealthText == nil and data.units.player.healthFormat == "none" and data.units.focus.display == "blizzard")
-assert(data.units.focus.enabled == nil and data.units.player.width == 260 and data.positions.player.point == "BOTTOMRIGHT")
-assert(env.FocusFrame:GetParent() == env.UIParent and env.PlayerFrame:GetParent() == hidden)
-
--- Version 3 had no detail row: the pet and target of target at their old
--- spot move under it; a moved one stays.
-data._version = 3
-data.positions.pet.y, data.positions.targettarget.y, data.positions.targettarget.x = 0, 0, 300
-engine, frames = boot()
-hidden = engine.Cleaner.hiddenParent
-assert(data._version == 6 and data.positions.pet.y == 183 and data.positions.targettarget.y == 0)
-
--- Version 4 had portraits on the small frames: they come off; the main
--- frames keep theirs.
-data._version = 4
-data.units.pet.showPortrait, data.units.targettarget.showPortrait = true, true
-data.units.focustarget.showPortrait, data.units.target.showPortrait = true, true
-engine, frames = boot()
-assert(data._version == 6 and data.units.pet.showPortrait == false and data.units.targettarget.showPortrait == false)
-assert(data.units.focustarget.showPortrait == false and data.units.target.showPortrait == true)
-local small = frames.created.targettarget.portrait
-assert(not (small and small:IsShown()) and frames.created.target.portrait:IsShown())
-
--- Version 5 had the name and health on one line: the solo frames take two.
-data._version = 5
-data.units.player.twoLineText, data.units.pet.twoLineText = false, false
-engine, frames = boot()
-assert(data._version == 6 and data.units.player.twoLineText == true and data.units.pet.twoLineText == true)
-assert(data.units.party.twoLineText == false, "group cells keep one line")
 print("AuroFrames: solo frames, formats, colors, status, frame types, vehicle, tooltips, fader, anchored "
-    .. "positions, settings, combat deferral, reload, profiles, repair, migration, portraits, details, icons, "
+    .. "positions, settings, combat deferral, reload, profiles, repair, portraits, details, icons, "
     .. "highlights and prediction passed")

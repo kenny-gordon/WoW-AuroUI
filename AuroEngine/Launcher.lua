@@ -1,8 +1,8 @@
 -- Ways into AuroUI besides /auro: one LibDataBroker launcher for the whole
 -- suite (shown by broker displays, and as a LibDBIcon minimap button), an
 -- entry in the client's addon compartment, and a page in Blizzard's
--- Options > AddOns that opens the AuroUI window. Ported from EverSuit's
--- EverCore. Left-click opens the settings; right-click unlocks frames.
+-- Options > AddOns that opens the AuroUI window.
+-- Left-click opens the settings; right-click unlocks frames.
 local addonName, engine = ...
 local UI, Skin = engine.UI, engine.Skin
 
@@ -38,7 +38,7 @@ local function describe(tooltip)
         muted[1], muted[2], muted[3])
 end
 
--- The round tracking-ring button EverSuit drew: the icon cropped to its
+-- A round tracking-ring button: the icon cropped to its
 -- artwork inside the ring.
 local CROP = 0.08
 local function style(button)

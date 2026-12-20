@@ -2,7 +2,6 @@
 -- registration (/auro meter). Data.lua reads the client, Window.lua draws
 -- the meter (and the optional second window), Breakdown.lua the spell panel,
 -- Report.lua posts to chat.
--- Review: Docs/Reviews/M14-AuroMeter.md.
 local addonName, meter = ...
 local engine = AuroEngine
 local db, handle
@@ -22,14 +21,14 @@ meter.VISIBILITY = {
 }
 local SEGMENT_CHOICES = { { value = "current", label = "Current fight" }, { value = "overall", label = "Overall" } }
 
--- EverMeter 0.4.1's defaults; its position fields are one position table.
+-- Defaults; the position is one position table.
 local defaults = {
     hideBlizzard = true, mode = "damage", segment = "current", visibility = "always",
     rows = 5, width = 380, barHeight = 12, spacing = 1, fontSize = 12, backgroundAlpha = 0.6,
     showRank = true, perSecond = true, showPercent = false, showIcons = true, pinPlayer = true,
     threatWarning = 90, reportLines = 5, reportChannel = "auto",
     position = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -4 },
-    -- The second window (EverMeter's Second.lua): off, Healing, its own spot.
+    -- The second window: off, Healing, its own spot.
     second = false, secondMode = "healing", secondSegment = "current",
     secondPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -94 },
 }
@@ -319,7 +318,7 @@ local function modeChoices()
     return list
 end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the meter's own parts, then Size and layout.
+-- Sections follow the settings rules (dev/tests/menus.lua): General, the meter's own parts, then Size and layout.
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "toggle", key = "hideBlizzard", label = "Hide Blizzard's meter",

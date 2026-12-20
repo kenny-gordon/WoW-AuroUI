@@ -72,10 +72,6 @@ local validators = {
     opacity = inRange(Appearance.MIN_OPACITY, 1),
 }
 
-function Appearance:IsKey(key)
-    return validators[key] ~= nil
-end
-
 function Appearance:IsValid(key, value)
     local check = validators[key]
     return check ~= nil and check(value) == true

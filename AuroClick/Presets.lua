@@ -1,5 +1,4 @@
--- Class starter bindings for Forever's nine classes (EverClick's Presets.lua,
--- without the modern classes and their era logic). One entry per click: the
+-- Class starter bindings for Forever's nine classes. One entry per click: the
 -- first learned spell in the list wins, matched by name, so any rank counts
 -- and the binding casts the highest rank. A spell fills one click per set.
 --   Healers: Shift-left quick heal, Ctrl-left big heal, Shift-right heal over

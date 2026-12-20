@@ -1,5 +1,5 @@
 -- AuroTips: guild rank and equipped item level on player tooltips, and the
--- item level on gear (EverTips' design). Other players' item levels need an
+-- item level on gear. Other players' item levels need an
 -- inspect: AuroTips asks only out of combat, never while Blizzard's inspect
 -- window is open, at most once every 1.5 seconds, and keeps each result for
 -- ten minutes. The line is added when the result arrives. Restricted values

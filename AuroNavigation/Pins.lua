@@ -3,7 +3,6 @@
 -- show. Nothing is written on Blizzard's frames and no data provider is
 -- added. The line is the route's nodes rounded with Chaikin cutting and, on
 -- the minimap, clipped to its round or square edge.
--- Docs/Reviews/M19-AuroNavigation.md.
 local addonName, nav = ...
 local engine = AuroEngine
 local Skin = engine.Skin
@@ -362,13 +361,6 @@ function nav:BuildPins()
         end)
         self.miniLayer = mini
     end
-end
-
--- The world map's layer follows the map: shown with it, parked otherwise.
-function nav:WatchWorldMap()
-    if not world then return end
-    local map = rawget(_G, "WorldMapFrame")
-    if map and map:IsShown() and self.active then placeWorld() end
 end
 
 function nav:RefreshPins()

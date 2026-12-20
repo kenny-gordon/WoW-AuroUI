@@ -1,7 +1,7 @@
 -- M4a: the Cleaner (hiding and restoring Blizzard frames), native frame
 -- placement and the Edit Mode hand-off. Every Blizzard frame here is guarded:
 -- any field the engine writes onto one fails the test, because writing to
--- Blizzard frames is what tainted EverSuit's Edit Mode and buff frames.
+-- Blizzard frames taints Edit Mode and the buff frames.
 local client = dofile("dev/tests/support/client.lua")
 local env = setmetatable({}, { __index = _G })
 env._G = env

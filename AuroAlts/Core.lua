@@ -2,7 +2,7 @@
 -- events, captures mail sent to the account's own characters, and wires the
 -- launcher, commands, settings and module registration (/auro alts).
 -- Data.lua records and reads, List.lua and Window.lua draw the window,
--- Tooltip.lua adds item tooltip lines. Review: Docs/Reviews/M15-AuroAlts.md.
+-- Tooltip.lua adds item tooltip lines.
 local addonName, alts = ...
 local engine = AuroEngine
 local Data, Window, Tooltip = alts.Data, alts.Window, alts.Tooltip

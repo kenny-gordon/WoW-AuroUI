@@ -2,12 +2,12 @@
 -- AuroBars' holders so the layout editor places them and they stop covering
 -- bar 1. The shaman totem bar (BAR-15) is placed the same way while it has
 -- totems to show; it keeps Blizzard's look. The buttons and their clicks stay
--- Blizzard's. Their look is a setting in every layout (BAR-09, EverBars'):
+-- Blizzard's. Their look is a setting in every layout (BAR-09):
 --   * micro menu: game icons (square icons in AuroUI's flat frame, in an even
---     row like the action bars; EverBars' default), Blizzard's art in a flat
+--     row like the action bars; the default), Blizzard's art in a flat
 --     frame, or Blizzard's as it is;
 --   * bag bar: flat squares in an even row, or Blizzard's.
--- The even rows share a button size and spacing (EverBars' 28 and 2: eleven
+-- The even rows share a button size and spacing (28 and 2: eleven
 -- micro buttons make Blizzard's 328 wide row). Blizzard's sizes, anchors and
 -- art come back when a look is turned off. Notification glows stay.
 -- Blizzard takes the micro menu onto the vehicle bar during vehicles; it is
@@ -188,7 +188,7 @@ local MICRO_BUTTONS = {
     "WorldMapMicroButton", "PVPMicroButton", "LFGMicroButton", "LFDMicroButton", "CollectionsMicroButton",
     "EJMicroButton", "StoreMicroButton", "MainMenuMicroButton", "HelpMicroButton",
 }
--- Game icons (EverBars'): the character sheet shows your portrait, PvP your faction.
+-- Game icons: the character sheet shows your portrait, PvP your faction.
 local MICRO_ICONS = {
     CharacterMicroButton = "portrait",
     ProfessionMicroButton = "Interface\\Icons\\Trade_BlackSmithing",
@@ -210,7 +210,7 @@ local MICRO_ICONS = {
     HelpMicroButton = "Interface\\Icons\\INV_Misc_QuestionMark",
 }
 bars.MICRO_ICONS = MICRO_ICONS
--- The backpack first, as EverSuit's bag row.
+-- The backpack first.
 local BAG_BUTTONS = {
     "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
     "CharacterBag3Slot", "CharacterReagentBag0Slot", "KeyRingButton",

@@ -5,7 +5,7 @@ local _, frames = ...
 local engine = AuroEngine
 local UnitFrame = engine.UnitFrame
 
--- The Aurochs layout, captured from EverSuit's profile (Docs/Reviews/Layouts-2026-12.md):
+-- The Aurochs layout:
 -- player and target 260 x 60 beside the action bars, 42 from their sides, with
 -- their aura rows below; the pet above the player and the target of target
 -- above the target, on their outer edges; the focus above the target and its
@@ -39,7 +39,7 @@ for _, info in ipairs(frames.units) do
     byUnit[info.unit] = info
 end
 
--- Blizzard's Classic and Modern presets (Docs/Reviews/Layouts-2026-12.md), by
+-- Blizzard's Classic and Modern presets, by
 -- layout key, captured at 1920x1080: each frame keeps the corner Blizzard
 -- anchors. Other files add their frames. These layouts draw AuroUI's frames
 -- at the size of Blizzard's visible frame (UnitConfig; see BOXES below), so
@@ -71,18 +71,18 @@ local unavailable = {}   -- unit -> true when the frame could not draw health
 
 -- Frame types: AuroUI's frame, Blizzard's, both, or neither.
 frames.displays = {
-    { value = "ever", label = "AuroUI" },
+    { value = "auro", label = "AuroUI" },
     { value = "blizzard", label = "Blizzard" },
     { value = "both", label = "Both" },
     { value = "hidden", label = "Hidden" },
 }
 
 function frames:ShowsOwn(display)
-    return display == "ever" or display == "both"
+    return display == "auro" or display == "both"
 end
 
 local function hidesNative(display)
-    return display == "ever" or display == "hidden"
+    return display == "auro" or display == "hidden"
 end
 
 function frames:Position(frame, position)

@@ -152,7 +152,7 @@ assert(groundSkull.attributes.action1 == "set" and groundSkull.attributes.action
 assert(drawer.world.buttons[8].attributes.marker == 5, "the star's world marker")
 local clearWorld = drawer.world.buttons[9]
 assert(clearWorld.attributes.type == "worldmarker" and clearWorld.attributes.action1 == "clear"
-    and clearWorld.attributes.marker == nil, "EverSuit's clear used the type \"world\"")
+    and clearWorld.attributes.marker == nil, "clear uses the type worldmarker, not world")
 -- Two rows: four, then four and clear.
 assert(drawer.targets.buttons[5].points[1][5] == -(22 + 2) and drawer.targets.buttons[5].points[1][4] == 0)
 assert(clearTarget.points[1][4] == 4 * (22 + 2))

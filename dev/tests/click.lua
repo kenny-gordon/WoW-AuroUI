@@ -250,7 +250,7 @@ assert(friendly["ctrl-left"] == nil, "Lesser Heal already fills a slot in this s
 assert(friendly["shift-right"].spell == "Renew" and friendly["middle"].spell == "Power Word: Shield")
 assert(friendly["ctrl-right"] == nil and click:Set("ooc")["alt-right"] == nil, "unlearned spells are skipped")
 assert(said("Added %d+ Priest binding"), "the first fill says what it added")
--- Friendly through the remap; with Blizzard Click Casting the plain type is blank (EverClick's fix).
+-- Friendly through the remap; with Blizzard Click Casting the plain type is blank.
 assert(attr(auroParty, "shift-helpbutton1") == "acfriendly1" and attr(auroParty, "shift-type1") == "")
 assert(attr(auroParty, "shift-type-acfriendly1") == "spell" and attr(auroParty, "shift-spell-acfriendly1") == "Lesser Heal")
 -- Middle had nothing in All units: a blank type and no fallback.

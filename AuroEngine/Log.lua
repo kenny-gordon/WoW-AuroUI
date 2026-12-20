@@ -1,4 +1,4 @@
--- Retained diagnostics, ported from EverCore's Log. Entries live in their own
+-- Retained diagnostics. Entries live in their own
 -- saved variable (AuroEngineLog), capped at 500 entries / 256 KiB; repeats are
 -- counted instead of duplicated, and routine entries are pruned before
 -- warnings and errors. Errors from Auro files are captured through BugGrabber

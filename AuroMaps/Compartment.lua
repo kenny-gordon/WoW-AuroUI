@@ -1,5 +1,5 @@
 -- AuroMaps addon compartment: Blizzard's AddOns menu button itself moves into
--- the map's top-right corner with a flat look (as EverMaps did), so a click
+-- the map's top-right corner with a flat look, so a click
 -- opens Blizzard's own menu; or it is faded out; or it makes way for
 -- AuroPanel's addon menu. Blizzard keeps the button, its entries and its
 -- menu. What AuroMaps changes is recorded here and given back live when the

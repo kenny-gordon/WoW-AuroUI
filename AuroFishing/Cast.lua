@@ -1,6 +1,6 @@
 -- AuroFishing's casting (FSH-01 to FSH-04): a click on the world casts
 -- Fishing, or puts a lure on the pole first; loot is taken while a pole is
--- equipped. Docs/Reviews/M17-AuroFishing.md.
+-- equipped.
 --
 -- How a click casts: the chosen mouse button is watched with
 -- GLOBAL_MOUSE_DOWN/UP. When the click qualifies, AuroFishing's own binding

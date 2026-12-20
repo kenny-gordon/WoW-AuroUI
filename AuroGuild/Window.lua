@@ -3,7 +3,6 @@
 -- items, search and member filters; the footer has the scan status, Refresh,
 -- Sync now, Auto sync and the budget. A Guild ledger button sits under
 -- Blizzard's guild bank (AuroGuild's own button, anchored there).
--- Ported from EverGuild 0.4.1; Docs/Reviews/M16-AuroGuild.md.
 local addonName, guild = ...
 local engine = AuroEngine
 local UI, Skin, List = engine.UI, engine.Skin, engine.List

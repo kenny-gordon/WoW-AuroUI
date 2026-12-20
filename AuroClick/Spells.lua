@@ -1,6 +1,6 @@
 -- The spellbook: learned, castable spells for the editor's search, the
--- presets and the "not learned" warnings. Ported from EverClick's
--- SpellPicker.lua; every client value is checked, and a restricted or missing
+-- presets and the "not learned" warnings. Every
+-- client value is checked, and a restricted or missing
 -- one stops the read with a message instead of a wrong list.
 local addonName, click = ...
 local engine = AuroEngine

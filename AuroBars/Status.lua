@@ -1,5 +1,5 @@
 -- AuroBars' status bars (M7 step 3, answer 2): experience, reputation and
--- honor, stacked above the action bars in the Ever layout, or along AuroPanel's
+-- honor, stacked above the action bars in the Aurochs layout, or along AuroPanel's
 -- edge while AuroPanel is on (PNL-09), and movable in the layout editor. The
 -- values come from the engine's readers (Progress.lua), which AuroPanel shares.
 -- Blizzard's status tracking bars stay parked while AuroBars holds the bars (in
@@ -53,7 +53,7 @@ local function statusOn() return config().enabled or blizzardLook() end
 bars.StatusOn = function() return statusOn() end
 
 -- PNL-09: in Aurochs the bars can run along AuroPanel's inner edge instead,
--- as EverBars' do. AuroBars publishes progressEdge; AuroPanel calls its
+-- instead. AuroBars publishes progressEdge; AuroPanel calls its
 -- LayoutEdge in place of its own strips and counts the height in its inset.
 local function onPanel()
     if blizzardLook() or not bars.active or bars.released then return false end
@@ -65,7 +65,7 @@ bars.StatusOnPanel = function() return onPanel() end
 local function read(kind)
     if kind == "xp" then return Progress:XP() end
     if kind == "reputation" then return Progress:Reputation() end
-    -- Honor at the level cap only, as in EverBars.
+    -- Honor at the level cap only.
     if kind == "honor" and Progress:AtMaxLevel() then return Progress:Honor() end
 end
 

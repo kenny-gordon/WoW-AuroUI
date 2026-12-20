@@ -1,4 +1,4 @@
--- AuroTips: GameTooltip's health bar (EverTips' design). The bar stays
+-- AuroTips: GameTooltip's health bar. The bar stays
 -- Blizzard's: AuroTips gives it the suite's bar texture, a flat frame flush
 -- under the tooltip whose edges follow the tooltip's border, the class or
 -- reaction color, and optional health text. The text uses the engine's value

@@ -1,4 +1,4 @@
--- AuroTips' content (EverTips' design): class and reaction borders,
+-- AuroTips' content: class and reaction borders,
 -- class-colored player names, the target line, Targeted by, item quality
 -- borders and ID lines. Native lines are never rewritten or removed: their
 -- text can be restricted, so AuroTips only adds its own lines and recolors

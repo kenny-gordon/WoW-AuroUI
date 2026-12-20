@@ -1,5 +1,5 @@
 -- AuroUI's flat controls, shared by the engine's windows and by modules
--- (bags, meter, alts). Ported from EverSuit's EverCore widgets: solid fills,
+-- (bags, meter, alts): solid fills,
 -- exact 1px borders, the AuroUI font, and the accent color to show state.
 -- Hover shows the accent border, pressed controls sink to the panel color, and
 -- disabled controls turn muted.

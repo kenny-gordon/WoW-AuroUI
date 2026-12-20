@@ -41,7 +41,7 @@ local FLYOUT = { { value = "UP", label = "Up" }, { value = "DOWN", label = "Down
     { value = "LEFT", label = "Left" }, { value = "RIGHT", label = "Right" } }
 bars.SHOW, bars.FLYOUT = SHOW, FLYOUT
 
--- One bar's settings; the Ever layout's positions are computed (Bars.lua).
+-- One bar's settings; the Aurochs layout's positions are computed (Bars.lua).
 local function bar(overrides)
     local cfg = {
         enabled = true, buttons = 12, rows = 1, size = 0, padding = 4, scale = 1, growH = "RIGHT", growV = "DOWN",
@@ -72,7 +72,7 @@ local defaults = {
         position = { point = "BOTTOM", x = 0, y = 24 },
     },
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
-    -- Looks (BAR-09, EverBars'): game icons and flat bag squares in even rows
+    -- Looks (BAR-09): game icons and flat bag squares in even rows
     -- of menuSize and menuSpacing (Match bar 1's buttons off, the default; on: bar
     -- 1's size and spacing). Faded to nothing until the pointer is over them (BAR-07),
     -- as in Classic and Modern; they stay clickable.
@@ -84,10 +84,10 @@ local defaults = {
     totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOM", x = 0, y = 24 } },
     menuMatch = false, menuSize = 28, menuSpacing = 2,
-    -- The Ever layout (EverBars' defaults).
+    -- The default layout.
     buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
     bars = {
-        -- Bar 1's empty buttons fainter than the rest, as in EverBars.
+        -- Bar 1's empty buttons fainter than the rest.
         ["1"] = bar({ emptyAlpha = 35, pagePossess = true, pageArrows = true, pageStance = true,
             pageAlt = 0, pageCtrl = 0, pageShift = 0, pageCustom = "" }), ["2"] = bar(), ["3"] = bar(),
         ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 22 } }),
@@ -207,7 +207,7 @@ local function repair(saved)
         saved.statusOwned = true
         saved.status.enabled, saved.status.placement = true, "panel"
     end
-    -- The micro menu and bag bar use their own size (28, EverBars' and EverSuit's) by default,
+    -- The micro menu and bag bar use their own size (28) by default,
     -- not bar 1's. Profiles from before get that once; a choice made since sticks.
     if not saved.menuOwned then
         saved.menuOwned = true
@@ -281,7 +281,7 @@ end
 local function never() return false end
 local editing = "1"
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, Bars, Status bars, Micro menu and
+-- Sections follow the settings rules (dev/tests/menus.lua): General, Bars, Status bars, Micro menu and
 -- bags, then Text, Size and layout, Visibility and Blizzard settings.
 local percent = function(value) return value .. "%" end
 local settings = {
@@ -624,20 +624,11 @@ for _, entry in ipairs({
 handle = engine:RegisterModule(addonName, {
     title = "Action Bars",
     minApi = 1,
+    -- The settings shape. No older shape was released, so there is no migrate.
     version = 3,
     enabledByDefault = false,
     appearance = true,
     defaults = defaults,
-    -- Version 1 kept the on/off flag in AuroBars' own settings; the engine
-    -- keeps it per profile since version 2. Version 3 is the M7 rebuild.
-    migrate = function(data, from)
-        if from < 2 then
-            if type(data.enabled) == "boolean" and engine.settings then
-                engine.settings.modules[addonName] = data.enabled
-            end
-            data.enabled = nil
-        end
-    end,
     category = "Combat",
     command = "bars",
     description = "Blizzard's own buttons on AuroUI's bars, with press and hold casting.",

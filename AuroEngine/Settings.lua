@@ -13,7 +13,7 @@
 -- build(row) -> frame (made once per setting and placed under the label),
 -- height (pixels, or a function returning them; default 24) and an optional
 -- refresh(control, enabled, setting) run on every refresh. The control saves
--- its own values. Docs/Reviews/Menus-Review-2026-12.md has the rules
+-- its own values. dev/tests/menus.lua has the rules
 -- for naming and ordering sections.
 -- advanced, disabled, disabledReason and hidden (a boolean or function; hidden
 -- settings are left off the page except while searching) are accepted for the

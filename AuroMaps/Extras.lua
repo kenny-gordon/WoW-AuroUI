@@ -24,7 +24,7 @@ maps.Clickable = clickable
 
 -- Opens the tracking menu at owner, rebuilt from Blizzard's own menu: the
 -- faded button keeps its menu, but a menu anchored to it would open at the
--- old spot. Then, as EverMaps did, the older menus and Blizzard's own button
+-- old spot. Then the older menus and Blizzard's own button
 -- (its menu opens where the button sits). Nil when the client has none.
 function maps.TrackingOpener()
     for _, path in ipairs({ "MinimapCluster.Tracking.Button", "MinimapCluster.TrackingFrame.Button" }) do

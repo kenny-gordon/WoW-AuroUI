@@ -52,8 +52,8 @@ bags.InCombat = inCombat
 -- Order ------------------------------------------------------------------------------------------
 
 -- "By type": weapons, armor, consumables, trade goods and so on, then
--- subclass and slot, best quality first, then name; junk last (EverBags'
--- ranks). Items the client cannot classify yet sit with the miscellaneous.
+-- subclass and slot, best quality first, then name; junk last.
+-- Items the client cannot classify yet sit with the miscellaneous.
 local CLASS_RANK = { [2] = 1, [4] = 2, [0] = 3, [7] = 4, [5] = 5, [9] = 6, [6] = 7, [1] = 8, [11] = 9,
     [12] = 10, [13] = 11, [15] = 12 }
 local OTHER_RANK, JUNK_RANK = 13, 99

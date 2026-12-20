@@ -8,8 +8,8 @@
 -- to 14, warband tabs 15 to 23. There is no classic bank bag bar or slot
 -- purchase; buying tabs and tab settings are protected and stay on
 -- Blizzard's bank, which is never opened, closed, hidden, moved or written
--- to here. AuroBags only reads which bank type it shows. EverBags opened the
--- bags from the bank's OnShow, which tainted the tab purchase (review).
+-- to here. AuroBags only reads which bank type it shows. Opening the bags
+-- from the bank's OnShow taints the tab purchase, so it is never done.
 --
 -- Off by default: then Blizzard's bank is exactly as before.
 local addonName, bags = ...

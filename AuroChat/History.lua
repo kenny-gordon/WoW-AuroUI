@@ -2,8 +2,8 @@
 --
 -- History: the main window's lines are read from Blizzard's own buffer when
 -- the character logs out (or the UI reloads), kept per character, and added
--- back once at the next login. Nothing hooks AddMessage (review decision:
--- the EverSuit 0.4.1 lesson). Lines with restricted values or Battle.net
+-- back once at the next login. Nothing hooks AddMessage (hooking it
+-- taints chat). Lines with restricted values or Battle.net
 -- name tokens (|K, valid for one session only) are never kept.
 --
 -- Copying: any window's lines as plain text in a box to select and copy,

@@ -807,8 +807,8 @@ on from its page under Interface, or `/auro panel enable`.
   sees Ammo, a warlock Soul shards. In Classic and Modern the panel sits on
   the top edge and the strips stay hidden (AuroBars' status bars show progress).
 - [ ] Reserved space: AuroBars' bars (if on) and every AuroUI frame anchored
-  to the bottom edge sit above the bar and strip, not under them, 44 up as
-  EverSuit's are. Chat stays where it is. Turn Reserve space off: they go
+  to the bottom edge sit above the bar and strip, not under them, 44 up.
+  Chat stays where it is. Turn Reserve space off: they go
   back down.
 - [ ] Screen edge Top: the bar and strip move to the top; the bottom frames
   go back down; the minimap, buffs and debuffs, the objective tracker and the
@@ -1245,8 +1245,6 @@ every module is turned on and off.
 
 ## T: Menus
 
-From Docs/Reviews/Menus-Review-2026-12.md.
-
 - [ ] A module page with two or more sections shows one at a time. The
   sidebar lists the sections under the page, the open one is lit, and the
   title bar reads "Module > Section". Change page and come back: the same
@@ -1388,7 +1386,6 @@ Needs a client restart (a new engine file).
 
 ## L4 and L5: Classic and Modern in Blizzard's places
 
-From Docs/Reviews/Layouts-2026-12.md ("L4 and L5: what changed, and what is left").
 Classic and Modern copy Blizzard's places, sizes and scales. They keep AuroUI's
 flat look: no Blizzard bar art, gryphons or unit frame art.
 

@@ -1,6 +1,6 @@
 # AuroUI
 
-AuroUI is a new modular interface for WoW: Forever, informed by EverSuit.
+AuroUI is a modular interface for WoW: Forever.
 It is in development and is not ready for use. AuroEngine provides profiles
 with dual spec, the module platform, the `/auro` window, the layout editor,
 media and appearance, and the Blizzard frame services. Six modules are built,
@@ -48,23 +48,17 @@ each off until turned on:
   and with FarstriderLib installed the arrow follows the route, with hints
   such as which flight path or your hearthstone to take.
 
-Release 1.0 waits for the fine-tuning to finish;
-[Docs/BuildPlan.md](Docs/BuildPlan.md) lists the rest.
-
 The planned shared runtime is AuroEngine. Each feature module will require
 AuroEngine but not another feature module, whether used alone, with a selection
-of modules, or with the complete suite. Settings will start fresh in
-`AuroEngineDB`; EverSuit settings are not imported.
+of modules, or with the complete suite. Settings are kept in
+`AuroEngineDB`.
 
 The sibling `WoW-LibAuro` directory is the separate library source project.
 Neither directory is an installable addon folder. Releases will place addon
 folders at the root of their archives.
 
-[Docs/Parity.md](Docs/Parity.md) tracks each EverSuit 0.4.1 feature, the AuroUI
-addon that owns it and its status.
-[Docs/BuildPlan.md](Docs/BuildPlan.md) is the build plan: decisions, milestone
-order and the definition of done. [Docs/InGameChecks.md](Docs/InGameChecks.md)
-lists what to check in game for each milestone.
+[Docs/InGameChecks.md](Docs/InGameChecks.md) lists what to check in game for
+each module.
 
 The suite and library are separate Git repositories. The suite repository
 contains the `AuroEngine`, `AuroFrames`, `AuroTips`, `AuroBars`,
@@ -152,7 +146,7 @@ given attributes, and a blocked call ends the suite with its call path.
 `issecretvalue`/AuroClient use in module code, and refuses Blizzard UI templates
 and GameFont objects in the engine (secure templates are allowed).
 `docs.lua` checks that the slash commands, file names and `AuroEngine` names
-quoted in this README, `Docs/Parity.md` and `Docs/InGameChecks.md` exist in the
+quoted in this README and `Docs/InGameChecks.md` exist in the
 code, and that this list names every suite. `eol.lua` checks that no tracked
 file mixes line endings and that all share the checkout's (CRLF on Windows),
 but the files `.gitattributes` keeps LF.
@@ -327,8 +321,8 @@ ready modules.
   the page is wide enough.
 - A section that hides advanced settings says how many. A search shows every
   match, advanced ones included.
-- Section names and order follow Docs/Reviews/Menus-Review-2026-12.md, and
-  dev/tests/menus.lua checks them:
+- Section names and order follow these rules, and dev/tests/menus.lua checks
+  them:
   - **General** comes first, then the module's own sections, then the shared
     ones that apply: Text, Colors, Size and layout, Visibility, Blizzard
     settings, Advanced.
@@ -503,7 +497,7 @@ whether bars and text accept a restricted value), dual spec, Edit Mode, the
 Blizzard frames AuroUI can hide, who owns each capability, the module checks,
 and which of the client APIs each AuroUI addon calls (listed in
 `AuroEngine/ProbeAPIs.lua`) and which events it asked for are missing. It opens
-in a copy window and is saved in AuroEngine's saved variables after `/reload`.
+in a copy window to copy from; it is not saved.
 After adding or removing a `C_` API call, regenerate the list with
 `lua-language-server dev/tools/api-usage.lua write`; the platform test fails
 while it is out of date.
@@ -544,7 +538,7 @@ including in combat; geometry never changes. Read live colors from
 ten palettes (Charcoal by default), ten accents plus Class color and Role
 color (blue for tanks, green for healers, red for damage; Gold by default)
 and surface opacity from 35%. An invalid saved choice shows the
-default without overwriting the saved value. The palettes come from EverSuit.
+default without overwriting the saved value.
 Its Scale section is Blizzard's UI scale (on or off, one percent at a time,
 64% to 100%, not in combat): AuroUI sizes are UI units, so that one scale
 sizes AuroUI with the rest of the interface on any screen.
@@ -570,8 +564,7 @@ the type or stopping its module cancels unsent work. The transport's `onError`,
 `onProgress`, `priority`, `deadline` and `single` options are also supported.
 `receipt = true` on a whisper completes with `delivery = "received"` once
 the peer has the message; other routes refuse a receipt. Version queries are
-used only by the engine's version notice. AuroComm's W1
-wire format is not compatible with EverSuit. No data is shared automatically.
+used only by the engine's version notice. No data is shared automatically.
 
 **Profiles.** New characters use the shared **Default** profile. Every profile
 change applies immediately, without a reload, and is refused during combat.

@@ -3,7 +3,7 @@
 -- (ChatFrameUtil.AddMessageEventFilter). Blizzard runs filters through
 -- securecallfunction, so a filter may change a message's text without
 -- tainting the chat frame that shows it. Nothing here hooks or replaces
--- AddMessage or a chat frame's click handler (EverSuit 0.4.1 lesson).
+-- AddMessage or a chat frame's click handler.
 --
 -- Restricted text always passes through untouched.
 local _, chat = ...

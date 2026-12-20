@@ -1,7 +1,7 @@
 -- AuroNavigation's commands (Decision 6): /way [#mapID | zone] x y [title],
 -- /way reset [all | zone], /way list; /cway (the closest) and /wayback
 -- (here). x and y are 0-100 with dots or commas. Each slash command is taken
--- only if no other addon has it. Docs/Reviews/M19-AuroNavigation.md.
+-- only if no other addon has it.
 local _, nav = ...
 local engine = AuroEngine
 local Geo = nav.Geo

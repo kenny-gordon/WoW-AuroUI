@@ -1,5 +1,5 @@
 -- Boxes: plain flat panels the player draws behind or among AuroUI's frames
--- (Docs/Reviews/Boxes-2026-12.md). Up to eight per profile, each moved in the
+--. Up to eight per profile, each moved in the
 -- layout editor with its own place in every layout; a size, a layer, the suite's
 -- colors or a custom one, an opacity, a border and when to show. No scripts
 -- and no anchoring to other addons' frames. Not secure: they show and hide in

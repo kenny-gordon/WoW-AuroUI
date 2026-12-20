@@ -53,7 +53,7 @@ frames.auraPlacements = {
     { value = "inside", label = "Inside the health bar" },
 }
 
--- EverSuit's spots, sizes and defaults. unit: the settings key (db.units,
+-- Spots, sizes and defaults. unit: the settings key (db.units,
 -- db.positions). kind: party or raid units. count: the most members. groups
 -- and groupSize: raid groups. filter: the header's groupFilter. pets: a pet
 -- header can follow. dock: the grid this one can dock to. cell: settings only
@@ -186,7 +186,7 @@ function frames:GroupSize(info, db)
 end
 
 -- Pets ----------------------------------------------------------------------------------------
--- As Blizzard's compact pets (EverSuit's): name, health and two debuffs
+-- As Blizzard's compact pets: name, health and two debuffs
 -- inside the bar, no power, icons or borders but the debuff type's. Party
 -- pets stand in a column beside the party (60 % of a cell) with each pet
 -- one owner's step down, so they sit beside their owners while everyone has
@@ -582,7 +582,7 @@ local function applyGroup(self, info, db, shown)
     if self.handle and info.cleaner then
         -- Another group addon that owns the grid decides about Blizzard's.
         -- Without a header, Blizzard's frames stay.
-        local hide = owned and (display == "hidden" or (display == "ever" and built))
+        local hide = owned and (display == "hidden" or (display == "auro" and built))
         if hide then self.handle:HideBlizzard(info.cleaner) else self.handle:RestoreBlizzard(info.cleaner) end
     end
 end
