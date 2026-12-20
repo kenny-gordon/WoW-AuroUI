@@ -1,6 +1,5 @@
--- AuroClick's bindings: combos, actions and the sets they live in. Ported from
--- EverClick's ClickCast.lua (combo parsing, validation, entries) without the
--- attribute writing, which is Apply.lua's.
+-- AuroClick's bindings: combos, actions and the sets they live in (combo
+-- parsing, validation, entries). Writing the attributes is Apply.lua's.
 --
 -- A combo is "[shift-][ctrl-][alt-]<button>": left, right, middle, button4,
 -- button5, wheelup, wheeldown or key-<key>. Sets:

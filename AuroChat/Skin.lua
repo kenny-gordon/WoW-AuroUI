@@ -284,7 +284,7 @@ local function applyFont(frame, on)
         if settingFont or not chat.db.sharedFont then return end
         setFont(self, SafeNumber(newSize) or chat.FontSize(self))
     end)
-    -- CHT-10: flat tabs' names in the AuroUI font at the tab text size (EverChat's tabFontSize).
+    -- CHT-10: flat tabs' names in the AuroUI font at the tab text size.
     local tab = chat.Tab(frame)
     local tabText = tab and Region(tab, "Text")
     if tabText then

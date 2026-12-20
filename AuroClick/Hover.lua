@@ -1,4 +1,4 @@
--- Keys and the wheel on a unit frame (EverClick's Hover.lua): a hidden secure
+-- Keys and the wheel on a unit frame: a hidden secure
 -- button inside each frame takes the actions, and secure wrappers on the
 -- frame's OnEnter / OnLeave / OnHide set and clear override bindings that
 -- click it while the pointer is over the frame. They outrank normal key

@@ -1,5 +1,4 @@
--- What each click does on the hovered unit, in its tooltip (EverClick's
--- Tooltip.lua): resolved as the secure attributes resolve it, reaction over
+-- What each click does on the hovered unit, in its tooltip: resolved as the secure attributes resolve it, reaction over
 -- combat state over All units. The defaults and Do nothing are left out to
 -- keep it short; unlearned spells and clicks Blizzard ignores are greyed.
 -- Read-only, so it works in combat.

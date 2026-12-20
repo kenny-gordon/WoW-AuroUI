@@ -2,7 +2,7 @@
 -- and TomTom is not loaded, the global TomTom is this table, so addons that
 -- set TomTom waypoints (Questie and the rest) work with TomTom removed. Only
 -- TomTom's public names, arguments and table shapes are reproduced; none of
--- its code. Docs/Reviews/M19-AuroNavigation.md.
+-- its code.
 local _, nav = ...
 local engine = AuroEngine
 local Geo = nav.Geo

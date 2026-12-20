@@ -3,8 +3,7 @@
 --   * a strip of flat squares for point resources: combo points (rogues,
 --     and druids in cat form) and holy power (paladins). Each square is a
 --     status bar spanning one point, so a restricted power value is handed
---     to the bars as it is and still fills the right squares (EverSuit's
---     answer);
+--     to the bars as it is and still fills the right squares;
 --   * a thin mana bar for druids while shapeshifted;
 --   * totem timers for shamans: one icon per totem slot with the client's
 --     countdown. Right-click destroys the totem through a secure button.

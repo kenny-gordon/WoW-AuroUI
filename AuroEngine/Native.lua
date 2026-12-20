@@ -2,10 +2,10 @@
 -- instead of rebuilding it. Blizzard keeps owning the frame; the engine only
 -- anchors it, remembers where Blizzard put it, and puts it back on release.
 --
--- Rules (see Docs/Reviews/M4-Engine-Blizzard.md):
+-- Rules:
 --   * Nothing is written to the frame: no fields, and no Edit Mode metadata
---     (systemInfo, ignoreFramePositionManager). Writing those tainted Edit
---     Mode in EverSuit.
+--     (systemInfo, ignoreFramePositionManager). Writing those taints Edit
+--     Mode.
 --   * ClearAllPoints, SetPoint and their Base variants are watched with
 --     hooksecurefunc. Blizzard re-anchors Edit Mode frames through the Base
 --     methods after a loading screen, so both are needed.

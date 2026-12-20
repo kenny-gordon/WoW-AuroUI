@@ -1,7 +1,6 @@
 -- AuroGuild's records (GLD-01, GLD-03, GLD-05): reading Blizzard's guild-bank
 -- logs, removing overlap with the last read, merging peer records, sums,
--- time buckets and the advisory budget. Ported from EverGuild 0.4.1.
--- Docs/Reviews/M16-AuroGuild.md.
+-- time buckets and the advisory budget.
 local _, guild = ...
 local engine = AuroEngine
 local IsSecret = engine.IsSecret

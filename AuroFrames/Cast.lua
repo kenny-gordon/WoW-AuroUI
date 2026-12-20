@@ -1,7 +1,7 @@
 -- AuroFrames' cast bars and timers, on the engine cast bar (AuroEngine.CastBar):
 --   * cast bars above the target and focus frames;
 --   * the standalone player cast bar in place of Blizzard's, above the
---     action bars (EverSuit's ElvUI-style bar);
+--     action bars;
 --   * breath, fatigue and feign death timers in place of Blizzard's mirror
 --     timers, at Blizzard's spot under the top of the screen.
 -- The standalone bar and the timers have a frame type like the unit frames
@@ -14,7 +14,7 @@ local isSecret = engine.IsSecret
 
 frames.castPositions = {
     -- The player cast bar at a fixed height above the bottom panel (Aurochs: 272 on
-    -- screen), so a pet bar coming and going leaves it in place, as EverSuit's.
+    -- screen), so a pet bar coming and going leaves it in place.
     castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 228 },
     mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -96 },
 }
@@ -28,7 +28,7 @@ end
 frames.MIRROR_WIDTH, frames.MIRROR_HEIGHT, frames.MIRROR_GAP = 220, 18, 4
 local MIRROR_COUNT = 3
 local MIRROR_TICK = 0.1
--- EverSuit's timer colors: blue breath, amber fatigue and feign death.
+-- Timer colors: blue breath, amber fatigue and feign death.
 local MIRROR_COLORS = {
     BREATH = { 0.25, 0.6, 1 }, EXHAUSTION = { 1, 0.7, 0.1 }, FEIGNDEATH = { 1, 0.7, 0.1 }, DEATH = { 1, 0.7, 0.1 },
 }
@@ -118,7 +118,7 @@ local function applyStandalone(db, shown)
     end
     -- Blizzard's bar goes only when AuroUI's can draw (or the player chose none).
     local display = cfg.display
-    setBlizzard("castbar", shown and (display == "hidden" or (display == "ever" and own)))
+    setBlizzard("castbar", shown and (display == "hidden" or (display == "auro" and own)))
 end
 
 -- Mirror timers ---------------------------------------------------------------------
@@ -310,7 +310,7 @@ local function applyMirror(db, shown)
         mirror:Hide()
     end
     local display = db.mirror.display
-    setBlizzard("mirrorTimers", shown and (display == "hidden" or (display == "ever" and own)))
+    setBlizzard("mirrorTimers", shown and (display == "hidden" or (display == "auro" and own)))
 end
 
 -- Moves the standalone bar and the timers to their saved positions.

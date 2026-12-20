@@ -3,7 +3,7 @@
 -- addons. AuroFrames' player buff boxes and the unit frame aura rows
 -- (UnitFrameAuras.lua) use it; AuroPlates later.
 --
--- Rules EverSuit learned:
+-- Rules learned on Forever:
 --   * a client button is painted once, when the client creates it. The
 --     client can make it forbidden without IsForbidden saying so, and a later
 --     repaint (accents change on group and spec changes) then errors. So

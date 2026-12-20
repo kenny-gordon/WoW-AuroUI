@@ -1,10 +1,10 @@
 -- AuroFishing's data: the fishing spell, what counts as a fishing pole, and
--- the lures with their skill bonus and the skill they need (EverFishing 0.4.1).
+-- the lures with their skill bonus and the skill they need.
 local _, fishing = ...
 
 fishing.Data = {
     MAIN_HAND = 16,
-    -- Weapons (2): fishing poles (20; 25 as EverFishing also accepts).
+    -- Weapons (2): fishing poles (20; 25 is accepted too).
     POLE_CLASS = 2,
     POLE_SUBCLASSES = { [20] = true, [25] = true },
     SPELLS = { 7620, 131474 },

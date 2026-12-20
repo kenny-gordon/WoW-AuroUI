@@ -1,5 +1,5 @@
 -- AuroFrames' raid tools (M5f): a small tab opening a drawer in place of
--- Blizzard's raid manager, as EverSuit's. The drawer holds:
+-- Blizzard's raid manager. The drawer holds:
 --   * a header with the group and its size;
 --   * Unit / Ground tabs over one grid of markers (the eight raid icons and
 --     clear, in Blizzard's order): secure raidtarget and worldmarker buttons;
@@ -131,8 +131,8 @@ local function textSkin(button, label, fill)
     highlight(button)
 end
 
--- A secure marker button. EverSuit gave the world grid's clear button the
--- type "world", which is no action type; it is "worldmarker" here.
+-- A secure marker button. The world grid's clear button uses the action
+-- type "worldmarker" ("world" is no action type).
 local function markerButton(parent, kind, marker, action, rightAction)
     local button = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     -- Both: the template acts on the one ActionButtonUseKeyDown asks for.
@@ -156,7 +156,7 @@ local function plainButton(parent, onClick)
     return button
 end
 
--- Two clicks: the first arms it for three seconds, as EverSuit's.
+-- Two clicks: the first arms it for three seconds.
 local function armedButton(parent, label, run)
     local button = plainButton(parent, function(self)
         if self.armed then

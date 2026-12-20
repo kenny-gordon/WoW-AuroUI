@@ -27,7 +27,7 @@ local events = CreateFrame("Frame")
 
 local ALIGN_DISTANCE = 8
 -- The stack top when no module reports one: about three rows of action
--- buttons above the screen bottom (EverSuit's stock stack).
+-- buttons above the screen bottom.
 local STACK_FALLBACK = 160
 local POINTS = { CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,
     TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true }
@@ -148,7 +148,7 @@ end
 Layout.IsValidPosition = function(_, position) return validPosition(position) end
 
 -- Layouts ---------------------------------------------------------------------------
--- AuroUI ships three layouts (Docs/Reviews/Layouts-2026-12.md): Aurochs, the
+-- AuroUI ships three layouts: Aurochs, the
 -- default, and Blizzard's Classic and Modern presets. A layout is data: each
 -- entry's default names its place in every layout, and choosing a layout puts
 -- every frame there. Nothing is measured from the screen.

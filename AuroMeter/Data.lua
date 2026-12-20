@@ -5,7 +5,7 @@
 --
 -- In combat, values, names and spec icons can be restricted: they go to
 -- bars and text untouched and are sorted, compared, formatted or reported
--- only when readable. Review: Docs/Reviews/M14-AuroMeter.md.
+-- only when readable.
 local addonName, meter = ...
 local engine = AuroEngine
 _G.AuroMeter = meter
@@ -383,7 +383,7 @@ end
 
 -- Death recaps -----------------------------------------------------------------------------------
 -- Blizzard's recap for a death in the Deaths display. The event fields are
--- not documented: the names EverMeter read are tried, and what cannot be
+-- not documented: the likely names are tried, and what cannot be
 -- read is left out.
 
 local MAX_EVENTS = 10

@@ -3,8 +3,7 @@
 -- the window, tooltips and commands draw.
 --
 -- A read that fails or comes back partial never replaces what was recorded
--- (EverSuit 0.4.0 and 0.4.1 lessons), and repair sets damaged records aside
--- instead of deleting them. Review: Docs/Reviews/M15-AuroAlts.md.
+-- and repair sets damaged records aside instead of deleting them.
 local addonName, alts = ...
 local engine = AuroEngine
 _G.AuroAlts = alts
@@ -192,7 +191,7 @@ function Data.Repair(data)
         if data[key] ~= nil and type(data[key]) ~= "table" then note(key) end
         tableIn(data, key)
     end
-    -- LibDBIcon's { hide, minimapPos }; EverAlts' button sat at 220 degrees.
+    -- LibDBIcon's { hide, minimapPos }; the button starts at 220 degrees.
     local minimap = data.minimap
     if type(minimap.minimapPos) ~= "number" then
         if minimap.minimapPos ~= nil then note("minimap.minimapPos") end

@@ -3,8 +3,7 @@
 -- option comes from the owning module: per frame (cfg), then module-wide
 -- (shared), then UnitFrame.defaults. Nothing is looked up by module name.
 --
--- Forever restricts unit values (health, power, names) in combat. The rules
--- EverSuit proved are kept:
+-- Forever restricts unit values (health, power, names) in combat. The rules:
 --   * status bars take restricted values directly;
 --   * text gets them as SetFormattedText arguments, never through arithmetic;
 --   * the client evaluates color curves from restricted health (gradient,
@@ -628,7 +627,7 @@ function UnitFrame:UpdateHealth(frame)
 end
 
 -- Without assigned roles (common on this client) mana users stand in for
--- healers; an unreadable role keeps the bar (EverSuit's rule).
+-- healers; an unreadable role keeps the bar.
 local function showsPower(frame)
     if option(frame, "powerHeight") <= 0 then return false end
     if option(frame, "powerFilter") ~= "healers" then return true end
@@ -1116,7 +1115,7 @@ function UnitFrame:StyleText(frame, text, size) styleText(frame, text, size) end
 -- shortest it gets. With auras inside a compact cell, the text takes the
 -- line above them if the minimum fits there (as Blizzard's raid frames);
 -- otherwise it stays centred over them. Too short for the minimum: the
--- name and value hide rather than shrink further (EverSuit's rule).
+-- name and value hide rather than shrink further.
 local function fitText(frame)
     local state = frame.auro
     local size = option(frame, "textSize")

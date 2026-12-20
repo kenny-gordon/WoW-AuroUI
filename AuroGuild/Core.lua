@@ -1,7 +1,6 @@
 -- AuroGuild: settings, repair, events, commands and module registration
 -- (/auro guild, /aguild). Records live account-wide in store.global, one per
--- guild, so a profile reset never touches them. Ported from EverGuild 0.4.1;
--- Docs/Reviews/M16-AuroGuild.md.
+-- guild, so a profile reset never touches them.
 local addonName, guild = ...
 local engine = AuroEngine
 local Data = guild.Data

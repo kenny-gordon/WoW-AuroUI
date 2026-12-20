@@ -4,8 +4,9 @@
 --   * `/auro enable|disable|reset|allow X` names a module (name, title or command);
 --   * quoted file names (`Name.lua`, `dev/tests/x.lua`) exist;
 --   * quoted `AuroEngine.X` / `AuroEngine:X` names exist in AuroEngine;
---   * the README lists every test suite.
-local DOCS = { "README.md", "Docs/Parity.md", "Docs/InGameChecks.md" }
+--   * the Status page's in-game table matches the ticks in InGameChecks.md.
+local DOCS = { "README.md", "CONTRIBUTING.md", "Docs/UserGuide.md", "Docs/ModuleAPI.md", "Docs/Status.md",
+    "Docs/Licenses.md", "Docs/InGameChecks.md" }
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel",
     "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Engine commands that take a module.
@@ -144,12 +145,28 @@ for _, doc in ipairs(DOCS) do
     end
 end
 
--- The README's list of test suites.
-local readme = read("README.md")
-for path in pairs(tracked) do
-    local suite = path:match("^dev/tests/([%w_%-]+)%.lua$")
-    if suite and suite ~= "comm-harness" and not readme:find("dev\\tests\\" .. suite .. ".lua", 1, true) then
-        problems[#problems + 1] = "README.md: the test list leaves out dev\\tests\\" .. suite .. ".lua"
+-- The Status page's table: ticked and total checks per module, counted from
+-- InGameChecks.md's sections (M5* and F are AuroFrames, and so on).
+local SECTION_MODULE = { M6 = "AuroTips", M7 = "AuroBars", M = "AuroBars", M2 = "AuroBars", M8 = "AuroClick",
+    M9 = "AuroMaps", M10 = "AuroPanel", M11 = "AuroChat", M12 = "AuroBags", M13 = "AuroPlates", M14 = "AuroMeter",
+    M15 = "AuroAlts", M16 = "AuroGuild", M17 = "AuroFishing", M19 = "AuroNavigation", F = "AuroFrames" }
+local ticked, total, section = {}, {}, "AuroEngine and suite-wide"
+for line in (read("Docs/InGameChecks.md") .. "\n"):gmatch("([^\n]*)\n") do
+    local id = line:match("^## ([%w]+)")
+    if id then
+        section = SECTION_MODULE[id] or (id:match("^M5") and "AuroFrames") or "AuroEngine and suite-wide"
+    end
+    local box = line:match("^%s*%- %[([ xX])%]")
+    if box then
+        total[section] = (total[section] or 0) + 1
+        if box ~= " " then ticked[section] = (ticked[section] or 0) + 1 end
+    end
+end
+local status = read("Docs/Status.md")
+for name, count in pairs(total) do
+    local row = "| " .. name .. " | " .. (ticked[name] or 0) .. " of " .. count .. " |"
+    if not status:find(row, 1, true) then
+        problems[#problems + 1] = "Docs/Status.md: the table should say " .. row
     end
 end
 

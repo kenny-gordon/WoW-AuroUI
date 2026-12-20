@@ -1,0 +1,7 @@
+# The embedded LibAuro (AuroEngine/Libs/LibAuro) is pinned to this git tree.
+# dev/tools/release.lua refuses to package a release when the embedded files
+# differ. After updating them with `node dev/tools/sync-libauro.js`, set tree
+# to the output of `git rev-parse HEAD:AuroEngine/Libs/LibAuro` (after
+# committing) and source to the WoW-LibAuro commit or tag they came from.
+tree 59f3fb006a4d67c6f72ee49f32a55fc6d61dafcd
+source unknown (the copy embedded on 2026-12-15)

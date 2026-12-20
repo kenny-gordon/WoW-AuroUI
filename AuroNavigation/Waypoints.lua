@@ -1,7 +1,6 @@
 -- AuroNavigation's waypoints: adding (with TomTom's options and callback
 -- shapes), keys and duplicates, removing, the arrow's target, the closest,
 -- distance callbacks and saving per character.
--- Docs/Reviews/M19-AuroNavigation.md.
 local _, nav = ...
 local engine = AuroEngine
 local Geo = nav.Geo

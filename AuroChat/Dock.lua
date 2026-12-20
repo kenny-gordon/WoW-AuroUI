@@ -1,4 +1,4 @@
--- The main chat window's place (CHT-01), as EverChat 0.4.1 docked it: AuroChat
+-- The main chat window's place (CHT-01): AuroChat
 -- puts ChatFrame1 (the dock) on its own spot at a saved size. The engine
 -- anchors it (Layout:PlaceNative), so the layout editor's mover moves it,
 -- Edit Mode gets Blizzard's own position back while it is open, and the
@@ -8,24 +8,23 @@
 -- Mode and its chat code. Those are put back on the next frame, and
 -- Blizzard's newer values are kept to give back when AuroChat lets go.
 -- Placed, the chat buttons (social, channels, voice, menu) sit in the tab
--- row right of the last docked tab, as in EverChat; the button column is
+-- row right of the last docked tab; the button column is
 -- left empty beside the panel. Turning off Place the chat window hands all of
 -- it back to Edit Mode.
--- Review: Docs/Reviews/M11-AuroChat.md (decision 1, reversed).
 local addonName, chat = ...
 local engine = AuroEngine
 local SafeNumber = engine.SafeNumber
 local Try = chat.Try
 local unpack = unpack or table.unpack
 
--- Aurochs: EverSuit's chat, measured in game at 1080p, is 380 x 80 at 8, 104
+-- Aurochs: the chat, measured in game at 1080p, is 380 x 80 at 8, 104
 -- on screen. y is above AuroPanel's strip, which the engine adds as the
 -- bottom inset (44), as for the action bars.
 chat.DEFAULT_POSITION = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 8, y = 60 }
 chat.SIZE_LIMITS = { width = { 200, 1000, true }, height = { 60, 600, true } }
 -- Each layout's window size: Aurochs as above; Blizzard Classic and Modern take
 -- the height of Blizzard's first chat window in their Edit Mode layouts
--- (AuroCapture, 1080p). Blizzard's 430 width runs under bar 2 and Modern's
+-- (measured at 1080p). Blizzard's 430 width runs under bar 2 and Modern's
 -- player frame, unseen as its chat has no background; AuroUI's window has one,
 -- so it ends short of bar 2 (x 360).
 chat.LAYOUT_SIZES = { aurochs = { 380, 80 }, classic = { 300, 120 }, modern = { 300, 170 } }

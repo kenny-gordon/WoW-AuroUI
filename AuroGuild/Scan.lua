@@ -1,8 +1,7 @@
 -- AuroGuild's bank scan (GLD-01): when the guild bank opens (after a short
 -- wait) or by hand, each log the player may view is asked for in turn with
 -- QueryGuildBankLog and read on GUILDBANKLOG_UPDATE. A query from anyone
--- else stops the scan rather than read their reply as ours. Ported from
--- EverGuild 0.4.1; Docs/Reviews/M16-AuroGuild.md.
+-- else stops the scan rather than read their reply as ours.
 local addonName, guild = ...
 local engine = AuroEngine
 local Data = guild.Data

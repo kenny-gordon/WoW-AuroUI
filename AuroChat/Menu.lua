@@ -1,4 +1,4 @@
--- Blizzard's chat shortcut menu in the AuroUI look (EverChat 0.4.1's Menu.lua):
+-- Blizzard's chat shortcut menu in the AuroUI look:
 -- a flat surface behind the menu and its submenus, the AuroUI font at the
 -- rows' own sizes, text in the palette's colors, a flat highlight and arrow.
 --

@@ -1,5 +1,5 @@
--- Which talent group or specialization the player is using. Ported from
--- EverCore: Forever exposes the modern specialization API alongside two
+-- Which talent group or specialization the player is using.
+-- Forever exposes the modern specialization API alongside two
 -- independent talent groups, and both groups can report the same
 -- specialization, so the talent group is the key whenever there are two.
 -- Missing talent data means "not loaded yet", never "no dual spec".

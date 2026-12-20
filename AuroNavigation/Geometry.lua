@@ -1,6 +1,6 @@
 -- AuroNavigation's geometry: the player's and a waypoint's world positions,
 -- distance and direction, distance text, Chaikin rounding for the route line
--- and clipping to the minimap's edge. Docs/Reviews/M19-AuroNavigation.md.
+-- and clipping to the minimap's edge.
 --
 -- World positions are in the client's vector terms: wx grows to the north,
 -- wy to the west (C_Map.GetWorldPosFromMapPos; UnitPosition gives wx first).

@@ -1,5 +1,5 @@
--- AuroTips: where GameTooltip shows, and hiding it in combat (EverTips'
--- design). Blizzard's default anchor runs first; AuroTips only places the
+-- AuroTips: where GameTooltip shows, and hiding it in combat.
+-- Blizzard's default anchor runs first; AuroTips only places the
 -- tooltip again afterwards, through a post-hook, so no Blizzard function is
 -- replaced (replacing SetOwner or GameTooltip_SetDefaultAnchor taints secure
 -- anchoring, Edit Mode's included). Only the main tooltip on Blizzard's

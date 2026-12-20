@@ -7,8 +7,8 @@
 -- centre or end, or spread along it. Bosses fill boss1, boss2 and so on, so
 -- the highest one up is the count. They usually appear in combat, so where
 -- the client runs secure snippets (checked live, out of combat), a secure
--- state handler moves them from offsets worked out beforehand, as
--- EverSuit's did. Otherwise they are aligned out of combat only, and a boss
+-- state handler moves them from offsets worked out beforehand.
+-- Otherwise they are aligned out of combat only, and a boss
 -- that appears in combat takes its slot from the start of the line.
 local _, frames = ...
 local engine = AuroEngine

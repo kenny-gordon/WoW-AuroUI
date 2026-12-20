@@ -273,8 +273,3 @@ function bags:UpdateSlot(button, info, known)
     self:UpdateDim(button)
     self:UpdateCooldown(button)
 end
-
-function bags.SlotOf(button)
-    local part = parts[button]
-    if part then return part.bag, part.slot, part.info end
-end

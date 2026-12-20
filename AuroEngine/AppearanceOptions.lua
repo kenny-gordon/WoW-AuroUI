@@ -96,8 +96,8 @@ end
 
 -- Blizzard's UI scale (ENG-91). AuroUI sizes are UI units, so this one scale
 -- resizes Blizzard's interface and AuroUI together, and both keep their
--- proportions on any screen without a resolution factor (EverCore's suite
--- scale, ENG-96, is not needed: see Docs/Reviews/EverSuit-Parity-2026-12.md).
+-- proportions on any screen without a resolution factor, so
+-- AuroUI has no scale of its own.
 -- Blizzard's options allow 64% to 100%; changes wait for combat to end.
 local SCALE_MIN, SCALE_MAX = 64, 100
 

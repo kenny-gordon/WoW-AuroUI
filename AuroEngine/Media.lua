@@ -1,7 +1,7 @@
 -- Shared media: fonts, bar textures, the type scale, and the media options
 -- (number font, outline, shadow, bar text contrast, bar background, icon zoom
--- and cooldown sweep). Fonts, textures and their licenses come from EverSuit's
--- EverCore (same author); see Media/Fonts/SOURCES.txt. Everything bundled is
+-- and cooldown sweep). For fonts, textures and their
+-- licenses see Media/Fonts/SOURCES.txt. Everything bundled is
 -- registered with LibSharedMedia, and anything another addon registers there
 -- can be chosen too.
 --

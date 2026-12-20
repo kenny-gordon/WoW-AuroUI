@@ -304,7 +304,7 @@ assert(reported("capability raidFrames: Builder") and reported("Grid: ready, on"
 assert(reported("== Click casting ==") and reported("ClickCastHeader: none"), "the click casting area (M8)")
 assert(reported("== Minimap ==") and reported("[ no] MinimapCluster.ZoneTextButton"), "the minimap area (M9)")
 assert(said("probe done"))
-assert(engine.ace.global.probe.lines[1]:find("AuroUI probe", 1, true) and engine.ace.global.probe.time)
+assert(engine.ace.global.probe == nil, "the probe is shown, not saved")
 -- In combat the templates are skipped (creating frames could be blocked).
 state.combat = true
 local lines = engine.Probe:Build()

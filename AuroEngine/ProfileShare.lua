@@ -1,6 +1,6 @@
 -- Profile strings: a whole profile (the engine's settings and every module's)
 -- becomes one line of text to paste into chat, a forum or Discord, and is
--- imported back as a new profile. Ported from EverSuit's ProfileShare: the
+-- imported back as a new profile. The
 -- serializer is data only (no loadstring), with bounded depth, size and value
 -- count, and only plain values. AuroUI adds LibDeflate compression.
 --
@@ -145,9 +145,6 @@ function Share.Decode(text)
     if text == "" then return nil, "Paste an AuroUI profile string." end
     if #text > MAX_TEXT then return nil, "The profile string is too large." end
     if text:sub(1, #PREFIX) ~= PREFIX then
-        if text:find("^!EVER%d!") then
-            return nil, "This is an EverSuit profile string; AuroUI profiles are separate. Set AuroUI up on its own pages."
-        end
         return nil, "This is not an AuroUI profile string (it starts with " .. PREFIX .. ")."
     end
     local checksum, body = text:sub(#PREFIX + 1):match("^(%x%x%x%x%x%x%x%x)!(.+)$")

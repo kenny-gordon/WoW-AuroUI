@@ -23,7 +23,6 @@ Downloaded from svg/<name>.svg:
   sword          Damage role, by Austin Andrews
   hospital       Healer role, by Michael Irigoyen
 
-Carried over from EverSuit's EverCore (same author). The original SVGs are
-included. The matching TGA files are white, antialiased 32x32 rasterizations
+The original SVGs are included. The matching TGA files are white, antialiased 32x32 rasterizations
 with straight alpha, uncompressed 32-bit BGRA. AuroEngine tints them with the
 current palette.

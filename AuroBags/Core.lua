@@ -1,7 +1,7 @@
 -- AuroBags: settings, repair, commands and module registration (/auro bags).
 -- Model.lua reads the bags, Slot.lua draws one slot, Filters.lua has the
 -- search and tabs, Window.lua the window and its open state, Actions.lua
--- sorting and junk. Review: Docs/Reviews/M12-AuroBags.md.
+-- sorting and junk.
 local addonName, bags = ...
 local engine = AuroEngine
 _G.AuroBags = bags
@@ -13,9 +13,8 @@ local LIMITS = { slotSize = { 24, 48 }, spacing = { 0, 8 }, perRow = { 6, 24 }, 
 
 local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label = "By type" } }
 
--- EverBags 0.4.1's defaults, without its Hide Blizzard bags key (review
--- decision 2). The bank view and restock (decision 1, reversed by the user on
--- 2026-12-19) are off by default: Blizzard's bank is then exactly as before.
+-- Defaults. The bank view and restock are off by default: Blizzard's bank is
+-- then exactly as before.
 local defaults = {
     compact = true, collapseEmpty = false, order = "bag", tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
@@ -251,7 +250,7 @@ local function range(key, label, step, description)
         step = step or 1, description = description, apply = restyle })
 end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the bag's own parts, then Size and layout.
+-- Sections follow the settings rules (dev/tests/menus.lua): General, the bag's own parts, then Size and layout.
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "toggle", key = "compact", label = "One-bag compression",

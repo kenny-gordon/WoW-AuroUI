@@ -40,7 +40,7 @@ local defaults = {
     clockMode = "auto", addonButton = "show",
     -- The drawer: LibDBIcon buttons; other addons' only when asked (question 2).
     collectButtons = true, collectOther = false, flatButtons = true, drawerColumns = 6,
-    -- Other addons' buttons left on the square map sit on its edge (EverMaps).
+    -- Other addons' buttons left on the square map sit on its edge.
     alignOther = true,
 }
 maps.defaults = defaults
@@ -143,7 +143,7 @@ local function collectorNote()
     if collector then return collector .. " collects the addon buttons; AuroMaps leaves them to it." end
 end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the map's own parts, then Text and
+-- Sections follow the settings rules (dev/tests/menus.lua): General, the map's own parts, then Text and
 -- Blizzard settings.
 local settings = {
     { type = "header", label = "General" },

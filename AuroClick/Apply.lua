@@ -1,6 +1,6 @@
 -- AuroClick's attributes: what each click does on a unit button, written as
 -- Blizzard's secure attributes, so Blizzard's code decides at click time, in
--- combat too. Ported from EverClick (ClickCast.lua, Hover.lua).
+-- combat too.
 --   - Every attribute is saved before AuroClick writes it and put back when
 --     AuroClick turns off, the frame leaves or is excluded (after combat).
 --   - Friendly and Hostile use Blizzard's helpbutton / harmbutton remap.
@@ -67,7 +67,7 @@ local function applyOne(frame, state, combo, action, set)
         -- With Blizzard Click Casting, SecureUnitButton_OnClick reads the type
         -- before the remap and drops Target or menu clicks with no native
         -- binding. The unremapped click gets an empty type so it passes, and
-        -- the other reaction falls back to what All units had (EverClick).
+        -- the other reaction falls back to what All units had.
         local typeKey = prefix .. "type" .. num
         local fallback = state.written and state.written[typeKey]
         if C_ClickBindings and type(num) == "number" and (fallback == nil or UNIT_INTERACTIONS[fallback]) then

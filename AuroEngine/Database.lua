@@ -74,6 +74,8 @@ function engine:InitializeDatabase()
     self.characterKey = ace.keys.char
     self.profileName = ace:GetCurrentProfile()
     ace.global.profiles[self.profileName] = true
+    -- Development builds kept the last /auro probe here; it is not kept now.
+    ace.global.probe = nil
     self.settings, self.charSettings = ace.profile, ace.char
     return true
 end

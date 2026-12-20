@@ -3,7 +3,6 @@
 -- message filters, links and keywords, Skin.lua the look, Buttons.lua the
 -- chat buttons, History.lua the history and copy box, Dock.lua the main
 -- window's place and size, and Menu.lua the chat shortcut menu's look.
--- Review: Docs/Reviews/M11-AuroChat.md.
 local addonName, chat = ...
 local engine = AuroEngine
 _G.AuroChat = chat
@@ -31,7 +30,7 @@ local CHOICES = { buttons = chat.BUTTON_MODES, fontFlags = FONT_FLAGS }
 local defaults = {
     -- The main window's place and size (Aurochs).
     managePosition = true, position = copyPosition(chat.DEFAULT_POSITION), width = 380, height = 80,
-    -- The look (EverChat 0.4.1's defaults).
+    -- The look.
     backgroundAlpha = 0.6, padding = 4, flatTabs = true, flatEditBox = true, editBoxTop = false,
     editBoxArea = true, sharedFont = true, fontFlags = "", buttons = "mouseover", tabFontSize = 11,
     -- Text.
@@ -243,7 +242,7 @@ local function needsEntry(entry, key, reason, want)
     return setting(entry)
 end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the chat's own parts, then Text, Size and
+-- Sections follow the settings rules (dev/tests/menus.lua): General, the chat's own parts, then Text, Size and
 -- layout, and Blizzard settings.
 local settings = {
     { type = "header", label = "General" },

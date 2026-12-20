@@ -2,7 +2,7 @@
 -- shading, HybridMinimap, GetMinimapShape, the 1px border, a custom size,
 -- the compass art, auto zoom-out, and the position on a layout mover.
 --
--- Rules (Docs/Reviews/M9-AuroMaps.md): Blizzard's frames get their own API
+-- Rules: Blizzard's frames get their own API
 -- calls only, never fields; everything changed is recorded and given back
 -- when AuroMaps turns off. Hooks are installed once and do nothing while
 -- AuroMaps is off.

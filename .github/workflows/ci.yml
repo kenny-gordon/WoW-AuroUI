@@ -1,0 +1,21 @@
+# Every push to main and every pull request runs the offline test suites,
+# which include the docs, lint, line-ending and release checks.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Run every suite
+        run: LUA=lua bash dev/tools/run-tests.sh

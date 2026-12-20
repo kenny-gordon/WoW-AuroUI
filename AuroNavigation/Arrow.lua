@@ -2,7 +2,7 @@
 -- the pointer turned toward the waypoint (or the route's next step), the
 -- distance, the title, the travel hint and the time to arrive. On arrival the
 -- pointer becomes a pin. Other addons may take the arrow over, as with
--- TomTom's crazy arrow. Docs/Reviews/M19-AuroNavigation.md.
+-- TomTom's crazy arrow.
 local addonName, nav = ...
 local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin

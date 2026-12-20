@@ -1,5 +1,5 @@
 -- AuroFrames' player buff and debuff boxes, in place of Blizzard's BuffFrame
--- and DebuffFrame (EverSuit's Player auras). Each box is an AuraContainer
+-- and DebuffFrame. Each box is an AuraContainer
 -- (AuroEngine.Auras): the client finds, sorts and times the auras, draws
 -- their tooltips and cancels a buff on right-click, in combat too. AuroUI
 -- only places the box and paints each button once.
@@ -7,13 +7,13 @@
 -- Like the cast bar they have a frame type (AuroUI, Blizzard, both, hidden),
 -- so Blizzard's buff frame is always one choice away. Blizzard's frame stays
 -- when the client cannot build a container. Its events are silenced while
--- hidden (the Cleaner's buffs group), the fix for EverSuit 0.4.0's "secret
--- number" error.
+-- hidden (the Cleaner's buffs group), so they raise no "secret
+-- number" errors.
 local _, frames = ...
 local engine = AuroEngine
 local Auras = engine.Auras
 
--- EverSuit's spot: two boxes left of the minimap, buffs above debuffs.
+-- The spot: two boxes left of the minimap, buffs above debuffs.
 frames.auraPositions = {
     buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -214, y = -4 },
     debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -214, y = -103 },
@@ -135,7 +135,7 @@ function frames:ApplyPlayerAuras(db, shown)
     local handle = self.handle
     if handle then
         local display = cfg.display
-        if shown and (display == "hidden" or (display == "ever" and own)) then
+        if shown and (display == "hidden" or (display == "auro" and own)) then
             handle:HideBlizzard("buffs")
         else
             handle:RestoreBlizzard("buffs")

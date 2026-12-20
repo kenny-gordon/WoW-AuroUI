@@ -1,6 +1,6 @@
 -- Settings organisation, read from each module's source: the section names
--- and their order follow Docs/Reviews/Menus-Review-2026-12.md, so every
--- module page reads the same way.
+-- and their order follow the rules below, so every module page reads the
+-- same way.
 --   * General comes first.
 --   * The module's own sections follow, named for what they hold.
 --   * The shared sections come last, in this order: Text, Colors, Size and

@@ -2,7 +2,7 @@
 -- unit button, AuroUI's included, so AuroClick pauses while it has custom
 -- bindings (question 2), says so on its page and in its editor, and offers
 -- an import. Blizzard's profile changes only when the player asks for Import
--- and clear. Ported from EverClick's Native.lua and Integration.lua.
+-- and clear.
 local addonName, click = ...
 local engine = AuroEngine
 

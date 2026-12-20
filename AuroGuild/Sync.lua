@@ -3,7 +3,6 @@
 -- asks by whisper and gets the ledger back in pages. Only current guild
 -- members are heard, and only while sharing is on. Everything goes through
 -- the engine's message router (ENG-106) on the shared AUROUI endpoint.
--- Ported from EverGuild 0.4.1; Docs/Reviews/M16-AuroGuild.md.
 local addonName, guild = ...
 local engine = AuroEngine
 local Data = guild.Data

@@ -2,8 +2,8 @@
 -- oUF (and ElvUI), Grid2, Shadowed Unit Frames and other group-header addons.
 -- Their header children call it from restricted code, so a frame made in
 -- combat gets its In combat bindings at once, keys included. Out of combat
--- AuroClick binds frames itself and these snippets stand aside. Ported from
--- EverClick's Header.lua. Another addon's header (Clique) is left alone.
+-- AuroClick binds frames itself and these snippets stand aside.
+-- Another addon's header (Clique) is left alone.
 --
 -- Restricted code cannot wrap scripts (Blizzard's frame handles have no
 -- WrapScript), so keys on a frame made in combat follow Clique's convention:

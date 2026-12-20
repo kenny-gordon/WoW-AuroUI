@@ -418,7 +418,7 @@ set("castBar.display", "both")
 assert(not holder.hidden and env.PlayerCastingBarFrame:GetParent() == env.UIParent)
 set("castBar.display", "hidden")
 assert(holder.hidden and env.PlayerCastingBarFrame:GetParent() == hidden)
-set("castBar.display", "ever")
+set("castBar.display", "auro")
 
 -- A client without the cast API keeps Blizzard's bar.
 env.UnitCastingInfo = nil
@@ -443,7 +443,7 @@ assert(standalone.unit == "vehicle", "without AuroUI's player frame it asks the 
 state.vehicle = false
 holder.scripts.OnEvent(holder, "UNIT_EXITED_VEHICLE", "player")
 assert(standalone.unit == "player")
-set("units.player.display", "ever")
+set("units.player.display", "auro")
 
 -- Breath and fatigue timers replace Blizzard's at its spot.
 local timers = env.AuroFramesMirrorTimers
@@ -479,16 +479,16 @@ state.timers[1] = nil
 timers.scripts.OnEvent(timers, "MIRROR_TIMER_STOP", "BREATH")
 set("mirror.display", "blizzard")
 assert(timers.hidden and next(timers.events) == nil and env.MirrorTimerContainer:GetParent() == env.UIParent)
-set("mirror.display", "ever")
+set("mirror.display", "auro")
 -- A client without mirror timer information keeps Blizzard's.
 local info = env.GetMirrorTimerInfo
 env.GetMirrorTimerInfo = nil
 set("mirror.display", "both")
-set("mirror.display", "ever")
+set("mirror.display", "auro")
 assert(timers.hidden and env.MirrorTimerContainer:GetParent() == env.UIParent)
 env.GetMirrorTimerInfo = info
 set("mirror.display", "both")
-set("mirror.display", "ever")
+set("mirror.display", "auro")
 assert(not timers.hidden and env.MirrorTimerContainer:GetParent() == hidden)
 
 -- The layout editor shows samples and movers for both; moving saves the position.
@@ -511,7 +511,7 @@ local fixed = frames:Repair(profile())
 table.sort(fixed)
 assert(table.concat(fixed, ",") == "castBar.showIcon,castBar.width,castHeight,mirror.display,mirror.position",
     table.concat(fixed, ","))
-assert(profile().castBar.width == 220 and profile().mirror.display == "ever" and profile().castHeight == 16)
+assert(profile().castBar.width == 220 and profile().mirror.display == "auro" and profile().castHeight == 16)
 
 -- In combat a frame type change waits; Blizzard's bar comes back after it.
 state.combat = true
@@ -519,7 +519,7 @@ set("castBar.display", "blizzard")
 assert(env.PlayerCastingBarFrame:GetParent() == hidden)
 afterCombat()
 assert(holder.hidden and env.PlayerCastingBarFrame:GetParent() == env.UIParent)
-set("castBar.display", "ever")
+set("castBar.display", "auro")
 assert(env.PlayerCastingBarFrame:GetParent() == hidden)
 
 -- Turning AuroFrames off gives every Blizzard bar back and silences AuroUI's.

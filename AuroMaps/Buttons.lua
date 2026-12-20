@@ -96,7 +96,7 @@ end
 
 -- Square-edge alignment ---------------------------------------------------------------------
 -- Other addons' buttons left on the map are placed for a round map, so on the
--- square one they float inside the corners. As EverMaps did, a button with a
+-- square one they float inside the corners. A button with a
 -- single anchor on the map has its centre projected onto the square's edge;
 -- its own point is recorded and given back when alignment stops. LibDBIcon
 -- buttons follow the square shape themselves.

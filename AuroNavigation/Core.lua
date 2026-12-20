@@ -1,7 +1,6 @@
 -- AuroNavigation: settings, repair, the update loop, events, commands and
 -- module registration (/auro nav, /anav, /way). A TomTom replacement with
 -- AuroUI's arrow and FarstriderLib's routes when it is installed.
--- Docs/Reviews/M19-AuroNavigation.md.
 local addonName, nav = ...
 local engine = AuroEngine
 local Route, Commands = nav.Route, nav.Commands

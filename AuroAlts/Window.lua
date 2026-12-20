@@ -1,7 +1,7 @@
 -- The AuroAlts window (ALT-06): a character sidebar, view tabs, a banner for
 -- the selected character and one sortable list. Built on first open, from
 -- the engine's flat controls. Place, size, tab and character sort are kept
--- account-wide in the module's global store (view). Ported from EverAlts.
+-- account-wide in the module's global store (view).
 local addonName, alts = ...
 local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin

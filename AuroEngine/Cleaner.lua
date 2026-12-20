@@ -5,7 +5,7 @@
 -- Names are globals or dotted paths from one (MinimapCluster.Tracking), for
 -- the parts Blizzard keeps only as fields of another frame.
 --
--- Rules (see Docs/Reviews/M4-Engine-Blizzard.md):
+-- Rules:
 --   * Nothing is ever written to a Blizzard frame: no fields, no replaced
 --     methods, no hooks. All state lives in the tables below.
 --   * Every group has one strategy, and all are reversible:
@@ -44,7 +44,7 @@ Cleaner.groups = {
     -- Keeps its events, so it comes back working.
     raidManager  = { names = { "CompactRaidFrameManager" } },
     -- Hidden aura frames that kept running their own updates raised "secret
-    -- number" errors blamed on the addon that hid them (EverSuit 0.4.0).
+    -- number" errors blamed on the addon that hid them.
     buffs        = { names = { "BuffFrame", "DebuffFrame" }, strategy = "silence",
                      events = { "UNIT_AURA", "GROUP_ROSTER_UPDATE", "PLAYER_SPECIALIZATION_CHANGED",
                          "PLAYER_ENTERING_WORLD", "PLAYER_IN_COMBAT_CHANGED", "WEAPON_ENCHANT_CHANGED",
@@ -61,8 +61,8 @@ Cleaner.groups = {
                        "ContainerFrame9", "ContainerFrame10", "ContainerFrame11", "ContainerFrame12",
                        "ContainerFrame13", "ContainerFrameCombinedBags", "ContainerFrameContainer",
                        "ContainerFrameSettingsDropdown" } },
-    -- Minimap parts AuroMaps replaces, by Forever 1.60's names (Blizzard_Minimap;
-    -- Docs/Reviews/M9-AuroMaps.md). Frames only: art textures stay with AuroMaps.
+    -- Minimap parts AuroMaps replaces, by Forever 1.60's names (Blizzard_Minimap).
+    -- Frames only: art textures stay with AuroMaps.
     -- Parts outside the cluster's layout park; the cluster's own children, which
     -- size it and anchor each other on the zone button, fade.
     minimapZoom     = { names = { "Minimap.ZoomIn", "Minimap.ZoomOut", "Minimap.ZoomHitArea" } },
@@ -73,11 +73,11 @@ Cleaner.groups = {
     minimapCalendar = { names = { "GameTimeFrame" }, strategy = "fade" },
     minimapClock    = { names = { "TimeManagerClockButton" }, strategy = "fade" },
     compartment     = { names = { "AddonCompartmentFrame" }, strategy = "fade" },
-    -- Chat buttons AuroChat can hide (Docs/Reviews/M11-AuroChat.md); they keep their events.
+    -- Chat buttons AuroChat can hide; they keep their events.
     chatButtons     = { names = { "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
                           "ChatFrameToggleVoiceMuteButton" } },
     -- Forever's damage meter and its session windows (its children); AuroMeter
-    -- replaces it (Docs/Reviews/M14-AuroMeter.md). It keeps its events, and the
+    -- replaces it. It keeps its events, and the
     -- client keeps the data.
     damageMeter     = { names = { "DamageMeter" } },
 }

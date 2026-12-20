@@ -1,5 +1,5 @@
--- AuroPlates: bar and name colors (PLT-03, PLT-04, PLT-09). The order is
--- EverPlates': a player's class, tapped grey, role-aware threat, the health
+-- AuroPlates: bar and name colors (PLT-03, PLT-04, PLT-09). The order:
+-- a player's class, tapped grey, role-aware threat, the health
 -- gradient, then reaction. Every value the client may hide is checked before
 -- it is compared; hidden ones are drawn by the client, never read.
 local addonName, plates = ...
@@ -7,7 +7,7 @@ local engine = AuroEngine
 local isSecret, SafeNumber, SafeString = engine.IsSecret, engine.SafeNumber, engine.SafeString
 local unpack = unpack or table.unpack
 
--- EverPlates' colors; each can be changed on the settings page.
+-- The colors; each can be changed on the settings page.
 plates.COLORS = {
     secure = { 0.20, 0.80, 0.30 },      -- a tank holding aggro
     losing = { 1.00, 0.55, 0.10 },      -- aggro changing hands
@@ -134,7 +134,7 @@ end
 
 -- A readable 0-3 status when the detailed one is hidden: encounters hide it on
 -- nameplate units, but the plain status, and the same unit read through
--- "target", stay readable (EverSuit's in-game finding).
+-- "target", stay readable (found in game).
 local function readableStatus(unit)
     local status = SafeNumber(call(UnitThreatSituation, "player", unit))
     if status then return status end

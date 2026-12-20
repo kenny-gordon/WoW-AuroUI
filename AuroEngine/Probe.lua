@@ -1,8 +1,7 @@
 -- /auro probe (ENG-102): what this client build supports, so modules are built
--- on facts. Shown in a copy window and kept in the saved variables (written on
--- /reload or logout) so it can be read outside the game. Run it once out of
--- combat, and once in combat with an enemy targeted to sample restricted
--- values. Heal-prediction and aura probes belong to AuroFrames (M5).
+-- on facts. Shown in a copy window to paste elsewhere; nothing is saved. Run
+-- it once out of combat, and once in combat with an enemy targeted to sample
+-- restricted values. Heal-prediction and aura probes belong to AuroFrames (M5).
 local _, engine = ...
 local Probe = {}
 engine.Probe = Probe
@@ -408,10 +407,6 @@ end
 function Probe:Run()
     local lines = self:Build()
     local text = table.concat(lines, "\n")
-    if engine.ace then
-        engine.ace.global.probe = { time = time and time() or nil, lines = lines }
-    end
-    engine.UI.ShowShare("export", { title = "AuroUI probe",
-        note = "Ctrl+C copies it. Also saved: /reload writes it to AuroEngine's saved variables.", text = text })
+    engine.UI.ShowShare("export", { title = "AuroUI probe", note = "Ctrl+C copies it.", text = text })
     return lines
 end

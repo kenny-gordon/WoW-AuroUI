@@ -702,7 +702,7 @@ menuButton:ClearAllPoints()
 menuButton:SetPoint("BOTTOM", frame1.buttonFrame, "BOTTOM", 0, 6)
 runTimers()
 assert(rowAt(menuButton, deafenButton, 2), "a button put back in the row")
--- AuroPanel's strip lifts it to 104, where EverSuit's chat is.
+-- AuroPanel's strip lifts it to 104.
 Layout:SetInset("Panel", "BOTTOM", 44)
 runTimers()
 assert(at(8, 104), "the panel's inset")

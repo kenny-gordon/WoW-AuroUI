@@ -1,5 +1,5 @@
 // Copy or verify the runtime files from the sibling LibAuro source project.
-// Usage: node dev\tools\sync-libauro.js [--check]
+// Usage: node dev/tools/sync-libauro.js [--check]   (needs ../WoW-LibAuro beside this repository)
 const fs = require('fs');
 const path = require('path');
 

@@ -200,7 +200,7 @@ local function setting(entry)
     return entry
 end
 
--- Sections follow Docs/Reviews/Menus-Review-2026-12.md: General, the tooltip's own parts, then Text,
+-- Sections follow the settings rules (dev/tests/menus.lua): General, the tooltip's own parts, then Text,
 -- Size and layout and Visibility.
 local settings = {
     { type = "header", label = "General" },

@@ -440,7 +440,7 @@ assert(state.roster == 1, "hovering asks for the roster")
 assert(tooltipHas("Aurors") and tooltipHas("Raid at eight") and tooltipHas("Ally1 (60)|r = Ironforge"))
 hover("guild")
 assert(state.roster == 1, "at most every 15 seconds")
--- The message of the day is read out of combat only (EverSuit: ADDON_ACTION_BLOCKED).
+-- The message of the day is read out of combat only (ADDON_ACTION_BLOCKED otherwise).
 local reads = state.motdReads
 state.combat = true
 fire("GUILD_ROSTER_UPDATE")
@@ -487,7 +487,7 @@ set("show.xp", true)
 assert(shown("xp") and text("xp") == "XP: 25.0% (+10%)")
 set("show.xp", false)
 
--- Ammo: hunters, or a projectile in the ammo slot (EverSuit: slot 0 is not reliably the ammo slot).
+-- Ammo: hunters, or a projectile in the ammo slot (slot 0 is not reliably the ammo slot).
 env.UnitClass = function() return "Hunter", "HUNTER" end
 fire("PLAYER_EQUIPMENT_CHANGED")
 runTimers()

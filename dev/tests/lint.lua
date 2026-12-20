@@ -3,7 +3,10 @@
 --   * the file compiles;
 --   * it writes no globals except the saved variables and slash names it owns;
 --   * module code reads restricted values through AuroEngine.IsSecret, never
---     issecretvalue or AuroClient directly, so one helper decides for all.
+--     issecretvalue or AuroClient directly, so one helper decides for all;
+--   * a TODO, FIXME or XXX names a tracked issue (#123), so notes do not pile up.
+-- Every tracked text file is also checked for names of other UI suites'
+-- addons: AuroUI stands on its own and its files name no predecessor.
 -- Pure Lua: no luac needed. The compile check uses loadfile, and global writes
 -- come from a small parser that tracks local scopes (checked against a sample
 -- below before the real files are linted).
@@ -510,6 +513,13 @@ for _, addon in ipairs(ADDONS) do
         for text in (source .. "\n"):gmatch("([^\n]*)\n") do
             number = number + 1
             local code = text:gsub("%-%-.*$", "")
+            -- Notes in comments or code need an issue number.
+            for marker in text:gmatch("%f[%w](%u%u%u+)%f[^%w]") do
+                if (marker == "TODO" or marker == "FIXME" or marker == "XXX") and not text:find("#%d+") then
+                    problems[#problems + 1] = path .. ":" .. number .. " has a " .. marker
+                        .. " without a tracked issue (#123)"
+                end
+            end
             if addon ~= "AuroEngine"
                 and (code:find("issecretvalue", 1, true) or code:find("AuroClient", 1, true)) then
                 problems[#problems + 1] = path .. ":" .. number
@@ -533,7 +543,37 @@ for _, addon in ipairs(ADDONS) do
     end
 end
 
+-- No tracked file names the suite AuroUI replaced or its addons (the
+-- pattern is assembled so this file passes its own check).
+local predecessor = "ev" .. "er"
+local suiteNames = { "suit", "core", "bars", "frames", "chat", "maps", "click", "meter", "plates", "bags", "alts",
+    "tips", "panel", "guild", "fishing", "comm" }
+local tracked = assert(io.popen("git ls-files"), "git is needed to list the tracked files")
+for path in tracked:lines() do
+    if not path:find("/Libs/", 1, true) and not path:match("%.[tT][gG][aA]$") and not path:match("%.ttf$")
+        and not path:match("%.png$") and not path:match("%.blp$") then
+        local handle = io.open(path, "rb")
+        local text = handle and handle:read("a") or ""
+        if handle then handle:close() end
+        local number = 0
+        for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+            number = number + 1
+            local lower = line:lower()
+            for _, name in ipairs(suiteNames) do
+                if lower:find("%f[%w]" .. predecessor .. name) or lower:find("%f[%w]lib" .. predecessor .. name) then
+                    problems[#problems + 1] = path .. ":" .. number .. " names another suite's addon"
+                    break
+                end
+            end
+            if lower:find("%f[%w]" .. predecessor .. " layout") or line:find("\"" .. predecessor .. "\"", 1, true) then
+                problems[#problems + 1] = path .. ":" .. number .. " names another suite's layout"
+            end
+        end
+    end
+end
+tracked:close()
+
 if #problems > 0 then
     error("lint found problems:\n  " .. table.concat(problems, "\n  "), 0)
 end
-print("AuroUI: lint passed for " .. checked .. " files (compile, globals, restricted values, engine look)")
+print("AuroUI: lint passed for " .. checked .. " files (compile, globals, restricted values, engine look, notes, names)")

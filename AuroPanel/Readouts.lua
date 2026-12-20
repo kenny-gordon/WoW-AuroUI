@@ -47,7 +47,7 @@ panel.Has = has
 
 -- A click that opens one of Blizzard's windows: the first toggle that exists.
 -- Not in combat: an addon opening Blizzard's panels then can taint their
--- layout. EverPanel and ElvUI's data texts refuse the same windows; the
+-- layout. ElvUI's data texts refuse the same windows; the
 -- player's own key bindings still open them.
 local function toggle(...)
     local names = { ... }

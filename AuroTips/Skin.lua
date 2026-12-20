@@ -1,4 +1,4 @@
--- AuroTips' skin: AuroUI's flat look on Blizzard's tooltips (EverTips' design).
+-- AuroTips' skin: AuroUI's flat look on Blizzard's tooltips.
 -- One skin per tooltip: a flat 1px-bordered panel with a soft shadow over
 -- Blizzard's NineSlice, kept through Blizzard's backdrop and layout
 -- refreshes. Blizzard's own look (artwork, padding, scale) is recorded first,

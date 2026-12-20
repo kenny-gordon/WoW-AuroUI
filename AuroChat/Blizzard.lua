@@ -1,4 +1,4 @@
--- AuroChat's access to Blizzard's chat frames (Docs/Reviews/M11-AuroChat.md).
+-- AuroChat's access to Blizzard's chat frames.
 --
 -- Rules: Blizzard's frames get their own API calls only, never fields;
 -- everything changed is recorded in AuroChat's weak tables and given back
@@ -102,7 +102,6 @@ function chat.HideArt(region, hide)
 end
 
 function chat.ArtCleared(region) return files[region] ~= nil end
-function chat.ArtHidden(region) return alphas[region] ~= nil end
 
 -- Anchors ---------------------------------------------------------------------------------------
 
@@ -122,8 +121,6 @@ function chat.RestorePoints(frame)
     frame:ClearAllPoints()
     for _, point in ipairs(list) do frame:SetPoint(unpack(point)) end
 end
-
-function chat.PointsSaved(frame) return points[frame] ~= nil end
 
 -- Chat frames ----------------------------------------------------------------------------------
 
@@ -163,10 +160,6 @@ end
 
 function chat.ButtonFrame(frame)
     return Region(frame, "buttonFrame") or chat.Named(chat.FrameName(frame) .. "ButtonFrame")
-end
-
-function chat.IsCombatLog(frame)
-    return frame ~= nil and (frame == rawget(_G, "COMBATLOG") or frame == rawget(_G, "ChatFrame2"))
 end
 
 -- Blizzard marks a docked window with isDocked = 1 (nil when undocked).

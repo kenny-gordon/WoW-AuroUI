@@ -1,6 +1,6 @@
 # Copilot instructions for AuroUI
 
-AuroUI is a set of World of Warcraft addons written in Lua. Each top-level folder is one addon with its own `.toc` file: AuroEngine (shared core), AuroFrames, AuroBars, AuroTips, AuroClick. `Docs/` holds documentation and `dev/` holds development tooling.
+AuroUI is a set of World of Warcraft addons written in Lua. Each top-level `Auro*` folder is one addon with its own `.toc` file; AuroEngine is the shared core. `Docs/` holds documentation and `dev/` holds development tooling. CONTRIBUTING.md has the rules: no new modules or engine features before 1.0, and TODOs need an issue number.
 
 ## Working with Claude Code
 

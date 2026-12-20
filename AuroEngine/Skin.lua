@@ -1,6 +1,5 @@
 -- Shared flat appearance. Changing the palette, accent, colors or opacity
 -- repaints registered surfaces in place; it never changes frame geometry.
--- Palette values are carried over from EverSuit's EverCore (same author).
 -- Values come from engine.Appearance, so a module with a custom appearance
 -- gets its own role colors on the regions it owns.
 local _, engine = ...
@@ -240,14 +239,6 @@ local warned
 
 function Skin:IsChoice(key, value)
     return (key == "palette" or key == "accent" or key == "opacity") and Appearance:IsChoice(key, value)
-end
-
-function Skin:GetChoices(key)
-    local source = key == "palette" and paletteChoices or key == "accent" and accentChoices
-    assert(source, "AuroEngine: unknown appearance choice list.")
-    local result = {}
-    for i, choice in ipairs(source) do result[i] = { value = choice.value, label = choice.label } end
-    return result
 end
 
 -- A suite value (or owner's, when given).
