@@ -67,13 +67,13 @@ Some suites guard the repository itself:
 | --- | --- |
 | `runtime.lua` | Every module starts alone and together, turns on and off in and out of combat, follows profile switches and leaks no globals |
 | `lint.lua` | Every file compiles; no stray globals; restricted values only through `AuroEngine.IsSecret`; no Blizzard templates in the engine; TODOs carry an issue; no predecessor names |
-| `docs.lua` | The commands, file names and `AuroEngine` names quoted in the docs exist in the code, and the [Status](Docs/Status.md) table matches the in-game checklist |
+| `docs.lua` | The commands, file names and `AuroEngine` names quoted in the docs exist in the code, the [Status](Docs/Status.md) table matches the in-game checklist, and the changelog's versions match the TOCs, README and Status |
 | `eol.lua` | No file mixes line endings, and every file uses your checkout's ending |
-| `release.lua` | Every TOC carries the same version, and every bundled library matches its pin in `dev/libs.pin` |
+| `release.lua` | Every TOC carries the same version, every bundled library matches its pin in `dev/libs.pin`, and release notes come from the changelog |
 | `platform.lua` | Among others: `AuroEngine/ProbeAPIs.lua` lists the client APIs the code calls (regenerate with `lua dev/tools/api-usage.lua write`) |
 
 **Editing docs can fail the tests.** `docs.lua` reads `README.md`,
-`CONTRIBUTING.md` and the guides in `Docs/`. Every `/auro` command, file
+`CONTRIBUTING.md`, `CHANGELOG.md` and the guides in `Docs/`. Every `/auro` command, file
 name and `AuroEngine` name you quote in backticks must exist in the code.
 
 ## Making a change
@@ -83,7 +83,8 @@ name and `AuroEngine` name you quote in backticks must exist in the code.
 2. Keep a pull request to one subject. Match the style of the file you edit.
 3. Add or update a test for the behaviour you changed.
 4. If players can see the change, add a line to that module's list in
-   [Docs/InGameChecks.md](Docs/InGameChecks.md), so it gets checked in game.
+   [Docs/InGameChecks.md](Docs/InGameChecks.md), so it gets checked in game,
+   and a plain line to the top section of [CHANGELOG.md](CHANGELOG.md).
 5. Run the tests before you push.
 
 Ticking an in-game check means you saw it work on a live Forever client.
@@ -95,10 +96,18 @@ Note the client build (from `/auro probe`) next to the tick.
   `-dev` (for example `0.2.0-dev`). Releases are plain `X.Y.Z`.
 - A module's `version` field is the shape of its saved settings. Bump it, and
   add a `migrate`, only when a released shape changes.
-- To release: set every TOC to `X.Y.Z`, commit, then tag `vX.Y.Z` and push the
-  tag. The Release workflow runs every suite, checks the versions and the
-  LibAuro pin, and publishes an archive that holds only the addon folders.
-  `lua dev/tools/release.lua check vX.Y.Z` runs the same checks locally.
+- Before a release, play through [Docs/ReleaseTest.md](Docs/ReleaseTest.md),
+  which covers what is new since the last one.
+- To release: set every TOC to `X.Y.Z`, replace `(unreleased)` in
+  CHANGELOG.md with the date, and point the README and Status page at the
+  new release. Commit, then tag `vX.Y.Z` and push the tag. The Release
+  workflow runs every suite, checks the versions and the LibAuro pin, and
+  publishes an archive that holds only the addon folders, with that
+  changelog section as its notes. `lua dev/tools/release.lua check vX.Y.Z`
+  runs the same checks locally.
+- After a release, start the next `-dev` version with a new
+  `## X.Y.Z (unreleased)` section, and rewrite ReleaseTest.md as the new
+  features land.
 
 ## LibAuro
 

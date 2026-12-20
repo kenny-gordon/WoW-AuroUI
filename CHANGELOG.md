@@ -1,0 +1,77 @@
+# Changelog
+
+What changed in each release, newest first. The top section is the next
+release, still being built on `main`. The release zip's notes on GitHub
+come from this file.
+
+## 0.2.0 (unreleased)
+
+### New
+
+- **Navigation**
+  - The arrow points to your corpse after you release.
+  - Ctrl+right-click on the world map adds a waypoint.
+  - Waypoints can be sent to your party, raid, guild or a friend, and TomTom
+    users can swap waypoints with you.
+  - Broker bars (Titan Panel, ChocolateBar) can show your coordinates and a
+    small arrow.
+  - **Point to your quest** (on by default) points the arrow at the quest
+    you focus in Blizzard's tracker, or else the closest quest you track.
+  - The Routes settings and `/auro report` say whether FarstriderLib and
+    FarstriderLib Data are installed and turned on.
+- **Unit Frames**: the raid tools can be a thin strip instead of a block,
+  and you choose which buttons it holds.
+- **Fishing**: swap into your fishing gear and back (`/auro fishing gear`),
+  louder splashes while you fish, and a catch log (`/auro fishing log`).
+- **Guild**: a Contents tab for the guild bank, export to a spreadsheet
+  (`/auro guild export`), a warning for large withdrawals, and an Open
+  window button on the settings page.
+- **Chat**: shorter channel names (`[2. T]`), and Alt-click a name to invite.
+- **Bags**: items in sections, green arrows on upgrades, and an Alts button
+  to look in your other characters' bags and bank.
+- **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
+  a chat line when one is ready, and an option to keep tooltips short in
+  combat.
+- **Nameplates**: give a kind of mob its own color and size
+  (`/auro plates unit`).
+
+### Changed
+
+- Raid tools open beside the group frames instead of over them, and close
+  on Escape, after a one-shot button, or after six seconds with the mouse
+  away.
+- The newer-version notice also works in dungeon finder and battleground
+  groups.
+- LibAuro 0.2.0-dev is embedded: smaller addon messages and a GROUP route.
+  Peers need this version to read the smaller messages.
+
+### Removed
+
+- Minimap ping names. Forever doesn't tell addons who pinged.
+- Code paths for game functions Forever no longer has.
+
+### Fixed
+
+- The minimap's zone color and the Role accent color used game functions
+  Forever doesn't have.
+- Guild: other members were no longer told "busy" after a ledger send to
+  someone who left the guild.
+
+## 0.1.2 (2026-12-20)
+
+- The welcome guides you through two steps: pick modules (or turn on
+  everything), then pick a layout.
+- The welcome opens a few seconds after login, past the loading screen. It
+  comes back next login unless you press Done or Skip.
+- `/auro enable all` and `/auro disable all`, and **Turn all on** on the
+  Overview page.
+
+## 0.1.1 (2026-12-20)
+
+- A welcome window at your first login explains where to start.
+  `/auro welcome` opens it again.
+
+## 0.1.0 (2026-12-20)
+
+- First release: AuroEngine and 14 modules, built and tested offline.
+  Only AuroClick and AuroMaps were checked through their full in-game lists.

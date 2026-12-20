@@ -12,7 +12,8 @@ How to use it:
 3. For anything that fails, open an issue with what you did and the error.
 
 New to this list? Start with [TestSession.md](TestSession.md): the most
-important checks in a two hour, solo order.
+important checks in a two hour, solo order. Before a release,
+[ReleaseTest.md](ReleaseTest.md) covers what is new since the last one.
 
 Sections are named after the build step that added the feature (M5a, M7 and
 so on). [Status.md](Status.md) adds the ticks up per module.
