@@ -1,6 +1,6 @@
 -- AuroMaps info: the zone text (colored by PvP status; it opens the world
 -- map, as Blizzard's zone button does), coordinates, the instance difficulty
--- badge and ping names. Forever has no difficulty frame of its own, so the
+-- badge. Forever has no difficulty frame of its own, so the
 -- badge is the only one.
 local _, maps = ...
 local engine = AuroEngine
@@ -214,51 +214,6 @@ local function setupDifficulty()
     return badge
 end
 
--- Ping names ------------------------------------------------------------------------------------
-
-local function classColor(unit)
-    local ok, _, class = pcall(UnitClass, unit)
-    class = ok and engine.SafeString(class, nil) or nil
-    local color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-    if type(color) == "table" and type(color.r) == "number" then return color.r, color.g, color.b end
-    return 1, 1, 1
-end
-
-local function pingLabel()
-    if maps.ping then return maps.ping end
-    local map = maps.Map()
-    local frame = CreateFrame("Frame", nil, map)
-    maps.handle:SetAppearanceOwner(frame)
-    frame:SetSize(140, 18)
-    frame:SetPoint("TOP", map, "TOP", 0, -22)
-    frame:SetFrameLevel(maps.Number(map, "GetFrameLevel", 1) + 6)
-    Skin:Flat(frame, "window", "border")
-    frame.text = UI.Text(frame, "", 11)
-    frame.text:SetPoint("CENTER")
-    frame:Hide()
-    maps.ping = frame
-    return frame
-end
-
--- The name of whoever pinged, in their class color, for three seconds.
-function maps:OnPing(unit)
-    if not (self.active and self.db.pings) or type(unit) ~= "string" then return end
-    if type(UnitIsUnit) == "function" then
-        local own = UnitIsUnit(unit, "player")
-        if engine.IsSecret(own) or own then return end
-    end
-    local name = UnitName(unit)
-    if type(name) ~= "string" or engine.IsSecret(name) then return end
-    local frame = pingLabel()
-    frame.text:SetText(name)
-    frame.text:SetTextColor(classColor(unit))
-    local mapWidth = maps.Number(maps.Map(), "GetWidth", 140)
-    local width = engine.SafeNumber(frame.text:GetStringWidth(), 60) + 16
-    frame:SetWidth(engine.Pixel:Snap(math.min(math.max(60, mapWidth - 48), math.max(60, width)), frame))
-    frame:Show()
-    self.handle:Debounce("ping", function() frame:Hide() end, 3)
-end
-
 -- Setup and apply -------------------------------------------------------------------------------
 
 function maps:SetupInfo()
@@ -292,5 +247,4 @@ function maps:ApplyInfo(db)
     self:UpdateZone()
     self:ScheduleCoords()
     self:UpdateDifficulty()
-    if self.ping and not (on and db.pings) then self.ping:Hide() end
 end
