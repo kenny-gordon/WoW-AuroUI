@@ -19,6 +19,10 @@ come from this file.
     you focus in Blizzard's tracker, or else the closest quest you track.
   - The Routes settings and `/auro report` say whether FarstriderLib and
     FarstriderLib Data are installed and turned on.
+  - **Navigate to** in a party or raid member's right-click menu: the arrow
+    follows them as they move. It works on any unit frames that use the
+    game's menu. Also `/auro nav <name>`, `/auro nav target`,
+    `/auro nav stop`, and a key binding for your target.
 - **Unit Frames**: the raid tools can be a thin strip instead of a block,
   and you choose which buttons it holds.
 - **Fishing**: swap into your fishing gear and back (`/auro fishing gear`),
