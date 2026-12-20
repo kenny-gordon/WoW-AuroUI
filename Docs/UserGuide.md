@@ -1,0 +1,156 @@
+# AuroUI player guide
+
+This guide covers using AuroUI in game. AuroUI is in development: see
+[Status.md](Status.md) for what has been confirmed on a live client.
+
+## The settings window
+
+`/auro` opens the window. You can also use the minimap button (left-click
+for settings, right-click to move frames), the addon compartment, or
+Options > AddOns. `/auro minimap` hides the minimap button.
+
+- **Overview** lists every module. Its tick box turns the module on or off;
+  its name opens the module's page.
+- The sidebar starts with **Profiles**, **Layout** and **Appearance**, then the
+  modules grouped as Frames, Combat, Interface and Tools. A module that is not
+  running says so: off, paused, failed, starting or n/a.
+- **Search** finds modules, settings and section names.
+- **Show advanced settings** in the footer reveals the less common settings.
+  The footer also shows the last saved change, how many changes are waiting
+  for combat to end, and **Reload UI**.
+- Changes apply at once. A change that can't happen in combat waits for combat
+  to end.
+
+Turn modules on and off with `/auro enable <module>` and
+`/auro disable <module>`. `<module>` can be the addon name (AuroFrames), the
+page title (Unit Frames) or its command (frames). `/auro modules` lists each
+module's state. If another addon does the same job, the AuroUI module pauses;
+`/auro allow <module>` lets it run anyway on this character.
+
+## Profiles
+
+New characters share the **Default** profile. The Profiles page and
+`/auro profile` can switch profiles (`use <name>`), create one
+(`new <name>`), copy the current settings into a new one (`copy <name>`),
+copy another profile into this one (`from <name>`), give this character its
+own profile (`character`) or go back to Default (`shared`). Deleting a
+profile asks first. Profile changes apply without a reload, but not in
+combat.
+
+`/auro reset` resets the active profile after asking, and
+`/auro reset <module>` restores one module's defaults.
+
+**Dual spec.** Turn on **Switch profile with talent group** (or
+`/auro profile spec on`) and pick a profile for each talent group. AuroUI
+follows the talent group, because on Forever both groups can report the same
+specialization.
+
+**Sharing a profile.** `/auro export` shows the active profile as one line
+starting `!AURO1!`. `/auro import` adds a pasted line as a new profile. Imports
+are read as data only (no code runs) and never overwrite an existing profile.
+
+`/auro db` says whether the game is keeping AuroUI's settings between
+sessions. If the saved settings can't be read, AuroUI doesn't start and
+leaves them untouched, and `/auro db` explains why.
+
+## Moving frames
+
+`/auro unlock` (or `/auro layout`) shows a labelled mover for every frame,
+with **Grid**, **Snap**, **Align** and **Lock** on a toolbar. Escape locks.
+
+- Dragged frames line up with nearby frames and the screen edges.
+- Click a frame to select it, then nudge it with the arrow keys (Shift moves
+  10), or type X and Y on the toolbar.
+- **Undo** (Ctrl+Z) steps back through up to 50 moves. **Revert** puts back
+  everything moved since you unlocked. Right-click a frame to put back just
+  that one.
+- `/auro grid` toggles the alignment grid. `/auro positions [module]` resets
+  every module's positions, or one module's.
+
+Moving is not possible in combat. Entering combat locks the editor.
+
+**Layouts.** AuroUI has three layouts: **Aurochs** (the default), **Blizzard
+Classic** and **Blizzard Modern**. Choose one on the Layout page or with
+`/auro layout aurochs|classic|modern`. Each layout has its own frame places
+and sizes.
+
+**Boxes.** The Layout page's Boxes section draws up to eight flat panels per
+profile, for example a backdrop behind the bars. Each box can follow a
+frame's edges, show only in or out of combat, and appear in some layouts
+only.
+
+## Appearance
+
+The Appearance page sets the look for the whole suite: ten palettes, ten
+accent colors plus class and role colors, surface opacity, fonts, text
+outline and shadow, bar texture, icon zoom and the cooldown swipe. Modules
+with an Appearance section can use the suite's look or their own.
+
+The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
+setting scales AuroUI with the rest of the interface. **Blizzard fonts**
+(off by default) puts AuroUI's font on Blizzard's own text too.
+
+Fonts and textures that other addons register with LibSharedMedia can be
+chosen. If that addon is missing later, AuroUI shows its default and keeps
+your choice.
+
+## When something goes wrong
+
+- `/auro report` builds a bug report to copy: what was happening, each
+  module's self-checks, missing client features and this session's
+  problems. Character and profile names are left out.
+- `/auro logs [errors|warnings|<module>]` opens AuroUI's log.
+- `/auro debug` keeps extra detail in the log until you turn it off.
+- `/auro probe` lists what this client supports: run it once out of combat,
+  and once in combat with an enemy targeted. It is shown, not saved.
+- `/auro cpu` shows memory (and CPU time with the profiler on) per AuroUI
+  addon.
+- `/auro blizzard` lists the Blizzard frames AuroUI can hide on this client.
+
+Nothing is uploaded. Reports and logs stay on your computer until you copy
+them somewhere yourself.
+
+## Privacy
+
+AuroUI sends addon messages only in these cases:
+
+- **Version notice.** In a release build, about 20 seconds after login,
+  AuroUI asks your guild and group which AuroUI version they run, and tells
+  you once a session if a newer one is out. Development builds never ask or
+  answer. `/auro version notice` turns the message off.
+- **AuroGuild sharing** is off until you turn it on, per guild. With **Auto
+  sync** on, or for an hour after **Sync now**, AuroGuild exchanges the
+  guild-bank log entries it has recorded with guild members who use
+  AuroGuild and share too. Those entries name who deposited or withdrew
+  what. Other members may see entries from bank tabs they can't open
+  themselves. Records only come from and go to members of the same guild, by
+  whisper.
+
+Nothing else is sent to other players.
+
+## Compatibility
+
+- **Click casting (AuroClick)** binds AuroUI's and Blizzard's frames, frames
+  in the standard `ClickCastFrames` list, and the frame lists published by
+  Grid2, oUF, ElvUI and Cell. Clique's header is left alone. In game, it has
+  been checked with AuroUI's and Blizzard's frames only. Other addons' frames
+  are untested.
+- **TomTom (AuroNavigation)** provides the TomTom functions other addons
+  call, so addons written for TomTom can use AuroUI's arrow. It stands aside
+  if TomTom itself is installed. FarstriderLib (optional) adds routes. None
+  of this has been checked in game yet.
+- AuroUI is built for WoW: Forever. It is not tested on other clients.
+
+## Unit frames and action bars
+
+**AuroFrames** replaces Blizzard's player, target, focus, pet,
+target-of-target and focus-target frames, plus party, raid and boss frames.
+Each frame has a **Frame type**: AuroUI, Blizzard, Both or Hidden. Turning
+AuroFrames off gives Blizzard's frames back without a reload. Values the game
+hides in combat show as "?". `/auro frames reset` restores the positions,
+and `/auro frames values` hides or shows every number.
+
+**AuroBars** puts Blizzard's own action buttons on AuroUI's bars, so your
+actions, paging and key bindings stay Blizzard's. It adds per-bar opacity and
+fading, the micro menu, bag bar, totem bar and XP, reputation and honor bars.
+`/auro bars bind` opens Blizzard's Quick Keybind mode.
