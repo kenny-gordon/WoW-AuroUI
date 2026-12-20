@@ -102,7 +102,32 @@ env.IsIndoors = function() return false end
 env.UnitOnTaxi = function() return false end
 env.PlaySound = function() state.sounds = state.sounds + 1 end
 env.SOUNDKIT = { MAP_PING = 3175 }
-env.C_AddOns = { IsAddOnLoaded = function() return false end }
+-- Installed addons by folder: { enabled, loaded, onDemand, reason, meta }.
+state.addons = {}
+env.UnitName = function() return "Ken" end
+env.ADDON_INTERFACE_VERSION = "Out of date"
+env.C_AddOns = {
+    IsAddOnLoaded = function(name)
+        local addon = state.addons[name]
+        local loaded = addon ~= nil and addon.loaded == true
+        return loaded, loaded
+    end,
+    DoesAddOnExist = function(name) return state.addons[name] ~= nil end,
+    GetAddOnInfo = function(name)
+        local addon = state.addons[name]
+        if not addon then return name, nil, nil, false, "MISSING" end
+        local reason = addon.reason or (not addon.enabled and "DISABLED") or (not addon.loaded and addon.onDemand
+            and "DEMAND_LOADED") or nil
+        return name, name, "", reason == nil or reason == "DEMAND_LOADED", reason
+    end,
+    GetAddOnEnableState = function(name, character)
+        assert(character == "Ken", "asks for this character")
+        local addon = state.addons[name]
+        return (addon and addon.enabled) and 2 or 0
+    end,
+    IsAddOnLoadOnDemand = function(name) return (state.addons[name] or {}).onDemand == true end,
+    GetAddOnMetadata = function(name, field) return ((state.addons[name] or {}).meta or {})[field] end,
+}
 -- Addon messages, groups, death and the Ctrl key, for sharing, the corpse
 -- arrow and world map clicks.
 state.sent, state.prefixes, state.ghost, state.ctrl = {}, {}, false, false
@@ -214,8 +239,51 @@ assert(env.SLASH_AUROUI_ANAV1 == "/anav", "the shortcut")
 assert(engine.Layout:GetEntry("AuroNavigation:arrow"), "the arrow moves with the layout editor")
 local selfTest = dofile("dev/tests/support/selftest.lua")
 local report = selfTest(engine, "AuroNavigation")
-assert(report:find("pass Addons that use TomTom", 1, true) and report:find("warn FarstriderLib is not installed", 1, true),
-    "the module check")
+assert(report:find("pass Addons that use TomTom", 1, true) and report:find("warn FarstriderLib is not installed.", 1, true)
+    and report:find("warn FarstriderLib Data is not installed.", 1, true)
+    and report:find("warn Routes need both FarstriderLib and FarstriderLib Data installed and turned on; both are "
+        .. "free on CurseForge.", 1, true), "the module check")
+
+-- FarstriderLib and FarstriderLib Data: installed, turned on, loaded, version ---------------------
+
+local function routeLines()
+    local lines = {}
+    Route.Report(function(level, text) lines[#lines + 1] = level .. " " .. text end)
+    return lines
+end
+state.addons.FarstriderLib = { enabled = false, meta = { Version = "1.4.2", ["X-Curse-Project-ID"] = "1198986" } }
+local lines = routeLines()
+assert(lines[1] == "warn FarstriderLib 1.4.2: installed but turned off on the AddOns screen. "
+    .. "Its TOC names CurseForge project 1198986.", lines[1])
+assert(lines[2] == "warn FarstriderLib Data is not installed." and lines[3]:find("^warn Routes need both"), "missing data")
+state.addons.FarstriderLib = { enabled = true, loaded = true, meta = { Version = "1.4.2" } }
+state.addons.FarstriderLibData = { enabled = true, onDemand = true, meta = { Version = "@project-version@" } }
+lines = routeLines()
+assert(lines[1] == "pass FarstriderLib 1.4.2: installed, turned on and loaded.", lines[1])
+assert(lines[2] == "pass FarstriderLib Data: installed and turned on; it loads when FarstriderLib needs it.",
+    "load on demand, and an unpackaged version is left out: " .. lines[2])
+assert(lines[3] == "warn FarstriderLib is there but did not offer routes; this version may not match what "
+    .. "AuroNavigation expects. The arrow points straight.", "loaded without the route call: " .. lines[3])
+state.addons.FarstriderLibData = { enabled = true, reason = "INTERFACE_VERSION" }
+lines = routeLines()
+assert(lines[2] == "warn FarstriderLib Data: installed and turned on, but not loaded (Out of date).", lines[2])
+state.addons.FarstriderLibData = { enabled = true, loaded = true, meta = { Version = "2026.12" } }
+env.FarstriderLib_API = { FindTrailTo = function() end }
+lines = routeLines()
+assert(lines[2] == "pass FarstriderLib Data 2026.12: installed, turned on and loaded."
+    and lines[3] == "pass Routes are ready: the arrow follows the way there.", "ready")
+local note = Route.StatusText()
+assert(note:find("FarstriderLib 1.4.2: installed, turned on and loaded.", 1, true)
+    and note:find("AuroUI can't tell which site an addon came from", 1, true), "the settings note")
+report = selfTest(engine, "AuroNavigation")
+assert(report:find("pass Routes are ready", 1, true), "the module check shows it too")
+-- A client without these calls: it says so rather than guessing.
+local addOns = env.C_AddOns
+env.C_AddOns = { IsAddOnLoaded = addOns.IsAddOnLoaded }
+state.addons = {}
+lines = routeLines()
+assert(lines[1] == "warn FarstriderLib: this client cannot say whether it is installed.", lines[1])
+env.C_AddOns, env.FarstriderLib_API = addOns, nil
 assert(engine.modules.AuroNavigation.options.conflicts[1] == "TomTom", "pauses for TomTom itself")
 tick()
 assert(arrow:IsShown() == false, "no waypoint, no arrow")
