@@ -13,7 +13,7 @@ addon loads a newer copy, every addon uses the newest one.
 | LibDataBroker-1.1 | MINOR 4 | Embedded copy, unchanged | Public domain (`LibDataBroker-1.1/README.textile`) |
 | LibDBIcon-1.0 | MINOR 57 | Embedded copy, unchanged | `LibDBIcon-1.0/LICENSE.txt` |
 | LibDeflate | 1.0.2-release | [LibDeflate](https://github.com/SafeteeWoW/LibDeflate) tag `1.0.2-release` (commit `650e91c8`), unchanged | `LibDeflate/LICENSE.txt` (zlib) |
-| LibAuro (AuroThrottle, AuroComm, AuroCodec, AuroEvents, AuroClient) | see `LibAuro` | `WoW-LibAuro` (sibling project) | `LibAuro/LICENSE.txt` |
+| LibAuro (AuroThrottle, AuroComm, AuroCodec, AuroEvents, AuroClient) | see `LibAuro` | Maintained in this repository (pinned in `dev/libauro.pin`) | `LibAuro/LICENSE.txt` |
 
 These exact CallbackHandler and AceDB files run on WoW: Forever.
 LibSharedMedia lists fonts and bar textures across addons; LibDataBroker and

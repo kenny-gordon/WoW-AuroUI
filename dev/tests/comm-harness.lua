@@ -1,4 +1,4 @@
--- Copied from the MIT-licensed WoW-LibAuro AuroComm test harness.
+-- The AuroComm test harness (MIT License, like LibAuro).
 -- Offline WoW client mock shared by the Auro test suites. Runs on Lua 5.1-5.4.
 -- A world holds a clock, timers and several clients; addon messages a client sends
 -- are delivered to the others on the next step, like the real network.
