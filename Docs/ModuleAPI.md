@@ -146,7 +146,9 @@ change) `MediaChanged` (the font choice changed, or another addon registered med
 - `controls` adds up to two quick-action buttons beside the module's on/off
   switch: each has a `label`, an `action` and an optional `description` for
   the tooltip. They show only while the module is on. The action must cope
-  with combat itself.
+  with combat itself. If the module has a window the player opens when they
+  want it, the first button opens it, and its tooltip names the other ways in
+  (the command, a minimap or other button).
 
 ## Settings pages
 
