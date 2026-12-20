@@ -3,7 +3,7 @@
 ## Notes: Tooltips for AuroUI: AuroUI's look on Blizzard's tooltips.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0
+## Version: 0.2.0-dev
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 

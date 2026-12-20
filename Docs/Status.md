@@ -1,8 +1,8 @@
 # Status
 
-AuroUI is version **0.1.0**, built for **WoW: Forever** (client 1.60,
-interface 16001). It is an early baseline release, and it is not ready for
-everyday use.
+The latest release is **0.1.0**, an early baseline. The `main` branch is
+**0.2.0-dev**. AuroUI is built for **WoW: Forever** (client 1.60, interface
+16001) and is not ready for everyday use.
 
 ## What this means
 

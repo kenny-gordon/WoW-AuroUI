@@ -1,9 +1,18 @@
 # In-game checks
 
-Offline tests use a mocked client, so each milestone also gets checked in WoW:
-Forever. Run a milestone's list after `/reload` with only AuroUI addons enabled
-and BugSack (or `/console scriptErrors 1`) on. Tick each line, and note any
-failure with what you did and the error text.
+The offline tests use a mocked game client, so every feature also needs
+checking in WoW: Forever. This file is that checklist.
+
+How to use it:
+
+1. Turn on only AuroUI's addons and BugSack (or `/console scriptErrors 1`),
+   then `/reload`.
+2. Work through a section and tick each line that works: `- [x]`. Put the
+   client build from `/auro probe` after the tick.
+3. For anything that fails, open an issue with what you did and the error.
+
+Sections are named after the build step that added the feature (M5a, M7 and
+so on). [Status.md](Status.md) adds the ticks up per module.
 
 ## M1: Engine layout editor and appearance
 

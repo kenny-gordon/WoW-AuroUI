@@ -3,7 +3,7 @@
 ## Notes: Nameplates for AuroUI: flat plates with role-aware threat colors, target emphasis and name-only plates.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0
+## Version: 0.2.0-dev
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\Ability_Hunter_MarkedForDeath
 
