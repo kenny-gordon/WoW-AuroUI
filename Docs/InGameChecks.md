@@ -11,6 +11,9 @@ How to use it:
    client build from `/auro probe` after the tick.
 3. For anything that fails, open an issue with what you did and the error.
 
+New to this list? Start with [TestSession.md](TestSession.md): the most
+important checks in a two hour, solo order.
+
 Sections are named after the build step that added the feature (M5a, M7 and
 so on). [Status.md](Status.md) adds the ticks up per module.
 

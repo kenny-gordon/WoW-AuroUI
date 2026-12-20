@@ -6,7 +6,7 @@
 --   * quoted `AuroEngine.X` / `AuroEngine:X` names exist in AuroEngine;
 --   * the Status page's in-game table matches the ticks in InGameChecks.md.
 local DOCS = { "README.md", "CONTRIBUTING.md", "Docs/UserGuide.md", "Docs/ModuleAPI.md", "Docs/Status.md",
-    "Docs/Licenses.md", "Docs/InGameChecks.md" }
+    "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/TestSession.md" }
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel",
     "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Engine commands that take a module.
