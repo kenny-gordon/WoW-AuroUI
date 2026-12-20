@@ -3,7 +3,7 @@
 ## Notes: Chat for AuroUI: a flat look for Blizzard's chat windows, web links, keyword highlights, a repeat filter, history and a copy box.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0-dev
+## Version: 0.1.0
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Letter_15
 

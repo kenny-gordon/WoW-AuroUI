@@ -3,7 +3,7 @@
 ## Notes: Shared runtime for AuroUI (in development).
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.1.0-dev
+## Version: 0.1.0
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
 ## OptionalDeps: LibSharedMedia-3.0, !BugGrabber
 ## SavedVariables: AuroEngineDB, AuroEngineLog
