@@ -159,7 +159,11 @@ loadToc("AuroEngine", engine)
 -- Modules may add named frames; any other new global is a leak. AuroClick
 -- owns two shared interfaces: its own table and the standard ClickCastFrames.
 -- AuroMaps defines the standard GetMinimapShape only while it is on.
-local ALLOWED = { AuroClick = { AuroClick = true, ClickCastFrames = true } }
+-- AuroNavigation's key binding (Bindings.xml) calls one function and names
+-- itself in two BINDING_ strings.
+local ALLOWED = { AuroClick = { AuroClick = true, ClickCastFrames = true },
+    AuroNavigation = { AuroNavigation_FollowTarget = true, BINDING_HEADER_AURONAVIGATION = true,
+        BINDING_NAME_AURONAVIGATION_FOLLOW_TARGET = true } }
 local function loadModule(addon)
     local before = snapshot()
     loadToc(addon, {})

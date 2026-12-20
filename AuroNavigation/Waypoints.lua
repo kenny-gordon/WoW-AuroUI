@@ -157,6 +157,25 @@ function nav:Remove(uid)
     return found == true
 end
 
+-- Moves uid to map m, x and y, keeping it (and the arrow on it). False when
+-- the position is invalid or another waypoint of that name is already there.
+function nav:Move(uid, m, x, y)
+    if not self:IsValid(uid) then return false end
+    m, x, y = validPosition(m, x, y)
+    if not m then return false end
+    local key = self:KeyArgs(m, x, y, uid.title)
+    if self.waypoints[m] and self.waypoints[m][key] then return self.waypoints[m][key] == uid end
+    local byMap = self.waypoints[uid[1]]
+    byMap[self:Key(uid)] = nil
+    if next(byMap) == nil then self.waypoints[uid[1]] = nil end
+    uid[1], uid[2], uid[3] = m, x, y
+    self.waypoints[m] = self.waypoints[m] or {}
+    self.waypoints[m][key] = uid
+    if uid.persistent then self:Save() end
+    self:Changed()
+    return true
+end
+
 function nav:ClearAll()
     local list = {}
     for i, uid in ipairs(self.order) do list[i] = uid end

@@ -16,6 +16,7 @@ Pins.lua
 TomTom.lua
 Corpse.lua
 Quest.lua
+Follow.lua
 MapClick.lua
 Sharing.lua
 Broker.lua

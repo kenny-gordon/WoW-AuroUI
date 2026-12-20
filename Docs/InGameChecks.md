@@ -1321,6 +1321,16 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
   arrow's menu: it stays gone until you focus another quest. Untick "Point
   to your quest": it goes. Note in the report whether the arrow pointed to
   a zone exit for the other-zone quest.
+- [ ] Navigate to a group member, in a party outdoors: right-click their
+  party frame, with AuroFrames and then with Blizzard's frames (Frame type
+  Blizzard), and pick Navigate to. The arrow points at them, named after
+  them, and follows as they move; their frame's menu now says Stop
+  navigating. Your own waypoint gets the arrow back when you stop. Also try
+  a raid frame, `/auro nav <start of their name>`, `/auro nav stop`, and the
+  key binding "Navigate to your target" (press it twice: follow, then
+  stop). They enter a dungeon you are outside of: the arrow says "(last seen
+  here)". They leave the group: it stops and says so. Note any unit frame
+  addon whose right-click menu lacks Navigate to.
 - [ ] Sharing, with a party member: right-click the arrow, Send to party.
   They get the waypoint with your name in chat. A friend running TomTom
   gets it too, and a waypoint they send from TomTom (right-click its pin,

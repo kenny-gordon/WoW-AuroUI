@@ -12,7 +12,7 @@ local defaults = {
     showArrow = true, arrowScale = 1, ring = true, showDistance = true, showTitle = true, showHint = true,
     showTime = true, arrivalDistance = 15, clearDistance = 10, arrivalSound = false,
     autoArrow = true, nextClosest = true, persistent = true, announce = true,
-    worldPins = true, minimapPins = true, corpseArrow = true, questArrow = true, worldClick = true, shareReceive = true, routes = true, routeLine = true, minimapLine = true, metric = false,
+    worldPins = true, minimapPins = true, corpseArrow = true, questArrow = true, followMenu = true, worldClick = true, shareReceive = true, routes = true, routeLine = true, minimapLine = true, metric = false,
     arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 },
 }
 
@@ -73,6 +73,7 @@ updater:SetScript("OnUpdate", function(_, elapsed)
         nav:CheckDistances()
         nav:CheckCorpse(now)
         nav:CheckQuest(now)
+        nav:CheckFollow()
         nav:UpdateFeeds()
     end
     if clocks.arrow >= ARROW_TICK then
@@ -140,6 +141,10 @@ local settings = {
     setting({ type = "toggle", key = "questArrow", label = "Point to your quest",
       description = "The arrow points to the quest you focus in the quest tracker, or else the closest quest "
           .. "you track, using the game's own quest markers. A waypoint you set keeps the arrow." }),
+    setting({ type = "toggle", key = "followMenu", label = "Navigate to group members",
+      description = "Adds Navigate to to a party or raid member's right-click menu: the arrow follows them "
+          .. "as they move. Also /auro nav <name>, and a key binding for your target (Key Bindings, AddOns). "
+          .. "The game hides their position inside dungeons and raids." }),
     setting({ type = "toggle", key = "shareReceive", label = "Accept shared waypoints",
       description = "Add waypoints that group or guild members send, from AuroNavigation or TomTom. "
           .. "Right-click a pin or the arrow to send one." }),
@@ -170,8 +175,16 @@ local function onCommand(rest)
         Commands.Back()
     elseif word == "way" then
         Commands.Way(argument)
+    elseif word == "stop" then
+        if nav.follow then nav:StopFollow("the arrow stops following.") else handle:Say("not following anyone.") end
+    elseif not nav.active then
+        handle:Say("turn AuroNavigation on first: /auro enable nav.")
+    elseif #nav.Follow.Units() > 0 then
+        -- /auro nav <name> or /auro nav target: follow a group member.
+        nav.Follow.Command(rest)
     else
-        handle:Say("use /auro nav [list], way <zone x y>, closest, back, reset [all | zone], enable or disable.")
+        handle:Say("use /auro nav [list], way <zone x y>, closest, back, reset [all | zone], <group member>, "
+            .. "target, stop, enable or disable.")
     end
 end
 
@@ -232,6 +245,8 @@ handle = engine:RegisterModule(addonName, {
         nav:HookWorldMap()
         nav:WatchCorpse(handle)
         nav:WatchQuests(handle)
+        nav:WatchGroup(handle)
+        nav:HookUnitMenus()
         nav:WatchShares(handle)
         nav:BuildFeeds()
         updater:Show()
@@ -245,6 +260,7 @@ handle = engine:RegisterModule(addonName, {
         if nav.arrowFrame then nav.arrowFrame:Hide() end
         nav:ClearCorpse()
         nav:ClearQuest()
+        nav:StopFollow()
         nav:RefreshPins()
         nav:UpdateFeeds()
     end,

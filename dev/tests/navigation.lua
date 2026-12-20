@@ -150,6 +150,10 @@ env.C_DeathInfo = { GetCorpseMapPosition = function(mapID)
     if corpse and corpse[1] == mapID then return { x = corpse[2], y = corpse[3] } end
 end }
 
+-- Blizzard's menus: ModifyMenu by tag, for "Navigate to" in unit menus.
+state.menus = {}
+env.Menu = { ModifyMenu = function(tag, fn) state.menus[tag] = fn end }
+
 local created = client.install(env)
 env.Minimap = client.widget("Frame", "Minimap", env.UIParent)
 env.Minimap.width, env.Minimap.height = 140, 140
@@ -197,7 +201,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Corpse", "Quest", "MapClick",
+for _, file in ipairs({ "Geometry", "Waypoints", "Route", "Arrow", "Pins", "TomTom", "Corpse", "Quest", "Follow", "MapClick",
     "Sharing", "Broker", "Commands", "Core" }) do
     load("AuroNavigation/" .. file .. ".lua", "AuroNavigation", nav)
 end
@@ -891,6 +895,124 @@ assert(nav.quest == nil, "nothing tracked: nothing")
 env.C_SuperTrack, env.C_QuestLog = nil, nil
 at(0.5, 0.5)
 
+-- Following a group member ----------------------------------------------------------------------
+
+-- Two party members: their GUIDs, names and map positions (nil: hidden).
+local members = {
+    party1 = { guid = "Player-1-A", name = "Alys-Realm", at = { 1429, 0.5, 0.4 } },
+    party2 = { guid = "Player-1-B", name = "Bram", at = nil },
+}
+local realBest, realPosition, realUnitName = env.C_Map.GetBestMapForUnit, env.C_Map.GetPlayerMapPosition, env.UnitName
+env.UnitExists = function(unit) return members[unit] ~= nil or unit == "player" or (unit == "target" and state.target ~= nil) end
+env.UnitIsUnit = function(a, b) return a == b end
+env.UnitGUID = function(unit)
+    if unit == "target" then unit = state.target end
+    return members[unit] and members[unit].guid or (unit == "player" and "Player-1-ME") or nil
+end
+env.UnitName = function(unit)
+    if unit == "target" then unit = state.target end
+    return members[unit] and members[unit].name or "Tester"
+end
+env.C_Map.GetBestMapForUnit = function(unit)
+    if unit == "player" then return realBest(unit) end
+    local p = members[unit] and members[unit].at
+    return p and p[1] or nil
+end
+env.C_Map.GetPlayerMapPosition = function(mapID, unit)
+    if not unit or unit == "player" then return realPosition(mapID) end
+    local p = members[unit] and members[unit].at
+    if p and p[1] == mapID then return vector(p[2], p[3]) end
+end
+TomTom:ClearAllWaypoints()
+at(0.5, 0.5)
+local mine = TomTom:AddWaypoint(1429, 0.7, 0.7, { title = "Mine" })
+state.output = {}
+env.SlashCmdList.AUROENGINE("nav alys")
+assert(hasOutput("use /auro nav"), "alone: no one to follow")
+state.group = "party"
+assert(state.menus.MENU_UNIT_PARTY and state.menus.MENU_UNIT_RAID_PLAYER, "Navigate to in the party and raid menus")
+local function menuFor(unit, name)
+    local entries = {}
+    local root = { CreateDivider = function() end,
+        CreateButton = function(_, text, fn) entries[#entries + 1] = { text = text, fn = fn } end }
+    state.menus.MENU_UNIT_PARTY(nil, root, { unit = unit, name = name })
+    return entries
+end
+assert(#menuFor("player") == 0 and #menuFor("target") == 0, "not for you, nor for someone outside the group")
+local entries = menuFor("party1")
+assert(#entries == 1 and entries[1].text == "Navigate to", "a group member: Navigate to")
+entries[1].fn()
+local follow = nav.follow
+assert(follow and follow.name == "Alys" and follow.uid and nav.arrow == follow.uid, "the arrow follows them")
+assert(follow.uid.title == "Alys" and not follow.uid.persistent and not follow.uid.world and not follow.uid.minimap,
+    "named after them, not saved, no pins (the map shows group members)")
+state.facing = 0
+local s1 = nav:ArrowState(state.now)
+assert(s1.mode == "point" and s1.distance == "200 yd" and s1.title == "Alys", "pointing at them")
+assert(menuFor("party1")[1].text == "Stop navigating", "the menu offers to stop")
+members.party1.at = { 1429, 0.5, 0.45 }
+tick()
+assert(near(follow.uid[3], 0.45, 1e-6) and nav.arrow == follow.uid and #nav.order == 2
+    and TomTom:IsValidWaypoint(follow.uid), "they move: the waypoint moves with them, keeping the arrow")
+assert(nav:ArrowState(state.now).distance == "100 yd", "the distance follows")
+at(0.5, 0.45)
+tick()
+tick()
+assert(TomTom:IsValidWaypoint(follow.uid), "reaching them keeps it")
+at(0.5, 0.5)
+-- Hidden (a dungeon): it stays where they were last seen, and says so.
+members.party1.at = nil
+tick()
+assert(nav.follow and near(follow.uid[3], 0.45, 1e-6) and nav:ArrowState(state.now).title == "Alys (last seen here)",
+    "hidden: last seen")
+members.party1.at = { 1429, 0.5, 0.42 }
+tick()
+assert(near(follow.uid[3], 0.42, 1e-6) and nav:ArrowState(state.now).title == "Alys", "seen again")
+-- Leaving the group stops it, and the arrow goes back.
+local followed = follow.uid
+members.party1 = nil
+fire("GROUP_ROSTER_UPDATE")
+assert(nav.follow == nil and not TomTom:IsValidWaypoint(followed) and nav.arrow == mine, "left: stopped, arrow back")
+assert(hasOutput("left your group"), "and it says so")
+members.party1 = { guid = "Player-1-A", name = "Alys-Realm", at = { 1429, 0.5, 0.4 } }
+-- /auro nav <name>, hidden at first: it starts once they show.
+state.output = {}
+env.SlashCmdList.AUROENGINE("nav br")
+assert(nav.follow and nav.follow.name == "Bram" and nav.follow.uid == nil and hasOutput("once the game shows"),
+    "by the start of a name; hidden: waits")
+members.party2.at = { 1429, 0.6, 0.5 }
+tick()
+assert(nav.follow.uid and nav.arrow == nav.follow.uid and near(nav.follow.uid[2], 0.6, 1e-6), "shows: it points")
+env.SlashCmdList.AUROENGINE("nav stop")
+assert(nav.follow == nil and nav.arrow == mine and #nav.order == 1, "/auro nav stop")
+state.output = {}
+env.SlashCmdList.AUROENGINE("nav zed")
+assert(nav.follow == nil and hasOutput("no one in your group"), "an unknown name says so")
+-- The key binding: your target; again, stop.
+state.target = nil
+state.output = {}
+env.AuroNavigation_FollowTarget()
+assert(nav.follow == nil and hasOutput("target a member of your group"), "no target")
+state.target = "party1"
+env.AuroNavigation_FollowTarget()
+assert(nav.follow and nav.follow.name == "Alys" and nav.arrow == nav.follow.uid, "the binding follows your target")
+env.AuroNavigation_FollowTarget()
+assert(nav.follow == nil and nav.arrow == mine, "pressed again: stops")
+-- Removed by hand: following ends.
+env.SlashCmdList.AUROENGINE("nav target")
+TomTom:RemoveWaypoint(nav.follow.uid)
+tick()
+assert(nav.follow == nil, "removed by hand: stopped")
+-- The setting hides the menu entry; turning off stops following.
+nav.db.followMenu = false
+assert(#menuFor("party1") == 0, "the setting hides Navigate to")
+nav.db.followMenu = true
+assert(env.BINDING_NAME_AURONAVIGATION_FOLLOW_TARGET and env.BINDING_HEADER_AURONAVIGATION, "binding names")
+env.C_Map.GetBestMapForUnit, env.C_Map.GetPlayerMapPosition, env.UnitName = realBest, realPosition, realUnitName
+env.UnitGUID, env.UnitExists, env.UnitIsUnit = nil, nil, nil
+state.group, state.target = nil, nil
+TomTom:ClearAllWaypoints()
+
 -- Ctrl+right-click on the world map -------------------------------------------------------------
 
 assert(type(state.mapClick) == "function", "a click handler on the world map")
@@ -981,4 +1103,4 @@ assert(env.TomTom == other, "and keeps it when off")
 assert(#state.errors == 0, "no errors: " .. tostring(state.errors[1]))
 
 print("AuroNavigation: TomTom calls, arrow, routes, pins and lines, geometry, /way, saving, repair, sharing, "
-    .. "the corpse arrow, the quest arrow, map clicks, AddZWaypoint, broker feeds and turning off passed")
+    .. "the corpse arrow, the quest arrow, following, map clicks, AddZWaypoint, broker feeds and turning off passed")
