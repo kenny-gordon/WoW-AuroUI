@@ -37,7 +37,7 @@ local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"
 local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
     "playerAuras.followMinimap",
     "classResources.enabled", "classResources.druidMana", "classResources.totems",
-    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.hideBlizzard", "fader.groups",
+    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.autoClose", "raidTools.hideBlizzard", "fader.groups",
     "customColors" }
 
 local function copy(position)
@@ -133,7 +133,8 @@ local defaults = {
     fader = { enabled = false, alpha = 30, focus = false, groups = false },
     -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
     -- (shown in a group, markers 22, a 10-second pull).
-    raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, hideBlizzard = true },
+    raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, autoClose = true,
+        hideBlizzard = true },
     -- ENG-90: the player's own reaction and power colors, off by default (Blizzard's).
     customColors = false, unitColors = {},
     positions = positions, units = unitDefaults,
@@ -713,6 +714,10 @@ for _, entry in ipairs({
       disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
     { type = "toggle", key = "raidTools.panel", label = "Panel behind the drawer",
       description = "A panel in the suite's colors behind the open drawer.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.autoClose", label = "Close the drawer on its own",
+      description = "After a check, the pull or a group command, and when the mouse has been away from it for "
+          .. "a few seconds. Escape always closes it.", apply = refresh, safe = true,
       disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
     { type = "toggle", key = "raidTools.fade", label = "Fade the tab out of combat",
       description = "It comes back while hovered or open.", apply = refresh, safe = true,

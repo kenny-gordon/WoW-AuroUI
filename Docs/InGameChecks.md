@@ -552,6 +552,11 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   manager tab at the left edge is gone. Leave the group: the tab goes.
 - [ ] Click the tab: the drawer opens toward the screen centre, with the
   group and its size at the top. Click again: it closes. Do both in combat.
+- [ ] In a party, open the drawer: it sits beside the party frames, not
+  over them, and nothing covers it. Escape closes it. Ready (as leader)
+  closes it; so does moving the mouse away for six seconds. In combat it
+  stays open until you close it. Turn off **Close the drawer on its own**:
+  it stays open until the tab or Escape closes it.
 - [ ] Unit markers: target a mob and click a marker; click it again to take
   it off; the clear button removes it. In combat too.
 - [ ] Ground: click Ground, click a marker, then the ground: it is placed.
