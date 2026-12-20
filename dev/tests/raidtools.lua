@@ -350,6 +350,45 @@ for name, wasHidden in pairs(saw) do env[name].hidden = wasHidden end
 party.left, party.top, party.width, party.height = nil, nil, 100, 20
 frames:AnchorRaidToolsDrawer()
 
+-- A strip: one row beside the tab, short labels, no header.
+set("raidTools.style", "strip")
+assert(drawer.title.hidden and drawer.count.hidden)
+assert(drawer.height == 22 + 2 * 3, "as tall as a marker")
+local unitTab = drawer.unitTab
+assert(unitTab.points[1][4] == 3 and unitTab.height == 22)
+assert(drawer.targets.points[1][4] == 3 + unitTab.width + 2 + drawer.groundTab.width + 2)
+assert(drawer.targets.buttons[5].points[1][5] == 0 and clearTarget.points[1][4] == 8 * (22 + 2), "one row")
+assert(drawer.targets.width == 9 * 22 + 8 * 2)
+assert(ready.points[1][4] > drawer.targets.points[1][4] + drawer.targets.width, "checks after the markers")
+assert(everyone.text.text == "Assist" and leave.text.text == "Leave")
+local wide = drawer.width
+assert(wide > drawer.height * 10)
+leave:Click()
+assert(leave.text.text == "Again?")
+state.timers[#state.timers]()
+assert(leave.text.text == "Leave")
+-- Parts can be left out, in a strip or a block.
+set("raidTools.checks", false)
+assert(ready.hidden and roles.hidden and pull.hidden and drawer.width < wide)
+set("raidTools.world", false)
+assert(unitTab.hidden and drawer.groundTab.hidden and not drawer.targets.hidden and drawer.world.hidden)
+assert(drawer.targets.points[1][4] == 3, "markers first")
+set("raidTools.group", false)
+set("raidTools.leave", false)
+assert(convert.hidden and everyone.hidden and leave.hidden)
+state.instance = true
+fire("GROUP_ROSTER_UPDATE")
+assert(leaveInstance.hidden, "left out stays out")
+state.instance = false
+fire("GROUP_ROSTER_UPDATE")
+assert(drawer.width == 3 + 9 * 22 + 8 * 2 + 3, "markers only")
+set("raidTools.style", "block")
+assert(not drawer.title.hidden and drawer.width == 5 * 22 + 4 * 2 + 2 * 6)
+local short = drawer.height
+for _, key in ipairs({ "checks", "world", "group", "leave" }) do set("raidTools." .. key, true) end
+assert(drawer.height > short and not ready.hidden and not unitTab.hidden and not leave.hidden)
+assert(everyone.text.text == "All assist" and leave.text.text == "Leave group")
+
 -- Size and panel.
 set("raidTools.size", 30)
 assert(skull.width == 30 and drawer.targets.buttons[5].points[1][5] == -(30 + 2))
@@ -389,10 +428,11 @@ assert(skull.width == 24)
 -- Repair.
 local saved = frames.db
 saved.raidTools.size, saved.raidTools.show, saved.raidTools.pull, saved.raidTools.fade = 99, "sometimes", 0, "no"
-saved.positions.raidTools = "here"
+saved.positions.raidTools, saved.raidTools.style, saved.raidTools.leave = "here", "pile", 1
 local fixed = frames:Repair(saved)
 assert(saved.raidTools.size == 22 and saved.raidTools.show == "group" and saved.raidTools.pull == 10)
-assert(saved.raidTools.fade == false and saved.positions.raidTools.x == 4 and #fixed == 5)
+assert(saved.raidTools.style == "block" and saved.raidTools.leave == true)
+assert(saved.raidTools.fade == false and saved.positions.raidTools.x == 4 and #fixed == 7)
 
 -- Module off: the tab goes and Blizzard's manager comes back.
 assert(engine:SetModuleEnabled("AuroFrames", false))
@@ -430,6 +470,6 @@ assert(#state.errors == 0, tostring(state.errors[1]))
 
 print("AuroFrames: raid tools: secure markers and world markers, the secure tab and Unit / Ground switches, "
     .. "plain fallbacks without snippets, ready and role checks, pull, convert, everyone assistant, two-click leave, "
-    .. "closing on its own and on Escape, opening clear of group frames, "
+    .. "closing on its own and on Escape, opening clear of group frames, the strip, leaving parts out, "
     .. "permissions, visibility, fading, size, the side it opens to, Blizzard's raid manager, combat deferral, "
     .. "repair and the module turned off passed")

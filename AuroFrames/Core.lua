@@ -33,11 +33,13 @@ local EXTRA_LIMITS = { castHeight = { 10, 28 }, ["castBar.width"] = { 100, 600 }
 local EXTRA_CHOICES = { ["castBar.display"] = frames.displays, ["mirror.display"] = frames.displays,
     ["playerAuras.display"] = frames.displays, ["playerAuras.growth"] = frames.auraGrowths,
     ["playerAuras.sort"] = engine.Auras.sorts, ["raidTools.show"] = frames.raidToolsShows,
+    ["raidTools.style"] = frames.raidToolsStyles,
     ["classResources.position"] = frames.classResourcePositions }
 local EXTRA_TOGGLES = { "showCastBars", "castBar.showIcon", "castBar.showTime", "playerAuras.showTime",
     "playerAuras.followMinimap",
     "classResources.enabled", "classResources.druidMana", "classResources.totems",
-    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.autoClose", "raidTools.hideBlizzard", "fader.groups",
+    "raidTools.enabled", "raidTools.panel", "raidTools.fade", "raidTools.autoClose", "raidTools.hideBlizzard",
+    "raidTools.world", "raidTools.checks", "raidTools.group", "raidTools.leave", "fader.groups",
     "customColors" }
 
 local function copy(position)
@@ -132,9 +134,9 @@ local defaults = {
         position = "above" },
     fader = { enabled = false, alpha = 30, focus = false, groups = false },
     -- M5f: the raid tools tab and drawer in place of Blizzard's raid manager
-    -- (shown in a group, markers 22, a 10-second pull).
-    raidTools = { enabled = true, show = "group", size = 22, pull = 10, panel = true, fade = false, autoClose = true,
-        hideBlizzard = true },
+    -- (shown in a group, a block, markers 22, a 10-second pull, every part).
+    raidTools = { enabled = true, show = "group", style = "block", size = 22, pull = 10, panel = true, fade = false,
+        autoClose = true, hideBlizzard = true, world = true, checks = true, group = true, leave = true },
     -- ENG-90: the player's own reaction and power colors, off by default (Blizzard's).
     customColors = false, unitColors = {},
     positions = positions, units = unitDefaults,
@@ -703,6 +705,22 @@ for _, entry in ipairs({
       apply = refresh, safe = true },
     { type = "select", key = "raidTools.show", label = "Show the tab", choices = frames.raidToolsShows,
       description = "Buttons you cannot use now are dimmed.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "select", key = "raidTools.style", label = "Drawer layout", choices = frames.raidToolsStyles,
+      description = "Block: rows under a header. Strip: one row of buttons beside the tab.", apply = refresh,
+      safe = true, disabled = function() return not db.raidTools.enabled end,
+      disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.world", label = "World markers",
+      description = "The Unit and Ground switch, for markers on the ground.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.checks", label = "Checks and pull",
+      description = "Ready check, role check and the pull countdown.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.group", label = "Group commands",
+      description = "Convert to raid or party, and everyone is assistant.", apply = refresh, safe = true,
+      disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
+    { type = "toggle", key = "raidTools.leave", label = "Leave buttons",
+      description = "Leave group and leave instance group.", apply = refresh, safe = true,
       disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
     { type = "range", key = "raidTools.pull", label = "Pull countdown", min = EXTRA_LIMITS["raidTools.pull"][1],
       max = EXTRA_LIMITS["raidTools.pull"][2], step = 1, format = function(value) return value .. " s" end,

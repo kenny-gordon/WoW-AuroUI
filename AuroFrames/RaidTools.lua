@@ -1,5 +1,6 @@
 -- AuroFrames' raid tools (M5f): a small tab opening a drawer in place of
--- Blizzard's raid manager. The drawer holds:
+-- Blizzard's raid manager. The drawer is a block (rows under a header) or a
+-- strip (one row of buttons beside the tab). It holds:
 --   * a header with the group and its size;
 --   * Unit / Ground tabs over one grid of markers (the eight raid icons and
 --     clear, in Blizzard's order): secure raidtarget and worldmarker buttons;
@@ -15,7 +16,8 @@
 -- beside its tab. Escape closes it; so does a one-shot button (a check, the
 -- pull, convert, leave) and, after a few seconds away from it, the mouse
 -- (both can be turned off). Closing waits out combat, as the drawer holds
--- secure buttons.
+-- secure buttons. World markers, the checks, the group commands and the
+-- leave buttons can each be left out.
 local _, frames = ...
 local engine = AuroEngine
 local UnitFrame = engine.UnitFrame
@@ -30,6 +32,7 @@ local WORLD_FOR_ICON = { [1] = 5, [2] = 6, [3] = 3, [4] = 2, [5] = 7, [6] = 1, [
 local ICON_NAMES = { "Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Cross", "Skull" }
 local COLUMNS = 5
 local PAD, GAP, ROW, HEADER = 6, 2, 20, 14
+local STRIP_PAD, STRIP_SPACE = 3, 6   -- the strip's edge, and the space between its parts
 local TAB_WIDTH, TAB_HEIGHT = 56, 20
 local DIM = 0.35
 local IDLE = 6   -- seconds away from the open drawer before it closes on its own
@@ -43,6 +46,12 @@ frames.raidToolsShows = {
     { value = "lead", label = "When you lead or assist" },
     { value = "always", label = "Always" },
 }
+frames.raidToolsStyles = {
+    { value = "block", label = "Block" },
+    { value = "strip", label = "Strip" },
+}
+-- The parts that can be left out: option key -> what the buttons need.
+frames.raidToolsParts = { "world", "checks", "group", "leave" }
 frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -208 }
 -- Blizzard Classic and Modern: where Blizzard's raid manager tab hangs, just above
 -- the party and raid it heads.
@@ -182,21 +191,22 @@ local function armedButton(parent, label, run)
     local button = plainButton(parent, function(self)
         if self.armed then
             self.armed = nil
-            self.text:SetText(label)
+            self.text:SetText(self.short and self.shortLabel or self.label)
             run()
             done()
             return
         end
         local token = {}
         self.armed = token
-        self.text:SetText("Click again to leave")
+        self.text:SetText(self.short and "Again?" or "Click again to leave")
         C_Timer.After(3, function()
             if self.armed == token then
                 self.armed = nil
-                self.text:SetText(label)
+                self.text:SetText(self.short and self.shortLabel or self.label)
             end
         end)
     end)
+    button.label = label
     textSkin(button, label)
     if button.text.SetTextColor then button.text:SetTextColor(1, 0.45, 0.4) end
     return button
@@ -267,7 +277,8 @@ local function toolButton(drawer, list, label, title, text, need, onClick)
     end)
     textSkin(button, label)
     tooltip(button, title, text)
-    button.need = need
+    button.need, button.label, button.shortLabel = need, label, label
+    button.part = list == drawer.tools and "checks" or "group"
     list[#list + 1] = button
     return button
 end
@@ -359,12 +370,14 @@ local function build()
         drawer.everyone = toolButton(drawer, drawer.leaderTools, "All assist", "Everyone is assistant",
             "Makes everyone in the raid an assistant, or takes it back.", "assist",
             function() call(SetEveryoneIsAssistant, not flag(IsEveryoneAssistant)) end)
+        drawer.everyone.shortLabel = "Assist"
     end
     drawer.leave = armedButton(drawer, "Leave group", function() call(leaveFn()) end)
-    drawer.leave.need = "leave"
+    drawer.leave.need, drawer.leave.part, drawer.leave.shortLabel = "leave", "leave", "Leave"
     tooltip(drawer.leave, "Leave group", "Click twice to leave the group.")
     drawer.leaveInstance = armedButton(drawer, "Leave instance group", function() call(leaveFn(), INSTANCE) end)
-    drawer.leaveInstance.need = "leave"
+    drawer.leaveInstance.need, drawer.leaveInstance.part = "leave", "leave"
+    drawer.leaveInstance.shortLabel = "Leave inst."
     tooltip(drawer.leaveInstance, "Leave instance group", "Click twice to leave the instance group.")
 
     -- The chevron and the lit tab follow the drawer and grids, however they
@@ -417,15 +430,20 @@ function frames:RaidToolsSide(tab)
     return x < width / 2 and "RIGHT" or "LEFT"
 end
 
-local function layoutGrid(grid, size)
+-- Blizzard's two rows (four markers, then four and clear), or one row.
+local function layoutGrid(grid, size, oneRow)
     for i, button in ipairs(grid.buttons) do
-        -- Blizzard's two rows: four markers, then four and clear.
-        local row, column = i <= 4 and 0 or 1, i <= 4 and (i - 1) or (i - 5)
+        local row, column = 0, i - 1
+        if not oneRow and i > 4 then row, column = 1, i - 5 end
         button:SetSize(size, size)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", grid, "TOPLEFT", column * (size + GAP), -row * (size + GAP))
     end
-    grid:SetSize(COLUMNS * size + (COLUMNS - 1) * GAP, 2 * size + GAP)
+    if oneRow then
+        grid:SetSize(#grid.buttons * size + (#grid.buttons - 1) * GAP, size)
+    else
+        grid:SetSize(COLUMNS * size + (COLUMNS - 1) * GAP, 2 * size + GAP)
+    end
 end
 
 -- A row of buttons sharing the drawer's width; returns the next row's y.
@@ -440,40 +458,108 @@ local function layoutRow(drawer, list, inner, y)
     return y + ROW + GAP * 2
 end
 
--- Out of combat. Every row is kept, shown or not, so the drawer never
--- resizes in combat.
-local function layoutDrawer(tab, cfg)
-    local drawer = tab.drawer
+-- The buttons of a list whose part is chosen; the others are hidden.
+local function chosen(list, cfg)
+    local shown = {}
+    for _, button in ipairs(list) do
+        local on = cfg[button.part] ~= false
+        if button ~= tools.drawer.leaveInstance then button:SetShown(on) end
+        button.wanted = on
+        if on then shown[#shown + 1] = button end
+    end
+    return shown
+end
+
+-- The block: a header, then rows under it.
+local function layoutBlock(drawer, cfg, world)
     local size = cfg.size
     local inner = COLUMNS * size + (COLUMNS - 1) * GAP
-    styleText(tab.label, 11)
-    styleText(drawer.title, 12)
-    styleText(drawer.count, 12)
-    for _, button in ipairs(frames:RaidToolsButtons(tab)) do
-        if button.text then styleText(button.text, 11) end
-    end
-    if drawer.unitTab then
-        styleText(drawer.unitTab.text, 11)
-        styleText(drawer.groundTab.text, 11)
-    end
     local y = PAD
     drawer.title:ClearAllPoints()
     drawer.title:SetPoint("TOPLEFT", drawer, "TOPLEFT", PAD, -y)
     drawer.count:ClearAllPoints()
     drawer.count:SetPoint("TOPRIGHT", drawer, "TOPRIGHT", -PAD, -y)
     y = y + HEADER + GAP * 2
-    if drawer.unitTab then y = layoutRow(drawer, { drawer.unitTab, drawer.groundTab }, inner, y) end
+    if world then y = layoutRow(drawer, { drawer.unitTab, drawer.groundTab }, inner, y) end
     for _, grid in ipairs({ drawer.targets, drawer.world or nil }) do
-        layoutGrid(grid, size)
+        layoutGrid(grid, size, false)
         grid:ClearAllPoints()
         grid:SetPoint("TOPLEFT", drawer, "TOPLEFT", PAD, -y)
     end
     y = y + 2 * size + GAP + GAP * 3
-    y = layoutRow(drawer, drawer.tools, inner, y)
-    y = layoutRow(drawer, drawer.leaderTools, inner, y)
-    y = layoutRow(drawer, { drawer.leave }, inner, y)
-    y = layoutRow(drawer, { drawer.leaveInstance }, inner, y)
+    y = layoutRow(drawer, chosen(drawer.tools, cfg), inner, y)
+    y = layoutRow(drawer, chosen(drawer.leaderTools, cfg), inner, y)
+    y = layoutRow(drawer, chosen({ drawer.leave }, cfg), inner, y)
+    -- Kept while hidden, so the drawer never resizes in combat.
+    y = layoutRow(drawer, chosen({ drawer.leaveInstance }, cfg), inner, y)
     drawer:SetSize(inner + 2 * PAD, y - GAP * 2 + PAD)
+end
+
+-- The strip: one row, markers first, as tall as a marker.
+local function layoutStrip(drawer, cfg, world)
+    local size = cfg.size
+    local x = STRIP_PAD
+    local function place(button, width)
+        button:SetSize(width, size)
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", drawer, "TOPLEFT", x, -STRIP_PAD)
+        x = x + width + GAP
+    end
+    local function textWidth(button)
+        local width = engine.SafeNumber(button.text:GetStringWidth()) or 30
+        return math.max(size, math.ceil(width) + 10)
+    end
+    if world then
+        place(drawer.unitTab, textWidth(drawer.unitTab))
+        place(drawer.groundTab, textWidth(drawer.groundTab))
+    end
+    for _, grid in ipairs({ drawer.targets, drawer.world or nil }) do
+        layoutGrid(grid, size, true)
+        grid:ClearAllPoints()
+        grid:SetPoint("TOPLEFT", drawer, "TOPLEFT", x, -STRIP_PAD)
+    end
+    x = x + drawer.targets:GetWidth()
+    for _, list in ipairs({ drawer.tools, drawer.leaderTools, { drawer.leave, drawer.leaveInstance } }) do
+        local shown = chosen(list, cfg)
+        if #shown > 0 then x = x + STRIP_SPACE end
+        for _, button in ipairs(shown) do place(button, textWidth(button)) end
+        if #shown > 0 then x = x - GAP end
+    end
+    drawer:SetSize(x + STRIP_PAD, size + 2 * STRIP_PAD)
+end
+
+-- Out of combat. Every part is kept, shown or not, so the drawer never
+-- resizes in combat.
+local function layoutDrawer(tab, cfg)
+    local drawer = tab.drawer
+    local strip = cfg.style == "strip"
+    styleText(tab.label, 11)
+    styleText(drawer.title, 12)
+    styleText(drawer.count, 12)
+    for _, button in ipairs(frames:RaidToolsButtons(tab)) do
+        if button.text then
+            styleText(button.text, 11)
+            if not button.armed then
+                button.text:SetText(strip and button.shortLabel or button.label)
+            end
+            button.short = strip
+        end
+    end
+    -- The world grid: its Unit / Ground tabs, or none and the unit grid.
+    local world = drawer.unitTab and cfg.world ~= false
+    if drawer.unitTab then
+        styleText(drawer.unitTab.text, 11)
+        styleText(drawer.groundTab.text, 11)
+        drawer.unitTab:SetShown(world)
+        drawer.groundTab:SetShown(world)
+        if not world then
+            drawer.world:Hide()
+            drawer.targets:Show()
+        end
+    end
+    drawer.title:SetShown(not strip)
+    drawer.count:SetShown(not strip)
+    if strip then layoutStrip(drawer, cfg, world) else layoutBlock(drawer, cfg, world) end
     drawer.panel:SetShown(cfg.panel)
 
     tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
@@ -601,8 +687,12 @@ function frames:UpdateRaidToolsPermissions()
     local members = type(GetNumGroupMembers) == "function" and engine.SafeNumber(GetNumGroupMembers()) or 0
     drawer.title:SetText(raid and "Raid" or inGroup() and "Party" or "Group")
     drawer.count:SetText((members or 0) .. "/" .. (raid and 40 or 5))
-    if drawer.convert then drawer.convert.text:SetText(raid and "To party" or "To raid") end
-    drawer.leaveInstance:SetShown(INSTANCE ~= nil and inGroup(INSTANCE))
+    if drawer.convert then
+        local label = raid and "To party" or "To raid"
+        drawer.convert.label, drawer.convert.shortLabel = label, label
+        drawer.convert.text:SetText(label)
+    end
+    drawer.leaveInstance:SetShown(drawer.leaveInstance.wanted ~= false and INSTANCE ~= nil and inGroup(INSTANCE))
     self:UpdateRaidToolsFade()
 end
 
