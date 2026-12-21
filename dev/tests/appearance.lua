@@ -458,14 +458,14 @@ assert(Appearance:Set(nil, "hornRare", false) and not horns:IsShown(), "rares tu
 assert(Appearance:Set(nil, "hornRare", true) and horns:IsShown())
 assert(Theme:HornColor("focus", "focus") == "silver" and Theme:HornColor("pet", "pet") == nil)
 -- The art keeps its shape: it scales with the frame up to its cap, then is
--- centred; the bottom horn is tucked. The head's side mirrors it.
+-- centred; it ends at the frame's bottom edge. The head's side mirrors it.
 for _, color in ipairs({ "iron", "gold", "silver", "mixed", "ember" }) do
     local art = Theme.HORNS[color]
     for _, height in ipairs({ 37, 60, 200 }) do
         local pieces, scale, width, offset = Theme:HornPieces(color, height)
         assert(near(pieces[1][3], art.bottom * scale) and near(width, art.width * scale), "never stretched")
         assert(near((art.bottom - art.top) * scale + 2 * offset, height), color .. " opening fits " .. height)
-        assert(pieces[2][3] <= (art.height - art.bottom) * scale * 0.5 + 1e-9, "the bottom horn is tucked")
+        assert(#pieces == 1, "the art ends at the frame's bottom edge: no bottom horn")
         assert(scale <= 0.9 and (height > 100 or offset == 0))
     end
 end
@@ -474,7 +474,7 @@ assert(coords[1] == 0 and coords[2] > 0.9, "the head on the right: the art as dr
 Theme:SetHorns(unitFrame, "LEFT")
 coords = horns.pieces[1].texCoord
 assert(coords[1] > 0.9 and coords[2] == 0, "the head on the left: mirrored")
-assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[2].texture:find("HornsEmber$"), "one metal")
+assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[1].texture:find("HornsEmber$"), "one metal")
 assert(Appearance:Set(nil, "hornFrames", "off") and not horns:IsShown() and backdrop:IsShown())
 assert(Appearance:Set(nil, "hornFrames", "auto") and horns:IsShown())
 Theme:SetHorns(unitFrame, nil)

@@ -4,6 +4,7 @@
 # AuroEngine/Theme.lua (HORNS) so the slices there match the art.
 #
 #   horn-frames.png       four horn frames on magenta -> Horns<Color>.tga, 256 x 256
+#                         (cut at the frame's bottom edge, the neck faded out)
 #   horn-frame-iron.png   the plain iron frame, head on the left (mirrored to
 #                         match the others)          -> HornsIron.tga, 256 x 256
 #   bull-head.jpg         the bull's head             -> Icon.tga, 64 x 64
@@ -117,6 +118,22 @@ def plate_head(canvas, m):
     return resize(square, (64, 64))
 
 
+FADE = 12  # texture pixels over which the neck fades out above the frame's bottom edge
+
+
+def fade_bottom(canvas, bottom):
+    """The game draws the frames down to the opening's bottom (the unit
+    frame's bottom edge) only: the bottom horn goes, and the neck and fur
+    fade out smoothly over FADE pixels instead of ending in a hard cut."""
+    faded = canvas.astype(np.float32)
+    rows = np.arange(CANVAS, dtype=np.float32)
+    t = np.clip((bottom - rows) / FADE, 0, 1)
+    ramp = t * t * (3 - 2 * t)  # smoothstep
+    faded[..., 3] *= ramp[:, None]
+    faded[faded[..., 3] < 1] = 0
+    return faded.astype(np.uint8)
+
+
 def horn_frames():
     measures = {}
     frames = list(zip(HORNS, keyed("horn-frames.png")))
@@ -128,10 +145,10 @@ def horn_frames():
         small = resize(rgba, size)
         canvas = np.zeros((CANVAS, CANVAS, 4), np.uint8)
         canvas[:size[1], :size[0]] = small
-        write_tga("Horns" + name, canvas)
         measures[name] = measure(canvas[..., 3] > 128, size)
         if name != "Iron":  # nameplates mark elites, rares and bosses only
             write_tga("Plate" + name, plate_head(canvas, measures[name]))
+        write_tga("Horns" + name, fade_bottom(canvas, measures[name]["bottom"]))
     return measures
 
 

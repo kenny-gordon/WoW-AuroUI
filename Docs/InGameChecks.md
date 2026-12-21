@@ -220,8 +220,8 @@ New libraries and textures: **restart the game client**.
   Off restyle them; everything is greyed while Theme is Flat.
 - [ ] A faint bull shows behind the settings Overview only, and never makes
   the module list hard to read. Other pages stay plain.
-- [ ] The bottom horn runs flat along the frame's bottom edge, clear of the
-  aura row below.
+- [ ] The horns end at the frame's bottom edge: nothing hangs below it into
+  the aura row.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
   they grow with the frame, never stretch, and past about 110 high stay that
   size, centred on the frame's outer edge.

@@ -12,10 +12,10 @@
 -- left, the bull's head at its right. HORNS gives, in texture pixels, the
 -- opening (top, bottom, and right: the spine's inner edge). The art keeps its
 -- shape: it scales with the unit frame's height, up to MAX_SCALE, and a
--- taller frame gets it centred on its outer edge, never stretched. The rows
--- below the opening (the bottom horn) are drawn TUCK as tall, so the horn
--- runs along the frame's bottom edge instead of hanging into the aura row
--- below. dev/tools/make-aurochs-media.py makes the textures and prints these
+-- taller frame gets it centred on its outer edge, never stretched. The art
+-- ends at the opening's bottom, the frame's bottom edge (Ken: the bottom horn
+-- ran under the portrait and hung into the aura row), so only the top horn,
+-- the head and the neck show. dev/tools/make-aurochs-media.py makes the textures and prints these
 -- numbers.
 local _, engine = ...
 local Appearance = engine.Appearance
@@ -30,7 +30,6 @@ Theme.BACKDROP = MEDIA .. "Backdrop"
 
 local SIZE = 256        -- horn textures are SIZE x SIZE, the art in the top-left corner
 local MAX_SCALE = 0.9   -- UI units per texture pixel, at most
-local TUCK = 0.5        -- the bottom horn's height, flattened (1: as drawn)
 local INSET = 2         -- the spine overlaps the unit frame's edge by this much
 Theme.BACKDROP_ALPHA = 0.12
 
@@ -135,8 +134,8 @@ function Theme:PlateHead(classification)
 end
 
 -- The pieces' places for a frame of height h: { texture top, texture bottom,
--- height in UI units } from top to bottom (the art down to the opening's
--- bottom, then the tucked bottom horn), the scale, the art's width, and the
+-- height in UI units } (one: the art down to the opening's bottom), the
+-- scale, the art's width, and the
 -- opening's top below the frame's top (0 unless the frame is taller than the
 -- art at MAX_SCALE).
 function Theme:HornPieces(color, h)
@@ -145,7 +144,6 @@ function Theme:HornPieces(color, h)
     local scale = math.min(h / opening, MAX_SCALE)
     return {
         { 0, art.bottom, art.bottom * scale },
-        { art.bottom, art.height, (art.height - art.bottom) * scale * TUCK },
     }, scale, art.width * scale, (h - opening * scale) / 2
 end
 
@@ -192,7 +190,7 @@ function Theme:SetHorns(frame, side, which)
         horns:SetAllPoints(frame)
         horns:SetFrameLevel(frame:GetFrameLevel() + 2)
         horns.pieces = {}
-        for i = 1, 2 do horns.pieces[i] = horns:CreateTexture(nil, "ARTWORK") end
+        horns.pieces[1] = horns:CreateTexture(nil, "ARTWORK")
         hornsOf[frame] = horns
         frame:HookScript("OnSizeChanged", function(self)
             if horns:IsShown() then layout(horns) end
