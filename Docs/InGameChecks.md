@@ -58,7 +58,7 @@ settings once, with a chat line saying so.
   to Default brings your settings back.
 - [ ] "Use a profile just for this character" creates a profile named after the
   character with the same settings. "Use the shared Default profile" returns.
-- [ ] Log in on a second character: it uses Default.
+- [x] (build 71542) Log in on a second character: it uses Default.
 - [ ] Copy (Overview) makes a new profile with the current settings.
   `/auro profile from <name>` copies another profile into the active one.
 - [x] (build 71542) Deleting a profile asks first, and lists any character still using it.
@@ -1194,7 +1194,7 @@ on from its page under Interface, or `/auro alts enable`.
   where you left it, on the same tab.
 - [ ] `/auro alts gold`, `find linen`, `hide <name>`, `minimap` (twice),
   `recipes` and `lockouts` do what they say.
-- [ ] Log out and back in: gold and experience are right (not zero).
+- [x] (build 71542) Log out and back in: gold and experience are right (not zero).
 - [ ] `/auro alts disable`: the window and minimap button go, tooltips have
   no AuroAlts lines, without a reload. Records stay for when it is on again.
 
