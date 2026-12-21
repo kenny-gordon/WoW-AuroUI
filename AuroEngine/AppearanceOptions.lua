@@ -32,8 +32,8 @@ local SPECS = {
         description = "Adaptive black/white text picks readable text for the bar's fill color; warning colors are kept. "
             .. "Adaptive background adds a dark strip behind text on unit and group frames. Off keeps the classic look." },
     texture = { type = "select", label = "Bar texture",
-        description = "The texture of health, power, cast and meter bars. Auro Smooth is the default; Gloss, Bevel and "
-            .. "Silk add shading. Textures other addons share through LibSharedMedia are listed too." },
+        description = "The texture of health, power, cast and meter bars. Auro Bevel (shaded, to sit with the Aurochs "
+            .. "art) is the default; Flat brings Auro Smooth. Textures other addons share through LibSharedMedia are listed too." },
     barBackground = { type = "select", label = "Bar background",
         description = "What fills the empty part of a bar, such as missing health: a flat color (the classic look), or "
             .. "the bar texture darkened, so shaded textures run the full width." },

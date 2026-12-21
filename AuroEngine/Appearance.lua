@@ -62,7 +62,7 @@ Appearance.order = {
 Appearance.defaults = {
     palette = "aurochs", accent = "gold", accentColor = { 1, 0.82, 0 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
-    texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
+    texture = "Auro Bevel", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
     theme = "aurochs", hornFrames = "auto", hornPlayer = false, hornTarget = true, hornFocus = true,
     hornNormal = false, hornElite = true, hornRare = true, hornRareElite = true, hornBoss = true,
     badgeNameplates = true, badgeUnitFrames = true, portraitBorders = true, slotArt = true, settingsBull = true, ironEdges = true,
@@ -161,8 +161,8 @@ Appearance.Refresh = function(_, owner) refresh(owner) end
 -- Each theme's own look, picked with it: switching the suite's theme moves
 -- these keys to the new theme's value, unless the player chose another.
 Appearance.themeStyles = {
-    aurochs = { palette = "aurochs" },
-    flat = { palette = "charcoal" },
+    aurochs = { palette = "aurochs", texture = "Auro Bevel" },
+    flat = { palette = "charcoal", texture = "Auro Smooth" },
 }
 
 function Appearance:Set(owner, key, value)

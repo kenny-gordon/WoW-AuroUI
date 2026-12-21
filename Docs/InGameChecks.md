@@ -254,9 +254,11 @@ New libraries and textures: **restart the game client**.
 - [ ] AuroBars on: empty action buttons show a faint dark bull; drag a spell
   onto one and the bull is gone, drag it off and it is back. **Bull on empty
   action buttons** off removes it.
-- [ ] Windows, tooltips, bags and chat use the warm dark Aurochs palette.
+- [ ] Windows, tooltips, bags and chat use the warm dark Aurochs palette,
+  and health, power, cast and meter bars the shaded Auro Bevel texture.
 - [ ] Back to **Flat**: every horn, badge, border and bull are gone without a
-  reload, and the palette goes back to Charcoal (unless you picked another).
+  reload, and the palette and bars go back to Charcoal and Auro Smooth (unless you
+  picked others).
 
 ### Blizzard fonts (ENG-92)
 

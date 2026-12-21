@@ -100,8 +100,9 @@ The Appearance page sets the look for the whole suite: eleven palettes
 (Aurochs, a warm dark brown, is the default), ten accent colors (Gold,
 Blizzard's own, is the default) plus class and role colors, surface opacity,
 fonts, text outline and shadow, bar texture, icon zoom and the cooldown
-swipe. Switching Theme brings that theme's palette, unless you picked
-another. Modules
+swipe. Auro Bevel, a shaded bar, is the default bar texture. Switching
+Theme brings that theme's palette and bar texture (Flat: Charcoal and Auro
+Smooth), unless you picked others. Modules
 with an Appearance section can use the suite's look or their own.
 
 **Theme** at the top is **Aurochs** by default: AuroUI's bull art, each part

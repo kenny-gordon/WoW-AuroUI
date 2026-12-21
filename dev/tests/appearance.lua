@@ -86,7 +86,7 @@ assert(module.status == "ready" and #state.errors == 0, state.errors[1])
 local saved = engine.settings
 
 -- The model: defaults, validation, invalid saved values shown as defaults.
-assert(Appearance:Get(nil, "texture") == "Auro Smooth" and Appearance:Get(nil, "iconZoom") == 8)
+assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 8)
 assert(not Appearance:Set(nil, "iconZoom", 21) and not Appearance:Set(nil, "iconZoom", 2.5))
 assert(not Appearance:Set(nil, "outline", "sparkly") and not Appearance:Set(nil, "nope", 1))
 assert(not Appearance:Set(nil, "accentColor", { 1, 2, 0 }))
@@ -233,7 +233,7 @@ assert(Appearance:Set(nil, "contrast", "off"))
 local bar = Media:CreateStatusBar(env.UIParent)
 bar:SetStatusBarColor(0.2, 0.8, 0.2, 1)
 local background = Media:SetBarBackground(bar:CreateTexture(), 0.1, 0.1, 0.1, 0.8)
-assert(bar.barTexture:find("Smooth.tga", 1, true) and background.colorTexture[4] == 0.8)
+assert(bar.barTexture:find("Bevel.tga", 1, true) and background.colorTexture[4] == 0.8)
 assert(Appearance:Set(nil, "texture", "Auro Gloss") and bar.barTexture:find("Gloss.tga", 1, true))
 assert(bar.barColor[2] == 0.8)
 assert(Appearance:Set(nil, "barBackground", "texture") and background.texture:find("Gloss.tga", 1, true)
@@ -261,7 +261,7 @@ assert(fontNames.Inter and fontNames["Friz Quadrata"] and not fontNames["Friz Qu
 saved.appearance.texture = "Late Texture"
 local warnings = #engine.Log.entries
 Skin:Apply()
-assert(bar.barTexture:find("Smooth.tga", 1, true) and saved.appearance.texture == "Late Texture")
+assert(bar.barTexture:find("Bevel.tga", 1, true) and saved.appearance.texture == "Late Texture")
 assert(#engine.Log.entries == warnings + 1)
 Skin:Apply()
 assert(#engine.Log.entries == warnings + 1)
@@ -269,7 +269,7 @@ lsm:Register("statusbar", "Late Texture", "Interface\\AddOns\\Other\\Late.tga")
 runTimers()
 assert(bar.barTexture == "Interface\\AddOns\\Other\\Late.tga")
 assert(Appearance:IsChoice("texture", "Late Texture"))
-assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Smooth" and saved.appearance.palette == "aurochs")
+assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Bevel" and saved.appearance.palette == "aurochs")
 
 -- Profile strings: export, then import as a new profile; existing profiles
 -- are never overwritten, and damaged or foreign strings are refused.
@@ -418,7 +418,9 @@ assert(Appearance:Get(nil, "theme") == "aurochs" and Appearance:Get(nil, "hornFr
 local palette = Appearance:Get(nil, "palette")
 assert(Appearance:Set(nil, "palette", "aurochs"))
 assert(Appearance:Set(nil, "theme", "flat") and Appearance:Get(nil, "palette") == "charcoal", "Flat: charcoal")
+assert(Appearance:Get(nil, "texture") == "Auro Smooth", "and the smooth bar")
 assert(Appearance:Set(nil, "theme", "aurochs") and Appearance:Get(nil, "palette") == "aurochs", "Aurochs: its own")
+assert(Appearance:Get(nil, "texture") == "Auro Bevel", "and the shaded bar")
 assert(Appearance:Set(nil, "palette", "plum") and Appearance:Set(nil, "theme", "flat"))
 assert(Appearance:Get(nil, "palette") == "plum", "a palette the player picked stays")
 assert(Appearance:Set(nil, "palette", palette))
