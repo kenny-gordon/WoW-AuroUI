@@ -13,6 +13,8 @@ turn them off again from the same place.
 > their full in-game lists so far. AuroUI targets WoW: Forever only.
 > Details: [Docs/Status.md](Docs/Status.md).
 
+<img width="1000" height="591" alt="download" src="https://github.com/user-attachments/assets/bfec6cc8-5fe9-4ae7-a752-981cd1de999b" />
+
 ## Install
 
 1. Download the zip from the
