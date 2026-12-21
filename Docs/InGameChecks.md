@@ -244,7 +244,7 @@ New libraries and textures: **restart the game client**.
   after the level in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
   back.
 - [ ] Every AuroUI unit frame without horns (player, an ordinary target,
-  party, raid, bosses) has a thin iron rim with riveted corners, clear of
+  party, raid, bosses) has a crisp dark iron rim (no pale or blurry edge), clear of
   the text; horned frames have none. **Iron edges** off
   removes them.
 - [ ] Portraits without horns (the player, an ordinary target, party frames
