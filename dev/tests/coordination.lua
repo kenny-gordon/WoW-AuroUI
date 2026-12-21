@@ -311,6 +311,19 @@ state.combat = true
 local lines = engine.Probe:Build()
 state.combat = false
 assert(table.concat(lines, "\n"):find("Skipped in combat", 1, true))
+-- HoTs and DoTs: your own casts are noted, others' are not, and a
+-- restricted target name is named, not shown.
+local text = table.concat(lines, "\n")
+assert(text:find("== HoTs and DoTs ==", 1, true) and text:find("No casts noted yet", 1, true))
+local watcher = engine.Probe.castWatcher
+local onEvent = watcher:GetScript("OnEvent")
+onEvent(watcher, "UNIT_SPELLCAST_SENT", "party1", "Someone", "cast-0", 774)
+onEvent(watcher, "UNIT_SPELLCAST_SENT", "player", SECRET, "cast-1", 774)
+onEvent(watcher, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 774)
+assert(#engine.Probe.casts == 2, "only your own casts")
+text = table.concat(engine.Probe:HotLines(), "\n")
+assert(text:find("SENT spell 774, target restricted", 1, true) and text:find("SUCCEEDED spell 774", 1, true))
+assert(text:find("Spell 774 ", 1, true) and not text:find("SECRET VALUE", 1, true))
 assert(#state.errors == 0, state.errors[1])
 
 print("AuroEngine: capabilities, shared values, insets, click frames, window positions, cpu and probe passed")

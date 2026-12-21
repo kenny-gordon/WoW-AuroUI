@@ -54,6 +54,7 @@ Capabilities.lua
 Performance.lua
 Probe.lua
 ProbeAPIs.lua
+ProbeHots.lua
 Diagnostics.lua
 UnitFrame.lua
 UnitFrameDetails.lua
