@@ -218,8 +218,11 @@ New libraries and textures: **restart the game client**.
   restyle the frames at once; it is greyed while Theme is Flat.
 - [ ] A faint bull shows behind the settings Overview only, and never makes
   the module list hard to read. Other pages stay plain.
+- [ ] The bottom horn runs flat along the frame's bottom edge, clear of the
+  aura row below.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
-  only the spine above the bottom horn grows.
+  they grow with the frame, never stretch, and past about 110 high stay that
+  size, centred on the frame's outer edge.
 - [ ] Nameplates (AuroPlates on, Level and classification on): a 16 x 16 head
   badge after the level, in place of + and R. Gold on elites, silver on rares,
   silver with gold horns on rare elites, the crowned ember head on world and

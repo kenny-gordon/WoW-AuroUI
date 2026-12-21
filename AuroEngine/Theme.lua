@@ -10,11 +10,13 @@
 --
 -- Horn frames: each texture is one frame drawn as a bracket opening to the
 -- left, the bull's head at its right. HORNS gives, in texture pixels, the
--- opening (top, bottom, and right: the spine's inner edge) and a band of rows
--- above the bottom horn that is only spine. The art scales with the unit
--- frame's height up to MAX_SCALE; a taller frame stretches that band instead,
--- so the head and horns never warp. dev/tools/make-aurochs-media.py makes the
--- textures and prints these numbers.
+-- opening (top, bottom, and right: the spine's inner edge). The art keeps its
+-- shape: it scales with the unit frame's height, up to MAX_SCALE, and a
+-- taller frame gets it centred on its outer edge, never stretched. The rows
+-- below the opening (the bottom horn) are drawn TUCK as tall, so the horn
+-- runs along the frame's bottom edge instead of hanging into the aura row
+-- below. dev/tools/make-aurochs-media.py makes the textures and prints these
+-- numbers.
 local _, engine = ...
 local Appearance = engine.Appearance
 
@@ -27,19 +29,16 @@ Theme.LOGO = MEDIA .. "Logo"
 Theme.BACKDROP = MEDIA .. "Backdrop"
 
 local SIZE = 256        -- horn textures are SIZE x SIZE, the art in the top-left corner
-local MAX_SCALE = 0.6   -- UI units per texture pixel, at most
+local MAX_SCALE = 0.9   -- UI units per texture pixel, at most
+local TUCK = 0.3        -- the bottom horn's height, flattened (1: as drawn)
 local INSET = 2         -- the spine overlaps the unit frame's edge by this much
 Theme.BACKDROP_ALPHA = 0.12
 
 Theme.HORNS = {
-    gold = { file = "HornsGold", width = 254, height = 218, top = 46, bottom = 172, right = 169,
-        bandTop = 149, bandBottom = 161 },
-    silver = { file = "HornsSilver", width = 254, height = 219, top = 47, bottom = 173, right = 169,
-        bandTop = 150, bandBottom = 161 },
-    mixed = { file = "HornsMixed", width = 254, height = 218, top = 46, bottom = 172, right = 169,
-        bandTop = 149, bandBottom = 160 },
-    ember = { file = "HornsEmber", width = 254, height = 220, top = 54, bottom = 168, right = 164,
-        bandTop = 142, bandBottom = 154 },
+    gold = { file = "HornsGold", width = 254, height = 218, top = 46, bottom = 172, right = 169 },
+    silver = { file = "HornsSilver", width = 254, height = 219, top = 47, bottom = 173, right = 169 },
+    mixed = { file = "HornsMixed", width = 254, height = 218, top = 46, bottom = 172, right = 169 },
+    ember = { file = "HornsEmber", width = 254, height = 220, top = 54, bottom = 168, right = 164 },
 }
 
 -- Classification badges, 16 x 16 on nameplates and text height on unit
@@ -86,29 +85,30 @@ function Theme:Badge(classification)
 end
 
 -- The pieces' places for a frame of height h: { texture top, texture bottom,
--- height in UI units } from top to bottom, the scale, and the art's width.
+-- height in UI units } from top to bottom (the art down to the opening's
+-- bottom, then the tucked bottom horn), the scale, the art's width, and the
+-- opening's top below the frame's top (0 unless the frame is taller than the
+-- art at MAX_SCALE).
 function Theme:HornPieces(color, h)
     local art = self.HORNS[color]
     local opening = art.bottom - art.top
     local scale = math.min(h / opening, MAX_SCALE)
-    local stretch = math.max(0, h - opening * scale)
     return {
-        { 0, art.bandTop, art.bandTop * scale },
-        { art.bandTop, art.bandBottom, (art.bandBottom - art.bandTop) * scale + stretch },
-        { art.bandBottom, art.height, (art.height - art.bandBottom) * scale },
-    }, scale, art.width * scale
+        { 0, art.bottom, art.bottom * scale },
+        { art.bottom, art.height, (art.height - art.bottom) * scale * TUCK },
+    }, scale, art.width * scale, (h - opening * scale) / 2
 end
 
 local function layout(horns)
     local frame, art = horns:GetParent(), Theme.HORNS[horns.color]
     local width, height = frame:GetWidth(), frame:GetHeight()
     if not (art and width and height and width > 0 and height > 0) then return end
-    local pieces, scale, artWidth = Theme:HornPieces(horns.color, height)
+    local pieces, scale, artWidth, offset = Theme:HornPieces(horns.color, height)
     local left = horns.side == "LEFT" and (INSET - (art.width - art.right) * scale)
         or (width - INSET - art.right * scale)
     local x0, x1 = 0, art.width / SIZE
     if horns.side == "LEFT" then x0, x1 = x1, x0 end
-    local y = art.top * scale
+    local y = art.top * scale - offset
     for i, piece in ipairs(pieces) do
         local texture = horns.pieces[i]
         texture:SetTexture(MEDIA .. art.file)
@@ -139,7 +139,7 @@ function Theme:SetHorns(frame, side)
         horns:SetAllPoints(frame)
         horns:SetFrameLevel(frame:GetFrameLevel() + 2)
         horns.pieces = {}
-        for i = 1, 3 do horns.pieces[i] = horns:CreateTexture(nil, "ARTWORK") end
+        for i = 1, 2 do horns.pieces[i] = horns:CreateTexture(nil, "ARTWORK") end
         hornsOf[frame] = horns
         frame:HookScript("OnSizeChanged", function(self)
             if horns:IsShown() then layout(horns) end

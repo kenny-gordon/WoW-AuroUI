@@ -427,14 +427,16 @@ assert(rowInPage("Horn frames").control:IsEnabled())
 local horns = Theme:GetHorns(unitFrame)
 assert(horns and horns:IsShown() and backdrop:IsShown(), "the theme change draws them")
 assert(horns.pieces[1].texture:find("HornsGold$"))
--- The art scales with the frame up to its cap; the head's side mirrors it.
+-- The art keeps its shape: it scales with the frame up to its cap, then is
+-- centred; the bottom horn is tucked. The head's side mirrors it.
 for _, color in ipairs({ "gold", "silver", "mixed", "ember" }) do
     local art = Theme.HORNS[color]
-    for _, height in ipairs({ 37, 60, 140 }) do
-        local pieces, scale = Theme:HornPieces(color, height)
-        local total = pieces[1][3] + pieces[2][3] + pieces[3][3]
-        assert(near(total - (art.top + art.height - art.bottom) * scale, height), color .. " opening fits " .. height)
-        assert(scale <= 0.6 and (height > 70 or near(pieces[2][3], (art.bandBottom - art.bandTop) * scale)))
+    for _, height in ipairs({ 37, 60, 200 }) do
+        local pieces, scale, width, offset = Theme:HornPieces(color, height)
+        assert(near(pieces[1][3], art.bottom * scale) and near(width, art.width * scale), "never stretched")
+        assert(near((art.bottom - art.top) * scale + 2 * offset, height), color .. " opening fits " .. height)
+        assert(pieces[2][3] < (art.height - art.bottom) * scale * 0.5, "the bottom horn is tucked")
+        assert(scale <= 0.9 and (height > 100 or offset == 0))
     end
 end
 local coords = horns.pieces[1].texCoord

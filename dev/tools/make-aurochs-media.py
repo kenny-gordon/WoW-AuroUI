@@ -113,7 +113,7 @@ def horn_frames():
 
 
 def measure(solid, size):
-    """The frame's opening and its stretch band, in texture pixels."""
+    """The frame's opening, in texture pixels."""
     width, height = size
     # The opening's right side: in the middle third of the art, rows with art
     # only on the right (between the horns) start at the spine.
@@ -126,20 +126,7 @@ def measure(solid, size):
     middle = height // 2
     top = middle - int(np.argmax(column[middle::-1]))
     bottom = middle + int(np.argmax(column[middle:]))
-    # The stretch band: the rows just above the bottom horn where only the
-    # spine (and no head) is drawn, the narrowest run of rows.
-    spans = []
-    for y in range(top, bottom):
-        xs = np.nonzero(solid[y])[0]
-        spans.append((xs.max() - xs.min()) if len(xs) else 999)
-    narrow = min(spans[len(spans) // 2:])
-    rows = [i for i, span in enumerate(spans) if i >= len(spans) // 2 and span <= narrow + 6]
-    # The run of such rows nearest the bottom horn.
-    first = rows[-1]
-    while first - 1 in rows:
-        first -= 1
-    return {"width": width, "height": height, "top": top, "bottom": bottom, "right": right,
-            "bandTop": top + first, "bandBottom": top + rows[-1] + 1}
+    return {"width": width, "height": height, "top": top, "bottom": bottom, "right": right}
 
 
 # The icon, logo and backdrop --------------------------------------------------------------
@@ -173,8 +160,8 @@ def main():
     badges()
     for name in HORNS:
         m = measures[name]
-        print("    %s = { width = %d, height = %d, top = %d, bottom = %d, right = %d, bandTop = %d, bandBottom = %d },"
-              % (name, m["width"], m["height"], m["top"], m["bottom"], m["right"], m["bandTop"], m["bandBottom"]))
+        print("    %s = { width = %d, height = %d, top = %d, bottom = %d, right = %d },"
+              % (name.lower(), m["width"], m["height"], m["top"], m["bottom"], m["right"]))
 
 
 main()
