@@ -84,9 +84,9 @@ Theme.BORDERS = {
 local BORDER_SIZE = 128
 local BORDER_ALPHA = 0.7   -- subtle: a frame, not a feature
 Theme.PLATE_HEAD_SIZE = 28   -- at most; nameplates size it to their bar
--- Aurochs nameplates: a little taller, with a fine iron edge.
+-- Aurochs nameplates: a little taller, with a fine iron edge (pixels).
 Theme.PLATE_EXTRA_HEIGHT = 2
-Theme.PLATE_EDGE_SCALE = 0.2
+Theme.PLATE_EDGE_WIDTH = 1
 
 Appearance.choices.theme = {
     { value = "flat", label = "Flat" },
@@ -293,52 +293,69 @@ function Theme:UpdateBorder(frame)
     return true
 end
 
--- Iron edges: every AuroUI unit frame without horns gets a thin iron rim,
--- the iron portrait border's ring cut into eight pieces (corners kept,
--- sides stretched), so plain frames match the painted art.
+-- Iron edges: every AuroUI unit frame without horns gets an iron rim drawn
+-- in whole screen pixels, so it stays crisp at any UI scale: a black outer
+-- line, then iron (lit on the top and left, shaded on the bottom and right)
+-- down to the frame's own black border. Painted rings stretched this thin
+-- blur to a pale smear, so the rim takes the iron's colours, not its art.
 local edgesOf = setmetatable({}, { __mode = "k" })
-local EDGE_CORNER = 28       -- texture pixels kept at each corner
-local EDGE_RING = 11         -- the ring's thickness in texture pixels
-local EDGE_SCALE = 0.36      -- UI units per texture pixel: a rim about 4 high
-local SLICES = { -- point, texcoord left, right, top, bottom (fractions of the corner, 0 = outer edge)
-    { "TOPLEFT", 0, 1, 0, 1 }, { "TOP", 1, -1, 0, 1 }, { "TOPRIGHT", -1, 0, 0, 1 },
-    { "LEFT", 0, 1, 1, -1 }, { "RIGHT", -1, 0, 1, -1 },
-    { "BOTTOMLEFT", 0, 1, -1, 0 }, { "BOTTOM", 1, -1, -1, 0 }, { "BOTTOMRIGHT", -1, 0, -1, 0 },
-}
+local EDGE_WIDTH = 2        -- iron pixels on unit frames; nameplates pass 1
+Theme.IRON_LIGHT = { 0.42, 0.37, 0.33, 1 }
+Theme.IRON_DARK = { 0.25, 0.215, 0.19, 1 }
+Theme.EDGE_LINE = { 0, 0, 0, 0.9 }
 
-local function edgeCoord(value)
-    local c = EDGE_CORNER / BORDER_SIZE
-    if value == 0 then return 0 elseif value == 1 then return c elseif value == -1 then return 1 - c end
+local function crisp(texture)
+    if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+    if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
+    return texture
 end
 
-local function buildEdge(frame, scale)
-    local holder = CreateFrame("Frame", nil, frame)
-    holder:SetFrameLevel(frame:GetFrameLevel() + 1)
-    local out = EDGE_RING * scale - 1   -- the ring's inner pixel sits on the frame's edge
-    holder:SetPoint("TOPLEFT", frame, "TOPLEFT", -out, out)
-    holder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", out, -out)
-    local corner = EDGE_CORNER * scale
-    holder.pieces = {}
-    for _, slice in ipairs(SLICES) do
-        local texture = holder:CreateTexture(nil, "ARTWORK")
-        texture:SetTexture(MEDIA .. Theme.BORDERS.iron.file)
-        local l, r, t, b = edgeCoord(slice[2]), edgeCoord(slice[3]), edgeCoord(slice[4]), edgeCoord(slice[5])
-        texture:SetTexCoord(l, r, t, b)
-        local point = slice[1]
-        if point == "TOP" or point == "BOTTOM" then
-            texture:SetPoint(point .. "LEFT", holder, point .. "LEFT", corner, 0)
-            texture:SetPoint(point .. "RIGHT", holder, point .. "RIGHT", -corner, 0)
-            texture:SetHeight(corner)
-        elseif point == "LEFT" or point == "RIGHT" then
-            texture:SetPoint("TOP" .. point, holder, "TOP" .. point, 0, -corner)
-            texture:SetPoint("BOTTOM" .. point, holder, "BOTTOM" .. point, 0, corner)
-            texture:SetWidth(corner)
-        else
-            texture:SetPoint(point, holder, point, 0, 0)
-            texture:SetSize(corner, corner)
-        end
-        holder.pieces[#holder.pieces + 1] = texture
+-- Places one ring of four lines, `inner` to `outer` pixels outside frame.
+local function placeRing(holder, ring, inner, outer)
+    local frame = holder:GetParent()
+    local i, o = engine.Pixel:Px(inner, frame), engine.Pixel:Px(outer, frame)
+    local top, bottom, left, right = ring[1], ring[2], ring[3], ring[4]
+    for _, line in ipairs(ring) do line:ClearAllPoints() end
+    top:SetPoint("TOPLEFT", frame, "TOPLEFT", -o, o)
+    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", o, i)
+    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -o, -i)
+    bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", o, -o)
+    left:SetPoint("TOPLEFT", frame, "TOPLEFT", -o, i)
+    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -i, -i)
+    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", i, i)
+    right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", o, -i)
+end
+
+local function layoutEdge(holder)
+    placeRing(holder, holder.iron, 0, holder.width)
+    placeRing(holder, holder.line, holder.width, holder.width + 1)
+end
+
+-- Paints the iron ring: its own colour (a target or highlight) or the iron.
+local function paintEdge(holder)
+    local c = holder.tint
+    for side, texture in ipairs(holder.iron) do
+        local shade = c or (side == 1 or side == 3) and Theme.IRON_LIGHT or Theme.IRON_DARK
+        texture:SetColorTexture(shade[1], shade[2], shade[3], shade[4] or 1)
     end
+end
+
+local function buildEdge(frame, width)
+    local holder = CreateFrame("Frame", nil, frame)
+    holder:SetAllPoints(frame)
+    holder:SetFrameLevel(frame:GetFrameLevel() + 1)
+    holder.width, holder.tint = width, false
+    holder.iron, holder.line, holder.pieces = {}, {}, {}
+    for side = 1, 4 do
+        holder.iron[side] = crisp(holder:CreateTexture(nil, "ARTWORK"))
+        holder.line[side] = crisp(holder:CreateTexture(nil, "ARTWORK"))
+        local c = Theme.EDGE_LINE
+        holder.line[side]:SetColorTexture(c[1], c[2], c[3], c[4])
+        holder.pieces[#holder.pieces + 1] = holder.iron[side]
+        holder.pieces[#holder.pieces + 1] = holder.line[side]
+    end
+    paintEdge(holder)
+    layoutEdge(holder)
     return holder
 end
 
@@ -353,21 +370,31 @@ function Theme:EdgesOn()
     return self:IsAurochs() and Appearance:Get(nil, "ironEdges") == true
 end
 
--- Draws (wanted and EdgesOn) or hides frame's iron edge; scale is UI units
--- per texture pixel (default: unit frames' rim, about 4 high; nameplates
--- pass a finer one).
-function Theme:SetEdge(frame, wanted, scale)
+-- Draws (wanted and EdgesOn) or hides frame's iron edge; width is the iron's
+-- thickness in screen pixels (default 2, unit frames; nameplates pass 1).
+function Theme:SetEdge(frame, wanted, width)
     local edge = edgesOf[frame]
     if not (wanted and self:EdgesOn()) then
         if edge then edge:Hide() end
         return false
     end
     if not edge then
-        edge = buildEdge(frame, scale or EDGE_SCALE)
+        edge = buildEdge(frame, width or EDGE_WIDTH)
         edgesOf[frame] = edge
+    elseif width and width ~= edge.width then
+        edge.width = width
+        layoutEdge(edge)
     end
     edge:Show()
     return true
+end
+
+-- Tints frame's iron (r, g, b: a target's gold) or gives it back (nil).
+function Theme:SetEdgeColor(frame, r, g, b)
+    local edge = edgesOf[frame]
+    if not edge then return end
+    edge.tint = r and { r, g, b, 1 } or false
+    paintEdge(edge)
 end
 
 -- frame's iron edge, once drawn (for tests).
@@ -417,3 +444,4 @@ end
 
 engine:On("AppearanceChanged", function(owner) if owner == nil then Theme:Refresh() end end)
 engine:On("ProfileChanged", function() Theme:Refresh() end)
+engine:On("ScaleChanged", function() for _, edge in pairs(edgesOf) do layoutEdge(edge) end end)

@@ -121,9 +121,9 @@ your other choices.
   bull's head on the bar's left end in place of + and R.
 - **Badges on unit frames**: a bull badge after the level in place of +, R,
   R+ and B, on frames without horns (horns already say elite, rare or boss).
-- **Iron edges**: a thin iron rim with riveted corners round every AuroUI
-  unit frame without horns, and a finer one round nameplates, which grow 2
-  pixels taller.
+- **Iron edges**: a crisp dark iron rim round every AuroUI unit frame
+  without horns, and a finer one round nameplates, which grow 2 pixels
+  taller.
 - **Portrait borders**: a thin border round portraits in the unit's metal
   (iron for ordinary units), where no horns frame them.
 - **Bull on empty action buttons**: a faint dark bull behind empty

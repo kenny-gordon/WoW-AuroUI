@@ -311,10 +311,18 @@ end
 assert(border(player) == "Iron" and border(target) == "Iron", "ordinary units: iron borders")
 assert(engine.Appearance:Set(nil, "portraitBorders", false) and not border(player) and not border(target))
 assert(engine.Appearance:Set(nil, "portraitBorders", true) and border(player) == "Iron")
--- Every frame without horns gets an iron edge: the iron ring cut into eight pieces.
+-- Every frame without horns gets an iron edge: crisp lines, iron then black.
 local function edged(frame) local edge = Theme:GetEdge(frame); return edge ~= nil and edge:IsShown() end
 assert(edged(player) and edged(target) and #Theme:GetEdge(player).pieces == 8)
-assert(Theme:GetEdge(player).pieces[1].texture:find("BorderIron$"))
+do
+    local edge = Theme:GetEdge(player)
+    assert(edge.width == 2 and edge.iron[1].colorTexture and edge.iron[1].colorTexture[1] == Theme.IRON_LIGHT[1], "lit top")
+    assert(edge.iron[2].colorTexture[1] == Theme.IRON_DARK[1] and edge.line[1].colorTexture[1] == 0, "shaded bottom, black line")
+    Theme:SetEdgeColor(player, 1, 0.82, 0)
+    assert(edge.iron[2].colorTexture[2] == 0.82, "a tint paints every side")
+    Theme:SetEdgeColor(player)
+    assert(edge.iron[2].colorTexture[1] == Theme.IRON_DARK[1], "and gives the iron back")
+end
 assert(engine.Appearance:Set(nil, "ironEdges", false) and not edged(player))
 assert(engine.Appearance:Set(nil, "ironEdges", true) and edged(player))
 local classify = env.UnitClassification
