@@ -61,7 +61,7 @@ Appearance.defaults = {
     palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
-    theme = "flat", hornFrames = "gold",
+    theme = "flat", hornFrames = "auto",
 }
 Appearance.MIN_OPACITY = 0.35
 local validators = {

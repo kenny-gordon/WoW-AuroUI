@@ -413,7 +413,7 @@ assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
 -- The Aurochs theme: Flat by default; Aurochs draws horn frames round the
 -- frames given them and the Overview's faint bull, both following the theme.
 local Theme = engine.Theme
-assert(Appearance:Get(nil, "theme") == "flat" and Appearance:Get(nil, "hornFrames") == "gold")
+assert(Appearance:Get(nil, "theme") == "flat" and Appearance:Get(nil, "hornFrames") == "auto")
 assert(not Theme:IsAurochs() and Theme:HornColor() == nil)
 assert(not rowInPage("Horn frames").control:IsEnabled(), "horn frames wait for the Aurochs theme")
 assert(not Appearance:Set(nil, "theme", "plaid") and not Appearance:Set(nil, "hornFrames", "bronze"))
@@ -422,14 +422,30 @@ unitFrame:SetSize(260, 60)
 assert(Theme:SetHorns(unitFrame, "RIGHT") == false and Theme:GetHorns(unitFrame) == nil, "nothing drawn in Flat")
 local backdrop = Theme:AddBackdrop(env.CreateFrame("Frame", nil, env.UIParent))
 assert(not backdrop:IsShown() and backdrop.texture == Theme.BACKDROP)
-assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs() and Theme:HornColor() == "gold")
+assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs() and Theme:HornColor() == "iron")
 assert(rowInPage("Horn frames").control:IsEnabled())
 local horns = Theme:GetHorns(unitFrame)
 assert(horns and horns:IsShown() and backdrop:IsShown(), "the theme change draws them")
-assert(horns.pieces[1].texture:find("HornsGold$"))
+assert(horns.pieces[1].texture:find("HornsIron$"), "By unit: iron for an ordinary unit")
+-- By unit: the metal of the unit's classification, as the badges.
+local unitState = { classification = "normal", level = 60 }
+env.UnitClassification = function() return unitState.classification end
+env.UnitLevel = function() return unitState.level end
+unitFrame.unit = "target"
+for classification, file in pairs({ elite = "HornsGold$", rare = "HornsSilver$", rareelite = "HornsMixed$",
+    worldboss = "HornsEmber$", normal = "HornsIron$" }) do
+    unitState.classification = classification
+    Theme:UpdateHorns(unitFrame)
+    assert(horns.pieces[1].texture:find(file), classification)
+end
+unitState.classification, unitState.level = "elite", -1
+Theme:UpdateHorns(unitFrame)
+assert(horns.pieces[1].texture:find("HornsEmber$"), "a ?? level is a boss")
+unitState.classification, unitState.level = "normal", 60
+Theme:UpdateHorns(unitFrame)
 -- The art keeps its shape: it scales with the frame up to its cap, then is
 -- centred; the bottom horn is tucked. The head's side mirrors it.
-for _, color in ipairs({ "gold", "silver", "mixed", "ember" }) do
+for _, color in ipairs({ "iron", "gold", "silver", "mixed", "ember" }) do
     local art = Theme.HORNS[color]
     for _, height in ipairs({ 37, 60, 200 }) do
         local pieces, scale, width, offset = Theme:HornPieces(color, height)

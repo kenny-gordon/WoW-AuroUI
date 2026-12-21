@@ -161,6 +161,8 @@ local function create(info)
         end,
         onUpdate = function(self)
             if self.castBar then engine.CastBar:Update(self.castBar) end
+            -- Horn frames By unit follow the unit's classification.
+            engine.Theme:UpdateHorns(self)
         end,
     })
     frame.castBar = false

@@ -46,8 +46,9 @@ local SPECS = {
         description = "Flat keeps AuroUI's plain surfaces. Aurochs adds the bull art: horn frames round the player, "
             .. "target and focus frames, and a faint bull behind the settings Overview. Experimental." },
     hornFrames = { type = "select", label = "Horn frames",
-        description = "The metal of the horn frames round the player, target and focus frames in the Aurochs "
-            .. "theme. Off keeps the rest of the theme without them." },
+        description = "The horn frames round the player, target and focus frames in the Aurochs theme. By unit "
+            .. "draws iron, and gold, silver, gold and silver or ember for elites, rares, rare elites and bosses, "
+            .. "as the badges. A metal draws that one on every frame. Off keeps the rest of the theme." },
     opacity = { type = "range", label = "Surface opacity", min = Appearance.MIN_OPACITY, max = 1, step = 0.05,
         format = percent,
         description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged; the settings window "

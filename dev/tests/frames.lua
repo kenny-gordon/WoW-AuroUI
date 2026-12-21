@@ -303,6 +303,13 @@ assert(Theme:GetHorns(player) == nil or not Theme:GetHorns(player):IsShown(), "n
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
 assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(target):IsShown() and Theme:GetHorns(focus):IsShown())
 assert(Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(target).side == "RIGHT")
+assert(Theme:GetHorns(player).color == "iron", "By unit: the player's horns are iron")
+local classify = env.UnitClassification
+env.UnitClassification = function(unit) return unit == "target" and "rareelite" or "normal" end
+UnitFrame:Update(target)
+assert(Theme:GetHorns(target).color == "mixed", "the target's follow its classification on update")
+env.UnitClassification = classify
+UnitFrame:Update(target)
 assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
 assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player):IsShown())
 

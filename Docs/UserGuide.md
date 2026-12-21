@@ -105,8 +105,9 @@ with an Appearance section can use the suite's look or their own.
 (experimental) adds bull art: horn frames round the player, target and focus
 frames, a faint bull behind the settings Overview, and bull's-head badges after
 the level on nameplates and unit frames, in place of + and R: gold for elites, silver for rares, silver and gold for rare
-elites, and a crowned ember head for bosses. **Horn frames** picks
-their metal (gold, silver, both, or ember), or Off.
+elites, and a crowned ember head for bosses. **Horn frames** By unit
+(the default) draws iron, and the badge's metal for elites, rares, rare
+elites and bosses; or pick one metal for every frame, or Off.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
 setting scales AuroUI with the rest of the interface. **Blizzard fonts**

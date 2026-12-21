@@ -39,7 +39,11 @@ Theme.HORNS = {
     silver = { file = "HornsSilver", width = 254, height = 204, top = 44, bottom = 171, right = 161 },
     mixed = { file = "HornsMixed", width = 254, height = 205, top = 45, bottom = 172, right = 161 },
     ember = { file = "HornsEmber", width = 254, height = 203, top = 50, bottom = 165, right = 153 },
+    iron = { file = "HornsIron", width = 254, height = 187, top = 40, bottom = 158, right = 164 },
 }
+-- Horn frames "By unit": plain iron, or the metal of the unit's
+-- classification, as the badges.
+Theme.HORNS_BY_CLASSIFICATION = { elite = "gold", rare = "silver", rareelite = "mixed", worldboss = "ember" }
 
 -- Classification badges, 16 x 16 on nameplates and text height on unit
 -- frames, in place of + and R, by unit classification (Ken's mapping): gold
@@ -58,6 +62,8 @@ Appearance.choices.theme = {
     { value = "aurochs", label = "Aurochs" },
 }
 Appearance.choices.hornFrames = {
+    { value = "auto", label = "By unit (iron; gold, silver or ember for elites, rares and bosses)" },
+    { value = "iron", label = "Iron" },
     { value = "gold", label = "Gold" },
     { value = "silver", label = "Silver" },
     { value = "mixed", label = "Gold and silver" },
@@ -69,10 +75,22 @@ function Theme:IsAurochs()
     return Appearance:Get(nil, "theme") == "aurochs"
 end
 
--- The horn metal in effect, or nil when no horn frames are drawn.
-function Theme:HornColor()
+-- The metal for unit's classification: iron for players and normal units.
+function Theme:UnitHorns(unit)
+    if type(unit) ~= "string" then return "iron" end
+    local level = type(UnitLevel) == "function" and engine.SafeNumber(select(2, pcall(UnitLevel, unit)))
+    if level and level < 0 then return "ember" end
+    local classification = type(UnitClassification) == "function"
+        and engine.SafeString(select(2, pcall(UnitClassification, unit)), nil)
+    return classification and self.HORNS_BY_CLASSIFICATION[classification] or "iron"
+end
+
+-- The horn metal in effect (for unit, under By unit), or nil when no horn
+-- frames are drawn.
+function Theme:HornColor(unit)
     if not self:IsAurochs() then return end
     local color = Appearance:Get(nil, "hornFrames")
+    if color == "auto" then return self:UnitHorns(unit) end
     if self.HORNS[color] then return color end
 end
 
@@ -129,7 +147,7 @@ local hornsOf = setmetatable({}, { __mode = "k" })  -- frame -> its horns
 function Theme:SetHorns(frame, side)
     framed[frame] = side
     local horns = hornsOf[frame]
-    local color = side and self:HornColor()
+    local color = side and self:HornColor(frame.unit)
     if not color then
         if horns then horns:Hide() end
         return false
@@ -145,10 +163,18 @@ function Theme:SetHorns(frame, side)
             if horns:IsShown() then layout(horns) end
         end)
     end
-    horns.color, horns.side = color, side
-    layout(horns)
-    horns:Show()
+    if horns.color ~= color or horns.side ~= side or not horns:IsShown() then
+        horns.color, horns.side = color, side
+        layout(horns)
+        horns:Show()
+    end
     return true
+end
+
+-- After a unit frame's unit or classification changed: its horns follow.
+function Theme:UpdateHorns(frame)
+    local side = framed[frame]
+    if side then self:SetHorns(frame, side) end
 end
 
 -- frame's horn frames, once SetHorns has drawn them (for /auro checks and tests).

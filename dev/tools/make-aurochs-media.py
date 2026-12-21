@@ -4,6 +4,8 @@
 # AuroEngine/Theme.lua (HORNS) so the slices there match the art.
 #
 #   horn-frames.png       four horn frames on magenta -> Horns<Color>.tga, 256 x 256
+#   horn-frame-iron.png   the plain iron frame, head on the left (mirrored to
+#                         match the others)          -> HornsIron.tga, 256 x 256
 #   bull-head.jpg         the bull's head             -> Icon.tga, 64 x 64
 #   bull-head-framed.jpg  the head in its stone frame -> Logo.tga, 256 x 256
 #   bull-charging.jpg     the charging bull           -> Backdrop.tga, 512 x 512
@@ -61,15 +63,15 @@ HORNS = ["Gold", "Silver", "Mixed", "Ember"]
 CANVAS = 256
 
 
-def keyed(file):
-    """The four pieces of art on a magenta sheet, keyed out and cropped, in
-    sheet order: top row first, then left to right."""
+def keyed(file, count=4):
+    """The pieces of art on a magenta sheet, keyed out and cropped, in sheet
+    order: top row first, then left to right."""
     image = load(file)
     magenta = np.minimum(image[..., 0], image[..., 2]) - image[..., 1]
     labels, count = ndimage.label(ndimage.binary_closing(magenta < 120, iterations=2))
     sizes = ndimage.sum(np.ones_like(labels), labels, range(1, count + 1))
     pieces = [i + 1 for i, size in enumerate(sizes) if size > 20000]
-    assert len(pieces) == 4, "expected four pieces in %s, found %d" % (file, len(pieces))
+    assert len(pieces) == count, "expected %d pieces in %s, found %d" % (count, file, len(pieces))
     boxes = {i: ndimage.find_objects((labels == i).astype(int))[0] for i in pieces}
     pieces.sort(key=lambda i: (boxes[i][0].start > image.shape[0] / 2, boxes[i][1].start))
     result = []
@@ -100,7 +102,9 @@ def badges():
 
 def horn_frames():
     measures = {}
-    for name, rgba in zip(HORNS, keyed("horn-frames.png")):
+    frames = list(zip(HORNS, keyed("horn-frames.png")))
+    frames.append(("Iron", keyed("horn-frame-iron.png", 1)[0][:, ::-1]))
+    for name, rgba in frames:
         height, width = rgba.shape[:2]
         scale = (CANVAS - 2) / max(width, height)
         size = (round(width * scale), round(height * scale))
@@ -161,7 +165,7 @@ def main():
     write_tga("Logo", square(framed, 0, 0, framed.shape[0], 256))
     write_tga("Backdrop", backdrop())
     badges()
-    for name in HORNS:
+    for name in HORNS + ["Iron"]:
         m = measures[name]
         print("    %s = { width = %d, height = %d, top = %d, bottom = %d, right = %d },"
               % (name.lower(), m["width"], m["height"], m["top"], m["bottom"], m["right"]))

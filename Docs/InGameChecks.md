@@ -214,8 +214,11 @@ New libraries and textures: **restart the game client**.
   target and focus frames at once, the head on each frame's outer side, the
   horns hugging the frame's top and bottom edges. Pet and target of target
   stay plain.
-- [ ] **Horn frames** Gold, Silver, Gold and silver, Ember and Off each
-  restyle the frames at once; it is greyed while Theme is Flat.
+- [ ] **Horn frames** By unit (the default): the player's frame is iron; the
+  target's turns gold, silver, gold and silver or ember on an elite, rare,
+  rare elite or boss as you change targets, iron otherwise.
+- [ ] Iron, Gold, Silver, Gold and silver, Ember and Off each restyle the
+  frames at once; it is greyed while Theme is Flat.
 - [ ] A faint bull shows behind the settings Overview only, and never makes
   the module list hard to read. Other pages stay plain.
 - [ ] The bottom horn runs flat along the frame's bottom edge, clear of the
