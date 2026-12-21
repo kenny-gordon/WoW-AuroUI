@@ -38,9 +38,17 @@ come from this file.
   combat.
 - **Nameplates**: give a kind of mob its own color and size
   (`/auro plates unit`).
+- **Progress bars**: the experience tooltip says how many quests are ready
+  to hand in, not only their experience.
 
 ### Changed
 
+- The Info Panel controls the progress bars it shows (experience,
+  reputation, honor). While any is on, Action Bars' progress bars above the
+  action bars step aside and their settings point to the Info Panel. Both
+  pages now use the same names: "status bars" and "strips" are now
+  **Progress bars**, and the panel's rested and quest experience are two
+  settings. Reputation and honor are on by default along the panel too.
 - Raid tools open beside the group frames instead of over them, and close
   on Escape, after a one-shot button, or after six seconds with the mouse
   away.
@@ -51,6 +59,8 @@ come from this file.
 
 ### Removed
 
+- Action Bars' **Place: Along AuroPanel**. The Info Panel shows its own
+  progress bars instead.
 - Minimap ping names. Forever doesn't tell addons who pinged.
 - Code paths for game functions Forever no longer has.
 

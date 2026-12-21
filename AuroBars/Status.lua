@@ -1,7 +1,8 @@
--- AuroBars' status bars (M7 step 3, answer 2): experience, reputation and
--- honor, stacked above the action bars in the Aurochs layout, or along AuroPanel's
--- edge while AuroPanel is on (PNL-09), and movable in the layout editor. The
+-- AuroBars' progress bars (M7 step 3, answer 2): experience, reputation and
+-- honor, stacked above the action bars and movable in the layout editor. The
 -- values come from the engine's readers (Progress.lua), which AuroPanel shares.
+-- Along the Info Panel, the panel shows its own progress bars: while it does
+-- (panelProgress, Aurochs only), these step aside so the two never double up.
 -- Blizzard's status tracking bars stay parked while AuroBars holds the bars (in
 -- Aurochs they would sit over bar 1 at the screen's bottom centre) and come back
 -- when AuroBars lets go.
@@ -30,10 +31,6 @@ bars.STATUS_FORMATS = {
     { value = "percent", label = "24.7%" },
     { value = "remaining", label = "3,766 to go" },
 }
-bars.STATUS_PLACEMENT = {
-    { value = "bars", label = "Above the action bars" },
-    { value = "panel", label = "Along AuroPanel" },
-}
 
 -- Blizzard's size in Classic and Modern (Blizzard_StatusTrackingBar, Camelot
 -- constants): rows 1192 wide and 17 high, stacked so their borders meet,
@@ -43,24 +40,21 @@ local LOOK = { width = 1192, height = 17, spacing = -1 }
 bars.BLIZZARD_STATUS = LOOK
 
 local holder, rows = nil, {}
-local provider, providerKinds
 local readings = {}
 local hovered = false
 
 local function config() return bars.db.status end
 local function blizzardLook() return engine.Layout:IsBlizzard() end
-local function statusOn() return config().enabled or blizzardLook() end
-bars.StatusOn = function() return statusOn() end
-
--- PNL-09: in Aurochs the bars can run along AuroPanel's inner edge instead,
--- instead. AuroBars publishes progressEdge; AuroPanel calls its
--- LayoutEdge in place of its own strips and counts the height in its inset.
-local function onPanel()
-    if blizzardLook() or not bars.active or bars.released then return false end
-    local cfg = config()
-    return cfg.enabled and cfg.placement == "panel" and engine.Layout:GetShared("panelEdge") ~= nil
+-- Aurochs: the Info Panel shows progress bars of its own; these step aside.
+local function viaPanel()
+    return not blizzardLook() and engine.Layout:GetShared("panelProgress") == true
 end
-bars.StatusOnPanel = function() return onPanel() end
+bars.StatusViaPanel = function() return viaPanel() end
+local function statusOn()
+    if blizzardLook() then return true end
+    return config().enabled and not viaPanel()
+end
+bars.StatusOn = function() return statusOn() end
 
 local function read(kind)
     if kind == "xp" then return Progress:XP() end
@@ -166,10 +160,6 @@ end
 
 local function draw()
     if not holder then return end
-    if onPanel() then
-        for _, kind in ipairs(visible()) do if rows[kind] then fill(rows[kind]) end end
-        return
-    end
     local cfg = config()
     local blizzard = blizzardLook()
     local width, height = bars:StatusSize()
@@ -193,50 +183,6 @@ local function draw()
 end
 bars.DrawStatus = function() draw() end
 
--- Lays the rows along the panel frame, nearest the panel first, outward from
--- its inner edge (below a top panel, above a bottom one). Returns their height.
-local function layoutEdge(_, frame, edge, offset)
-    for _, row in pairs(rows) do row.frame:Hide() end
-    if not onPanel() then return 0 end
-    local height, used = config().height, 0
-    offset = offset or 0
-    local top = edge == "TOP"
-    for _, kind in ipairs(visible()) do
-        local row = rows[kind] or newRow(kind)
-        local px = engine.Pixel:Px(1, frame)
-        row.frame:SetParent(frame)
-        row.frame:ClearAllPoints()
-        if top then
-            row.frame:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(offset + used))
-            row.frame:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -(offset + used))
-        else
-            row.frame:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, offset + used)
-            row.frame:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, offset + used)
-        end
-        row.frame:SetHeight(height)
-        for _, bar in ipairs({ row.rested, row.quest, row.bar }) do inner(bar, row.frame, px) end
-        row.frame:Show()
-        fill(row)
-        used = used + height
-    end
-    return used
-end
-
--- One provider per set of rows: a new table when the set changes, so the
--- shared value changes and AuroPanel lays its edge out again.
-local function publishProvider()
-    if not bars.handle then return end
-    local value
-    if onPanel() then
-        local kinds = table.concat(visible(), ",")
-        if not provider or providerKinds ~= kinds then
-            provider, providerKinds = { replaces = true, LayoutEdge = layoutEdge }, kinds
-        end
-        value = provider
-    end
-    bars.handle:Publish("progressEdge", value)
-end
-bars.PublishStatusEdge = function() publishProvider() end
 bars.StatusRows = function() return rows end
 
 local function ensureHolder()
@@ -261,23 +207,9 @@ function bars:StatusHover(on, frame, row)
     end
     local data = row and readings[row.kind]
     if not data then return end
-    local below = onPanel() and engine.Layout:GetShared("panelEdge") == "TOP"
-    GameTooltip:SetOwner(frame, below and "ANCHOR_BOTTOM" or "ANCHOR_TOP")
+    GameTooltip:SetOwner(frame, "ANCHOR_TOP")
     GameTooltip:ClearLines()
-    if row.kind == "xp" then
-        GameTooltip:AddLine("Level " .. data.level, 1, 1, 1)
-        GameTooltip:AddLine(Progress:Format(data, "both"))
-        GameTooltip:AddLine(Progress:Format(data, "remaining"))
-        if data.rested > 0 then GameTooltip:AddLine("Rested: " .. Progress:Number(data.rested), 0.4, 0.6, 1) end
-        if data.quest > 0 then GameTooltip:AddLine("Quests to hand in: " .. Progress:Number(data.quest), 1, 0.8, 0.3) end
-    elseif row.kind == "reputation" then
-        GameTooltip:AddLine(data.name, 1, 1, 1)
-        GameTooltip:AddLine(data.standing, data.color[1], data.color[2], data.color[3])
-        GameTooltip:AddLine(Progress:Format(data, "both"))
-    else
-        GameTooltip:AddLine("Honor level " .. data.level, 1, 1, 1)
-        GameTooltip:AddLine(Progress:Format(data, "both"))
-    end
+    Progress:Tooltip(GameTooltip, data)
     GameTooltip:Show()
 end
 
@@ -293,7 +225,7 @@ function bars:OnStatusEvent(event, ...)
     if not (self.db and self.active) then return end
     local cfg = config()
     if event == "CHAT_MSG_COMBAT_FACTION_CHANGE" then
-        if cfg.autoWatch then
+        if cfg.autoWatch and statusOn() then
             local faction = Progress:FactionFromMessage(...)
             if faction then Progress:WatchFaction(faction) end
         end
@@ -323,12 +255,12 @@ function bars:StatusEvents()
 end
 
 bars:RegisterExtra("status", {
-    label = "Status bars",
+    label = "Progress bars",
     frame = ensureHolder(),
     config = config,
     size = function() return bars:StatusSize() end,
     shown = function()
-        if not statusOn() or onPanel() then return false end
+        if not statusOn() then return false end
         refresh()
         return #visible() > 0
     end,
@@ -338,15 +270,11 @@ bars:RegisterExtra("status", {
         local holding
         if blizzardLook() then holding = own else holding = bars.active and not bars.released end
         if holding then bars.handle:HideBlizzard("status") else bars.handle:RestoreBlizzard("status") end
-        if onPanel() then
-            refresh()
-            holder:Hide()
-        elseif own then
+        if own then
             draw()
             holder:Show()
         else
             holder:Hide()
         end
-        publishProvider()
     end,
 })

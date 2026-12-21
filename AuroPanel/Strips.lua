@@ -1,15 +1,17 @@
--- AuroPanel's progress strips (PNL-08): experience, reputation and honor,
+-- AuroPanel's progress bars (PNL-08): experience, reputation and honor,
 -- thin bars stacked on the panel's inner edge (below a top panel, above a
 -- bottom one). The values come from the engine's readers (Progress.lua), the
--- same AuroBars uses for its status bars; both are off here by default so the
--- two never double up. Their height is part of the panel's reserved space.
+-- same AuroBars uses for its progress bars above the action bars. The panel
+-- controls the bars it shows: while any is turned on it publishes
+-- panelProgress and AuroBars' bars step aside, so the two never double up.
+-- Their height is part of the panel's reserved space.
 local _, panel = ...
 local engine = AuroEngine
 local Progress, Skin, Media, Pixel = engine.Progress, engine.Skin, engine.Media, engine.Pixel
 
 local KINDS = { "xp", "reputation", "honor" } -- nearest the panel first
 local SETTING = { xp = "stripXP", reputation = "stripReputation", honor = "stripHonor" }
-local LABEL = { xp = "Experience strip", reputation = "Reputation strip", honor = "Honor strip" }
+local LABEL = { xp = "Experience", reputation = "Reputation", honor = "Honor" }
 local COLORS = { rested = { 0.25, 0.5, 1 }, quest = { 1, 0.75, 0.2 }, honor = { 1, 0.55, 0.1 } }
 
 local strips, readings = {}, {}
@@ -68,26 +70,26 @@ local function fill(strip)
         strip.rested:SetMinMaxValues(0, data.max)
         strip.rested:SetValue(math.min(data.max, data.current + (db.stripRested and data.rested or 0)))
         strip.quest:SetMinMaxValues(0, data.max)
-        strip.quest:SetValue(math.min(data.max, data.current + (db.stripRested and data.quest or 0)))
+        strip.quest:SetValue(math.min(data.max, data.current + (db.stripQuestXP and data.quest or 0)))
     end
     strip.text:SetText(text(kind, data))
 end
 
--- PNL-09: AuroBars' status bars placed along the panel (progressEdge). Its
--- provider replaces these strips; AuroBars hides Blizzard's bars itself.
-function panel:EdgeProvider()
-    local provider = engine.Layout:GetShared("progressEdge")
-    if type(provider) == "table" and type(provider.LayoutEdge) == "function" and provider.replaces then
-        return provider
+-- Whether the panel shows progress bars at all: on, in Aurochs, with one
+-- turned on. None in Classic and Modern: AuroBars' bars sit in Blizzard's
+-- place above bar 1 there.
+function panel:ProgressOn()
+    if not (self.db and self.active) or engine.Layout:IsBlizzard() then return false end
+    for _, kind in ipairs(KINDS) do
+        if self.db[SETTING[kind]] then return true end
     end
+    return false
 end
 
--- The strips that show now, nearest the panel first. None in Classic and
--- Modern: AuroBars' status bars sit in Blizzard's place above bar 1 there.
--- None either while AuroBars' bars run along the panel.
+-- The strips that show now, nearest the panel first.
 function panel:VisibleStrips()
     local shown = {}
-    if not (self.db and self.active) or engine.Layout:IsBlizzard() or self:EdgeProvider() then return shown end
+    if not self:ProgressOn() then return shown end
     for _, kind in ipairs(KINDS) do
         if self.db[SETTING[kind]] and readings[kind] then shown[#shown + 1] = kind end
     end
@@ -110,8 +112,8 @@ function panel:ReadStrips()
 end
 
 -- Blizzard's status bars stay hidden while a strip shows the same progress, so the
--- two never double up (AuroBars' status bars are off by default). The engine's
--- Cleaner counts each owner, so AuroBars hiding them too is fine.
+-- two never double up. The engine's Cleaner counts each owner, so AuroBars hiding
+-- them too is fine.
 local function blizzardStatus(hide)
     local handle = panel.handle
     if not handle then return end
@@ -121,16 +123,7 @@ end
 -- Places the strips outward from the panel's inner edge; returns their height.
 function panel:LayoutStrips()
     for _, strip in pairs(strips) do strip.frame:Hide() end
-    local provider = not engine.Layout:IsBlizzard() and self:EdgeProvider()
-    if provider then
-        blizzardStatus(false)
-        local ok, used = pcall(provider.LayoutEdge, provider, self.frame, self:Edge(), 0)
-        if not ok then
-            self:Report({ id = "progressEdge", label = "AuroBars' status bars" }, "layout", used)
-            return 0
-        end
-        return math.max(0, engine.SafeNumber(used, 0))
-    end
+    self.handle:Publish("panelProgress", self:ProgressOn() or nil)
     local shown = self:VisibleStrips()
     blizzardStatus(#shown > 0)
     if #shown == 0 then return 0 end
@@ -181,25 +174,13 @@ function panel:StripHover(kind, frame)
     if not (data and self.db.stripTooltip) then return end
     GameTooltip:SetOwner(frame, self:TooltipAnchor())
     GameTooltip:ClearLines()
-    if kind == "xp" then
-        GameTooltip:AddLine("Level " .. data.level, 1, 1, 1)
-        GameTooltip:AddLine(Progress:Format(data, "both"))
-        GameTooltip:AddLine(Progress:Format(data, "remaining"))
-        if data.rested > 0 then GameTooltip:AddLine("Rested: " .. Progress:Number(data.rested), 0.4, 0.6, 1) end
-        if data.quest > 0 then GameTooltip:AddLine("Quests to hand in: " .. Progress:Number(data.quest), 1, 0.8, 0.3) end
-    elseif kind == "reputation" then
-        GameTooltip:AddLine(data.name, 1, 1, 1)
-        GameTooltip:AddLine(data.standing, data.color[1], data.color[2], data.color[3])
-        GameTooltip:AddLine(Progress:Format(data, "both"))
-    else
-        GameTooltip:AddLine("Honor level " .. data.level, 1, 1, 1)
-        GameTooltip:AddLine(Progress:Format(data, "both"))
-    end
+    Progress:Tooltip(GameTooltip, data)
     GameTooltip:Show()
 end
 
 function panel:HideStrips()
     blizzardStatus(false)
+    if self.handle then self.handle:Publish("panelProgress", nil) end
     for _, strip in pairs(strips) do
         if GameTooltip:GetOwner() == strip.frame then GameTooltip:Hide() end
         strip.frame:Hide()

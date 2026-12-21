@@ -676,7 +676,7 @@ added `AuroBars\Buttons.lua`: a new file, so restart the client once.
   toggles are greyed while it is set. Clearing it brings the rules back.
 - [ ] Changed in combat, the paging applies when combat ends.
 
-### Status bars, menus and fading (step 3)
+### Progress bars, menus and fading (step 3)
 
 New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
 `Progress.lua`): restart the client once.
@@ -684,15 +684,16 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
 - [ ] Below the level cap: a purple experience bar above the action bars (your
   class color with **Class-colored experience**),
   rested experience lighter blue behind it. Watch a faction: a reputation
-  bar above it, in its standing's color. Blizzard's own status bars are
+  bar above it, in its standing's color. Blizzard's own tracking bars are
   gone, and AuroFrames' bottom frames sit above AuroBars' bars.
-- [ ] Hover a bar: the text and a tooltip (level, to go, rested, quests to
-  hand in). **Text** Always and each **Text format**.
+- [ ] Hover a bar: the text and a tooltip (level, to go, rested, and how
+  many quests are ready to hand in with their experience, e.g. "3 quests to
+  hand in: 26,900"). **Text** Always and each **Text format**.
 - [ ] Gain experience: the bar moves without a reload. Hand in a quest that
   levels you: a short flash.
 - [ ] **Follow your latest reputation**: kill a mob of
   another faction; the reputation bar switches to it.
-- [ ] Turn off **Show status bars**: nothing of AuroBars' shows, and Blizzard's
+- [ ] Turn off **Show progress bars**: nothing of AuroBars' shows, and Blizzard's
   bars stay hidden (they would sit over bar 1 at the bottom centre).
 - [ ] Blizzard's micro menu and bag bar sit in the bottom right corner and
   no longer cover bar 1. `/auro unlock`: both move; **Micro menu scale**
@@ -703,13 +704,13 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
 - [ ] Bar 2 **Fade** On mouseover, Faded opacity 0: it fades after a
   moment; hovering it brings it back, and its keys and clicks work while
   faded. Pick up a spell: every faded bar shows. In combat or on mouseover:
-  it shows as combat starts. Fade the status bars and the micro menu too.
+  it shows as combat starts. Fade the progress bars and the micro menu too.
 - [ ] **Free bag slots on the backpack**: the backpack shows the free slot
   count.
 - [ ] `/auro bars bind` (and the Quick Keybind button): Blizzard's Quick
   Keybind mode opens and binds AuroBars' buttons; in combat it says to wait.
 - [x] (build 71542) `/auro bars disable`: Blizzard's bars, buttons, micro menu, bag bar
-  and status bars all come back without a reload.
+  and tracking bars all come back without a reload.
 
 ## M8: AuroClick
 
@@ -830,9 +831,9 @@ on from its page under Interface, or `/auro panel enable`.
 
 - [ ] Turn AuroPanel on: a flat bar across the bottom of the screen (the
   Aurochs layout) with Zone, Friends, Guild, Gold, Bags, Durability,
-  Performance and Time, and the experience strip above it; a hunter also
+  Performance and Time, and the experience bar above it; a hunter also
   sees Ammo, a warlock Soul shards. In Classic and Modern the panel sits on
-  the top edge and the strips stay hidden (AuroBars' status bars show progress).
+  the top edge and its progress bars stay hidden (Action Bars' show progress).
 - [ ] Reserved space: AuroBars' bars (if on) and every AuroUI frame anchored
   to the bottom edge sit above the bar and strip, not under them, 44 up.
   Chat stays where it is. Turn Reserve space off: they go
@@ -864,7 +865,7 @@ on from its page under Interface, or `/auro panel enable`.
 - [ ] `/auro panel feeds` with a LibDataBroker addon (Details, a broker
   plugin): tick a feed; it shows on the bar, updates, and its tooltip and
   click work. `/reload`: it is still there.
-- [ ] Turn on the Experience strip: a thin bar hangs under the panel, the
+- [ ] Turn on Progress bars > Experience: a thin bar hangs under the panel, the
   frames below move down by its height, and hovering it shows level, rested
   and quest experience.
 - [ ] In combat change the bar height: the bar resizes at once; the frames
@@ -878,21 +879,21 @@ on from its page under Interface, or `/auro panel enable`.
 - [ ] Taint: after a session with AuroPanel on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
 
-### Status bars along the panel (PNL-09)
+### Who controls the progress bars (PNL-09)
 
-- [ ] In Aurochs: AuroBars > Status bars on, Place Along AuroPanel.
-  AuroBars' bars run along the panel's inner edge in place of its strips,
-  the frames beside the panel move by their height, the panel's strip
-  settings are greyed with a reason, and Blizzard's status bars stay hidden.
-  Turning AuroPanel off puts them back above the action bars.
-- [ ] Turn AuroPanel off (the Aurochs default with Show status bars on): AuroBars'
-  experience and reputation bars sit above the top action bar row, flat, at
-  bar 1's width, and nothing overlaps the buttons. No Blizzard status bar
-  shows at the bottom centre. Turn AuroPanel on again: the bars move onto the
-  panel's edge, the stack closes up, and back again without a reload.
-- [ ] An Aurochs profile from before this (Show status bars off): the bars are
-  on after the first load, along AuroPanel when it is on. Turn them off: they
-  stay off after a reload.
+- [ ] In Aurochs with the Info Panel on and Progress bars > Experience on:
+  the experience bar runs along the panel and none shows above the action
+  bars. Action Bars > Progress bars are greyed with "The Info Panel shows the
+  progress bars"; the Info Panel's own settings all work. Both pages use the
+  same names (Experience, Rested experience, Quest experience, Reputation,
+  Honor, Text, Text format, Bar height).
+- [ ] Turn off every Info Panel progress bar (or the Info Panel itself):
+  Action Bars' progress bars come back above the action bars, flat, at bar
+  1's width, without a reload, and their settings work again. No Blizzard
+  tracking bar shows at the bottom centre.
+- [ ] A profile from before this (Action Bars' bars placed Along AuroPanel):
+  after the first load the Info Panel shows its own progress bars with its
+  own settings, and Action Bars has no Place setting.
 
 ## M11: AuroChat
 
@@ -1572,10 +1573,10 @@ Take a 1920x1080 screenshot of Blizzard's Modern (AuroUI off) and one of
 - [ ] The experience and reputation bars sit above bar 1 at Blizzard's place
   and width (about x 365 to 1540), as AuroUI's flat rows. Blizzard's own
   tracking bars stay hidden.
-- [ ] AuroPanel sits on the top edge with no strips. The minimap is in the
+- [ ] AuroPanel sits on the top edge with no progress bars. The minimap is in the
   top right corner and the buffs and debuffs left of it, as in Aurochs, both
   just below the panel. Move the map with /auro unlock: the boxes follow.
-  `/auro layout aurochs` puts the panel back on the bottom with its strip.
+  `/auro layout aurochs` puts the panel back on the bottom with its progress bar.
 - [ ] Chat: the window is at x 35 to 335, y 760 to 960 (300 x 170; Classic
   300 x 120), clear of bar 2, the stance row and Modern's player frame. The voice and chat menu buttons are shown in Blizzard's column
   at x about 15. Aurochs puts the window back at 380 x 80 with the buttons in
@@ -1591,9 +1592,9 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
 
 - [ ] AuroBars: set a bar's **Opacity** to 50%: it shows half see-through;
   with fading on it fades below that and comes back to 50%, not 100%.
-- [ ] **Class-colored experience** on AuroBars' status bars and on
-  AuroPanel's strip: the experience bar takes your class color; off gives
-  purple back. Level up: the strip flashes.
+- [ ] **Class-colored experience** on Action Bars' and the Info Panel's
+  progress bars: the experience bar takes your class color; off gives
+  purple back. Level up: the bar flashes.
 - [ ] Appearance > Readability: pick Compact, read the preview note, press
   **Apply preset** and confirm: the frames, bags, meter and bar text get
   smaller. Comfortable (default) puts them back. Cancel changes nothing.

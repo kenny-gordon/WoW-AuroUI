@@ -9,8 +9,7 @@
 --   panelClock    true      AuroPanel shows the time (AuroMaps hides its clock)
 --   panelAddons   true      AuroPanel shows the addon menu (AuroMaps may hide its button)
 --   panelEdge     "TOP"|"BOTTOM"  the screen edge AuroPanel sits on
---   progressEdge  table     AuroBars hands its XP and reputation bars to AuroPanel:
---                           { replaces = true, LayoutEdge(self, frame, edge, offset) -> height }
+--   panelProgress true      AuroPanel shows progress bars (AuroBars' step aside in Aurochs)
 --   minimapLeft   number    AuroMaps: the map's left edge, UIParent units from the left
 --   minimapAddons "panel"   AuroMaps wants Blizzard's addon menu in AuroPanel
 --   bagToggle     function  AuroBags: toggles its bag window (AuroPanel's Bags readout)

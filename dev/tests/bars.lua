@@ -737,11 +737,11 @@ state.xp = secret
 assert(Progress:XP() == nil, "restricted experience reads as nothing")
 state.xp = 500
 
--- The status bars, on by default in Aurochs: AuroBars owns them (AuroPanel's strips step aside
--- while they run along it). Panel off here, so experience and reputation sit above the stack
--- (honor waits for the level cap).
-assert(bars.db.status.enabled and bars.db.status.placement == "panel")
-assert(not engine.Layout:IsBlizzard() and not engine.Layout:GetShared("panelEdge"))
+-- The progress bars, on by default above the stack in Aurochs (they step aside while the
+-- Info Panel shows its own). Panel off here, so experience and reputation sit above the
+-- stack (honor waits for the level cap).
+assert(bars.db.status.enabled and bars.db.status.placement == nil)
+assert(not engine.Layout:IsBlizzard() and not engine.Layout:GetShared("panelProgress"))
 local function fire(event, ...)
     for _, frame in ipairs(created) do
         if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
@@ -797,27 +797,26 @@ assert(#shownStatus == 2 and shownStatus[1] == "reputation" and shownStatus[2] =
 state.level = 20
 fire("PLAYER_LEVEL_UP")
 regen()
--- PNL-09: placed along AuroPanel, the rows leave the stack and AuroPanel lays them out.
-set("status.placement", "panel")
-assert(engine.Layout:GetShared("progressEdge") == nil and status:IsShown(), "no panel: above the bars still")
-engine.Layout:Publish("AuroPanel", "panelEdge", "BOTTOM")
+-- The Info Panel showing progress bars of its own: these step aside, and their settings
+-- point there. The panel's bars gone: back above the stack.
+set("status.autoWatch", true)
+engine.Layout:Publish("AuroPanel", "panelProgress", true)
 regen()
-local edge = engine.Layout:GetShared("progressEdge")
-assert(type(edge) == "table" and edge.replaces and not status:IsShown(), "handed to the panel")
+assert(not status:IsShown() and #bars:VisibleStatus() == 0, "the panel shows them")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30), "no room taken above the bars")
 assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"), "Blizzard's stay hidden")
-local panelFrame = client.widget("Frame", nil, env.UIParent)
-assert(edge:LayoutEdge(panelFrame, "BOTTOM", 0) == 10 + 10, "two rows, nearest the panel first")
-local edgeRow = bars.StatusRows().xp.frame
-assert(edgeRow:GetParent() == panelFrame and edgeRow.points[1][1] == "BOTTOMLEFT" and edgeRow.points[1][5] == 0)
-assert(bars.StatusRows().reputation.frame.points[1][5] == 10)
-assert(edge:LayoutEdge(panelFrame, "TOP", 0) == 20 and edgeRow.points[1][1] == "TOPLEFT", "below a top panel")
-engine.Layout:Publish("AuroPanel", "panelEdge", nil)
+fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Darnassus increased by 250.")
+assert(state.watched == "Stormwind", "the panel follows reputation, not AuroBars")
+local statusToggle
+for _, entry in ipairs(engine.modules.AuroBars.options.settings) do
+    if entry.key == "status.enabled" then statusToggle = entry end
+end
+assert(statusToggle.disabled() and statusToggle.disabledReason:find("Info Panel"), "its settings point to the panel")
+engine.Layout:Publish("AuroPanel", "panelProgress", nil)
+assert(not statusToggle.disabled())
+set("status.autoWatch", false)
 regen()
-assert(engine.Layout:GetShared("progressEdge") == nil and status:IsShown(), "the panel off: back above the bars")
-assert(edgeRow:GetParent() == status and at("status").y == 24 + 168 + 36 + 30 + 6, "re-placed in the stack")
-assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"), "still parked")
-set("status.placement", "bars")
+assert(status:IsShown() and at("status").y == 24 + 168 + 36 + 30 + 6, "back in the stack")
 
 -- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
 -- bag bar at 0.6 at the bottom right, the micro menu 13 above it. Placement is
@@ -1176,12 +1175,10 @@ saved.bags = nil
 fixed = bars:Repair(saved)
 assert(saved.status.height == 10 and saved.micro.scale == 1 and saved.bars["2"].fade == "never")
 assert(saved.status.text == "hover" and saved.fadeIn == 0.2 and saved.bags.enabled == true and #fixed == 6)
--- A profile from before AuroBars owned the status bars: on, along AuroPanel. Once only.
-saved.statusOwned, saved.status.enabled, saved.status.placement = nil, false, "bars"
-assert(#bars:Repair(saved) == 0 and saved.status.enabled and saved.status.placement == "panel")
-saved.status.enabled = false
-bars:Repair(saved)
-assert(saved.status.enabled == false, "a choice made since the upgrade stays")
+-- A profile from when the bars could run along AuroPanel: the old choice is dropped, the rest kept.
+saved.statusOwned, saved.status.enabled, saved.status.placement = true, false, "panel"
+assert(#bars:Repair(saved) == 0 and saved.status.placement == nil and saved.statusOwned == nil)
+assert(saved.status.enabled == false, "a choice made stays")
 -- A profile from before the micro menu and bag bar used their own size: Match bar 1's buttons off. Once only.
 saved.menuOwned, saved.menuMatch = nil, true
 bars:Repair(saved)

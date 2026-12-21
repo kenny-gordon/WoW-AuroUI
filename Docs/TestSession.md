@@ -139,7 +139,7 @@ Unit Frames is already on from step 5.
 - `/auro bars disable`: Blizzard's bars, micro menu, bag bar and status
   bars come back with no reload. Turn it on again.
 - Tick in: Buttons (Flat, out of range, cooldown, disable), Bar 1 paging
-  (defaults), Status bars (first, hover), M2 (first, click), R1 (combat
+  (defaults), Progress bars (first, hover), M2 (first, click), R1 (combat
   paging).
 
 ### Step 8. Tooltips (5 minutes)
