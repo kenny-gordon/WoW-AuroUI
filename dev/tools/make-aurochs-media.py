@@ -7,6 +7,7 @@
 #   bull-head.jpg         the bull's head             -> Icon.tga, 64 x 64
 #   bull-head-framed.jpg  the head in its stone frame -> Logo.tga, 256 x 256
 #   bull-charging.jpg     the charging bull           -> Backdrop.tga, 512 x 512
+#   head-badges.png       four heads on magenta       -> Badge<Color>.tga, 32 x 32 (nameplates)
 #
 # Usage: python3 dev/tools/make-aurochs-media.py   (needs Pillow, NumPy, SciPy)
 import os
@@ -60,18 +61,19 @@ HORNS = ["Gold", "Silver", "Mixed", "Ember"]
 CANVAS = 256
 
 
-def horn_frames():
-    image = load("horn-frames.jpg")
+def keyed(file):
+    """The four pieces of art on a magenta sheet, keyed out and cropped, in
+    sheet order: top row first, then left to right."""
+    image = load(file)
     magenta = np.minimum(image[..., 0], image[..., 2]) - image[..., 1]
     labels, count = ndimage.label(ndimage.binary_closing(magenta < 120, iterations=2))
     sizes = ndimage.sum(np.ones_like(labels), labels, range(1, count + 1))
     pieces = [i + 1 for i, size in enumerate(sizes) if size > 20000]
-    assert len(pieces) == 4, "expected four horn frames, found %d" % len(pieces)
+    assert len(pieces) == 4, "expected four pieces in %s, found %d" % (file, len(pieces))
     boxes = {i: ndimage.find_objects((labels == i).astype(int))[0] for i in pieces}
-    # Top row first, then left to right.
     pieces.sort(key=lambda i: (boxes[i][0].start > image.shape[0] / 2, boxes[i][1].start))
-    measures = {}
-    for name, piece in zip(HORNS, pieces):
+    result = []
+    for piece in pieces:
         mask = ndimage.binary_dilation(labels == piece, iterations=3)
         box = ndimage.find_objects(mask.astype(int))[0]
         alpha = (np.clip((CLEAR - magenta) / (CLEAR - OPAQUE), 0, 1) * mask)[box]
@@ -83,7 +85,22 @@ def horn_frames():
         rgb[..., 0] -= spill
         rgb[..., 2] -= spill
         rgb[alpha < 0.05] = 0
-        rgba = np.dstack([rgb, alpha * 255])
+        result.append(np.dstack([rgb, alpha * 255]))
+    return result
+
+
+def badges():
+    for name, rgba in zip(HORNS, keyed("head-badges.png")):
+        height, width = rgba.shape[:2]
+        side = max(width, height)
+        square = np.zeros((side, side, 4), np.float32)
+        square[(side - height) // 2:(side - height) // 2 + height, (side - width) // 2:(side - width) // 2 + width] = rgba
+        write_tga("Badge" + name, resize(square, (32, 32)))
+
+
+def horn_frames():
+    measures = {}
+    for name, rgba in zip(HORNS, keyed("horn-frames.jpg")):
         height, width = rgba.shape[:2]
         scale = (CANVAS - 2) / max(width, height)
         size = (round(width * scale), round(height * scale))
@@ -153,6 +170,7 @@ def main():
     framed = load("bull-head-framed.jpg")
     write_tga("Logo", square(framed, 0, 0, framed.shape[0], 256))
     write_tga("Backdrop", backdrop())
+    badges()
     for name in HORNS:
         m = measures[name]
         print("    %s = { width = %d, height = %d, top = %d, bottom = %d, right = %d, bandTop = %d, bandBottom = %d },"

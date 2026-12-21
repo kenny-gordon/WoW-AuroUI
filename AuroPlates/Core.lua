@@ -352,7 +352,8 @@ local settings = {
 
     { type = "header", label = "Indicators" },
     toggle("showLevelBadge", "Level and classification",
-        "The level beside the name in its difficulty color: + elite, R rare, ?? boss."),
+        "The level beside the name in its difficulty color: + elite, R rare, ?? boss. The Aurochs "
+            .. "theme shows a bull's-head badge instead: gold elite, silver rare, both for rare elite, ember boss."),
     toggle("showQuestMarker", "Quest marker", "Marks units the client says are quest objectives."),
     toggle("showRaidTarget", "Raid markers", "The skull, cross and other raid markers above the plate."),
     toggle("showPrediction", "Health prediction",
@@ -504,6 +505,8 @@ for _, entry in ipairs({
 
 engine:On("MediaChanged", function() if plates.active then plates:Restyle() end end)
 engine:On("ScaleChanged", function() if plates.active then plates:Restyle() end end)
+-- The Aurochs theme's badges come and go with the theme.
+engine:On("AppearanceChanged", function(owner) if plates.active and owner == nil then plates:Restyle() end end)
 
 local function registerEvents()
     local function onUnit(event, unit) plates:OnUnitEvent(event, unit) end

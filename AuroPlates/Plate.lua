@@ -74,6 +74,9 @@ local function create(base)
     frame.nameText = text(top)
     frame.valueText = text(top)
     frame.levelText = text(top)
+    -- The Aurochs theme's head badge for elites, rares and bosses.
+    frame.badge = top:CreateTexture(nil, "OVERLAY")
+    frame.badge:Hide()
     frame.titleText = text(top)
     frame.titleText:SetTextColor(0.8, 0.8, 0.8)
     local hover = top:CreateTexture(nil, "ARTWORK")
@@ -241,6 +244,11 @@ local function arrange(frame)
     frame.levelText:ClearAllPoints()
     frame.levelText:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
     frame.levelText:SetShown(frame.levelShown)
+    local badge, size = frame.badge, px(engine.Theme.BADGE_SIZE, frame)
+    badge:ClearAllPoints()
+    badge:SetSize(size, size)
+    badge:SetPoint("LEFT", frame.levelShown and frame.levelText or name, "RIGHT", px(2, frame), 0)
+    badge:SetShown(frame.badgeShown and not frame.nameOnly)
     frame.valueText:ClearAllPoints()
     frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
     frame.titleText:ClearAllPoints()
@@ -280,15 +288,19 @@ end
 
 local function updateLevel(frame)
     local db, unit = plates.db, frame.unit
-    local label, r, g, b = "", 1, 1, 1
+    local label, r, g, b, badge = "", 1, 1, 1, nil
     if db.showLevelBadge then
         local level = call(type(UnitEffectiveLevel) == "function" and UnitEffectiveLevel or UnitLevel, unit)
         local classification = call(UnitClassification, unit)
         if type(level) ~= "number" then level = nil end
-        if classification == "worldboss" or (level and level < 0) then
+        local boss = classification == "worldboss" or (level and level < 0)
+        -- The Aurochs theme draws a head badge in place of + and R. Blizzard's
+        -- PvP classification art wins over both.
+        if not frame.pvpClassification then badge = engine.Theme:Badge(boss and "boss" or classification) end
+        if boss then
             label, r, g, b = "??", 1, 0.2, 0.2
         elseif level and level > 0 then
-            label = tostring(level) .. (frame.pvpClassification and "" or SUFFIX[classification] or "")
+            label = tostring(level) .. ((frame.pvpClassification or badge) and "" or SUFFIX[classification] or "")
             if frame.attackable then
                 local color = call(GetCreatureDifficultyColor, level) or call(GetQuestDifficultyColor, level)
                 if type(color) == "table" then
@@ -300,6 +312,8 @@ local function updateLevel(frame)
     end
     frame.levelText:SetText(label)
     frame.levelText:SetTextColor(r, g, b)
+    if badge then frame.badge:SetTexture(badge) end
+    frame.badgeShown = badge ~= nil
     -- Blizzard's level difference icon stays while the overlay shows no level.
     frame.levelShown = label ~= "" and not frame.nameOnly
 end

@@ -103,7 +103,9 @@ with an Appearance section can use the suite's look or their own.
 
 **Theme** at the top is Flat by default: plain surfaces, no art. **Aurochs**
 (experimental) adds bull art: horn frames round the player, target and focus
-frames, and a faint bull behind the settings Overview. **Horn frames** picks
+frames, a faint bull behind the settings Overview, and bull's-head badges on
+nameplates: gold for elites, silver for rares, silver and gold for rare
+elites, and a crowned ember head for bosses. **Horn frames** picks
 their metal (gold, silver, both, or ember), or Off.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one

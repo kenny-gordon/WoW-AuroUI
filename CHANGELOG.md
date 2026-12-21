@@ -13,7 +13,8 @@ come from this file.
     settings title and the welcome window.
   - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
     frames round the player, target and focus frames, in gold, silver, both
-    or ember, and a faint bull behind the settings Overview.
+    or ember, a faint bull behind the settings Overview, and bull's-head
+    badges on elite, rare, rare elite and boss nameplates.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

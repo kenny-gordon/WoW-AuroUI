@@ -220,7 +220,11 @@ New libraries and textures: **restart the game client**.
   the module list hard to read. Other pages stay plain.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
   only the spine above the bottom horn grows.
-- [ ] Back to **Flat**: every horn and the bull are gone without a reload.
+- [ ] Nameplates (AuroPlates on, Level and classification on): a 16 x 16 head
+  badge after the level, in place of + and R. Gold on elites, silver on rares,
+  silver with gold horns on rare elites, the crowned ember head on world and
+  raid bosses (??). Normal mobs and players have none.
+- [ ] Back to **Flat**: every horn, badge and the bull are gone without a reload.
 
 ### Blizzard fonts (ENG-92)
 

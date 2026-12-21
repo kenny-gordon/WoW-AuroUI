@@ -4,8 +4,9 @@
 -- addon compartment, the settings title bar and the welcome window. The
 -- Appearance page's Theme setting picks Flat (the default: plain surfaces, no
 -- art) or Aurochs, which adds horn frames round the player, target and focus
--- frames (Horn frames picks their metal, or Off) and a faint charging bull
--- behind the settings Overview.
+-- frames (Horn frames picks their metal, or Off), a faint charging bull
+-- behind the settings Overview, and head badges on elite, rare and boss
+-- nameplates (AuroPlates).
 --
 -- Horn frames: each texture is one frame drawn as a bracket opening to the
 -- left, the bull's head at its right. HORNS gives, in texture pixels, the
@@ -41,6 +42,17 @@ Theme.HORNS = {
         bandTop = 142, bandBottom = 154 },
 }
 
+-- Nameplate badges, 16 x 16, by unit classification (Ken's mapping): gold
+-- for elites, silver for rares, silver with gold horns for rare elites, the
+-- crowned ember head for world and raid bosses.
+Theme.BADGES = {
+    elite = MEDIA .. "BadgeGold",
+    rare = MEDIA .. "BadgeSilver",
+    rareelite = MEDIA .. "BadgeMixed",
+    worldboss = MEDIA .. "BadgeEmber",
+}
+Theme.BADGE_SIZE = 16
+
 Appearance.choices.theme = {
     { value = "flat", label = "Flat" },
     { value = "aurochs", label = "Aurochs" },
@@ -62,6 +74,14 @@ function Theme:HornColor()
     if not self:IsAurochs() then return end
     local color = Appearance:Get(nil, "hornFrames")
     if self.HORNS[color] then return color end
+end
+
+-- The badge texture for a unit classification ("elite", "rare", "rareelite",
+-- "worldboss"; "boss" for a ?? level), or nil: none in Flat, or for others.
+function Theme:Badge(classification)
+    if not self:IsAurochs() or type(classification) ~= "string" then return end
+    if classification == "boss" then classification = "worldboss" end
+    return self.BADGES[classification]
 end
 
 -- The pieces' places for a frame of height h: { texture top, texture bottom,
