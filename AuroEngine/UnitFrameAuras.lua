@@ -78,7 +78,7 @@ function UnitFrame:PlaceAuraRow(frame)
     local row, state = frame.auraRow, frame.auro
     if not row or inside(frame) or not state.cfg then return end
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailRoom(frame)))
+    row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailRoom(frame) + engine.Theme:EdgeRoom(frame)))
 end
 
 -- The detail row's room under this frame now: none while it is empty.
@@ -237,7 +237,7 @@ local function configureRows(frame)
         local columns, rows
         size, columns, rows, height = UnitFrame:AuraGeometry(state.cfg, state.shared)
         line = columns * (size + GAP) - GAP
-        row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailRoom(frame)))
+        row:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -(GAP + UnitFrame:DetailRoom(frame) + engine.Theme:EdgeRoom(frame)))
         row:SetSize(line, height)
     end
     row:Show()

@@ -406,6 +406,14 @@ function Theme:SetEdgeColor(frame, r, g, b)
     paintEdge(edge)
 end
 
+-- How far frame's iron edge reaches past its sides (0 when none shows), so
+-- what hangs below a frame (auras, the detail row) clears it.
+function Theme:EdgeRoom(frame)
+    local edge = edgesOf[frame]
+    if not (edge and edge:IsShown()) then return 0 end
+    return engine.Pixel:Px(edge.width + 1, frame)
+end
+
 -- frame's iron edge, once drawn (for tests).
 function Theme:GetEdge(frame) return edgesOf[frame] end
 

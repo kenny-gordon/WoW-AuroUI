@@ -33,7 +33,13 @@ function UnitFrame:UpdatePortrait(frame)
     local portrait = frame.portrait
     if engine.Theme then
         engine.Theme:UpdateBorder(frame)
-        engine.Theme:UpdateEdge(frame)
+        local edged = engine.Theme:UpdateEdge(frame)
+        -- Horns come and go with the unit: what hangs below follows the rim.
+        local state = frame.auro
+        if state and edged ~= state.edged then
+            state.edged = edged
+            self:PlaceBelow(frame)
+        end
     end
     if not portrait or not option(frame, "showPortrait") then return end
     local ok, result = pcall(SetPortraitTexture, portrait, frame.unit)
@@ -478,6 +484,18 @@ local function build(frame)
 end
 
 
+-- The detail row and auras under the frame, clear of its iron rim.
+function UnitFrame:PlaceBelow(frame)
+    local text = frame.detailText
+    if text then
+        local drop = -1 - (engine.Theme and engine.Theme:EdgeRoom(frame) or 0)
+        text:ClearAllPoints()
+        text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, drop)
+        text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, drop)
+    end
+    if self.PlaceAuraRow and frame.auraRow then self:PlaceAuraRow(frame) end
+end
+
 local function configure(frame)
     if not frame.detailText then build(frame) end
     local size = option(frame, "textSize")
@@ -487,13 +505,12 @@ local function configure(frame)
     UnitFrame:StyleText(frame, frame.feedback.text, size + 4)
     local right = option(frame, "portraitSide") == "RIGHT"
     text:ClearAllPoints()
-    text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -1)
-    text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -1)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
+    UnitFrame:StyleText(frame, frame.levelBadge.text, math.max(8, size - 1))
+    UnitFrame:PlaceBelow(frame)
     -- The level badge on the portrait's bottom outer corner (the icons take
     -- the inner one).
     local badge = frame.levelBadge
-    UnitFrame:StyleText(frame, badge.text, math.max(8, size - 1))
     badge:ClearAllPoints()
     if frame.portrait then
         local corner = right and "BOTTOMRIGHT" or "BOTTOMLEFT"
