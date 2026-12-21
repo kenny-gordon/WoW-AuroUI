@@ -549,10 +549,13 @@ assert(partyPets.hidden)
 local bossBox = env.AuroFramesBoss
 assert(bossBox and not bossBox.hidden and bossBox.points[1][1] == "TOP" and bossBox.points[1][3] == "TOP"
     and bossBox.points[1][4] == 0 and bossBox.points[1][5] == -122)
--- Classic and Modern: under the arrow and Blizzard's breath timers (which sit
--- just under the arrow too); then back to Aurochs.
+-- Classic and Modern: under Blizzard's breath timers and clear of the raid
+-- (both show in a raid boss fight); then back to Aurochs.
 for _, name in ipairs({ "classic", "modern" }) do
     assert(engine.Layout:ApplyLayout(name) and bossBox.points[1][5] == -184, name .. ": under the timers")
+    local raidBox = env.AuroFramesRaid
+    assert(bossBox.points[1][1] == "TOPLEFT" and raidBox.points[1][1] == "TOPLEFT"
+        and bossBox.points[1][4] >= raidBox.points[1][4] + raidBox.width + 20, name .. ": right of the raid")
     assert(env.AuroFramesMirrorTimers == nil or env.AuroFramesMirrorTimers.points[1][5] == -118)
 end
 assert(engine.Layout:ApplyLayout("aurochs") and bossBox.points[1][5] == -122)

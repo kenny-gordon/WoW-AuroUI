@@ -114,14 +114,15 @@ for _, info in ipairs(frames.groups) do info.group = true end
 -- at the top left (the party's spot in the capture; the raid shares it, as only
 -- one shows). Blizzard lists main tanks inside the raid, so AuroUI's row sits
 -- under the raid, clear of the party column. Bosses were not captured (Blizzard
--- places them at runtime): their row keeps the top centre, under the arrow and
--- the breath timers, until L5 can give them Blizzard's column.
+-- places them at runtime): their row starts just right of the raid's default
+-- width (five 104-wide cells), as both show in a raid boss fight, under the
+-- breath timers.
 for _, name in ipairs({ "classic", "modern" }) do
     local spots = frames.layouts[name]
     spots.party = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 22, y = -147 }
     spots.raid = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 22, y = -147 }
     spots.maintank = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 170, y = -489 }
-    spots.boss = { point = "TOP", relPoint = "TOP", x = 0, y = -184 }
+    spots.boss = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 600, y = -184 }
 end
 
 -- The header's point for each party growth, the direction of each step, and
