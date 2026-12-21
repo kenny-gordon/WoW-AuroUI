@@ -829,6 +829,11 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   stops short of the icons. `/auro unlock`: the mover covers the map and
   the strip, and the strip stays on screen in the top-right corner. Turn it
   off: everything goes back inside the map's top edge.
+- [ ] Header strip position Below the map: the strip and everything on it
+  move under the map; the map's top stays where it was. Player coordinates
+  on (either position): they show as a second line on the strip, under the
+  zone name, and the strip grows to fit. `/auro unlock`: the mover still
+  covers the map and the strip.
 - [ ] Show buttons on mouseover: the four icons are hidden; pointing at the
   map or the strip shows them, and they go again shortly after the pointer
   leaves (not while the drawer is open). The zone name stays.

@@ -23,7 +23,9 @@ local PRECISION = {
     { value = 0, label = "None (45, 62)" }, { value = 1, label = "One (45.3, 62.1)" },
     { value = 2, label = "Two (45.31, 62.08)" },
 }
-local CHOICES = { clockMode = CLOCK_MODES, addonButton = ADDON_BUTTON, coordsPrecision = PRECISION }
+local HEADER_SIDES = { { value = "top", label = "Above the map" }, { value = "bottom", label = "Below the map" } }
+local CHOICES = { clockMode = CLOCK_MODES, addonButton = ADDON_BUTTON, coordsPrecision = PRECISION,
+    headerSide = HEADER_SIDES }
 
 local function copyPosition(position)
     return { point = position.point, relPoint = position.relPoint, x = position.x, y = position.y }
@@ -34,8 +36,8 @@ local defaults = {
     managePosition = true, position = copyPosition(maps.DEFAULT_POSITION),
     square = true, border = true, customSize = false, size = 180,
     hideZoom = true, hideArt = true, questAreas = true, autoZoom = 10,
-    -- The header strip above the map holds the zone text and corner icons.
-    headerStrip = true, buttonsOnHover = false,
+    -- The header strip above (or below) the map holds the zone text, coordinates and icons.
+    headerStrip = true, headerSide = "top", buttonsOnHover = false,
     -- Text.
     zoneText = true, zoneSize = 12, coords = false, coordsPrecision = 1, difficulty = true,
     -- Buttons and clicks.
@@ -181,16 +183,19 @@ local settings = {
       get = function() return type(GetCVarBool) == "function" and GetCVarBool("rotateMinimap") or false end,
       set = function(value) if type(SetCVar) == "function" then SetCVar("rotateMinimap", value and "1" or "0") end end },
     { type = "header", label = "Buttons" },
-    setting({ type = "toggle", key = "headerStrip", label = "Header strip above the map",
-      description = "The zone text and the corner icons sit on a thin dark strip above the map, so map pins "
-          .. "from quest addons never cover them. Off puts them inside the map's top edge." }),
+    setting({ type = "toggle", key = "headerStrip", label = "Header strip",
+      description = "The zone text, coordinates and icons sit on a thin dark strip along the map, so map pins "
+          .. "from quest addons never cover them. Off puts them inside the map's edges." }),
+    setting({ type = "select", key = "headerSide", label = "Header strip position", choices = HEADER_SIDES,
+      description = "Above or below the map.",
+      disabled = function() return not db.headerStrip end, disabledReason = "Turn on Header strip first." }),
     setting({ type = "toggle", key = "buttonsOnHover", label = "Show buttons on mouseover",
       description = "The tracking, calendar, addon menu and drawer icons stay hidden until the pointer is over "
-          .. "the map or the header strip. The zone text and difficulty badge always show." }),
+          .. "the map or the header strip. The zone text, coordinates and difficulty badge always show." }),
     setting({ type = "toggle", key = "flatTracking", label = "Flat tracking icon",
-      description = "Blizzard's tracking button becomes a flat icon in the top-left corner." }),
+      description = "Blizzard's tracking button becomes a flat icon on the left of the header strip." }),
     setting({ type = "toggle", key = "flatCalendar", label = "Flat calendar icon",
-      description = "Blizzard's calendar button becomes a flat icon in the top-left corner." }),
+      description = "Blizzard's calendar button becomes a flat icon on the left of the header strip." }),
     setting({ type = "toggle", key = "clickActions", label = "Right and middle click menus",
       description = "Clicks on the map open the tracking menu or the calendar. Ignored in combat. Any click still "
           .. "pings." }),
@@ -201,7 +206,7 @@ local settings = {
     setting({ type = "select", key = "clockMode", label = "Minimap clock", choices = CLOCK_MODES,
       description = "Automatic hides the clock while AuroPanel shows the time." }),
     setting({ type = "select", key = "addonButton", label = "Addon menu button", choices = ADDON_BUTTON,
-      description = "Blizzard's addon menu button, flat in the top-right corner. Hidden: AuroUI stays on "
+      description = "Blizzard's addon menu button, flat on the right of the header strip. Hidden: AuroUI stays on "
           .. "its minimap button or in the drawer. In the Info Panel: it stays on the map for now." }),
     { type = "header", label = "Addon buttons" },
     setting({ type = "toggle", key = "collectButtons", label = "Gather buttons in a drawer",
@@ -237,7 +242,8 @@ local settings = {
     setting({ type = "range", key = "zoneSize", label = "Zone text size", min = LIMITS.zoneSize[1],
       max = LIMITS.zoneSize[2], step = 1, description = "The size of the zone name's letters." }),
     setting({ type = "toggle", key = "coords", label = "Player coordinates",
-      description = "Inside the map's bottom edge, in place of the client's own. Hidden where the client reports "
+      description = "On the header strip under the zone text (or inside the map's bottom edge), in place of the "
+          .. "client's own. Hidden where the client reports "
           .. "no map position. /auro maps coords toggles them." }),
     setting({ type = "select", key = "coordsPrecision", label = "Coordinate decimals", choices = PRECISION,
       description = "How many decimal places the coordinates show.",

@@ -219,6 +219,7 @@ end
 function maps:SetupInfo()
     if self.zone or not maps.Map() then return end
     self.zone = setupZone()
+    -- Placed on the map or its header strip by maps:PlaceZone.
     self.coords = label("BOTTOM", 3)
     self.difficulty = setupDifficulty()
     self:PlaceZone()
