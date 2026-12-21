@@ -9,10 +9,14 @@
 #                      back for frames whose outer side is the left)
 #   square-badges.png  five square badges on magenta, same order
 #                      -> Badge<Color>.tga, 32 x 32 (unit frames, not iron); the gold one
-#                      is AuroUI's icon too: Icon.tga 64 x 64, Logo.tga 256 x 256
+#                      is AuroUI's icon too: Icon.tga 64 x 64
 #   plate-heads.png    five heads on plates, facing left, same order
 #                      -> Plate<Color>.tga, 64 x 64, flush right (nameplates,
 #                      against the bar's left end; not iron)
+#   wordmark.png       the AuroUI wordmark on near-black -> Wordmark.tga, 512 x 128
+#                      (the settings landing)
+#   portrait.png       the framed bull portrait -> Logo.tga, 256 x 256 (the welcome
+#                      window; too dark to read at icon sizes)
 #   bull-charging.jpg  the charging bull -> Backdrop.tga, 512 x 512
 #   borders.png        square (top row) and round borders, same order
 #                      -> Border<Color>.tga, 128 x 128, from the square ones
@@ -159,7 +163,6 @@ def badges():
             write_tga("Badge" + name, resize(square, (32, 32)))
         if name == "Gold":
             write_tga("Icon", resize(square, (64, 64)))
-            write_tga("Logo", resize(square, (256, 256)))
 
 
 def backdrop():
@@ -187,12 +190,43 @@ def borders():
     return openings
 
 
+def wordmark():
+    """The AuroUI wordmark on its near-black ground: the ground keyed out by
+    its distance from the corner colour, the bull's shield kept solid.
+    Returns the art's width in the 512 x 128 texture (height 128)."""
+    image = load("wordmark.png")
+    ground = np.median(image[:20, :20].reshape(-1, 3), axis=0)
+    distance = np.sqrt(((image - ground) ** 2).sum(axis=2))
+    alpha = np.clip((distance - 8) / 22, 0, 1)
+    solid = ndimage.binary_fill_holes(alpha > 0.5)
+    # Holes inside letters stay open; only the bull (left of the A) is filled.
+    head = np.zeros_like(solid)
+    columns = np.nonzero((alpha > 0.5).any(axis=0))[0]
+    head[:, :columns[0] + int(0.3 * (columns[-1] - columns[0]))] = True
+    alpha = np.where(solid & head, np.maximum(alpha, 1.0 * ndimage.binary_erosion(solid, iterations=2)), alpha)
+    rows = np.nonzero((alpha > 0.1).any(axis=1))[0]
+    cols = np.nonzero((alpha > 0.1).any(axis=0))[0]
+    box = (slice(rows[0], rows[-1] + 1), slice(cols[0], cols[-1] + 1))
+    crop = np.dstack([image[box], alpha[box] * 255])
+    height, width = crop.shape[:2]
+    size = (min(512, round(width * 128 / height)), 128)
+    canvas = np.zeros((128, 512, 4), np.float32)
+    canvas[:, :size[0]] = resize(crop, size)
+    write_tga("Wordmark", canvas)
+    return size[0]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     measures = horn_frames()
     badges()
     plate_heads()
     openings = borders()
+    # The framed portrait: too dark to read at icon sizes, so the welcome
+    # window's large logo only.
+    portrait = load("portrait.png")
+    write_tga("Logo", resize(np.dstack([portrait, np.full(portrait.shape[:2], 255.0)]), (256, 256)))
+    print("    Wordmark: %d x 128 of 512 x 128" % wordmark())
     write_tga("Backdrop", backdrop())
     for name in METALS:
         m = measures[name]

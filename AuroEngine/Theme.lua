@@ -26,6 +26,9 @@ local MEDIA = "Interface\\AddOns\\AuroEngine\\Media\\Aurochs\\"
 Theme.ICON = MEDIA .. "Icon"
 Theme.LOGO = MEDIA .. "Logo"
 Theme.BACKDROP = MEDIA .. "Backdrop"
+-- The AuroUI wordmark (bull and name), WORDMARK_WIDTH x 128 of a 512 x 128 texture.
+Theme.WORDMARK = MEDIA .. "Wordmark"
+Theme.WORDMARK_WIDTH = 399
 
 local SIZE = 256        -- horn textures are SIZE x SIZE, the art in the top-left corner
 local MAX_SCALE = 0.9   -- UI units per texture pixel, at most

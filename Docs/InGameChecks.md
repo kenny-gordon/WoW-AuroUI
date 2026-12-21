@@ -208,11 +208,11 @@ New libraries and textures: **restart the game client**.
 ### Aurochs theme (experimental)
 
 - [ ] `/auro` and the minimap button open on the Overview, AuroUI's landing:
-  the bull, "Welcome to AuroUI", a line on the name, then the modules, even
+  the AuroUI wordmark (bull and name, no dark box round it), "Welcome", a line on the name, then the modules, even
   if another page was open last time.
-- [ ] The gold square bull badge shows on the minimap button, in the addon compartment,
-  the addon list, the settings title bar and the welcome window, sharp and
-  with no magenta or dark fringe.
+- [ ] The gold square bull badge shows on the minimap button, in the addon
+  compartment, the addon list and the settings title bar, sharp and with no
+  magenta fringe; the welcome window shows the framed bull portrait.
 - [ ] Appearance > Theme > **Aurochs**: no horns on the player frame or on an
   ordinary target. Targeting an elite, rare, rare elite or boss puts gold,
   silver, gold and silver or ember horns round the target frame at once, the

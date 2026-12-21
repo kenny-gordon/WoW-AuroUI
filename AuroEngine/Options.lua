@@ -580,12 +580,14 @@ local function createOverview(frame)
     local overview = CreateFrame("Frame", nil, frame)
     -- The Aurochs theme's faint bull, behind the module list.
     frame.backdrop = engine.Theme:AddBackdrop(overview)
-    -- The landing: AuroUI's bull, what AuroUI is, and where its name comes from.
+    -- The landing: AuroUI's wordmark, what AuroUI is, and where its name comes from.
+    local Theme = engine.Theme
     frame.landingLogo = overview:CreateTexture(nil, "ARTWORK")
-    frame.landingLogo:SetTexture(engine.Theme.LOGO)
-    frame.landingLogo:SetSize(56, 56)
+    frame.landingLogo:SetTexture(Theme.WORDMARK)
+    frame.landingLogo:SetTexCoord(0, Theme.WORDMARK_WIDTH / 512, 0, 1)
+    frame.landingLogo:SetSize(56 * Theme.WORDMARK_WIDTH / 128, 56)
     frame.landingLogo:SetPoint("TOPLEFT")
-    local title = UI.Text(overview, "Welcome to AuroUI", "title", "accent")
+    local title = UI.Text(overview, "Welcome", "title", "accent")
     title:SetPoint("TOPLEFT", frame.landingLogo, "TOPRIGHT", 12, -2)
     frame.landingTitle = title
     frame.landingText = UI.Text(overview, LANDING_TEXT, "body", "muted")
@@ -672,9 +674,9 @@ local function createWindow()
     local barLine = hairline(bar, true)
     barLine:SetPoint("BOTTOMLEFT")
     barLine:SetPoint("BOTTOMRIGHT")
-    -- AuroUI's icon, the bull's head in its frame (Theme.lua).
+    -- AuroUI's icon, the gold bull badge (Theme.lua).
     frame.logo = bar:CreateTexture(nil, "ARTWORK")
-    frame.logo:SetTexture(engine.Theme.LOGO)
+    frame.logo:SetTexture(engine.Theme.ICON)
     frame.logo:SetSize(TITLE_HEIGHT - 8, TITLE_HEIGHT - 8)
     frame.logo:SetPoint("LEFT", 8, 0)
     frame.title = UI.Text(bar, "AuroUI", "title", "accent")
