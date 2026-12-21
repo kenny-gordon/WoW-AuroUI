@@ -71,7 +71,7 @@ do
     engine.ModuleSwitchMessage = scratch.ModuleSwitchMessage
 end
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
-    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
+    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Theme", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
     "ProfileShare", "Launcher", "Commands" }) do
     local chunk
     if setfenv then

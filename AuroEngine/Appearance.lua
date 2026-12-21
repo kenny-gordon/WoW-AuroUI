@@ -1,5 +1,5 @@
 -- The appearance model: every visual choice (palette, accent, colors, fonts,
--- text style, bar textures, icons, opacity) is one key with a default and a
+-- text style, bar textures, icons, opacity, theme art) is one key with a default and a
 -- validator. The suite values live in the profile's `appearance`; a module
 -- that opts in (RegisterModule `appearance = true`) can instead use its own
 -- custom values, kept in the profile's `moduleAppearance[module]`.
@@ -55,11 +55,13 @@ Appearance.order = {
     "palette", "accent", "accentColor", "borderColor",
     "font", "numberFont", "outline", "shadow", "contrast",
     "texture", "barBackground", "iconZoom", "cooldownSwipe", "opacity",
+    "theme", "hornFrames",
 }
 Appearance.defaults = {
     palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
+    theme = "flat", hornFrames = "gold",
 }
 Appearance.MIN_OPACITY = 0.35
 local validators = {
@@ -70,6 +72,7 @@ local validators = {
     barBackground = listed("barBackground"),
     iconZoom = inRange(0, 20, true), cooldownSwipe = inRange(0, 100, true),
     opacity = inRange(Appearance.MIN_OPACITY, 1),
+    theme = listed("theme"), hornFrames = listed("hornFrames"),
 }
 
 function Appearance:IsValid(key, value)

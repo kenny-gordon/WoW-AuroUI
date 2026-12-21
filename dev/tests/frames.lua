@@ -296,6 +296,15 @@ assert(player.nameText.shadowOffset[1] == 1 and pet.nameText.font[2] == 10)
 assert(engine.Appearance:Set(nil, "outline", "thick"))
 assert(player.nameText.font[3] == "", "the fixed style ignores the Appearance outline")
 assert(engine.Appearance:Set(nil, "outline", "auto"))
+-- The Aurochs theme puts horn frames on the main frames, the bull's head on
+-- the outer side (the player's left, the target's and focus's right).
+local Theme = engine.Theme
+assert(Theme:GetHorns(player) == nil or not Theme:GetHorns(player):IsShown(), "none in Flat")
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(target):IsShown() and Theme:GetHorns(focus):IsShown())
+assert(Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(target).side == "RIGHT")
+assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
+assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player):IsShown())
 
 -- Health text formats. Missing is the default; full health shows nothing.
 assert(player.health.value == 40 and player.health.maximum == 100)

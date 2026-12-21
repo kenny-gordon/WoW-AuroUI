@@ -368,8 +368,8 @@ local function rowInPage(label)
     end
     error("no row " .. label)
 end
-assert(#page.sections > 1 and page.sections[1].label == "Colors")
-for _, label in ipairs({ "Palette", "Custom accent color", "Border color", "Number font", "Text outline",
+assert(#page.sections > 1 and page.sections[1].label == "Theme" and page.sections[2].label == "Colors")
+for _, label in ipairs({ "Theme", "Horn frames", "Palette", "Custom accent color", "Border color", "Number font", "Text outline",
     "Text shadow", "Bar text contrast", "Bar texture", "Bar background", "Icon zoom", "Cooldown sweep darkness",
     "Surface opacity", "Show AuroUI minimap button", "Reset appearance" }) do
     rowInPage(label)
@@ -409,6 +409,47 @@ assert(cvars.useUiScale == "0" and not usable(larger), "the steps need Blizzard'
 assert(rowInPage("Scale note").setting.text():find("is off", 1, true))
 rowInPage("Use Blizzard UI scale").setting.set(true)
 assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
+
+-- The Aurochs theme: Flat by default; Aurochs draws horn frames round the
+-- frames given them and the Overview's faint bull, both following the theme.
+local Theme = engine.Theme
+assert(Appearance:Get(nil, "theme") == "flat" and Appearance:Get(nil, "hornFrames") == "gold")
+assert(not Theme:IsAurochs() and Theme:HornColor() == nil)
+assert(not rowInPage("Horn frames").control:IsEnabled(), "horn frames wait for the Aurochs theme")
+assert(not Appearance:Set(nil, "theme", "plaid") and not Appearance:Set(nil, "hornFrames", "bronze"))
+local unitFrame = env.CreateFrame("Button", nil, env.UIParent)
+unitFrame:SetSize(260, 60)
+assert(Theme:SetHorns(unitFrame, "RIGHT") == false and Theme:GetHorns(unitFrame) == nil, "nothing drawn in Flat")
+local backdrop = Theme:AddBackdrop(env.CreateFrame("Frame", nil, env.UIParent))
+assert(not backdrop:IsShown() and backdrop.texture == Theme.BACKDROP)
+assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs() and Theme:HornColor() == "gold")
+assert(rowInPage("Horn frames").control:IsEnabled())
+local horns = Theme:GetHorns(unitFrame)
+assert(horns and horns:IsShown() and backdrop:IsShown(), "the theme change draws them")
+assert(horns.pieces[1].texture:find("HornsGold$"))
+-- The art scales with the frame up to its cap; the head's side mirrors it.
+for _, color in ipairs({ "gold", "silver", "mixed", "ember" }) do
+    local art = Theme.HORNS[color]
+    for _, height in ipairs({ 37, 60, 140 }) do
+        local pieces, scale = Theme:HornPieces(color, height)
+        local total = pieces[1][3] + pieces[2][3] + pieces[3][3]
+        assert(near(total - (art.top + art.height - art.bottom) * scale, height), color .. " opening fits " .. height)
+        assert(scale <= 0.6 and (height > 70 or near(pieces[2][3], (art.bandBottom - art.bandTop) * scale)))
+    end
+end
+local coords = horns.pieces[1].texCoord
+assert(coords[1] == 0 and coords[2] > 0.9, "the head on the right: the art as drawn")
+Theme:SetHorns(unitFrame, "LEFT")
+coords = horns.pieces[1].texCoord
+assert(coords[1] > 0.9 and coords[2] == 0, "the head on the left: mirrored")
+assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[2].texture:find("HornsEmber$"))
+assert(Appearance:Set(nil, "hornFrames", "off") and not horns:IsShown() and backdrop:IsShown())
+assert(Appearance:Set(nil, "hornFrames", "silver") and horns:IsShown())
+Theme:SetHorns(unitFrame, nil)
+assert(not horns:IsShown(), "a frame can give its horns back")
+Theme:SetHorns(unitFrame, "RIGHT")
+assert(Appearance:Set(nil, "theme", "flat") and not horns:IsShown() and not backdrop:IsShown())
+assert(launcher.icon == Theme.ICON, "the bull's head is AuroUI's icon in every theme")
 
 -- Nothing the engine made uses a Blizzard template, and nothing errored.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end

@@ -42,6 +42,12 @@ local SPECS = {
             .. "border; 0 shows the whole icon." },
     cooldownSwipe = { type = "range", label = "Cooldown sweep darkness", min = 0, max = 100, step = 5, format = whole,
         description = "Opacity of the dark sweep over icons on cooldown. 0 hides it; countdown numbers are unchanged." },
+    theme = { type = "select", label = "Theme",
+        description = "Flat keeps AuroUI's plain surfaces. Aurochs adds the bull art: horn frames round the player, "
+            .. "target and focus frames, and a faint bull behind the settings Overview. Experimental." },
+    hornFrames = { type = "select", label = "Horn frames",
+        description = "The metal of the horn frames round the player, target and focus frames in the Aurochs "
+            .. "theme. Off keeps the rest of the theme without them." },
     opacity = { type = "range", label = "Surface opacity", min = Appearance.MIN_OPACITY, max = 1, step = 0.05,
         format = percent,
         description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged; the settings window "
@@ -54,6 +60,8 @@ local SECTIONS = {
     { label = "Bars and icons", keys = { "texture", "barBackground", "iconZoom", "cooldownSwipe" } },
     { label = "Surfaces", keys = { "opacity" } },
 }
+-- Suite-wide only: modules have no theme of their own.
+local THEME = { label = "Theme", keys = { "theme", "hornFrames" } }
 
 local function choicesFor(key)
     local source = Appearance.choices[key]
@@ -87,6 +95,10 @@ local function control(owner, key, hiddenWhen)
     if spec.type == "select" then setting.choices = function() return choicesFor(key) end end
     local function customAccentOff() return Appearance:Get(owner, "accent") ~= "custom" end
     if hiddenWhen then setting.hidden = hiddenWhen end
+    if key == "hornFrames" then
+        setting.disabled = function() return Appearance:Get(nil, "theme") ~= "aurochs" end
+        setting.disabledReason = "set Theme to Aurochs to use it"
+    end
     if key == "accentColor" then
         setting.disabled = customAccentOff
         setting.disabledReason = "set Accent to Custom color to use it"
@@ -156,7 +168,9 @@ end
 
 function engine:BuildAppearanceSettings()
     local settings = {}
-    for _, section in ipairs(SECTIONS) do
+    local sections = { THEME }
+    for _, section in ipairs(SECTIONS) do sections[#sections + 1] = section end
+    for _, section in ipairs(sections) do
         settings[#settings + 1] = { type = "header", label = section.label }
         for _, key in ipairs(section.keys) do
             settings[#settings + 1] = control(nil, key)

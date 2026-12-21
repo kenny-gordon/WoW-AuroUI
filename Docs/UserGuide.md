@@ -101,6 +101,11 @@ accent colors plus class and role colors, surface opacity, fonts, text
 outline and shadow, bar texture, icon zoom and the cooldown swipe. Modules
 with an Appearance section can use the suite's look or their own.
 
+**Theme** at the top is Flat by default: plain surfaces, no art. **Aurochs**
+(experimental) adds bull art: horn frames round the player, target and focus
+frames, and a faint bull behind the settings Overview. **Horn frames** picks
+their metal (gold, silver, both, or ember), or Off.
+
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
 setting scales AuroUI with the rest of the interface. **Blizzard fonts**
 (off by default) puts AuroUI's font on Blizzard's own text too.

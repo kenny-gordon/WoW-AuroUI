@@ -16,6 +16,7 @@ Welcome.GUIDE_URL = "https://github.com/kenny-gordon/WoW-AuroUI/blob/main/Docs/U
 Welcome.DELAY = 3
 
 local WIDTH, HEIGHT = 520, 420
+local LOGO = 80
 local LAYOUT_NOTES = {
     aurochs = "AuroUI's own arrangement. The default.",
     classic = "Frames where Blizzard's Classic layout puts them.",
@@ -152,9 +153,14 @@ local BUILDERS = { false, buildModules, buildLayouts, buildDone }
 
 local function createWindow()
     local frame = UI.Window("AuroEngineWelcome", WIDTH, HEIGHT, PAGES[1].title)
+    -- AuroUI's icon, the bull's head in its frame (Theme.lua).
+    frame.logo = frame:CreateTexture(nil, "ARTWORK")
+    frame.logo:SetTexture(engine.Theme.LOGO)
+    frame.logo:SetSize(LOGO, LOGO)
+    frame.logo:SetPoint("TOPRIGHT", -16, -40)
     frame.message = UI.Text(frame, "", "label")
     frame.message:SetPoint("TOPLEFT", 16, -46)
-    frame.message:SetPoint("RIGHT", -16, 0)
+    frame.message:SetPoint("RIGHT", frame.logo, "LEFT", -12, 0)
     frame.message:SetWordWrap(true)
     frame.message:SetJustifyH("LEFT")
     frame.message:SetJustifyV("TOP")

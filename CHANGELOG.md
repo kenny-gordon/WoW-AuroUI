@@ -8,6 +8,12 @@ come from this file.
 
 ### New
 
+- **Appearance**
+  - AuroUI has its own icon, a bull's head, on the minimap button, the
+    settings title and the welcome window.
+  - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
+    frames round the player, target and focus frames, in gold, silver, both
+    or ember, and a faint bull behind the settings Overview.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

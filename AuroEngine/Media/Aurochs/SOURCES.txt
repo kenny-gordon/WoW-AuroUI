@@ -1,0 +1,6 @@
+Aurochs art
+
+Icon.tga, Logo.tga, Backdrop.tga and the four Horns*.tga are cut from art
+supplied by AuroUI's author (the originals are in dev/art/aurochs) by
+dev/tools/make-aurochs-media.py. Experimental: the right to ship this art
+with AuroUI is still to be confirmed before it reaches a release.

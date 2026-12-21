@@ -574,6 +574,8 @@ end
 
 local function createOverview(frame)
     local overview = CreateFrame("Frame", nil, frame)
+    -- The Aurochs theme's faint bull, behind the module list.
+    frame.backdrop = engine.Theme:AddBackdrop(overview)
     local title = UI.Text(overview, "Overview", "title", "accent")
     title:SetPoint("TOPLEFT")
     -- The profile in use, and the way to the Profiles page (new, copy, delete, share).
@@ -655,8 +657,13 @@ local function createWindow()
     local barLine = hairline(bar, true)
     barLine:SetPoint("BOTTOMLEFT")
     barLine:SetPoint("BOTTOMRIGHT")
+    -- AuroUI's icon, the bull's head in its frame (Theme.lua).
+    frame.logo = bar:CreateTexture(nil, "ARTWORK")
+    frame.logo:SetTexture(engine.Theme.LOGO)
+    frame.logo:SetSize(TITLE_HEIGHT - 8, TITLE_HEIGHT - 8)
+    frame.logo:SetPoint("LEFT", 8, 0)
     frame.title = UI.Text(bar, "AuroUI", "title", "accent")
-    frame.title:SetPoint("LEFT", 12, 0)
+    frame.title:SetPoint("LEFT", frame.logo, "RIGHT", 6, 0)
     frame.version = UI.Text(bar, engine.version and ("v" .. engine.version) or "", "label", "muted")
     frame.version:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
     frame.crumb = UI.Text(bar, "", "label", "muted")

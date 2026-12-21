@@ -184,7 +184,7 @@ New libraries and textures: **restart the game client**.
   another character **Import a profile string**, paste, Import: a new profile
   appears and nothing existing changes. A damaged paste is refused.
 - [ ] `/auro export` and `/auro import` open the same windows.
-- [ ] A gear button on the minimap: left-click opens settings, right-click
+- [ ] A bull's-head button on the minimap: left-click opens settings, right-click
   unlocks frames, the tooltip says so. Dragging moves it; the spot is kept
   after `/reload`. **Show AuroUI minimap button** and `/auro minimap` hide and
   show it.
@@ -204,6 +204,23 @@ New libraries and textures: **restart the game client**.
   AuroUI together; AuroUI's borders stay 1 pixel sharp and the settings window
   stays on screen. The buttons stop at 64% and 100%.
 - [ ] In combat the buttons and the toggle are greyed, with the reason.
+
+### Aurochs theme (experimental)
+
+- [ ] The bull's head shows on the minimap button, in the addon compartment,
+  the addon list, the settings title bar and the welcome window, sharp and
+  with no magenta or dark fringe.
+- [ ] Appearance > Theme > **Aurochs**: horn frames appear round the player,
+  target and focus frames at once, the head on each frame's outer side, the
+  horns hugging the frame's top and bottom edges. Pet and target of target
+  stay plain.
+- [ ] **Horn frames** Gold, Silver, Gold and silver, Ember and Off each
+  restyle the frames at once; it is greyed while Theme is Flat.
+- [ ] A faint bull shows behind the settings Overview only, and never makes
+  the module list hard to read. Other pages stay plain.
+- [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
+  only the spine above the bottom horn grows.
+- [ ] Back to **Flat**: every horn and the bull are gone without a reload.
 
 ### Blizzard fonts (ENG-92)
 
