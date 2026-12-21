@@ -448,7 +448,7 @@ set("units.player.display", "auro")
 -- Breath and fatigue timers replace Blizzard's at its spot.
 local timers = env.AuroFramesMirrorTimers
 assert(timers and not timers.hidden and env.MirrorTimerContainer:GetParent() == hidden)
-assert(timers.points[1][1] == "TOP" and timers.points[1][5] == -96 and timers.width == 220 and timers.height == 62)
+assert(timers.points[1][1] == "TOP" and timers.points[1][5] == -172 and timers.width == 220 and timers.height == 62)
 assert(timers.bars[1].hidden and not timers.scripts.OnUpdate, "no timer, no updates")
 timers.scripts.OnEvent(timers, "MIRROR_TIMER_START", "BREATH", 60000, 60000, -1, 0, "Breath")
 local breath = timers.bars[1]

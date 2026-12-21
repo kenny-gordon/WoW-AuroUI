@@ -4,7 +4,7 @@
 ## Category: AuroUI
 ## Author: Ken Gordon
 ## Version: 0.2.0-dev
-## IconTexture: Interface\Icons\INV_Misc_Gear_01
+## IconTexture: Interface\AddOns\AuroEngine\Media\Aurochs\Icon
 ## OptionalDeps: LibSharedMedia-3.0, !BugGrabber
 ## SavedVariables: AuroEngineDB, AuroEngineLog
 
@@ -35,6 +35,7 @@ Appearance.lua
 Pixel.lua
 Media.lua
 Skin.lua
+Theme.lua
 Widgets.lua
 List.lua
 Dialogs.lua

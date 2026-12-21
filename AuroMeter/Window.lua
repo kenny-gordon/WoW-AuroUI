@@ -212,6 +212,11 @@ function meter:Refresh()
         label = self:SegmentLabel() .. (time and ("  " .. time) or "")
     end
     self.segment.text:SetText(label)
+    -- The segment grows to its text (the time was cut to "0:..."), never past
+    -- half the header, so the title keeps room.
+    local wanted = (SafeNumber(self.segment.text:GetStringWidth()) or 0) + PAD + 4 + 2
+    local half = (SafeNumber(self.header:GetWidth()) or 2 * SEGMENT_WIDTH) / 2
+    self.segment:SetWidth(math.max(SEGMENT_WIDTH, math.min(math.ceil(wanted), half)))
     self.empty:SetText(#entries == 0 and (reason or "No data yet.") or "")
     local maximum = info.max
     if not IsSecret(maximum) and (SafeNumber(maximum) or 0) <= 0 then maximum = 1 end

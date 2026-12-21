@@ -10,6 +10,7 @@
 --   panelAddons   true      AuroPanel shows the addon menu (AuroMaps may hide its button)
 --   panelEdge     "TOP"|"BOTTOM"  the screen edge AuroPanel sits on
 --   panelProgress true      AuroPanel shows progress bars (AuroBars' step aside in Aurochs)
+--   panelMenus    true      AuroPanel hosts the micro menu and bags (AuroBars' step aside in Aurochs)
 --   minimapLeft   number    AuroMaps: the map's left edge, UIParent units from the left
 --   minimapAddons "panel"   AuroMaps wants Blizzard's addon menu in AuroPanel
 --   bagToggle     function  AuroBags: toggles its bag window (AuroPanel's Bags readout)

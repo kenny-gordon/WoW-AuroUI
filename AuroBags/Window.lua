@@ -397,11 +397,8 @@ function bags:CreateWindow()
     local special = rawget(_G, "UISpecialFrames")
     if type(special) == "table" then special[#special + 1] = "AuroBagsFrame" end
 
-    window.title = UI.Text(window, "Bags", "heading", "accent")
-    window.title:SetPoint("TOPLEFT", Px(PAD + 2), -Px(8))
-
-    window.close = UI.CloseButton(window, 20, function() bags:Close() end)
-    window.close:SetPoint("TOPRIGHT", -Px(4), -Px(4))
+    window.title, window.close = UI.TitleBar(window, "Bags",
+        { left = Px(PAD + 2), top = Px(6), onClose = function() bags:Close() end })
 
     window.sort = UI.Button(window, "Sort", 40, 20, function() bags:Sort() end)
     window.sort:SetPoint("RIGHT", window.close, "LEFT", -Px(GAP), 0)

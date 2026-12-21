@@ -873,7 +873,16 @@ function Layout:Refresh()
             movers[entry.id] = mover
             local width, height = entry.spec.size()
             mover:SetSize(width, height)
-            mover.label:SetText(label(entry))
+            -- The label stays inside its box: wrapped to the box's width, and
+            -- on narrow boxes (side bars, the raid tab) just the frame's name,
+            -- small and on one line, so neighbours' labels never run into each
+            -- other or off screen.
+            local narrow = width < 140
+            engine.Media:SetFont(mover.label, narrow and "small" or "body")
+            mover.label:SetWidth(math.max(width - 4, 1))
+            mover.label:SetWordWrap(not narrow)
+            mover.label:SetJustifyH("CENTER")
+            mover.label:SetText(narrow and entry.spec.label or label(entry))
             if not mover.dragging then self:Place(mover, entry.spec.get()) end
             mover:Show()
             count = count + 1
@@ -977,13 +986,28 @@ function Layout:ApplyLayout(name)
     return true
 end
 
+-- A layout the player chose: applied now, or once combat ends (the latest
+-- choice wins). Returns whether it worked and a line to show the player.
+function Layout:ChooseLayout(name)
+    if not layoutNames[name] then return nil, "There is no layout named " .. tostring(name) .. "." end
+    if InCombatLockdown() then
+        engine:WhenSafe("Layout:choose", function()
+            local ok, failure = Layout:ApplyLayout(name)
+            print("AuroUI: " .. (ok and (layoutNames[name] .. " is now the layout.") or failure))
+        end)
+        return true, layoutNames[name] .. " will be the layout when combat ends."
+    end
+    local ok, failure = self:ApplyLayout(name)
+    if not ok then return nil, failure end
+    return true, layoutNames[name] .. " is now the layout."
+end
+
 function engine:BuildLayoutSettings()
     local saved = settings() or {}
     local function useLayout(name)
-        local ok, failure = Layout:ApplyLayout(name)
-        local message = ok and (layoutNames[name] .. " is now the layout.") or failure
+        local ok, message = Layout:ChooseLayout(name)
         if engine.SetOptionsStatus then engine:SetOptionsStatus(message) end
-        if not ok then print("AuroUI: " .. failure) end
+        if not ok then print("AuroUI: " .. message) end
     end
     local result = {
         { type = "header", label = "Layouts" },

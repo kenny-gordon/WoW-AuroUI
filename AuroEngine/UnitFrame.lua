@@ -1025,10 +1025,13 @@ end
 -- button's own, or none yet). options as Create, plus watch = false when the
 -- owner (a header) shows and hides the button instead of unit watching.
 -- Out of combat.
+-- Every unit frame built, for suite-wide refreshes (weak: none is ever freed).
+UnitFrame.all = setmetatable({}, { __mode = "k" })
 function UnitFrame:Adopt(owner, frame, unit, options)
     assert(type(owner) == "string" and owner ~= "", "AuroEngine: a unit frame owner is required.")
     assert(not InCombatLockdown(), "AuroEngine: unit frames cannot be created during combat.")
     options = options or {}
+    self.all[frame] = true
     unit = unit or SafeString(frame:GetAttribute("unit"), "none")
     frame.unitToken, frame.unit = unit, unit
     -- Parts build these on first use.

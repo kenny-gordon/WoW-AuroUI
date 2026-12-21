@@ -7,7 +7,8 @@ local addonName, engine = ...
 local UI, Skin = engine.UI, engine.Skin
 
 local NAME = "AuroUI"
-local ICON = "Interface\\Icons\\INV_Misc_Gear_01"
+-- The bull's head (Theme.lua), AuroUI's icon in every theme.
+local ICON = engine.Theme.ICON
 local Launcher = { name = NAME, icon = ICON }
 engine.Launcher = Launcher
 
@@ -26,7 +27,7 @@ local function toggleLayout()
 end
 
 local function onClick(_, button)
-    if button == "RightButton" then toggleLayout() else engine:ToggleOptions() end
+    if button == "RightButton" then toggleLayout() else engine:ToggleOptionsHome() end
 end
 
 local function describe(tooltip)
@@ -103,8 +104,8 @@ function Launcher:RegisterBroker()
     if not (ldb and db) then return end
     self.object = ldb:GetDataObjectByName(NAME) or ldb:NewDataObject(NAME, {
         type = "launcher", label = NAME, text = NAME, icon = ICON,
-        -- LibDBIcon trims another 5% per side, which lands on the 0.08 crop.
-        iconCoords = { CROP - 0.05, 1 - CROP + 0.05, CROP - 0.05, 1 - CROP + 0.05 },
+        -- AuroUI's own art has no border to crop.
+        iconCoords = { 0, 1, 0, 1 },
         OnClick = onClick, OnTooltipShow = describe,
     })
     -- LibDBIcon parents its button to the minimap; without one only the broker entry exists.
@@ -194,7 +195,7 @@ function engine:BuildLauncherSettings()
     return {
         { type = "header", label = "Minimap" },
         { type = "toggle", label = "Show AuroUI minimap button",
-          description = "A gear button on the minimap: left-click opens these settings, right-click unlocks frames "
+          description = "A bull's-head button on the minimap: left-click opens these settings, right-click unlocks frames "
               .. "for moving. Broker displays and the addon compartment list AuroUI either way.",
           get = function() return Launcher:IsShown() end,
           set = function(value) Launcher:SetShown(value) end },

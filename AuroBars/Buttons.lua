@@ -336,13 +336,40 @@ function bars:EmptyAlpha(key)
     return math.max(0, math.min(own, 100)) / 100
 end
 
+local function inset(target, button, px)
+    target:ClearAllPoints()
+    target:SetPoint("TOPLEFT", button, "TOPLEFT", px, -px)
+    target:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -px, px)
+end
+
+-- The Aurochs theme's faint bull behind an empty button, over the slot's
+-- own background and under the icon; gone once the slot has an action.
+local function paintSlotArt(button, info, empty)
+    local art = empty and engine.Theme and engine.Theme:SlotArt()
+    if not art then
+        if info.slotArt then info.slotArt:Hide() end
+        return
+    end
+    local texture = info.slotArt
+    if not texture then
+        texture = button:CreateTexture(nil, "BACKGROUND", nil, 7)
+        inset(texture, button, Pixel:Px(1, button))
+        info.slotArt = texture
+    end
+    texture:SetTexture(art)
+    texture:SetAlpha(engine.Theme.SLOT_ALPHA)
+    texture:Show()
+end
+
 local function paintEmpty(button)
     local info = skinned[button]
     if not (info and info.key and bars.byKey[info.key].page) then return end
     -- 0: Blizzard hides empty buttons itself (and shows them for a drag).
     local alpha, empty = 1, bars:EmptyAlpha(info.key)
-    if empty > 0 and not hasAction(button) and not cursorBusy() then alpha = empty end
+    local isEmpty = not hasAction(button)
+    if empty > 0 and isEmpty and not cursorBusy() then alpha = empty end
     button:SetAlpha(alpha)
+    paintSlotArt(button, info, isEmpty)
 end
 
 local function showGrid(button, on)
@@ -459,12 +486,6 @@ local function accent()
     local color = colors and colors.accent
     if type(color) == "table" then return color[1], color[2], color[3] end
     return 1, 0.82, 0
-end
-
-local function inset(target, button, px)
-    target:ClearAllPoints()
-    target:SetPoint("TOPLEFT", button, "TOPLEFT", px, -px)
-    target:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -px, px)
 end
 
 local function flat(button, info)

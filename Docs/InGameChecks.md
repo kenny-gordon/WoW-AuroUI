@@ -184,7 +184,7 @@ New libraries and textures: **restart the game client**.
   another character **Import a profile string**, paste, Import: a new profile
   appears and nothing existing changes. A damaged paste is refused.
 - [ ] `/auro export` and `/auro import` open the same windows.
-- [ ] A gear button on the minimap: left-click opens settings, right-click
+- [ ] A bull's-head button on the minimap: left-click opens settings, right-click
   unlocks frames, the tooltip says so. Dragging moves it; the spot is kept
   after `/reload`. **Show AuroUI minimap button** and `/auro minimap` hide and
   show it.
@@ -204,6 +204,69 @@ New libraries and textures: **restart the game client**.
   AuroUI together; AuroUI's borders stay 1 pixel sharp and the settings window
   stays on screen. The buttons stop at 64% and 100%.
 - [ ] In combat the buttons and the toggle are greyed, with the reason.
+
+### Aurochs theme
+
+- [ ] `/auro` and the minimap button open on the Overview, AuroUI's splash,
+  even if another page was open last time: the AuroUI wordmark large and
+  centred (no dark box round it), "Welcome", a line on the name, and
+  Choose modules, Turn all on and Manage profiles with the profile under
+  them. Choose modules and Setup > Modules open the module list.
+- [ ] The gold square bull badge shows on the minimap button, in the addon
+  compartment, the addon list and the settings title bar, sharp and with no
+  magenta fringe; the welcome window shows the framed bull portrait.
+- [ ] A new profile starts in **Aurochs**. No horns on the player frame or on an
+  ordinary target. Targeting an elite, rare, rare elite or boss puts gold,
+  silver, gold and silver or ember horns round the target frame at once, the
+  head on its outer side, friendly elites such as guards and flight
+  masters too (as Blizzard's dragon); an ordinary target takes them away.
+- [ ] The switches under Theme work at once: horns on the player frame
+  (iron), target, focus, and for ordinary units, elites, rares, rare elites
+  and bosses. **Horn frames** Iron, Gold, Silver, Gold and silver, Ember and
+  Off restyle them; everything is greyed while Theme is Flat.
+- [ ] A faint bull shows behind every settings page (Overview, Appearance, a
+  module's page) and never makes the text hard to read. **Bull behind the
+  settings** off removes it.
+- [ ] The horn runs along the frame's top edge and the neck down its outer
+  edge to the bottom: nothing hangs below it into the aura row.
+- [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
+  they grow with the frame, never stretch, and past about 145 high stay that
+  size, centred on the frame's outer edge.
+- [ ] Nameplates (AuroPlates on) are 2 pixels taller and 20 wider in
+  Aurochs (room for "Stone Guardian" beside its level), with a fine iron rim; still compact in a crowd. With Level and classification
+  on, the name sits above the bar's left end (cut short with "..." before
+  the level), and the level above its right end. Elites, rares, rare elites
+  and bosses get a small bull's head right of the level, about the text's
+  height, facing left; the raid marker stays left of the bar. Health text
+  sits at the bar's right end. The cast bar has the same rim, with a clear
+  gap between the two rims. The level
+  loses its + and R. **Bull heads on nameplates** off brings
+  the marks back.
+- [ ] An elite target with horns shows just its level, no + and no badge
+  (the horns say it). With its horns switched off it shows a square badge
+  after the level in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
+  back.
+- [ ] Every AuroUI unit frame without horns (player, an ordinary target,
+  party, raid, bosses) has a crisp dark iron rim (no pale or blurry edge), clear of
+  the text; horned frames have none. **Iron edges** off
+  removes them.
+- [ ] Portraits without horns (the player, an ordinary target, party frames
+  with portraits) get a thin, slightly faded iron border hugging the portrait; an elite
+  target swaps its border for gold horns. **Portrait borders** off removes
+  them.
+- [ ] AuroBars on: empty action buttons show a faint dark bull; drag a spell
+  onto one and the bull is gone, drag it off and it is back. **Bull on empty
+  action buttons** off removes it.
+- [ ] Bags, the bank view, Guild Bank and Alts share one title bar: the bull
+  icon, the title in the same size and colour, the same close button.
+- [ ] Windows, tooltips, bags and chat use the warm dark Aurochs palette,
+  and health, power, cast and meter bars the shaded Auro Bevel texture.
+- [ ] Change a few theme switches and the palette, then **Reset theme to
+  defaults** (click twice): Aurochs and every switch come back, other
+  choices stay. **Reset appearance** at the bottom resets the theme too.
+- [ ] Back to **Flat**: every horn, badge, border and bull are gone without a
+  reload, and the palette and bars go back to Charcoal and Auro Smooth (unless you
+  picked others).
 
 ### Blizzard fonts (ENG-92)
 
@@ -1503,8 +1566,12 @@ every module is turned on and off.
 - [ ] Action Bars > Micro menu: **Fade** reads On mouseover and **Faded
   opacity** 0. Set Always shown: the micro menu stays visible. Do the same
   for the bag bar.
-- [ ] Blizzard Classic and Modern: the micro menu and bag bar fade the same
-  way on a new profile. Switching layout keeps each menu's Fade setting.
+- [ ] Blizzard Classic and Modern: the micro menu and bag bar always show,
+  as Blizzard's own, and light up under the pointer. Back in Aurochs they
+  fade again (each menu's Fade setting is kept).
+- [ ] Aurochs with the Info Panel on: the micro menu and bag bar are gone
+  from the bottom right, and the panel shows Menu and Bags (both clickable).
+  Info Panel > Micro menu and bags in the panel off: they come back.
 - [ ] `/auro unlock` shows both menus at once; locking them lets them fade
   again. Enter a vehicle and leave it: no Lua error, the micro menu comes back.
 - [ ] A profile saved before this change keeps its own Fade (Always shown).

@@ -697,6 +697,14 @@ for _, key in ipairs(fixed) do repaired[key] = true end
 assert(repaired.showArrow and repaired.arrivalDistance and repaired.arrowPosition and not repaired.arrowScale
     and saved.showArrow == true and saved.arrivalDistance == 15
     and type(saved.arrowPosition) == "table", "repair")
+assert(saved.arrowPosition.y == -4, "the arrow's place: the very top")
+-- An arrow left at the old default moves up, clear of the zone text; a moved one stays.
+local old = { arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 } }
+nav:Repair(old)
+assert(old.arrowPosition.y == -4, "the old default moves to the top")
+local moved = { arrowPosition = { point = "TOP", relPoint = "TOP", x = 40, y = -150 } }
+nav:Repair(moved)
+assert(moved.arrowPosition.y == -150, "a moved arrow stays")
 
 -- Sharing waypoints in TomTom's format ---------------------------------------------------------
 

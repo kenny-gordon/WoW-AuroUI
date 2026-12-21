@@ -13,8 +13,11 @@ local defaults = {
     showTime = true, arrivalDistance = 15, clearDistance = 10, arrivalSound = false,
     autoArrow = true, nextClosest = true, persistent = true, announce = true,
     worldPins = true, minimapPins = true, corpseArrow = true, questArrow = true, followMenu = true, worldClick = true, shareReceive = true, routes = true, routeLine = true, minimapLine = true, metric = false,
-    arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 },
+    -- At the very top, clear of Blizzard's zone text (TOP -128) and the bosses below.
+    arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -4 },
 }
+-- Where the arrow sat before 0.2.0: an untouched one moves to the new default.
+local OLD_ARROW_Y = -150
 
 local function repair(saved)
     local fixed = {}
@@ -31,9 +34,12 @@ local function repair(saved)
             fixed[#fixed + 1] = key
         end
     end
-    if type(saved.arrowPosition) ~= "table" then
-        saved.arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = -150 }
+    local spot = saved.arrowPosition
+    if type(spot) ~= "table" then
+        saved.arrowPosition = { point = "TOP", relPoint = "TOP", x = 0, y = defaults.arrowPosition.y }
         fixed[#fixed + 1] = "arrowPosition"
+    elseif spot.point == "TOP" and spot.relPoint == "TOP" and spot.x == 0 and spot.y == OLD_ARROW_Y then
+        spot.y = defaults.arrowPosition.y
     end
     if #fixed > 0 then
         engine.Log:Warn(addonName, "settings.repair", "Restored defaults for damaged settings: "

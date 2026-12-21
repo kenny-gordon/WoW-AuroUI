@@ -52,7 +52,8 @@ frames.raidToolsStyles = {
 }
 -- The parts that can be left out: option key -> what the buttons need.
 frames.raidToolsParts = { "world", "checks", "group", "leave" }
-frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -208 }
+-- Aurochs: above the main tanks' row (which starts 210 down), not on it.
+frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -184 }
 -- Blizzard Classic and Modern: where Blizzard's raid manager tab hangs, just above
 -- the party and raid it heads.
 for _, name in ipairs({ "classic", "modern" }) do
@@ -208,7 +209,7 @@ local function armedButton(parent, label, run)
     end)
     button.label = label
     textSkin(button, label)
-    if button.text.SetTextColor then button.text:SetTextColor(1, 0.45, 0.4) end
+    if button.text.SetTextColor then button.text:SetTextColor(engine.Skin:RGB("bad")) end
     return button
 end
 
@@ -296,6 +297,10 @@ local function build()
     -- A font before any text: the client refuses text on a font string without one.
     styleText(tab.label, 11)
     tab.label:SetText("Raid")
+    -- The shared look: the label in the accent, as tool window titles, and
+    -- the iron rim in the Aurochs theme.
+    engine.Skin:Text(tab.label, "accent")
+    engine.Theme:Rim(tab)
     tab.chevron = tab:CreateTexture(nil, "OVERLAY")
     tab.chevron:SetSize(12, 12)
     highlight(tab)
@@ -310,6 +315,7 @@ local function build()
     drawer.panel:SetAllPoints(drawer)
     drawer.panel:SetFrameLevel(drawer:GetFrameLevel())
     engine.Skin:Flat(drawer.panel, "window", "border")
+    engine.Theme:Rim(drawer.panel)
     if secure then tab:SetFrameRef("drawer", drawer) end
     tab.drawer = drawer
     drawer.title = drawer:CreateFontString(nil, "OVERLAY")
@@ -613,12 +619,14 @@ function frames:AnchorRaidToolsDrawer()
     local side = self:RaidToolsSide(tab)
     tab.side = side
     drawer:ClearAllPoints()
+    -- Room for both iron rims when they show.
+    local gap = engine.Theme:EdgesOn() and 4 or 2
     if side == "DOWN" then
-        drawer:SetPoint("TOP", tab, "BOTTOM", 0, -2)
+        drawer:SetPoint("TOP", tab, "BOTTOM", 0, -gap)
     elseif side == "LEFT" then
-        drawer:SetPoint("TOPRIGHT", tab, "TOPLEFT", -2 - self:RaidToolsClearance(tab, side), 0)
+        drawer:SetPoint("TOPRIGHT", tab, "TOPLEFT", -gap - self:RaidToolsClearance(tab, side), 0)
     else
-        drawer:SetPoint("TOPLEFT", tab, "TOPRIGHT", 2 + self:RaidToolsClearance(tab, side), 0)
+        drawer:SetPoint("TOPLEFT", tab, "TOPRIGHT", gap + self:RaidToolsClearance(tab, side), 0)
     end
 end
 
@@ -648,7 +656,7 @@ function frames:UpdateRaidToolsTab()
         local ground = drawer.world:IsShown()
         for button, lit in pairs({ [drawer.unitTab] = not ground, [drawer.groundTab] = ground }) do
             if button.text.SetTextColor then
-                button.text:SetTextColor(lit and 1 or 0.6, lit and 0.82 or 0.6, lit and 0 or 0.6)
+                button.text:SetTextColor(engine.Skin:RGB(lit and "caution" or "muted"))
             end
         end
     end

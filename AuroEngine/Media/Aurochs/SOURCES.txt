@@ -1,0 +1,7 @@
+Aurochs art
+
+Icon.tga, Logo.tga, Backdrop.tga, Wordmark.tga, Slot.tga, the five Horns*.tga,
+the four Plate*.tga, the four Badge*.tga and the five Border*.tga are cut by
+dev/tools/make-aurochs-media.py from originals in dev/art/aurochs. AuroUI's
+author made the originals with a local generative AI tool. They are part of
+AuroUI, under its MIT License.

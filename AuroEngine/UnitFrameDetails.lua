@@ -31,6 +31,17 @@ UnitFrame.PORTRAIT_CROP = 0.15
 -- Blizzard's portraits are round; the square inside the circle shows no edge.
 function UnitFrame:UpdatePortrait(frame)
     local portrait = frame.portrait
+    if engine.Theme then
+        engine.Theme:UpdateBorder(frame)
+        local edged = engine.Theme:UpdateEdge(frame)
+        -- Horns come and go with the unit: what hangs below follows the rim.
+        local state = frame.auro
+        if state and edged ~= state.edged then
+            state.edged = edged
+            self:PlaceBelow(frame)
+        end
+        self:PlaceLevelBadge(frame)
+    end
     if not portrait or not option(frame, "showPortrait") then return end
     local ok, result = pcall(SetPortraitTexture, portrait, frame.unit)
     if not ok or result == false then
@@ -63,6 +74,7 @@ function UnitFrame:CombatFeedback(frame, action, amount)
     end
     if isSecret(action) then return end
     local text = holder.text
+    if action == "HEAL" or action == "WOUND" then UnitFrame:StyleText(frame, text, holder.numberSize or 16) end
     if action == "HEAL" then
         text:SetTextColor(0.3, 1, 0.4)
         if not pcall(text.SetFormattedText, text, "+%d", amount) then return end
@@ -70,6 +82,8 @@ function UnitFrame:CombatFeedback(frame, action, amount)
         text:SetTextColor(1, 0.3, 0.25)
         if not pcall(text.SetFormattedText, text, "-%d", amount) then return end
     elseif FEEDBACK[action] then
+        -- Words (Dodge, Parry) a size smaller than numbers, so they fit the portrait.
+        UnitFrame:StyleText(frame, text, holder.wordSize or 12)
         text:SetTextColor(1, 1, 1)
         text:SetText(action:sub(1, 1) .. action:sub(2):lower())
     else
@@ -93,8 +107,12 @@ local function hex(r, g, b)
 end
 
 -- Level colored by difficulty, as Blizzard's target frame; "Boss" for ??.
--- short: the badge's form, "??" and a one or two letter mark.
-local function levelLabel(unit, short)
+-- short: the badge's form, "??" and a one or two letter mark. horned: the
+-- frame wears the Aurochs theme's horns, whose metal already says elite,
+-- rare or boss (as Blizzard's dragon), so no mark or badge.
+local function horned(frame) return engine.Theme ~= nil and engine.Theme:HasHorns(frame) end
+
+local function levelLabel(unit, short, horned)
     local level = read(UnitEffectiveLevel or UnitLevel, unit)
     if type(level) ~= "number" then return end
     local label = level < 0 and (short and "??" or "Boss") or tostring(level)
@@ -106,7 +124,12 @@ local function levelLabel(unit, short)
             label = "|cff" .. hex(color.r, color.g, color.b) .. label .. "|r"
         end
     end
+    if horned then return label end
     local classification = not player and read(UnitClassification, unit)
+    -- The Aurochs theme's head badge, drawn in the text, in place of the mark.
+    local badge = not player and engine.Theme
+        and engine.Theme:Badge(level < 0 and "boss" or (type(classification) == "string" and classification or nil))
+    if badge then return label .. " |T" .. badge .. ":0|t" end
     local names = short and SHORT_CLASSIFICATIONS or CLASSIFICATIONS
     if classification and names[classification] and not (level < 0 and classification == "worldboss") then
         label = label .. (short and "" or " ") .. names[classification]
@@ -169,7 +192,7 @@ end
 function UnitFrame:DetailText(frame)
     local unit, parts = frame.unit, {}
     local function add(text) if text then parts[#parts + 1] = text end end
-    if option(frame, "showLevel") and not levelOnPortrait(frame) then add(levelLabel(unit)) end
+    if option(frame, "showLevel") and not levelOnPortrait(frame) then add(levelLabel(unit, false, horned(frame))) end
     if option(frame, "showRole") then
         add(ROLES[read(UnitGroupRolesAssigned, unit) or ""])
         if type(GetPartyAssignment) == "function" then
@@ -231,7 +254,7 @@ end
 local function updateBadge(frame)
     local badge = frame.levelBadge
     if not badge then return end
-    local label = levelOnPortrait(frame) and frame.portrait:IsShown() and levelLabel(frame.unit, true)
+    local label = levelOnPortrait(frame) and frame.portrait:IsShown() and levelLabel(frame.unit, true, horned(frame))
     if not label then
         badge.text:SetText("")
         badge:Hide()
@@ -241,7 +264,8 @@ local function updateBadge(frame)
     local size = math.max(8, option(frame, "textSize") - 1)
     local ok, width = pcall(badge.text.GetStringWidth, badge.text)
     if not ok or isSecret(width) or type(width) ~= "number" or width <= 0 then
-        width = #label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") * size * 0.6
+        local plain = label:gsub("|T.-|t", "WW"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        width = #plain * size * 0.6
     end
     badge:SetSize(math.ceil(width) + 6, size + 4)
     badge:Show()
@@ -461,26 +485,43 @@ local function build(frame)
 end
 
 
+-- The detail row and auras under the frame, clear of its iron rim.
+function UnitFrame:PlaceBelow(frame)
+    local text = frame.detailText
+    if text then
+        local drop = -1 - (engine.Theme and engine.Theme:EdgeRoom(frame) or 0)
+        text:ClearAllPoints()
+        text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, drop)
+        text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, drop)
+    end
+    if self.PlaceAuraRow and frame.auraRow then self:PlaceAuraRow(frame) end
+end
+
+-- The level badge on the portrait's bottom outer corner (the icons take the
+-- inner one), inside a portrait border's ring rather than over it.
+function UnitFrame:PlaceLevelBadge(frame)
+    local badge = frame.levelBadge
+    if not (badge and frame.portrait) then return end
+    local right = option(frame, "portraitSide") == "RIGHT"
+    local inset = engine.Theme and engine.Theme:BorderInset(frame) or 0
+    local corner = right and "BOTTOMRIGHT" or "BOTTOMLEFT"
+    badge:ClearAllPoints()
+    badge:SetPoint(corner, frame.portrait, corner, right and -inset or inset, inset)
+end
+
 local function configure(frame)
     if not frame.detailText then build(frame) end
     local size = option(frame, "textSize")
     local text = frame.detailText
     UnitFrame:StyleText(frame, text, math.max(8, size - 1))
+    frame.feedback.numberSize, frame.feedback.wordSize = size + 4, size
     UnitFrame:StyleText(frame, frame.feedback.text, size + 4)
     local right = option(frame, "portraitSide") == "RIGHT"
     text:ClearAllPoints()
-    text:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -1)
-    text:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -1)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
-    -- The level badge on the portrait's bottom outer corner (the icons take
-    -- the inner one).
-    local badge = frame.levelBadge
-    UnitFrame:StyleText(frame, badge.text, math.max(8, size - 1))
-    badge:ClearAllPoints()
-    if frame.portrait then
-        local corner = right and "BOTTOMRIGHT" or "BOTTOMLEFT"
-        badge:SetPoint(corner, frame.portrait, corner, 0, 0)
-    end
+    UnitFrame:StyleText(frame, frame.levelBadge.text, math.max(8, size - 1))
+    UnitFrame:PlaceBelow(frame)
+    UnitFrame:PlaceLevelBadge(frame)
     frame.feedback:ClearAllPoints()
     frame.feedback:SetAllPoints(frame.portrait or frame)
     if not (frame.portrait and option(frame, "showPortrait")) then frame.feedback:Hide() end
@@ -564,3 +605,11 @@ UnitFrame:AddPart({
         PET_UI_UPDATE = icons,
     },
 })
+
+-- The Aurochs theme's badges come and go with the theme.
+engine:On("AppearanceChanged", function(owner)
+    if owner ~= nil then return end
+    for frame in pairs(UnitFrame.all) do
+        if frame.auro.active then UnitFrame:UpdateDetails(frame) end
+    end
+end)

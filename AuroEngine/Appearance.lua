@@ -1,5 +1,5 @@
 -- The appearance model: every visual choice (palette, accent, colors, fonts,
--- text style, bar textures, icons, opacity) is one key with a default and a
+-- text style, bar textures, icons, opacity, theme art) is one key with a default and a
 -- validator. The suite values live in the profile's `appearance`; a module
 -- that opts in (RegisterModule `appearance = true`) can instead use its own
 -- custom values, kept in the profile's `moduleAppearance[module]`.
@@ -55,11 +55,17 @@ Appearance.order = {
     "palette", "accent", "accentColor", "borderColor",
     "font", "numberFont", "outline", "shadow", "contrast",
     "texture", "barBackground", "iconZoom", "cooldownSwipe", "opacity",
+    "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
+    "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
+    "portraitBorders", "slotArt", "settingsBull", "ironEdges",
 }
 Appearance.defaults = {
-    palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
+    palette = "aurochs", accent = "gold", accentColor = { 1, 0.82, 0 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
-    texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
+    texture = "Auro Bevel", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
+    theme = "aurochs", hornFrames = "auto", hornPlayer = false, hornTarget = true, hornFocus = true,
+    hornNormal = false, hornElite = true, hornRare = true, hornRareElite = true, hornBoss = true,
+    badgeNameplates = true, badgeUnitFrames = true, portraitBorders = true, slotArt = true, settingsBull = true, ironEdges = true,
 }
 Appearance.MIN_OPACITY = 0.35
 local validators = {
@@ -70,7 +76,12 @@ local validators = {
     barBackground = listed("barBackground"),
     iconZoom = inRange(0, 20, true), cooldownSwipe = inRange(0, 100, true),
     opacity = inRange(Appearance.MIN_OPACITY, 1),
+    theme = listed("theme"), hornFrames = listed("hornFrames"),
 }
+for _, key in ipairs({ "hornPlayer", "hornTarget", "hornFocus", "hornNormal", "hornElite", "hornRare",
+    "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames", "portraitBorders", "slotArt", "settingsBull", "ironEdges" }) do
+    validators[key] = function(value) return type(value) == "boolean" end
+end
 
 function Appearance:IsValid(key, value)
     local check = validators[key]
@@ -147,10 +158,26 @@ Appearance.Refresh = function(_, owner) refresh(owner) end
 
 -- Sets a suite value (owner nil) or a module's custom value. Fonts and
 -- textures must be listed; everything is checked before it is saved.
+-- Each theme's own look, picked with it: switching the suite's theme moves
+-- these keys to the new theme's value, unless the player chose another.
+Appearance.themeStyles = {
+    aurochs = { palette = "aurochs", accent = "gold", texture = "Auro Bevel" },
+    -- Flat is AuroUI's look before the Aurochs art, kept for players who prefer it.
+    flat = { palette = "charcoal", accent = "amber", texture = "Auro Smooth" },
+}
+
 function Appearance:Set(owner, key, value)
     if not engine.settings then return nil, "Settings are not initialized." end
     if not validators[key] then return nil, "Unknown appearance setting " .. tostring(key) .. "." end
     if not self:IsChoice(key, value) then return nil, "Invalid appearance value for " .. key .. "." end
+    if key == "theme" and owner == nil then
+        local from, to = self.themeStyles[self:Get(nil, "theme")], self.themeStyles[value]
+        if from and to and from ~= to then
+            for styleKey, old in pairs(from) do
+                if to[styleKey] ~= nil and self:Get(nil, styleKey) == old then suite()[styleKey] = copy(to[styleKey]) end
+            end
+        end
+    end
     if owner then
         local saved = moduleStore(owner, true)
         saved[key] = copy(value)
@@ -199,6 +226,19 @@ function Appearance:ResetSuite()
     if not values then return nil, "Settings are not initialized." end
     for key in pairs(values) do values[key] = nil end
     for _, key in ipairs({ "palette", "accent", "opacity" }) do values[key] = self.defaults[key] end
+    refresh(nil)
+    return true
+end
+
+-- The theme and AuroUI's look back to the brand defaults: Aurochs, every
+-- theme switch, and the palette, accent and bar texture. Other choices stay.
+Appearance.THEME_RESET_KEYS = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus", "hornNormal",
+    "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames", "portraitBorders",
+    "slotArt", "settingsBull", "ironEdges", "palette", "accent", "texture" }
+function Appearance:ResetTheme()
+    local values = suite()
+    if not values then return nil, "Settings are not initialized." end
+    for _, key in ipairs(self.THEME_RESET_KEYS) do values[key] = copy(self.defaults[key]) end
     refresh(nil)
     return true
 end

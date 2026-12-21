@@ -71,6 +71,8 @@ Most module commands also work on their own as `/a<command>`, for example
 - [Changelog](CHANGELOG.md): what changed in each release.
 - [Contributing](CONTRIBUTING.md): set up, run the tests, the rules for changes.
 - [Module API](Docs/ModuleAPI.md): how a module plugs into AuroEngine.
+- [AuroUI's look](Docs/Brand.md): the default layout, theme and style, and
+  where the art goes.
 - [Licenses](Docs/Licenses.md): bundled libraries, fonts and icons.
 
 ## License

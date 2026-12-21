@@ -23,17 +23,19 @@ local defaults = {
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
     restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
-    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -98, y = 24 },
+    -- Aurochs: left of bars 4 and 5 (as in Classic), above the target, focus
+    -- and their targets, which reach 1500 across a 1920-wide screen.
+    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -98, y = 330 },
 }
 bags.defaults = defaults
 
 -- The window's spot by layout. Blizzard's bags open in a column at the right
 -- edge, above the bag bar: AuroUI's single window sits there, left of bars 4
--- and 5; in Modern it rises above the focus and target of target.
+-- and 5; in Modern it rises clear above the focus and target of target.
 local positions = {
     aurochs = defaults.position,
     classic = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 132 },
-    modern = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 317 },
+    modern = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 347 },
 }
 
 local function say(text) print("AuroBags: " .. text) end

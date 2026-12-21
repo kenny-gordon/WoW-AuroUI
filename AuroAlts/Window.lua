@@ -14,7 +14,8 @@ local SEARCH_W, TAB_GAP = 150, 4
 -- the screen); beyond it the widest column gives way and its row tooltip has
 -- the full text.
 local MAX_AUTO_W, MAX_SIDEBAR_W = 1200, 260
-local GREEN, YELLOW, RED, GREY = "|cff40d060", "|cffffd100", "|cffe05050", "|cff808080"
+-- Status colors from the shared skin.
+local GREEN, YELLOW, RED, GREY = Skin:Hex("good"), Skin:Hex("caution"), Skin:Hex("bad"), Skin:Hex("dim")
 local MAIL_WARN_DAYS = 3
 
 local Window = { selected = "ALL" }
@@ -636,16 +637,13 @@ local function build()
     local special = rawget(_G, "UISpecialFrames")
     if type(special) == "table" then special[#special + 1] = "AuroAltsFrame" end
 
-    local title = UI.Text(window, "AuroAlts", "title", "accent")
-    title:SetPoint("TOPLEFT", PAD + 2, -13)
+    local title, close = UI.TitleBar(window, "Alts", { left = PAD + 2, top = 12 })
     local subtitle = UI.Text(window, "Your characters", "body", "muted")
-    subtitle:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
-    local close = UI.CloseButton(window, 24)
-    close:SetPoint("TOPRIGHT", -8, -8)
-    local options = UI.Button(window, "Settings", 76, 24, function() engine:ToggleOptions(true) end)
+    subtitle:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 0)
+    local options = UI.Button(window, "Settings", 76, 22, function() engine:ToggleOptions(true) end)
     fitButton(options, 76)
     options:SetPoint("RIGHT", close, "LEFT", -6, 0)
-    UI.Tooltip(options, "AuroUI settings", "AuroAlts' minimap button and item tooltip options are under Interface.")
+    UI.Tooltip(options, "AuroUI settings", "Alts' minimap button and item tooltip options are under Interface.")
     window.grip = UI.ResizeGrip(window, saveSize)
 
     -- Sidebar: characters.

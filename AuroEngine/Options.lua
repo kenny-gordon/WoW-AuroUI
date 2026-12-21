@@ -8,6 +8,8 @@ local _, engine = ...
 local UI, Skin = engine.UI, engine.Skin
 local window, restoreBar
 local selectedPage
+-- With no page selected: the splash ("home") or the module list ("modules").
+local overviewView = "home"
 local searchText = ""
 local previousPage
 local lastChange
@@ -133,7 +135,9 @@ local function navigationButton(parent)
     end
     button:SetScript("OnEnter", function(self) self.hovered = true; self:Paint() end)
     button:SetScript("OnLeave", function(self) self.hovered = nil; self:Paint() end)
-    button:SetScript("OnClick", function(self) engine:SelectOptionsPage(self.pageName) end)
+    button:SetScript("OnClick", function(self)
+        if self.view == "modules" then engine:ShowModuleList() else engine:SelectOptionsPage(self.pageName) end
+    end)
     return button
 end
 
@@ -158,7 +162,7 @@ local function renderNavigation(matches)
     local groups, order = {}, { "Setup" }
     for _, category in ipairs(engine.categories) do order[#order + 1] = category end
     order[#order + 1] = "Modules"
-    if searchText == "" then groups.Setup = { { overview = true } } end
+    if searchText == "" then groups.Setup = { { overview = "home" }, { overview = "modules" } } end
     for _, module in ipairs(matches) do
         local group = moduleGroup(module)
         groups[group] = groups[group] or {}
@@ -201,13 +205,13 @@ local function renderNavigation(matches)
                 button:SetPoint("TOPLEFT", 0, -offset)
                 button:SetPoint("RIGHT", list, "RIGHT", 0, 0)
                 if entry.overview then
-                    button.pageName = nil
-                    button:SetText("Overview")
-                    button.selected = selectedPage == nil
+                    button.pageName, button.view = nil, entry.overview
+                    button:SetText(entry.overview == "home" and "Overview" or "Modules")
+                    button.selected = selectedPage == nil and overviewView == entry.overview
                     button.unavailable = nil
                     button.state:SetText("")
                 else
-                    button.pageName = entry.name
+                    button.pageName, button.view = entry.name, nil
                     button:SetText(engine:ModuleTitle(entry.name))
                     button.selected = entry.name == selectedPage
                     -- Muted: not running (off, paused, failed or still starting).
@@ -258,8 +262,18 @@ function engine:SelectOptionsPage(name)
         end
     end
     selectedPage = name
+    if not name then overviewView = "home" end
     if window then
         window.page.scroll:Scroll(0)
+        self:RefreshOptions()
+    end
+end
+
+-- The module list (Setup > Modules): every module with its tick box.
+function engine:ShowModuleList()
+    selectedPage, overviewView = nil, "modules"
+    if window then
+        window.listScroll:Scroll(0)
         self:RefreshOptions()
     end
 end
@@ -521,7 +535,7 @@ function engine:RefreshOptions()
         selectedPage = selected.name
     end
     if not selected then selectedPage = nil end
-    local crumb = selected and engine:ModuleTitle(selected.name) or (searchText ~= "" and "Search" or "Overview")
+    local crumb = selected and engine:ModuleTitle(selected.name) or (searchText ~= "" and "Search" or (overviewView == "modules" and "Modules" or "Overview"))
     if selected then
         window.noResults:Hide()
         window.overview:Hide()
@@ -538,6 +552,8 @@ function engine:RefreshOptions()
         window.page:Hide()
         window.noResults:Hide()
         window.overview:Show()
+        window.splash:SetShown(overviewView == "home")
+        window.moduleList:SetShown(overviewView == "modules")
     end
     window.crumb:SetText(crumb)
     -- After the page: the sidebar lists the sections the page just laid out.
@@ -572,38 +588,65 @@ local function restorePosition(frame)
     end
 end
 
-local function createOverview(frame)
-    local overview = CreateFrame("Frame", nil, frame)
-    local title = UI.Text(overview, "Overview", "title", "accent")
-    title:SetPoint("TOPLEFT")
-    -- The profile in use, and the way to the Profiles page (new, copy, delete, share).
-    frame.manageProfiles = UI.Button(overview, "Manage profiles", 130, 22, function()
-        engine:SelectOptionsPage("Profiles")
-    end)
-    frame.manageProfiles:SetPoint("TOPRIGHT", 0, -30)
-    frame.profile = UI.Text(overview, "", "label")
-    frame.profile:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -14)
-    frame.profile:SetPoint("RIGHT", frame.manageProfiles, "LEFT", -126, 0)
-    frame.profile:SetWordWrap(false)
-    frame.pending = UI.Text(overview, "", "body", "muted")
-    frame.pending:SetPoint("TOPLEFT", frame.profile, "BOTTOMLEFT", 0, -6)
-    frame.pending:SetPoint("RIGHT")
+-- The splash's wordmark height, and its lines under the welcome.
+local LANDING_LOGO = 128
+local LANDING_TEXT = "A set of modules that each restyle one part of the interface. Choose the ones you want, "
+    .. "or pick a page on the left.\nWhy Auro? AuroUI is named for the aurochs, the great wild ox in its art."
 
-    local heading = UI.Header(overview, "Modules")
-    heading:SetPoint("TOPLEFT", frame.pending, "BOTTOMLEFT", 0, -8)
-    heading:SetPoint("RIGHT")
-    -- The whole suite on in one click.
-    frame.allOn = UI.Button(overview, "Turn all on", 110, 22, function()
+-- The splash: AuroUI's wordmark, a welcome, what AuroUI is and where its
+-- name comes from, then the way on (modules, all on, profiles), centred.
+local function createSplash(frame, overview)
+    local splash = CreateFrame("Frame", nil, overview)
+    splash:SetAllPoints(overview)
+    local Theme = engine.Theme
+    frame.landingLogo = splash:CreateTexture(nil, "ARTWORK")
+    frame.landingLogo:SetTexture(Theme.WORDMARK)
+    frame.landingLogo:SetTexCoord(0, Theme.WORDMARK_WIDTH / 512, 0, 1)
+    frame.landingLogo:SetSize(LANDING_LOGO * Theme.WORDMARK_WIDTH / 128, LANDING_LOGO)
+    frame.landingLogo:SetPoint("TOP", 0, -36)
+    local title = UI.Text(splash, "Welcome", "title", "accent")
+    title:SetPoint("TOP", frame.landingLogo, "BOTTOM", 0, -14)
+    frame.landingTitle = title
+    frame.landingText = UI.Text(splash, LANDING_TEXT, "body")
+    frame.landingText:SetPoint("TOP", title, "BOTTOM", 0, -10)
+    frame.landingText:SetWidth(460)
+    frame.landingText:SetJustifyH("CENTER")
+    frame.landingText:SetWordWrap(true)
+    frame.landingText:SetSpacing(4)
+    -- The way on: the module list, the whole suite on in one click, and the
+    -- Profiles page (new, copy, delete, share).
+    frame.allOn = UI.Button(splash, "Turn all on", 120, 24, function()
         local changed = engine:SetAllModulesEnabled(true)
         engine:SetOptionsStatus(changed == 0 and "Every module is already on."
             or ("Turned on " .. changed .. " module(s)."))
     end)
-    frame.allOn:SetPoint("RIGHT", frame.manageProfiles, "LEFT", -8, 0)
-    local hint = UI.Text(overview, "Tick a module to turn it on, and click its name for its settings. "
+    frame.allOn:SetPoint("TOP", frame.landingText, "BOTTOM", 0, -22)
+    frame.chooseModules = UI.Button(splash, "Choose modules", 130, 24, function() engine:ShowModuleList() end)
+    frame.chooseModules:SetPoint("RIGHT", frame.allOn, "LEFT", -8, 0)
+    frame.manageProfiles = UI.Button(splash, "Manage profiles", 130, 24, function()
+        engine:SelectOptionsPage("Profiles")
+    end)
+    frame.manageProfiles:SetPoint("LEFT", frame.allOn, "RIGHT", 8, 0)
+    frame.profile = UI.Text(splash, "", "label", "muted")
+    frame.profile:SetPoint("TOP", frame.allOn, "BOTTOM", 0, -14)
+    frame.profile:SetWordWrap(false)
+    frame.pending = UI.Text(splash, "", "body", "muted")
+    frame.pending:SetPoint("TOP", frame.profile, "BOTTOM", 0, -6)
+    frame.splash = splash
+end
+
+-- The module list, its own page under Overview.
+local function createModuleList(frame, overview)
+    local pane = CreateFrame("Frame", nil, overview)
+    pane:SetAllPoints(overview)
+    local heading = UI.Header(pane, "Modules")
+    heading:SetPoint("TOPLEFT")
+    heading:SetPoint("RIGHT")
+    local hint = UI.Text(pane, "Tick a module to turn it on, and click its name for its settings. "
         .. "Settings are kept either way.", "body", "muted")
     hint:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
     hint:SetPoint("RIGHT")
-    local scroll = UI.ScrollArea(overview)
+    local scroll = UI.ScrollArea(pane)
     scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
     scroll:SetPoint("BOTTOMRIGHT")
     frame.listScroll = scroll
@@ -611,6 +654,13 @@ local function createOverview(frame)
     frame.rows, frame.overviewHeadings = {}, {}
     frame.empty = UI.Text(frame.list, "", "body", "muted")
     frame.empty:SetPoint("TOPLEFT", 0, -6)
+    frame.moduleList = pane
+end
+
+local function createOverview(frame)
+    local overview = CreateFrame("Frame", nil, frame)
+    createSplash(frame, overview)
+    createModuleList(frame, overview)
     return overview
 end
 
@@ -655,8 +705,13 @@ local function createWindow()
     local barLine = hairline(bar, true)
     barLine:SetPoint("BOTTOMLEFT")
     barLine:SetPoint("BOTTOMRIGHT")
+    -- AuroUI's icon, the gold bull badge (Theme.lua).
+    frame.logo = bar:CreateTexture(nil, "ARTWORK")
+    frame.logo:SetTexture(engine.Theme.ICON)
+    frame.logo:SetSize(TITLE_HEIGHT - 8, TITLE_HEIGHT - 8)
+    frame.logo:SetPoint("LEFT", 8, 0)
     frame.title = UI.Text(bar, "AuroUI", "title", "accent")
-    frame.title:SetPoint("LEFT", 12, 0)
+    frame.title:SetPoint("LEFT", frame.logo, "RIGHT", 6, 0)
     frame.version = UI.Text(bar, engine.version and ("v" .. engine.version) or "", "label", "muted")
     frame.version:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
     frame.crumb = UI.Text(bar, "", "label", "muted")
@@ -719,6 +774,8 @@ local function createWindow()
     content:SetPoint("TOPLEFT", side, "TOPRIGHT", PAD + 4, -PAD)
     content:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", -PAD, PAD - 4)
     frame.content = content
+    -- The Aurochs theme's faint bull, behind every page.
+    frame.backdrop = engine.Theme:AddBackdrop(content)
     frame.overview = createOverview(frame)
     frame.overview:SetAllPoints(content)
     frame.page = engine:CreateModuleOptions(frame)
@@ -762,6 +819,15 @@ end
 function engine:RestoreOptions()
     if restoreBar then restoreBar:Hide() end
     if window then window:Show() end
+end
+
+-- /auro and the minimap button: the window opens on the landing (the
+-- Overview), or closes when it is open.
+function engine:ToggleOptionsHome()
+    if not (window and window:IsShown()) and not (restoreBar and restoreBar:IsShown()) then
+        self:SelectOptionsPage(nil)
+    end
+    self:ToggleOptions()
 end
 
 -- Shows or hides the window; open = true only shows it.

@@ -145,7 +145,7 @@ local function targetText(unit)
     local target = unit .. "target"
     local ok, exists = pcall(UnitExists, target)
     if not ok or not readable(exists, "boolean") or not exists then return end
-    if same(target, "player") then return "|cffff4040" .. string.upper(_G.YOU or "You") .. "|r" end
+    if same(target, "player") then return engine.Skin:Hex("bad") .. string.upper(_G.YOU or "You") .. "|r" end
     return coloredName(target)
 end
 

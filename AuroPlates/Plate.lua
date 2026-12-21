@@ -17,7 +17,7 @@ plates.byUnit = {}                                   -- unit token -> overlay
 local CAST_GAP = 2
 local QUEST_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 local MARKER_ICONS = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
-local SUFFIX = { elite = "+", rare = " |cffc0c0c0R|r", rareelite = "+ |cffc0c0c0R|r" }
+local SUFFIX = { elite = "+", rare = " " .. Skin:Hex("silver") .. "R|r", rareelite = "+ " .. Skin:Hex("silver") .. "R|r" }
 
 local function call(...) return plates.Call(...) end
 local function px(n, region) return Pixel:Px(n, region) end
@@ -74,6 +74,9 @@ local function create(base)
     frame.nameText = text(top)
     frame.valueText = text(top)
     frame.levelText = text(top)
+    -- The Aurochs theme's head badge for elites, rares and bosses, beside the level.
+    frame.badge = top:CreateTexture(nil, "OVERLAY")
+    frame.badge:Hide()
     frame.titleText = text(top)
     frame.titleText:SetTextColor(0.8, 0.8, 0.8)
     local hover = top:CreateTexture(nil, "ARTWORK")
@@ -185,8 +188,32 @@ local function placeOutline(frame)
     right:SetWidth(s)
 end
 
+-- The target's mark: a white border in Flat; in the Aurochs theme the iron
+-- rim turns gold instead (a white line on iron read as a pale smear).
+local function targetMarked(frame)
+    return frame.isTarget and plates.db.showTarget
+end
+
+-- The Aurochs rim carries the plate's mark, one ring only: the threat
+-- colour while the unit targets you, gold for your target, else iron.
+-- Returns whether the rim shows (then the separate threat outline stays off).
+local function paintRim(frame)
+    local Theme = engine.Theme
+    local edge = Theme:GetEdge(frame)
+    if not (edge and edge:IsShown()) then return false end
+    if frame.threatened then
+        local c = plates:Color("targetingMe")
+        Theme:SetEdgeColor(frame, c[1], c[2], c[3])
+    elseif targetMarked(frame) then
+        Theme:SetEdgeColor(frame, Skin:RGB("caution"))
+    else
+        Theme:SetEdgeColor(frame)
+    end
+    return true
+end
+
 local function borderRole(frame)
-    if frame.isTarget and plates.db.showTarget then return "text" end
+    if targetMarked(frame) and not engine.Theme:EdgesOn() then return "text" end
     if frame.isFocus then return "accent" end
     return "border"
 end
@@ -195,7 +222,10 @@ end
 local function layout(frame)
     local db = plates.db
     pinScale(frame)
-    local width, height = db.width * frame.size, db.height * frame.size
+    local Theme = engine.Theme
+    local aurochs = Theme:EdgesOn()
+    local width = (db.width + (aurochs and Theme.PLATE_EXTRA_WIDTH or 0)) * frame.size
+    local height = (db.height + (aurochs and Theme.PLATE_EXTRA_HEIGHT or 0)) * frame.size
     if frame.width ~= width or frame.height ~= height then
         frame.width, frame.height = width, height
         frame:SetSize(width, height)
@@ -209,6 +239,8 @@ local function layout(frame)
     health:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
     health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
     Skin:Flat(frame, "surface", borderRole(frame))
+    Theme:SetEdge(frame, aurochs and not frame.nameOnly, Theme.PLATE_EDGE_WIDTH)
+    paintRim(frame)
     UnitFrame:ConfigurePrediction(frame)
     local fill = health.GetStatusBarTexture and health:GetStatusBarTexture()
     frame.executeTint:ClearAllPoints()
@@ -217,9 +249,12 @@ local function layout(frame)
     placeOutline(frame)
     local cast = frame.cast
     if cast and CastBar:IsEnabled(cast) then
+        -- In Aurochs the cast bar wears the same fine rim, both rims clear.
+        Theme:SetEdge(cast, aurochs, Theme.PLATE_EDGE_WIDTH)
+        local gap = px(CAST_GAP, frame) + Theme:EdgeRoom(frame) + Theme:EdgeRoom(cast)
         cast:ClearAllPoints()
-        cast:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -px(CAST_GAP, frame))
-        cast:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -px(CAST_GAP, frame))
+        cast:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -gap)
+        cast:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -gap)
     end
 end
 
@@ -231,18 +266,51 @@ local function arrange(frame)
     frame.valueText:SetShown(not nameOnly and plates.db.healthFormat ~= "none")
     if nameOnly then frame.hover:Hide() end
     name:ClearAllPoints()
-    local gap = px(1, frame)
+    -- Text clears the Aurochs rim.
+    local gap = px(1, frame) + engine.Theme:EdgeRoom(frame)
+    local level, badge = frame.levelText, frame.badge
+    level:ClearAllPoints()
+    badge:ClearAllPoints()
+    local levelShown, badgeShown = frame.levelShown, frame.badgeShown and not nameOnly
+    level:SetShown(levelShown)
+    badge:SetShown(badgeShown)
     if nameOnly then
+        name:SetJustifyH("CENTER")
         name:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    else
-        -- As Blizzard's: the full name centred above the bar, free to pass its ends.
+    elseif not engine.Theme:EdgesOn() then
+        -- Flat, as Blizzard's: the full name centred above the bar, free to
+        -- pass its ends, the level after it.
+        name:SetJustifyH("CENTER")
         name:SetPoint("BOTTOM", frame, "TOP", 0, gap)
+        level:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
+    else
+        -- Aurochs: one row above the bar, as most nameplate addons lay it out: the
+        -- name from the bar's left end, cut short before the level; the
+        -- level and the Aurochs head (in place of + and R) at the right end.
+        local reserve = 0
+        if badgeShown then
+            local size = Pixel:Snap(math.min(engine.Theme.PLATE_HEAD_SIZE, (plates.db.nameFontSize + 4) * frame.size),
+                frame)
+            badge:SetSize(size, size)
+            badge:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, gap - px(2, frame))
+            reserve = size + px(2, frame)
+        end
+        if levelShown then
+            level:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -reserve, gap)
+            reserve = reserve + SafeNumber(level:GetStringWidth(), 0) + px(4, frame)
+        end
+        name:SetJustifyH("LEFT")
+        name:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, gap)
+        name:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -reserve, gap)
     end
-    frame.levelText:ClearAllPoints()
-    frame.levelText:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
-    frame.levelText:SetShown(frame.levelShown)
+    -- Health text: centred in Flat; at the bar's right end in Aurochs, under
+    -- the level, as the row above is laid out.
     frame.valueText:ClearAllPoints()
-    frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
+    if engine.Theme:EdgesOn() then
+        frame.valueText:SetPoint("RIGHT", frame.health, "RIGHT", -px(2, frame), 0)
+    else
+        frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
+    end
     frame.titleText:ClearAllPoints()
     frame.titleText:SetPoint("TOP", name, "BOTTOM", 0, -gap)
     frame.titleText:SetShown(nameOnly and frame.title ~= nil)
@@ -280,15 +348,19 @@ end
 
 local function updateLevel(frame)
     local db, unit = plates.db, frame.unit
-    local label, r, g, b = "", 1, 1, 1
+    local label, r, g, b, badge = "", 1, 1, 1, nil
     if db.showLevelBadge then
         local level = call(type(UnitEffectiveLevel) == "function" and UnitEffectiveLevel or UnitLevel, unit)
         local classification = call(UnitClassification, unit)
         if type(level) ~= "number" then level = nil end
-        if classification == "worldboss" or (level and level < 0) then
+        local boss = classification == "worldboss" or (level and level < 0)
+        -- The Aurochs theme draws a head badge in place of + and R. Blizzard's
+        -- PvP classification art wins over both.
+        if not frame.pvpClassification then badge = engine.Theme:PlateHead(boss and "boss" or classification) end
+        if boss then
             label, r, g, b = "??", 1, 0.2, 0.2
         elseif level and level > 0 then
-            label = tostring(level) .. (frame.pvpClassification and "" or SUFFIX[classification] or "")
+            label = tostring(level) .. ((frame.pvpClassification or badge) and "" or SUFFIX[classification] or "")
             if frame.attackable then
                 local color = call(GetCreatureDifficultyColor, level) or call(GetQuestDifficultyColor, level)
                 if type(color) == "table" then
@@ -300,6 +372,8 @@ local function updateLevel(frame)
     end
     frame.levelText:SetText(label)
     frame.levelText:SetTextColor(r, g, b)
+    if badge then frame.badge:SetTexture(badge, nil, nil, "TRILINEAR") end
+    frame.badgeShown = badge ~= nil
     -- Blizzard's level difference icon stays while the overlay shows no level.
     frame.levelShown = label ~= "" and not frame.nameOnly
 end
@@ -414,9 +488,12 @@ local function updateColor(frame)
     end
     frame.colorState = state
     if not frame.valueFaded then Media:SetBarTextColor(frame.valueText, r, g, b, 1, 1, 1) end
-    -- The outline sits outside the border, never competing with target or focus.
+    -- The outline sits outside the border, never competing with target or focus
+    -- (Flat; in Aurochs the rim takes the threat colour instead).
     local outline = frame.outline
     local show = not frame.nameOnly and plates:TargetingMe(unit)
+    frame.threatened = show and true or false
+    if paintRim(frame) then show = false end
     if show then
         local c = plates:Color("targetingMe")
         for _, edge in ipairs(outline.edges) do edge:SetColorTexture(c[1], c[2], c[3], 0.9) end

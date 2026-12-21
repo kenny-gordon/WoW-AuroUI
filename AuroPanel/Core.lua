@@ -31,6 +31,9 @@ local defaults = {
     -- The bar: the bottom edge, 24 high, as the Aurochs layout has it.
     edge = "BOTTOM", height = 24, fontSize = 12, labels = true, valueColor = "accent", sizing = "equal",
     clockSource = "local", clock24 = true, reserveSpace = true, edgePadding = 4,
+    -- Aurochs layout: the Menu and Bags readouts stand in for Action Bars' micro
+    -- menu and bag bar, which step aside (panelMenus).
+    menusInPanel = true,
     -- Readouts.
     show = {
         location = true, xp = false, friends = true, guild = true, gold = true, bags = true, durability = true,
@@ -134,6 +137,11 @@ local function setting(entry)
     return entry
 end
 
+-- The panel hosts the micro menu and bags: its switch, in the Aurochs layout.
+function panel:MenusInPanel()
+    return db ~= nil and db.menusInPanel == true and not engine.Layout:IsBlizzard()
+end
+
 local function stripOff(key)
     return function() return not db[key] end
 end
@@ -153,6 +161,9 @@ local settings = {
     setting({ type = "range", key = "edgePadding", label = "Gap beside the bar", min = LIMITS.edgePadding[1],
       max = LIMITS.edgePadding[2], step = 1, description = "Extra room between the panel and the frames moved clear of it.",
       disabled = stripOff("reserveSpace"), disabledReason = "Turn on Reserve space first." }),
+    setting({ type = "toggle", key = "menusInPanel", label = "Micro menu and bags in the panel",
+      description = "In the Aurochs layout, the Menu and Bags readouts take the place of Action Bars' micro menu "
+          .. "and bag bar, which step aside. Blizzard Classic and Modern keep Blizzard's own." }),
     { type = "header", label = "Readouts" },
 }
 
@@ -167,7 +178,7 @@ for _, spec in ipairs(panel.readouts) do
             panel:Apply()
         end
         entry.disabled = spec.requested
-        entry.disabledReason = function()
+        entry.disabledReason = spec.requestedReason or function()
             return "Shown because AuroMaps' Addon menu button is set to In AuroPanel."
         end
     end
