@@ -67,6 +67,7 @@ function UnitFrame:CombatFeedback(frame, action, amount)
     end
     if isSecret(action) then return end
     local text = holder.text
+    if action == "HEAL" or action == "WOUND" then UnitFrame:StyleText(frame, text, holder.numberSize or 16) end
     if action == "HEAL" then
         text:SetTextColor(0.3, 1, 0.4)
         if not pcall(text.SetFormattedText, text, "+%d", amount) then return end
@@ -74,6 +75,8 @@ function UnitFrame:CombatFeedback(frame, action, amount)
         text:SetTextColor(1, 0.3, 0.25)
         if not pcall(text.SetFormattedText, text, "-%d", amount) then return end
     elseif FEEDBACK[action] then
+        -- Words (Dodge, Parry) a size smaller than numbers, so they fit the portrait.
+        UnitFrame:StyleText(frame, text, holder.wordSize or 12)
         text:SetTextColor(1, 1, 1)
         text:SetText(action:sub(1, 1) .. action:sub(2):lower())
     else
@@ -480,6 +483,7 @@ local function configure(frame)
     local size = option(frame, "textSize")
     local text = frame.detailText
     UnitFrame:StyleText(frame, text, math.max(8, size - 1))
+    frame.feedback.numberSize, frame.feedback.wordSize = size + 4, size
     UnitFrame:StyleText(frame, frame.feedback.text, size + 4)
     local right = option(frame, "portraitSide") == "RIGHT"
     text:ClearAllPoints()
