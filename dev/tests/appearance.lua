@@ -481,6 +481,8 @@ coords = horns.pieces[1].texCoord
 assert(coords[1] > 0.9 and coords[2] == 0, "the head on the left: mirrored")
 assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[1].texture:find("HornsEmber$"), "one metal")
 assert(Appearance:Set(nil, "hornFrames", "off") and not horns:IsShown() and backdrop:IsShown())
+assert(Appearance:Set(nil, "settingsBull", false) and not backdrop:IsShown(), "the settings bull's switch")
+assert(Appearance:Set(nil, "settingsBull", true) and backdrop:IsShown())
 assert(Appearance:Set(nil, "hornFrames", "auto") and horns:IsShown())
 Theme:SetHorns(unitFrame, nil)
 assert(not horns:IsShown(), "a frame can give its horns back")

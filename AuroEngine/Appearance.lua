@@ -57,7 +57,7 @@ Appearance.order = {
     "texture", "barBackground", "iconZoom", "cooldownSwipe", "opacity",
     "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
     "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
-    "portraitBorders", "slotArt",
+    "portraitBorders", "slotArt", "settingsBull",
 }
 Appearance.defaults = {
     palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
@@ -65,7 +65,7 @@ Appearance.defaults = {
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
     theme = "flat", hornFrames = "auto", hornPlayer = false, hornTarget = true, hornFocus = true,
     hornNormal = false, hornElite = true, hornRare = true, hornRareElite = true, hornBoss = true,
-    badgeNameplates = true, badgeUnitFrames = true, portraitBorders = true, slotArt = true,
+    badgeNameplates = true, badgeUnitFrames = true, portraitBorders = true, slotArt = true, settingsBull = true,
 }
 Appearance.MIN_OPACITY = 0.35
 local validators = {
@@ -79,7 +79,7 @@ local validators = {
     theme = listed("theme"), hornFrames = listed("hornFrames"),
 }
 for _, key in ipairs({ "hornPlayer", "hornTarget", "hornFocus", "hornNormal", "hornElite", "hornRare",
-    "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames", "portraitBorders", "slotArt" }) do
+    "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames", "portraitBorders", "slotArt", "settingsBull" }) do
     validators[key] = function(value) return type(value) == "boolean" end
 end
 

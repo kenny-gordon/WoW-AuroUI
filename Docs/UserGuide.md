@@ -116,7 +116,8 @@ with an Appearance section can use the suite's look or their own.
   (iron for ordinary units), where no horns frame them.
 - **Bull on empty action buttons**: a faint dark bull behind empty
   AuroBars buttons; a spell covers it.
-- A faint bull behind the settings Overview.
+- **Bull behind the settings**: a faint charging bull behind every page of
+  the settings window.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
 setting scales AuroUI with the rest of the interface. **Blizzard fonts**

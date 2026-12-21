@@ -223,8 +223,9 @@ New libraries and textures: **restart the game client**.
   (iron), target, focus, and for ordinary units, elites, rares, rare elites
   and bosses. **Horn frames** Iron, Gold, Silver, Gold and silver, Ember and
   Off restyle them; everything is greyed while Theme is Flat.
-- [ ] A faint bull shows behind the settings Overview only, and never makes
-  the module list hard to read. Other pages stay plain.
+- [ ] A faint bull shows behind every settings page (Overview, Appearance, a
+  module's page) and never makes the text hard to read. **Bull behind the
+  settings** off removes it.
 - [ ] The horn runs along the frame's top edge and the neck down its outer
   edge to the bottom: nothing hangs below it into the aura row.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:

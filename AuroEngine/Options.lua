@@ -579,8 +579,6 @@ local LANDING_TEXT = "A set of modules that each restyle one part of the interfa
 
 local function createOverview(frame)
     local overview = CreateFrame("Frame", nil, frame)
-    -- The Aurochs theme's faint bull, behind the module list.
-    frame.backdrop = engine.Theme:AddBackdrop(overview)
     -- The landing: AuroUI's wordmark on its own row, then a welcome, what
     -- AuroUI is, and where its name comes from.
     local Theme = engine.Theme
@@ -746,6 +744,8 @@ local function createWindow()
     content:SetPoint("TOPLEFT", side, "TOPRIGHT", PAD + 4, -PAD)
     content:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", -PAD, PAD - 4)
     frame.content = content
+    -- The Aurochs theme's faint bull, behind every page.
+    frame.backdrop = engine.Theme:AddBackdrop(content)
     frame.overview = createOverview(frame)
     frame.overview:SetAllPoints(content)
     frame.page = engine:CreateModuleOptions(frame)

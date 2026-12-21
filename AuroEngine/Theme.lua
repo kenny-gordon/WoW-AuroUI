@@ -5,7 +5,7 @@
 -- Appearance page's Theme setting picks Flat (the default: plain surfaces, no
 -- art) or Aurochs, which adds horn frames round the player, target and focus
 -- frames (Horn frames picks their metal, or Off), a faint charging bull
--- behind the settings Overview, and head badges on elite, rare and boss
+-- behind every settings page, and head badges on elite, rare and boss
 -- nameplates (AuroPlates).
 --
 -- Horn frames: each texture is one frame, the bull's head at its right, one
@@ -315,15 +315,20 @@ function Theme:AddBackdrop(parent)
     parent:HookScript("OnSizeChanged", function() sizeBackdrop(texture) end)
     sizeBackdrop(texture)
     backdrops[texture] = true
-    texture:SetShown(self:IsAurochs())
+    texture:SetShown(self:ShowsBackdrop())
     return texture
+end
+
+-- The settings bull shows in the Aurochs theme unless switched off.
+function Theme:ShowsBackdrop()
+    return self:IsAurochs() and Appearance:Get(nil, "settingsBull") == true
 end
 
 function Theme:Refresh()
     for frame, side in pairs(framed) do self:SetHorns(frame, side) end
     for frame in pairs(bordersOf) do self:UpdateBorder(frame) end
-    local aurochs = self:IsAurochs()
-    for texture in pairs(backdrops) do texture:SetShown(aurochs) end
+    local shown = self:ShowsBackdrop()
+    for texture in pairs(backdrops) do texture:SetShown(shown) end
 end
 
 engine:On("AppearanceChanged", function(owner) if owner == nil then Theme:Refresh() end end)

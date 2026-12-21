@@ -17,7 +17,7 @@ come from this file.
     frames round elite, rare and boss targets (configurable per frame and
     unit kind), bull's heads on their nameplates, badges on unit frames,
     metal borders on portraits without horns, a faint bull behind empty
-    action buttons, and a faint bull behind the settings Overview.
+    action buttons, and a faint bull behind every settings page.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

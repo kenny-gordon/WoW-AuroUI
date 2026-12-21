@@ -44,7 +44,7 @@ local SPECS = {
         description = "Opacity of the dark sweep over icons on cooldown. 0 hides it; countdown numbers are unchanged." },
     theme = { type = "select", label = "Theme",
         description = "Flat keeps AuroUI's plain surfaces. Aurochs adds the bull art: horn frames round the player, "
-            .. "target and focus frames, and a faint bull behind the settings Overview. Experimental." },
+            .. "target and focus frames, and a faint bull behind the settings. Experimental." },
     hornFrames = { type = "select", label = "Horn frames",
         description = "The horn frames' metal in the Aurochs theme. Match the unit draws iron, and gold, silver, "
             .. "gold and silver or ember for elites, rares, rare elites and bosses, as the badges. A metal draws "
@@ -68,6 +68,8 @@ local SPECS = {
     badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
         description = "Unit frames without horns show a bull badge after the level in place of +, R, R+ and B. "
             .. "Horns already say elite, rare or boss." },
+    settingsBull = { type = "toggle", label = "Bull behind the settings",
+        description = "A faint charging bull behind every page of this window." },
     slotArt = { type = "toggle", label = "Bull on empty action buttons",
         description = "A faint dark bull behind empty action bar buttons (AuroBars); a spell covers it." },
     portraitBorders = { type = "toggle", label = "Portrait borders",
@@ -88,7 +90,7 @@ local SECTIONS = {
 -- Suite-wide only: modules have no theme of their own.
 local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
     "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
-    "portraitBorders", "slotArt" } }
+    "portraitBorders", "slotArt", "settingsBull" } }
 local THEME_KEYS = {}
 for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 
