@@ -48,8 +48,8 @@ Barlow Condensed, Titillium Web, Bebas Neue and Silkscreen. Sources:
   Pictogrammers Material Design Icons, both Apache License 2.0. See the
   `SOURCES.txt` and `LICENSE.txt` in each folder.
 - `AuroEngine/Media/Aurochs` (the bull icon and the Aurochs theme art): made
-  from art supplied by AuroUI's author; see the `SOURCES.txt` there. Its
-  license is still to be confirmed (experimental branch only).
+  by AuroUI's author with a local generative AI tool, under AuroUI's MIT
+  License; see the `SOURCES.txt` there.
 - `AuroEngine/Media/Textures` (bar textures) and `AuroNavigation/Media` (made
   by `dev/tools/make-nav-media.js`) are AuroUI's own, under its MIT License.
 

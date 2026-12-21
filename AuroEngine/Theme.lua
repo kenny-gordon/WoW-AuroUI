@@ -30,7 +30,7 @@ Theme.BACKDROP = MEDIA .. "Backdrop"
 Theme.WORDMARK = MEDIA .. "Wordmark"
 -- The dark bull behind empty action buttons, and how faint it is.
 Theme.SLOT = MEDIA .. "Slot"
-Theme.SLOT_ALPHA = 0.6
+Theme.SLOT_ALPHA = 0.35
 Theme.WORDMARK_WIDTH = 399
 
 local SIZE = 256        -- horn textures are SIZE x SIZE, the art in the top-left corner
