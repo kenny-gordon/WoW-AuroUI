@@ -1,6 +1,7 @@
--- AuroMaps header: the zone text, difficulty badge and corner icons sit on a
--- thin dark strip above the map (headerStrip), so map pins from other addons
--- never cover them; off, they sit inside the map's top edge. The icons can
+-- AuroMaps header: the zone text, coordinates, difficulty badge and corner
+-- icons sit on a thin dark strip above or below the map (headerStrip,
+-- headerSide), so map pins from other addons never cover them; off, they sit
+-- inside the map's edges. The icons can
 -- also stay hidden until the pointer is over the map or the strip
 -- (buttonsOnHover).
 local _, maps = ...
@@ -8,8 +9,14 @@ local engine = AuroEngine
 local Skin = engine.Skin
 local Try = maps.Try
 
--- In the map's own units: an icon with its inset above and below.
-local function stripHeight() return maps.ICON_SIZE + 2 * maps.ICON_INSET end
+-- In the map's own units: an icon with its inset above and below, and a
+-- second line for the coordinates when they are on.
+local COORDS_LINE = 12
+local function stripHeight()
+    local height = maps.ICON_SIZE + 2 * maps.ICON_INSET
+    if maps.active and maps.db and maps.db.coords then height = height + COORDS_LINE end
+    return height
+end
 
 -- What the zone text and icons are placed on: the strip, or the map itself.
 function maps.HeaderAnchor()
@@ -17,9 +24,16 @@ function maps.HeaderAnchor()
     return maps.Map()
 end
 
--- How far the strip reaches above the map, in the map's units (0 without it).
+-- How far the strip reaches past the map, in the map's units (0 without it).
 function maps:StripHeight()
     return self.stripShown and stripHeight() or 0
+end
+
+-- The strip's height above and below the map, for the mover.
+function maps:StripExtent()
+    local height = self:StripHeight()
+    if self.stripSide == "top" then return height, 0 end
+    return 0, height
 end
 
 -- Layout ----------------------------------------------------------------------------------------
@@ -48,6 +62,20 @@ function maps:PlaceZone()
     if self.difficulty then
         self.difficulty:ClearAllPoints()
         self.difficulty:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -inset)
+    end
+    -- Coordinates: the strip's second line, or inside the map's bottom edge.
+    local coords = self.coords
+    if coords then
+        coords:ClearAllPoints()
+        if self.stripShown then
+            coords:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", 0, 1)
+            coords:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", 0, 1)
+            coords:SetHeight(COORDS_LINE + 2)
+        else
+            coords:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", 0, 3)
+            coords:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", 0, 3)
+            coords:SetHeight(18)
+        end
     end
 end
 
@@ -117,17 +145,24 @@ function maps:ApplyHeader(db)
         maps.HookScript(map, "OnEnter", "hoverEnter", function() maps:WakeHover() end)
         maps.HookScript(map, "OnLeave", "hoverLeave", function() maps:LeaveHover() end)
     end
-    local changed = (self.stripShown == true) ~= strip
-    self.stripShown = strip
+    local side = db.headerSide == "bottom" and "bottom" or "top"
+    local height = strip and stripHeight() or 0
+    local changed = (self.stripShown == true) ~= strip or self.stripSide ~= side or self.stripHeight ~= height
+    self.stripShown, self.stripSide, self.stripHeight = strip, side, height
     if self.header then
         local header = self.header
         if strip then
-            -- Shares the map border's top line.
+            -- Shares the map border's line.
             local px = (self.border and self.border:IsShown()) and engine.Pixel:Px(1, map) or 0
             header:ClearAllPoints()
-            header:SetPoint("BOTTOMLEFT", map, "TOPLEFT", -px, 0)
-            header:SetPoint("BOTTOMRIGHT", map, "TOPRIGHT", px, 0)
-            header:SetHeight(engine.Pixel:Snap(stripHeight(), header))
+            if side == "top" then
+                header:SetPoint("BOTTOMLEFT", map, "TOPLEFT", -px, 0)
+                header:SetPoint("BOTTOMRIGHT", map, "TOPRIGHT", px, 0)
+            else
+                header:SetPoint("TOPLEFT", map, "BOTTOMLEFT", -px, 0)
+                header:SetPoint("TOPRIGHT", map, "BOTTOMRIGHT", px, 0)
+            end
+            header:SetHeight(engine.Pixel:Snap(height, header))
         end
         header:SetShown(strip)
     end

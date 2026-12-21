@@ -43,10 +43,11 @@ come from this file.
 
 ### Changed
 
-- **Minimap**: the zone name and the corner icons (tracking, calendar,
-  addon menu, addon buttons) sit on a thin dark **Header strip** above the
-  map, so quest pins no longer cover them. It is on by default; turn it off
-  to put them back inside the map's top edge. A new **Show buttons on
+- **Minimap**: the zone name, coordinates and the icons (tracking,
+  calendar, addon menu, addon buttons) sit on a thin dark **Header strip**
+  above the map, so quest pins no longer cover them. **Header strip
+  position** puts it below the map instead. It is on by default; turn it off
+  to put everything back inside the map's edges. A new **Show buttons on
   mouseover** option hides the icons until you point at the map. The zone
   name no longer runs under the icons.
 - The Info Panel controls the progress bars it shows (experience,

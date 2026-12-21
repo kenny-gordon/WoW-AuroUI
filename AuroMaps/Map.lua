@@ -289,13 +289,15 @@ local function horizontal(point) return point:find("LEFT") and -1 or point:find(
 local function vertical(point) return point:find("BOTTOM") and -1 or point:find("TOP") and 1 or 0 end
 
 -- The point's screen position on frame, in UIParent units.
--- above: extra height on top of the frame, in its own units (the header strip).
-local function corner(frame, point, above)
+-- above, below: extra height on top of and under the frame, in its own units
+-- (the header strip).
+local function corner(frame, point, above, below)
     local ok, left, bottom, width, height = Try(frame, "GetRect")
     left, bottom = ok and engine.SafeNumber(left), ok and engine.SafeNumber(bottom)
     width, height = ok and engine.SafeNumber(width), ok and engine.SafeNumber(height)
     if not (left and bottom and width and height) then return end
-    height = height + (above or 0)
+    bottom = bottom - (below or 0)
+    height = height + (above or 0) + (below or 0)
     local ratio = maps.Number(frame, "GetEffectiveScale", 1) / maps.Number(UIParent, "GetEffectiveScale", 1)
     return (left + (horizontal(point) + 1) / 2 * width) * ratio,
         (bottom + (vertical(point) + 1) / 2 * height) * ratio
@@ -321,7 +323,7 @@ function maps:ClusterPosition()
     local relPoint = position.relPoint or point
     local x, y = position.x, position.y
     local cx, cy = corner(cluster, point)
-    local mx, my = corner(map, point, self:StripHeight())
+    local mx, my = corner(map, point, self:StripExtent())
     -- Native placement moves the cluster by a panel's inset, as the layout
     -- editor moves every frame anchored to that edge.
     if cx and mx then x, y = x + cx - mx, y + cy - my end
