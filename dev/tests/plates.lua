@@ -328,6 +328,8 @@ for _, file in ipairs({ "Color", "Units", "Native", "Plate", "Core" }) do
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+-- Flat first (Aurochs, the default, is tested on its own below).
+assert(engine.Appearance:Set(nil, "theme", "flat"))
 runTimers()
 local function fire(event, ...)
     for _, frame in ipairs(created) do
@@ -604,8 +606,6 @@ noWrites("name-only")
 
 -- Level, classification and quest marker (PLT-05) ---------------------------------------------------------------------
 
--- Flat's marks first (Aurochs is the default).
-assert(engine.Appearance:Set(nil, "theme", "flat"))
 
 assert(ogre.levelText.text == "62+" and not ogre.levelText.hidden, "level with the elite mark: " .. tostring(ogre.levelText.text))
 assert(ogre.levelText.textColor[1] == 1, "difficulty color")
@@ -630,7 +630,12 @@ assert(ogre.badge.hidden, "no badge in Flat")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
 assert(ogre.levelText.text == "62" and not ogre.badge.hidden and ogre.badge.texture:find("PlateGold$"), "elite: gold")
 assert(ogre.badge.points[1][1] == "RIGHT" and ogre.badge.points[1][2] == ogre and ogre.badge.points[1][3] == "LEFT"
-    and ogre.badge.points[1][5] == 0, "on the bar's left end, centred on it")
+    and ogre.badge.points[1][4] > 0 and ogre.badge.points[1][5] == 0, "just over the bar's left end, centred on it")
+-- Aurochs plates: 2 taller, a fine iron edge, the head sized to the bar.
+assert(ogre.height == 12 and engine.Theme:GetEdge(ogre):IsShown(), "taller, with an iron edge")
+assert(ogre.badge.width < 2 * ogre.height, "the head about the bar's height, not a plaque")
+assert(engine.Appearance:Set(nil, "ironEdges", false) and ogre.height == 10 and not engine.Theme:GetEdge(ogre):IsShown())
+assert(engine.Appearance:Set(nil, "ironEdges", true))
 for classification, file in pairs({ rare = "PlateSilver$", rareelite = "PlateMixed$", worldboss = "PlateEmber$" }) do
     units.nameplate1.classification = classification
     fire("UNIT_CLASSIFICATION_CHANGED", "nameplate1")

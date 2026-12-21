@@ -198,7 +198,10 @@ end
 local function layout(frame)
     local db = plates.db
     pinScale(frame)
-    local width, height = db.width * frame.size, db.height * frame.size
+    local Theme = engine.Theme
+    local aurochs = Theme:EdgesOn()
+    local width = db.width * frame.size
+    local height = (db.height + (aurochs and Theme.PLATE_EXTRA_HEIGHT or 0)) * frame.size
     if frame.width ~= width or frame.height ~= height then
         frame.width, frame.height = width, height
         frame:SetSize(width, height)
@@ -212,6 +215,7 @@ local function layout(frame)
     health:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
     health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
     Skin:Flat(frame, "surface", borderRole(frame))
+    Theme:SetEdge(frame, aurochs and not frame.nameOnly, Theme.PLATE_EDGE_SCALE)
     UnitFrame:ConfigurePrediction(frame)
     local fill = health.GetStatusBarTexture and health:GetStatusBarTexture()
     frame.executeTint:ClearAllPoints()
@@ -247,10 +251,10 @@ local function arrange(frame)
     -- The head faces left, sized to the bar and centred on it, its plate's
     -- flat right edge flush against the bar's left end.
     local badge = frame.badge
-    local size = math.max(20, math.min(engine.Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 3))
+    local size = math.max(16, math.min(engine.Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 1.9))
     badge:ClearAllPoints()
     badge:SetSize(size, size)
-    badge:SetPoint("RIGHT", frame, "LEFT", 0, 0)
+    badge:SetPoint("RIGHT", frame, "LEFT", px(2, frame), 0)
     local badgeShown = frame.badgeShown and not nameOnly
     badge:SetShown(badgeShown)
     frame.valueText:ClearAllPoints()

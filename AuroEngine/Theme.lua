@@ -83,7 +83,10 @@ Theme.BORDERS = {
 }
 local BORDER_SIZE = 128
 local BORDER_ALPHA = 0.7   -- subtle: a frame, not a feature
-Theme.PLATE_HEAD_SIZE = 36   -- at most; nameplates size it to their bar
+Theme.PLATE_HEAD_SIZE = 28   -- at most; nameplates size it to their bar
+-- Aurochs nameplates: a little taller, with a fine iron edge.
+Theme.PLATE_EXTRA_HEIGHT = 2
+Theme.PLATE_EDGE_SCALE = 0.2
 
 Appearance.choices.theme = {
     { value = "flat", label = "Flat" },
@@ -308,13 +311,13 @@ local function edgeCoord(value)
     if value == 0 then return 0 elseif value == 1 then return c elseif value == -1 then return 1 - c end
 end
 
-local function buildEdge(frame)
+local function buildEdge(frame, scale)
     local holder = CreateFrame("Frame", nil, frame)
     holder:SetFrameLevel(frame:GetFrameLevel() + 1)
-    local out = EDGE_RING * EDGE_SCALE - 1   -- the ring's inner pixel sits on the frame's edge
+    local out = EDGE_RING * scale - 1   -- the ring's inner pixel sits on the frame's edge
     holder:SetPoint("TOPLEFT", frame, "TOPLEFT", -out, out)
     holder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", out, -out)
-    local corner = EDGE_CORNER * EDGE_SCALE
+    local corner = EDGE_CORNER * scale
     holder.pieces = {}
     for _, slice in ipairs(SLICES) do
         local texture = holder:CreateTexture(nil, "ARTWORK")
@@ -342,14 +345,25 @@ end
 -- Shows or hides frame's iron edge: on in the Aurochs theme with Iron edges
 -- on, unless the frame wears horns.
 function Theme:UpdateEdge(frame)
+    return self:SetEdge(frame, not self:HasHorns(frame))
+end
+
+-- Iron edges are on: the Aurochs theme with Iron edges switched on.
+function Theme:EdgesOn()
+    return self:IsAurochs() and Appearance:Get(nil, "ironEdges") == true
+end
+
+-- Draws (wanted and EdgesOn) or hides frame's iron edge; scale is UI units
+-- per texture pixel (default: unit frames' rim, about 4 high; nameplates
+-- pass a finer one).
+function Theme:SetEdge(frame, wanted, scale)
     local edge = edgesOf[frame]
-    local wanted = self:IsAurochs() and Appearance:Get(nil, "ironEdges") == true and not self:HasHorns(frame)
-    if not wanted then
+    if not (wanted and self:EdgesOn()) then
         if edge then edge:Hide() end
         return false
     end
     if not edge then
-        edge = buildEdge(frame)
+        edge = buildEdge(frame, scale or EDGE_SCALE)
         edgesOf[frame] = edge
     end
     edge:Show()
@@ -392,7 +406,10 @@ end
 function Theme:Refresh()
     for frame, side in pairs(framed) do self:SetHorns(frame, side) end
     for frame in pairs(bordersOf) do self:UpdateBorder(frame) end
-    for frame in pairs(edgesOf) do self:UpdateEdge(frame) end
+    for frame in pairs(edgesOf) do
+        -- Unit frames here; nameplates restyle themselves (AuroPlates).
+        if engine.UnitFrame and engine.UnitFrame.all[frame] then self:UpdateEdge(frame) end
+    end
     local shown = self:ShowsBackdrop()
     for texture in pairs(backdrops) do texture:SetShown(shown) end
 end

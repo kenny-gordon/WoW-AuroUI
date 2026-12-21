@@ -232,10 +232,12 @@ New libraries and textures: **restart the game client**.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
   they grow with the frame, never stretch, and past about 145 high stay that
   size, centred on the frame's outer edge.
-- [ ] Nameplates (AuroPlates on, Level and classification on): elites,
-  rares, rare elites and bosses get a bull's head on a plate, facing left,
-  the plate's flat edge flush against the health bar's left end (a raid marker moves left of it),
-  and the level loses its + and R. **Bull heads on nameplates** off brings
+- [ ] Nameplates (AuroPlates on) are 2 pixels taller in Aurochs, with a
+  fine iron rim; still compact in a crowd. With Level and classification
+  on, elites, rares, rare elites and bosses get a bull's head on a plate
+  about the bar's height, facing left, its flat edge touching the bar's
+  left end with no gap (a raid marker moves left of it), and the level
+  loses its + and R. **Bull heads on nameplates** off brings
   the marks back.
 - [ ] An elite target with horns shows just its level, no + and no badge
   (the horns say it). With its horns switched off it shows a square badge
@@ -243,7 +245,7 @@ New libraries and textures: **restart the game client**.
   back.
 - [ ] Every AuroUI unit frame without horns (player, an ordinary target,
   party, raid, bosses) has a thin iron rim with riveted corners, clear of
-  the text; horned frames have none. **Iron edges on unit frames** off
+  the text; horned frames have none. **Iron edges** off
   removes them.
 - [ ] Portraits without horns (the player, an ordinary target, party frames
   with portraits) get a thin, slightly faded iron border hugging the portrait; an elite
