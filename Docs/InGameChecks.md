@@ -234,9 +234,9 @@ New libraries and textures: **restart the game client**.
   size, centred on the frame's outer edge.
 - [ ] Nameplates (AuroPlates on) are 2 pixels taller in Aurochs, with a
   fine iron rim; still compact in a crowd. With Level and classification
-  on, elites, rares, rare elites and bosses get a bull's head on a plate
-  about the bar's height, facing left, its flat edge touching the bar's
-  left end with no gap (a raid marker moves left of it), and the level
+  on, elites, rares, rare elites and bosses get a bull's head on a plate,
+  a little taller than the bar, facing left and centred on the bar's left
+  end like an emblem (a raid marker moves left of it), and the level
   loses its + and R. **Bull heads on nameplates** off brings
   the marks back.
 - [ ] An elite target with horns shows just its level, no + and no badge
