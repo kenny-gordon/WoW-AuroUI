@@ -901,7 +901,10 @@ end
 
 function Layout:SetUnlocked(value)
     value = not not value
-    if value and InCombatLockdown() then return nil, "Frames cannot be moved during combat." end
+    if value and InCombatLockdown() then
+        engine:Verify("AuroEngine", "layout.combatRefused", true)
+        return nil, "Frames cannot be moved during combat."
+    end
     if value and engine.EditMode and engine.EditMode:IsActive() then
         return nil, "Close Blizzard's Edit Mode first."
     end
@@ -1108,6 +1111,7 @@ events:SetScript("OnEvent", function()
     Layout:HideGuides()
     Layout:Refresh()
     engine:Fire("LayoutUnlocked", false)
+    engine:Verify("AuroEngine", "layout.combatClosed", true)
     print("AuroUI: layout editing closed for combat; unfinished moves were not saved.")
 end)
 

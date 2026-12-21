@@ -18,6 +18,13 @@ come from this file.
     unit kind), bull's heads on their nameplates, badges on unit frames,
     iron edges and metal portrait borders on frames without horns, a faint bull behind empty
     action buttons, and a faint bull behind every settings page.
+- **Self-checks and report code**
+  - AuroUI checks itself while you play: each module's checks run a little
+    after login, after combat and when your group or zone changes, and the
+    results are kept between sessions.
+  - `/auro report code` packs those results, your client build, modules,
+    settings and AuroUI's recent problems into one line to paste to a
+    developer; `dev/tools/report.lua` reads it.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

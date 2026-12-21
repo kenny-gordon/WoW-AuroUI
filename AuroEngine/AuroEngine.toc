@@ -69,6 +69,7 @@ Options.lua
 LogWindow.lua
 Gallery.lua
 ProfileShare.lua
+Report.lua
 Launcher.lua
 Welcome.lua
 Commands.lua
