@@ -499,6 +499,7 @@ do
         Boxes.FollowFits()
         local box = Boxes.frames[1]
         assert(box:IsShown() and not Boxes.entries[1].spec.isActive(), name .. " shows the backdrop, without a mover")
+        assert(engine.Theme:GetEdge(box) and engine.Theme:GetEdge(box):IsShown(), "a bordered box: the iron rim")
         -- Bar 1 from -495 to -39, the micro menu's buttons from -35 to 265, both 2 to 38 up; 4 to spare.
         assert(box.width == 768 and box.height == 44, name .. " " .. box.width .. "x" .. box.height)
         assert(box.points[1][1] == "CENTER" and box.points[1][4] == -115 and box.points[1][5] == -280)

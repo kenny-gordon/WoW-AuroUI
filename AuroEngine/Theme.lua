@@ -400,6 +400,12 @@ function Theme:Rim(frame, width)
     return self:SetEdge(frame, true, rimmed[frame])
 end
 
+-- Takes a panel's rim off for good (a layout box with its border off).
+function Theme:Unrim(frame)
+    rimmed[frame] = nil
+    return self:SetEdge(frame, false)
+end
+
 -- Tints frame's iron (r, g, b: a target's gold) or gives it back (nil).
 function Theme:SetEdgeColor(frame, r, g, b)
     local edge = edgesOf[frame]
