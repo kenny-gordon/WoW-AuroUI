@@ -7,6 +7,15 @@ local Skin = {}
 engine.Skin = Skin
 
 local palettes = {
+    -- The Aurochs theme's: charcoal warmed towards the art's browns.
+    aurochs = {
+        window  = { 0.065, 0.055, 0.045, 0.96 },
+        surface = { 0.065, 0.055, 0.045, 1 },
+        panel   = { 0.095, 0.08, 0.065, 1 },
+        control = { 0.14, 0.12, 0.095, 1 },
+        hover   = { 0.2, 0.17, 0.135, 1 },
+        line    = { 0.23, 0.195, 0.155, 1 },
+    },
     charcoal = {
         window  = { 0.05, 0.05, 0.05, 0.96 },
         surface = { 0.05, 0.05, 0.05, 1 },
@@ -89,7 +98,7 @@ local palettes = {
     },
 }
 local paletteChoices = {
-    { value = "charcoal", label = "Charcoal" }, { value = "graphite", label = "Graphite" },
+    { value = "aurochs", label = "Aurochs" }, { value = "charcoal", label = "Charcoal" }, { value = "graphite", label = "Graphite" },
     { value = "obsidian", label = "Obsidian" }, { value = "slate", label = "Slate" },
     { value = "steel", label = "Steel" }, { value = "midnight", label = "Midnight" },
     { value = "forest", label = "Forest" }, { value = "crimson", label = "Crimson" },
@@ -122,7 +131,7 @@ local Appearance = engine.Appearance
 Appearance.choices.palette = paletteChoices
 Appearance.choices.accent = accentChoices
 
-Skin.defaults = { palette = "charcoal", accent = "gold", opacity = 1 }
+Skin.defaults = { palette = "aurochs", accent = "gold", opacity = 1 }
 Skin.MIN_OPACITY = Appearance.MIN_OPACITY
 
 -- Role colors for one appearance. The suite's set is Skin.colors: consumers

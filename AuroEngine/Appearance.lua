@@ -60,7 +60,7 @@ Appearance.order = {
     "portraitBorders", "slotArt", "settingsBull", "ironEdges",
 }
 Appearance.defaults = {
-    palette = "charcoal", accent = "gold", accentColor = { 1, 0.82, 0 }, borderColor = { 0, 0, 0 },
+    palette = "aurochs", accent = "gold", accentColor = { 1, 0.82, 0 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
     theme = "aurochs", hornFrames = "auto", hornPlayer = false, hornTarget = true, hornFocus = true,
@@ -158,10 +158,25 @@ Appearance.Refresh = function(_, owner) refresh(owner) end
 
 -- Sets a suite value (owner nil) or a module's custom value. Fonts and
 -- textures must be listed; everything is checked before it is saved.
+-- Each theme's own look, picked with it: switching the suite's theme moves
+-- these keys to the new theme's value, unless the player chose another.
+Appearance.themeStyles = {
+    aurochs = { palette = "aurochs" },
+    flat = { palette = "charcoal" },
+}
+
 function Appearance:Set(owner, key, value)
     if not engine.settings then return nil, "Settings are not initialized." end
     if not validators[key] then return nil, "Unknown appearance setting " .. tostring(key) .. "." end
     if not self:IsChoice(key, value) then return nil, "Invalid appearance value for " .. key .. "." end
+    if key == "theme" and owner == nil then
+        local from, to = self.themeStyles[self:Get(nil, "theme")], self.themeStyles[value]
+        if from and to and from ~= to then
+            for styleKey, old in pairs(from) do
+                if to[styleKey] ~= nil and self:Get(nil, styleKey) == old then suite()[styleKey] = copy(to[styleKey]) end
+            end
+        end
+    end
     if owner then
         local saved = moduleStore(owner, true)
         saved[key] = copy(value)

@@ -318,9 +318,12 @@ assert(list:IsShown() and list.owner == paletteRow.control)
 local charcoal = client.find(list.rows, function(row) return row.choice and row.choice.value == "charcoal" end)
 charcoal:Click()
 assert(not list:IsShown() and Skin:Get("palette") == "charcoal")
-assert(paletteRow.control.label.text == "Charcoal (default)" and not paletteRow.control.previous:IsEnabled())
+assert(paletteRow.control.label.text == "Charcoal" and paletteRow.control.previous:IsEnabled())
+paletteRow.control.previous:Click()
+assert(Skin:Get("palette") == "aurochs" and paletteRow.control.label.text == "Aurochs (default)")
+assert(not paletteRow.control.previous:IsEnabled(), "Aurochs comes first")
 paletteRow.control.next:Click()
-assert(Skin:Get("palette") ~= "charcoal")
+assert(Skin:Get("palette") == "charcoal")
 paletteRow.control:Choose("plum")
 assert(Skin:Get("palette") == "plum")
 accentRow.control:Choose("gold")
@@ -346,7 +349,7 @@ assert(resetRow.control.label.text == "Reset appearance")
 resetRow.control:Click()
 state.now = state.now + 1
 resetRow.control:Click()
-assert(Skin:Get("palette") == "charcoal" and Skin:Get("opacity") == 1 and resetRow.control.label.text == "Reset appearance")
+assert(Skin:Get("palette") == "aurochs" and Skin:Get("opacity") == 1 and resetRow.control.label.text == "Reset appearance")
 assert(saved.appearance.font == nil and probe.font[1]:find("FRIZQT"))
 
 -- The Layout page lists a reset per owner and toggles the editor.
@@ -400,7 +403,7 @@ saved.appearance.palette = "neon"
 local before = #state.output
 Skin:Apply()
 Skin:Apply()
-assert(Skin:Get("palette") == "charcoal" and saved.appearance.palette == "neon")
+assert(Skin:Get("palette") == "aurochs" and saved.appearance.palette == "neon")
 assert(#state.output == before + 1 and last():find("appearance is invalid", 1, true))
 assert(#state.errors == 1)
 -- M10: a panel's edge inset moves module frames anchored to that edge (not

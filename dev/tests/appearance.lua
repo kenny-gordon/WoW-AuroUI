@@ -269,7 +269,7 @@ lsm:Register("statusbar", "Late Texture", "Interface\\AddOns\\Other\\Late.tga")
 runTimers()
 assert(bar.barTexture == "Interface\\AddOns\\Other\\Late.tga")
 assert(Appearance:IsChoice("texture", "Late Texture"))
-assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Smooth" and saved.appearance.palette == "charcoal")
+assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Smooth" and saved.appearance.palette == "aurochs")
 
 -- Profile strings: export, then import as a new profile; existing profiles
 -- are never overwritten, and damaged or foreign strings are refused.
@@ -414,6 +414,14 @@ assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
 -- frames given them and the settings' faint bull, both following the theme.
 local Theme = engine.Theme
 assert(Appearance:Get(nil, "theme") == "aurochs" and Appearance:Get(nil, "hornFrames") == "auto")
+-- Each theme brings its palette, unless the player picked another.
+local palette = Appearance:Get(nil, "palette")
+assert(Appearance:Set(nil, "palette", "aurochs"))
+assert(Appearance:Set(nil, "theme", "flat") and Appearance:Get(nil, "palette") == "charcoal", "Flat: charcoal")
+assert(Appearance:Set(nil, "theme", "aurochs") and Appearance:Get(nil, "palette") == "aurochs", "Aurochs: its own")
+assert(Appearance:Set(nil, "palette", "plum") and Appearance:Set(nil, "theme", "flat"))
+assert(Appearance:Get(nil, "palette") == "plum", "a palette the player picked stays")
+assert(Appearance:Set(nil, "palette", palette))
 assert(Appearance:Set(nil, "theme", "flat"))
 assert(not Appearance:Get(nil, "hornPlayer") and Appearance:Get(nil, "hornTarget") and not Appearance:Get(nil, "hornNormal"))
 assert(not Theme:IsAurochs() and Theme:HornColor("target", "target") == nil)

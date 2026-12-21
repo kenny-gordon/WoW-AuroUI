@@ -96,9 +96,12 @@ only.
 
 ## Appearance
 
-The Appearance page sets the look for the whole suite: ten palettes, ten
-accent colors plus class and role colors, surface opacity, fonts, text
-outline and shadow, bar texture, icon zoom and the cooldown swipe. Modules
+The Appearance page sets the look for the whole suite: eleven palettes
+(Aurochs, a warm dark brown, is the default), ten accent colors (Gold,
+Blizzard's own, is the default) plus class and role colors, surface opacity,
+fonts, text outline and shadow, bar texture, icon zoom and the cooldown
+swipe. Switching Theme brings that theme's palette, unless you picked
+another. Modules
 with an Appearance section can use the suite's look or their own.
 
 **Theme** at the top is **Aurochs** by default: AuroUI's bull art, each part
