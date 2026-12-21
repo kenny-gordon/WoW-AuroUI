@@ -11,4 +11,5 @@ Data.lua
 Cooldowns.lua
 Window.lua
 Tooltip.lua
+Share.lua
 Core.lua

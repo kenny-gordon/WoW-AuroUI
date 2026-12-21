@@ -410,12 +410,16 @@ local function onCommand(rest)
         if active() then withCharacter(argument, alts.ToggleHidden) end
     elseif command == "delete" then
         if active() then withCharacter(argument, alts.ConfirmForget) end
+    elseif command == "export" then
+        if active() then alts.Share.ShowExport() end
+    elseif command == "import" then
+        if active() then alts.Share.ShowImport() end
     elseif command == "minimap" then
         alts.SetMinimapShown(not alts.MinimapShown())
         say("minimap button " .. (alts.MinimapShown() and "shown." or "hidden."))
     else
-        say("use /auro alts [show], recipes, lockouts, cooldowns, gold, find <item>, hide <name>, delete <name>, minimap, "
-            .. "enable or disable.")
+        say("use /auro alts [show], recipes, lockouts, cooldowns, gold, find <item>, hide <name>, delete <name>, export, "
+            .. "import, minimap, enable or disable.")
     end
 end
 alts.OnCommand = onCommand
@@ -432,6 +436,15 @@ local settings = {
       description = "Select it in the window: its banner has Hide (out of totals and tooltips) and Forget. "
           .. "Also /auro alts hide <name> and /auro alts delete <name>.",
       action = function() if active() then Window.Show() end end },
+    { type = "header", label = "Another computer" },
+    { type = "button", label = "Export characters",
+      description = "Every recorded character as one string to copy. Paste it into Import on your other computer, "
+          .. "or keep it in a text file as a backup. Also /auro alts export.",
+      action = function() if active() then alts.Share.ShowExport() end end },
+    { type = "button", label = "Import characters",
+      description = "Paste a string from Export. New characters are added and ones played more recently on the "
+          .. "other computer are brought up to date; nothing is removed. Also /auro alts import.",
+      action = function() if active() then alts.Share.ShowImport() end end },
     { type = "header", label = "Item tooltips" },
     { type = "toggle", key = "tooltipCounts", label = "Counts on your characters",
       description = "How many of an item each character holds in bags, bank, worn gear and mail." },

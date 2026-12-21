@@ -64,6 +64,21 @@ specialization.
 starting `!AURO1!`. `/auro import` adds a pasted line as a new profile. Imports
 are read as data only (no code runs) and never overwrite an existing profile.
 
+**Playing on two computers.** Your settings and your Alts records are kept
+on each computer separately. To bring them across:
+
+- Settings: `/auro export` on one computer, `/auro import` on the other.
+- Alts records: `/auro alts export` on one computer, `/auro alts import` on
+  the other (also under Alts settings, **Another computer**). Characters the
+  other computer hasn't seen are added, and a character both know keeps the
+  record from where it was played last. Nothing is removed. Do it each way
+  to keep both computers up to date. Copy the line through anything that
+  carries text, such as an email or note to yourself.
+- A backup of everything: with the game closed, copy
+  `WTF\Account\<account>\SavedVariables\AuroEngine.lua` from the game
+  folder. Copying it onto another computer replaces everything there, so
+  for keeping two computers in step use the strings above.
+
 `/auro db` says whether the game is keeping AuroUI's settings between
 sessions. If the saved settings can't be read, AuroUI doesn't start and
 leaves them untouched, and `/auro db` explains why.
