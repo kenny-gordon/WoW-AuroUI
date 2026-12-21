@@ -74,7 +74,7 @@ local SPECS = {
     settingsBull = { type = "toggle", label = "Bull behind the settings",
         description = "A faint charging bull behind every page of this window." },
     slotArt = { type = "toggle", label = "Bull on empty action buttons",
-        description = "A faint dark bull behind empty action bar buttons (AuroBars); a spell covers it." },
+        description = "A faint dark bull behind empty buttons on Action Bars; a spell covers it." },
     portraitBorders = { type = "toggle", label = "Portrait borders",
         description = "A thin border round unit frame portraits in the unit's metal: iron for ordinary units, gold, "
             .. "silver or ember for elites, rares and bosses. Not where horns already frame it." },

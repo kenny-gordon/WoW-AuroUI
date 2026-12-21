@@ -636,13 +636,13 @@ local function build()
     local special = rawget(_G, "UISpecialFrames")
     if type(special) == "table" then special[#special + 1] = "AuroAltsFrame" end
 
-    local title, close = UI.TitleBar(window, "AuroAlts", { left = PAD + 2, top = 12 })
+    local title, close = UI.TitleBar(window, "Alts", { left = PAD + 2, top = 12 })
     local subtitle = UI.Text(window, "Your characters", "body", "muted")
     subtitle:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 0)
     local options = UI.Button(window, "Settings", 76, 22, function() engine:ToggleOptions(true) end)
     fitButton(options, 76)
     options:SetPoint("RIGHT", close, "LEFT", -6, 0)
-    UI.Tooltip(options, "AuroUI settings", "AuroAlts' minimap button and item tooltip options are under Interface.")
+    UI.Tooltip(options, "AuroUI settings", "Alts' minimap button and item tooltip options are under Interface.")
     window.grip = UI.ResizeGrip(window, saveSize)
 
     -- Sidebar: characters.

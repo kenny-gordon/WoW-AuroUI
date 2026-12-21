@@ -323,7 +323,7 @@ local function build()
     UI.RememberPosition(window, view())
     window:SetScript("OnShow", function() guild:Refresh() end)
 
-    local title = UI.TitleBar(window, "Guild bank", { left = PAD + 2, top = 12 })
+    local title = UI.TitleBar(window, "Guild Bank", { left = PAD + 2, top = 12 })
     window.subtitle = UI.Text(window, "", "body", "muted")
     window.subtitle:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 0)
     window.grip = UI.ResizeGrip(window, function()
