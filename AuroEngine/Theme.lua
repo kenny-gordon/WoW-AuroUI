@@ -42,7 +42,8 @@ Theme.HORNS = {
         bandTop = 142, bandBottom = 154 },
 }
 
--- Nameplate badges, 16 x 16, by unit classification (Ken's mapping): gold
+-- Classification badges, 16 x 16 on nameplates and text height on unit
+-- frames, in place of + and R, by unit classification (Ken's mapping): gold
 -- for elites, silver for rares, silver with gold horns for rare elites, the
 -- crowned ember head for world and raid bosses.
 Theme.BADGES = {

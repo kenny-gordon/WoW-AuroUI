@@ -860,6 +860,23 @@ assert(anchor(target.levelBadge, "BOTTOMRIGHT")[2] == target.portrait)
 state.level.target, state.classification.target = -1, "worldboss"
 details(target, "UNIT_CLASSIFICATION_CHANGED")
 assert(target.levelBadge.text.text == "??")
+-- The Aurochs theme draws the head badge in place of the short mark (and in
+-- the detail row in place of the word), by classification.
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(target.levelBadge.text.text:find("^%?%? |T.-BadgeEmber:0|t$"), target.levelBadge.text.text)
+state.level.target = 62
+for classification, file in pairs({ elite = "BadgeGold", rare = "BadgeSilver", rareelite = "BadgeMixed" }) do
+    state.classification.target = classification
+    details(target, "UNIT_CLASSIFICATION_CHANGED")
+    assert(target.levelBadge.text.text == "|cffff800062|r |T" .. engine.Theme.BADGES[classification] .. ":0|t")
+    assert(engine.Theme.BADGES[classification]:find(file .. "$"))
+end
+set("units.target.showPortrait", false)
+state.classification.target = "rareelite"
+assert(details(target) == "|cffff800062|r |T" .. engine.Theme.BADGES.rareelite .. ":0|t")
+set("units.target.showPortrait", true)
+assert(engine.Appearance:Set(nil, "theme", "flat"))
+assert(target.levelBadge.text.text == "|cffff800062|rR+", "Flat keeps the marks")
 state.level.target = secret
 details(target)
 assert(target.levelBadge.hidden, "a restricted level shows no badge")

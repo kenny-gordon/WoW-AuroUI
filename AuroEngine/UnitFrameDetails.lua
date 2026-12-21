@@ -107,6 +107,10 @@ local function levelLabel(unit, short)
         end
     end
     local classification = not player and read(UnitClassification, unit)
+    -- The Aurochs theme's head badge, drawn in the text, in place of the mark.
+    local badge = not player and engine.Theme
+        and engine.Theme:Badge(level < 0 and "boss" or (type(classification) == "string" and classification or nil))
+    if badge then return label .. " |T" .. badge .. ":0|t" end
     local names = short and SHORT_CLASSIFICATIONS or CLASSIFICATIONS
     if classification and names[classification] and not (level < 0 and classification == "worldboss") then
         label = label .. (short and "" or " ") .. names[classification]
@@ -241,7 +245,8 @@ local function updateBadge(frame)
     local size = math.max(8, option(frame, "textSize") - 1)
     local ok, width = pcall(badge.text.GetStringWidth, badge.text)
     if not ok or isSecret(width) or type(width) ~= "number" or width <= 0 then
-        width = #label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") * size * 0.6
+        local plain = label:gsub("|T.-|t", "WW"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        width = #plain * size * 0.6
     end
     badge:SetSize(math.ceil(width) + 6, size + 4)
     badge:Show()
@@ -564,3 +569,11 @@ UnitFrame:AddPart({
         PET_UI_UPDATE = icons,
     },
 })
+
+-- The Aurochs theme's badges come and go with the theme.
+engine:On("AppearanceChanged", function(owner)
+    if owner ~= nil then return end
+    for frame in pairs(UnitFrame.all) do
+        if frame.auro.active then UnitFrame:UpdateDetails(frame) end
+    end
+end)

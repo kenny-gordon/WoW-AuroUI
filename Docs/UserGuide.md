@@ -103,8 +103,8 @@ with an Appearance section can use the suite's look or their own.
 
 **Theme** at the top is Flat by default: plain surfaces, no art. **Aurochs**
 (experimental) adds bull art: horn frames round the player, target and focus
-frames, a faint bull behind the settings Overview, and bull's-head badges on
-nameplates: gold for elites, silver for rares, silver and gold for rare
+frames, a faint bull behind the settings Overview, and bull's-head badges after
+the level on nameplates and unit frames, in place of + and R: gold for elites, silver for rares, silver and gold for rare
 elites, and a crowned ember head for bosses. **Horn frames** picks
 their metal (gold, silver, both, or ember), or Off.
 

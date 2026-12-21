@@ -14,7 +14,7 @@ come from this file.
   - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
     frames round the player, target and focus frames, in gold, silver, both
     or ember, a faint bull behind the settings Overview, and bull's-head
-    badges on elite, rare, rare elite and boss nameplates.
+    badges on elite, rare, rare elite and boss nameplates and unit frames.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

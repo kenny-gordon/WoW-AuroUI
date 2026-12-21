@@ -223,7 +223,9 @@ New libraries and textures: **restart the game client**.
 - [ ] Nameplates (AuroPlates on, Level and classification on): a 16 x 16 head
   badge after the level, in place of + and R. Gold on elites, silver on rares,
   silver with gold horns on rare elites, the crowned ember head on world and
-  raid bosses (??). Normal mobs and players have none.
+  raid bosses (??). Normal mobs and players have none. The target and focus
+  frames show the same badge after the level (on the portrait or in the
+  detail row) in place of +, R, R+ and B.
 - [ ] Back to **Flat**: every horn, badge and the bull are gone without a reload.
 
 ### Blizzard fonts (ENG-92)
