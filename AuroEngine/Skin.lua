@@ -106,6 +106,7 @@ local paletteChoices = {
 }
 local accents = {
     gold   = { 1, 0.82, 0, 1 },   -- Blizzard's gold (NORMAL_FONT_COLOR)
+    amber  = { 1, 0.75, 0.25, 1 }, -- the Flat theme's warmer gold
     orange = { 1, 0.55, 0.2, 1 },
     red    = { 0.95, 0.32, 0.3, 1 },
     rose   = { 1, 0.45, 0.65, 1 },
@@ -117,7 +118,8 @@ local accents = {
     silver = { 0.8, 0.83, 0.88, 1 },
 }
 local accentChoices = {
-    { value = "gold", label = "Gold" }, { value = "orange", label = "Orange" },
+    { value = "gold", label = "Gold" }, { value = "amber", label = "Amber" },
+    { value = "orange", label = "Orange" },
     { value = "red", label = "Red" }, { value = "rose", label = "Rose" },
     { value = "violet", label = "Violet" }, { value = "blue", label = "Blue" },
     { value = "cyan", label = "Cyan" }, { value = "teal", label = "Teal" },

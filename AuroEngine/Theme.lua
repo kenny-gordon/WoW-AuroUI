@@ -377,7 +377,7 @@ function Theme:GetEdge(frame) return edgesOf[frame] end
 function Theme:GetBorder(frame) return bordersOf[frame] end
 
 -- The Overview's faint bull: a texture on parent, in its bottom-right corner,
--- as tall as parent; shown only in the Aurochs theme.
+-- as tall as parent; shown in every theme unless switched off.
 local backdrops = setmetatable({}, { __mode = "k" })
 
 local function sizeBackdrop(texture)
@@ -398,9 +398,10 @@ function Theme:AddBackdrop(parent)
     return texture
 end
 
--- The settings bull shows in the Aurochs theme unless switched off.
+-- The settings bull is brand, not theme: it shows in every theme unless
+-- switched off.
 function Theme:ShowsBackdrop()
-    return self:IsAurochs() and Appearance:Get(nil, "settingsBull") == true
+    return Appearance:Get(nil, "settingsBull") == true
 end
 
 function Theme:Refresh()

@@ -161,8 +161,9 @@ Appearance.Refresh = function(_, owner) refresh(owner) end
 -- Each theme's own look, picked with it: switching the suite's theme moves
 -- these keys to the new theme's value, unless the player chose another.
 Appearance.themeStyles = {
-    aurochs = { palette = "aurochs", texture = "Auro Bevel" },
-    flat = { palette = "charcoal", texture = "Auro Smooth" },
+    aurochs = { palette = "aurochs", accent = "gold", texture = "Auro Bevel" },
+    -- Flat is AuroUI's look before the Aurochs art, kept for players who prefer it.
+    flat = { palette = "charcoal", accent = "amber", texture = "Auro Smooth" },
 }
 
 function Appearance:Set(owner, key, value)

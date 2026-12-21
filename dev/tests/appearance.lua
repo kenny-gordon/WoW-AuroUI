@@ -445,7 +445,7 @@ unitFrame:SetSize(260, 60)
 unitFrame.unit = "target"
 assert(Theme:SetHorns(unitFrame, "RIGHT", "target") == false and Theme:GetHorns(unitFrame) == nil, "nothing in Flat")
 local backdrop = Theme:AddBackdrop(env.CreateFrame("Frame", nil, env.UIParent))
-assert(not backdrop:IsShown() and backdrop.texture == Theme.BACKDROP)
+assert(backdrop:IsShown() and backdrop.texture == Theme.BACKDROP, "the settings bull is brand: Flat too")
 assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs())
 assert(rowInPage("Horn frames").control:IsEnabled() and rowInPage("Horns for bosses").control:IsEnabled())
 local horns = Theme:GetHorns(unitFrame)
@@ -508,7 +508,8 @@ Theme:SetHorns(unitFrame, "RIGHT")
 assert(Theme:Badge("elite") and Theme:PlateHead("elite"):find("PlateGold$"))
 assert(Appearance:Set(nil, "badgeUnitFrames", false) and Theme:Badge("elite") == nil and Theme:PlateHead("elite"))
 assert(Appearance:Set(nil, "badgeNameplates", false) and Theme:PlateHead("elite") == nil)
-assert(Appearance:Set(nil, "theme", "flat") and not horns:IsShown() and not backdrop:IsShown())
+assert(Appearance:Set(nil, "theme", "flat") and not horns:IsShown() and backdrop:IsShown(), "brand: the bull stays")
+assert(rowInPage("Bull behind the settings").control:IsEnabled(), "its switch works in Flat")
 -- Reset theme to defaults: Aurochs, every switch, the brand's palette,
 -- accent and bar; other choices stay.
 assert(Appearance:Set(nil, "hornPlayer", true) and Appearance:Set(nil, "palette", "plum"))
@@ -520,6 +521,15 @@ assert(Appearance:Get(nil, "theme") == "aurochs" and not Appearance:Get(nil, "ho
 assert(Appearance:Get(nil, "slotArt") and Appearance:Get(nil, "palette") == "aurochs")
 assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 12, "the rest stays")
 assert(Appearance:Set(nil, "iconZoom", 8) and Appearance:Set(nil, "theme", "flat"))
+-- Flat is AuroUI's look before the art (main at 0.2.0-dev): charcoal, the
+-- warmer gold, the smooth bar, no rims, badges, plate heads or slot bulls.
+assert(Appearance:Get(nil, "palette") == "charcoal" and Appearance:Get(nil, "texture") == "Auro Smooth")
+assert(Appearance:Get(nil, "accent") == "amber")
+do
+    local accent = engine.Skin.colors.accent
+    assert(accent[1] == 1 and accent[2] == 0.75 and accent[3] == 0.25, "main's gold")
+end
+assert(not Theme:EdgesOn() and Theme:SlotArt() == nil and Theme:PlateHead("elite") == nil and Theme:Badge("elite") == nil)
 assert(launcher.icon == Theme.ICON, "the bull's head is AuroUI's icon in every theme")
 
 -- Nothing the engine made uses a Blizzard template, and nothing errored.

@@ -44,7 +44,8 @@ local SPECS = {
         description = "Opacity of the dark sweep over icons on cooldown. 0 hides it; countdown numbers are unchanged." },
     theme = { type = "select", label = "Theme",
         description = "Aurochs (the default) adds AuroUI's bull art: horn frames where Blizzard shows its elite "
-            .. "dragon, bull badges and a faint bull behind the settings. Flat keeps plain surfaces and no art." },
+            .. "dragon, bull badges, iron rims and the shaded bar. Flat is AuroUI's earlier plain look: charcoal, amber, "
+            .. "the smooth bar and no art on frames. The bull icon and the settings bull show in both." },
     hornFrames = { type = "select", label = "Horn frames",
         description = "The horn frames' metal in the Aurochs theme. Match the unit draws iron, and gold, silver, "
             .. "gold and silver or ember for elites, rares, rare elites and bosses, as the badges. A metal draws "
@@ -72,7 +73,7 @@ local SPECS = {
         description = "A thin iron rim round every AuroUI unit frame without horns, and a finer one round "
             .. "nameplates (which grow 2 pixels taller), so plain bars match the art." },
     settingsBull = { type = "toggle", label = "Bull behind the settings",
-        description = "A faint charging bull behind every page of this window." },
+        description = "A faint charging bull behind every page of this window, in either theme." },
     slotArt = { type = "toggle", label = "Bull on empty action buttons",
         description = "A faint dark bull behind empty buttons on Action Bars; a spell covers it." },
     portraitBorders = { type = "toggle", label = "Portrait borders",
@@ -95,6 +96,8 @@ local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "
     "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
     "portraitBorders", "slotArt", "settingsBull", "ironEdges" } }
 local THEME_KEYS = {}
+-- Brand pieces that show in every theme: their switches work in Flat too.
+local BRAND_KEYS = { settingsBull = true }
 for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 
 local function choicesFor(key)
@@ -129,7 +132,7 @@ local function control(owner, key, hiddenWhen)
     if spec.type == "select" then setting.choices = function() return choicesFor(key) end end
     local function customAccentOff() return Appearance:Get(owner, "accent") ~= "custom" end
     if hiddenWhen then setting.hidden = hiddenWhen end
-    if THEME_KEYS[key] then
+    if THEME_KEYS[key] and not BRAND_KEYS[key] then
         setting.disabled = function() return Appearance:Get(nil, "theme") ~= "aurochs" end
         setting.disabledReason = "set Theme to Aurochs to use it"
     end

@@ -10,13 +10,22 @@ this page when you do.
 | Part | Default |
 | --- | --- |
 | Layout | **Aurochs**, AuroUI's own. Blizzard Classic and Blizzard Modern are the alternatives. |
-| Theme | **Aurochs**, the bull art. Flat is the plain alternative. |
+| Theme | **Aurochs**, the bull art. **Flat** is AuroUI's earlier plain look, kept for players who prefer it. |
 | Palette | **Aurochs**: charcoal warmed towards the art's browns. Flat brings Charcoal. |
-| Accent | **Gold**, Blizzard's own (1, 0.82, 0), for titles, headings and the selected item. |
+| Accent | **Gold**, Blizzard's own (1, 0.82, 0), for titles, headings and the selected item. Flat brings Amber (1, 0.75, 0.25). |
 | Bar texture | **Auro Bevel**, shaded to sit with the painted metal. Flat brings Auro Smooth. |
 | Fonts | **Friz Quadrata** for text and **Arial Narrow** for numbers, as Blizzard's. |
 | Borders | A 1 pixel black line on every surface. In Aurochs, unit frames without horns and nameplates also get a thin iron rim. |
 | Tool windows | One title bar: the bull icon, the title in the heading size and accent, one close button size. |
+
+## The two themes
+
+The brand is the same in both themes: the bull icon, the wordmark and splash
+page, the welcome portrait and the faint bull behind the settings. The theme
+only changes the in-game look. Aurochs adds the palette, the shaded bar,
+iron rims, horns, badges, nameplate heads and the empty-slot bulls. Flat turns
+all of those off and gives exactly the look AuroUI had before the art
+(a test in dev/tests/appearance.lua pins it).
 
 ## The art and where it goes
 
