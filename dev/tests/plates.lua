@@ -771,6 +771,10 @@ local function spawn(container, key)
         self.dispel = self.dispel or {}
         self.dispel[#self.dispel + 1] = { texture, info }
     end
+    function button:AddPandemicRegion(region)
+        self.pandemic = self.pandemic or {}
+        self.pandemic[#self.pandemic + 1] = region
+    end
     container.groups[key].opts.initializeFrame(button)
     return button
 end
@@ -803,6 +807,7 @@ assert(edge[1] == accent[1] and edge[2] == accent[2] and edge[3] == accent[3], "
 assert(not priority.dispel and priority.registered.icon and priority.registered.sweep, "drawn by the client")
 local debuff = spawn(row, "debuffs")
 assert(debuff.dispel and #debuff.dispel == 4, "other debuffs show their type")
+assert(debuff.pandemic and #debuff.pandemic == 4 and not priority.pandemic, "your debuffs get the refresh highlight")
 assert(#state.errors == 0, state.errors[1])
 -- Settings: a new set of groups gets its own container; the old one hides.
 set("auraPriority", false)
@@ -812,6 +817,7 @@ assert(plain.groups.debuffs.filter == "HARMFUL|INCLUDE_NAME_PLATE_ONLY|PLAYER" a
     and not plain.groups.dispel, "no priority groups")
 set("auraOnlyMine", false)
 assert(ogre.auraSet.groups.debuffs.filter == "HARMFUL|INCLUDE_NAME_PLATE_ONLY", "everyone's debuffs")
+assert(not spawn(ogre.auraSet, "debuffs").pandemic, "no refresh highlight on everyone's debuffs")
 set("auraOnlyMine", true)
 assert(ogre.auraSet == plain, "containers are reused")
 set("auraSize", 24)

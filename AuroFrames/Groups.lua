@@ -80,7 +80,7 @@ frames.groups = {
       -- time stand out) and the debuffs inside the health bar; power for
       -- healers only.
       cell = { arrangement = "rows", sort = "group", powerFilter = "healers",
-          buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true,
+          buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true, shortBuffs = true,
           showPets = false, previewSize = "40" },
       choices = { arrangement = frames.raidArrangements, sort = frames.raidSorts,
           previewSize = frames.raidPreviewSizes } },
@@ -92,7 +92,7 @@ frames.groups = {
       visibility = "[group:raid] show; hide",
       position = { point = "TOPLEFT", relPoint = "LEFT", x = 0, y = 329.5 },
       cell = { growth = "right", sort = "index", powerFilter = "healers", dock = false, dockGap = 8,
-          buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true },
+          buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true, shortBuffs = true },
       choices = { growth = frames.groupGrowths, sort = frames.groupSorts } },
     -- Bosses in a row at the top centre, centred in room for five, 20 apart
     -- (Aurochs), under the navigation arrow. No header (their units are fixed); no capability (no group

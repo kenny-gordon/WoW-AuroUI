@@ -10,7 +10,8 @@
 local ADDONS = { "AuroEngine", "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "AuroFrames", "AuroMaps",
     "AuroMeter", "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Files that name APIs without calling them.
-local SKIP = { ["AuroEngine/Probe.lua"] = true, ["AuroEngine/ProbeAPIs.lua"] = true }
+local SKIP = { ["AuroEngine/Probe.lua"] = true, ["AuroEngine/ProbeAPIs.lua"] = true,
+    ["AuroEngine/ProbeHots.lua"] = true }
 local OUTPUT = "AuroEngine/ProbeAPIs.lua"
 
 local function read(path)

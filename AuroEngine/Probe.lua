@@ -1,7 +1,7 @@
 -- /auro probe (ENG-102): what this client build supports, so modules are built
 -- on facts. Shown in a copy window to paste elsewhere; nothing is saved. Run
 -- it once out of combat, and once in combat with an enemy targeted to sample
--- restricted values. Heal-prediction and aura probes belong to AuroFrames (M5).
+-- restricted values. HoT and DoT probes are in ProbeHots.lua.
 local _, engine = ...
 local Probe = {}
 engine.Probe = Probe
@@ -239,6 +239,10 @@ function Probe:Build()
     end
     add(combat and "Sampled in combat." or "Sampled out of combat; repeat in combat with an enemy target.")
     add("")
+
+    if self.HotLines then
+        for _, line in ipairs(self:HotLines()) do add(line) end
+    end
 
     add("== Dual spec ==")
     local api = engine.Spec.API
