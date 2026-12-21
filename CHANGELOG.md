@@ -41,6 +41,8 @@ come from this file.
   (`/auro guild export`), a warning for large withdrawals, and an Open
   window button on the settings page.
 - **Chat**: shorter channel names (`[2. T]`), and Alt-click a name to invite.
+  A copy button beside the chat menu button, and **Copy chat** in a chat
+  tab's right-click menu, open the window's lines as text to copy.
 - **Bags**: items in sections, green arrows on upgrades, and an Alts button
   to look in your other characters' bags and bank.
 - **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
@@ -103,6 +105,9 @@ come from this file.
   happy, content and unhappy icons.
 - Guild: hovering an item on the Contents tab no longer raises an error, and
   shows which tabs hold it.
+- Chat: **Keep chat history** never saved anything. The lines are now saved
+  as you leave the world, before the game clears the settings' defaults at
+  logout.
 
 ## 0.1.2 (2026-12-20)
 

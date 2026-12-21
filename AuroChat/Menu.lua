@@ -3,7 +3,8 @@
 -- rows' own sizes, text in the palette's colors, a flat highlight and arrow.
 --
 -- Only menus opened from the chat menu button are touched (Menu.ModifyMenu
--- on MENU_CHAT_SHORTCUTS). Menu frames are pooled and shared with every other
+-- on MENU_CHAT_SHORTCUTS). A chat tab's menu (MENU_FCF_TAB) only gains a
+-- Copy chat row. Menu frames are pooled and shared with every other
 -- menu, so the surface hides and Blizzard's background comes back when a menu
 -- is released, and nothing is written on the menu frames.
 local addonName, chat = ...
@@ -204,5 +205,16 @@ function chat:SetupMenus()
             acquireMenu(menu)
         end)
         root:AddMenuReleasedCallback(releaseMenu)
+    end)
+    -- A chat tab's right-click menu gets Copy chat for that tab's window.
+    menus.ModifyMenu("MENU_FCF_TAB", function(owner, root)
+        if not (chat.active and type(root) == "table" and type(root.CreateButton) == "function") then return end
+        local frame
+        for _, candidate in ipairs(chat.ChatFrames()) do
+            if chat.Tab(candidate) == owner then frame = candidate end
+        end
+        if not frame then return end
+        if type(root.CreateDivider) == "function" then root:CreateDivider() end
+        root:CreateButton("Copy chat", function() chat:CopyChat(frame) end)
     end)
 end

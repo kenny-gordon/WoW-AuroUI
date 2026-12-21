@@ -438,7 +438,8 @@ handle = engine:RegisterModule(addonName, {
         handle:RegisterEvent("UPDATE_CHAT_WINDOWS", whenActive(function()
             handle:Coalesce("windows", function() if chat.active then chat:Apply() end end, 0.1)
         end))
-        handle:RegisterEvent("PLAYER_LOGOUT", whenActive(function() chat:SaveHistory() end))
+        -- Before a logout or reload too, while the settings still have their defaults.
+        handle:RegisterEvent("PLAYER_LEAVING_WORLD", whenActive(function() chat:SaveHistory() end))
         chat:Apply(true)
     end,
     onDisable = function() chat:Apply(false) end,
