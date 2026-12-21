@@ -52,7 +52,8 @@ frames.raidToolsStyles = {
 }
 -- The parts that can be left out: option key -> what the buttons need.
 frames.raidToolsParts = { "world", "checks", "group", "leave" }
-frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -208 }
+-- Aurochs: above the main tanks' row (which starts 210 down), not on it.
+frames.raidToolsPosition = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 4, y = -184 }
 -- Blizzard Classic and Modern: where Blizzard's raid manager tab hangs, just above
 -- the party and raid it heads.
 for _, name in ipairs({ "classic", "modern" }) do

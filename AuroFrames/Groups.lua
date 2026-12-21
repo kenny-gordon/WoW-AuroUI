@@ -95,12 +95,12 @@ frames.groups = {
           buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true },
       choices = { growth = frames.groupGrowths, sort = frames.groupSorts } },
     -- Bosses in a row at the top centre, centred in room for five, 20 apart
-    -- (Aurochs). No header (their units are fixed); no capability (no group
+    -- (Aurochs), under the navigation arrow. No header (their units are fixed); no capability (no group
     -- addon claims them).
     { unit = "boss", name = "Boss", label = "Bosses", sample = "Boss", kind = "boss", cleaner = "boss", count = 5,
       previewCount = 3,
       width = 160, height = 26, powerHeight = 3, textSize = 11, marker = "TOP", portrait = "RIGHT",
-      position = { point = "TOP", relPoint = "TOP", x = 0, y = -101 },
+      position = { point = "TOP", relPoint = "TOP", x = 0, y = -122 },
       cell = { growth = "right", align = "center", showCast = true, spacing = 20, showPortrait = true,
           tooltip = "always", powerFilter = "all", rangeAlpha = 100, buffCount = 3, debuffCount = 3, auraSize = 12,
           auraPlacement = "below", onlyMyBuffs = false, highlightAggro = false, highlightMouseover = false,

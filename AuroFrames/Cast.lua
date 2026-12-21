@@ -16,7 +16,8 @@ frames.castPositions = {
     -- The player cast bar at a fixed height above the bottom panel (Aurochs: 272 on
     -- screen), so a pet bar coming and going leaves it in place.
     castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 228 },
-    mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -96 },
+    -- Aurochs: breath and fatigue under the boss row (the arrow tops the stack).
+    mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -172 },
 }
 -- Blizzard Classic and Modern: the cast bar was hidden in the capture (Blizzard's
 -- bottom container places it at runtime), so it sits centred above the stance and
