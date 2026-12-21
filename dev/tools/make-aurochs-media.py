@@ -207,7 +207,9 @@ def wordmark():
     rows = np.nonzero((alpha > 0.1).any(axis=1))[0]
     cols = np.nonzero((alpha > 0.1).any(axis=0))[0]
     box = (slice(rows[0], rows[-1] + 1), slice(cols[0], cols[-1] + 1))
-    crop = np.dstack([image[box], alpha[box] * 255])
+    # Lifted a little: the art is dark and reads dim beside the settings text.
+    bright = np.clip(255 * (image[box] / 255) ** 0.78 * 1.08, 0, 255)
+    crop = np.dstack([bright, alpha[box] * 255])
     height, width = crop.shape[:2]
     size = (min(512, round(width * 128 / height)), 128)
     canvas = np.zeros((128, 512, 4), np.float32)

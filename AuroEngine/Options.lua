@@ -572,7 +572,8 @@ local function restorePosition(frame)
     end
 end
 
--- The landing's two lines, under its title.
+-- The landing's wordmark height, and its two lines under the welcome.
+local LANDING_LOGO = 84
 local LANDING_TEXT = "A set of modules that each restyle one part of the interface. Tick the ones you want below, "
     .. "or pick a page on the left.\nWhy Auro? AuroUI is named for the aurochs, the great wild ox in its art."
 
@@ -580,28 +581,30 @@ local function createOverview(frame)
     local overview = CreateFrame("Frame", nil, frame)
     -- The Aurochs theme's faint bull, behind the module list.
     frame.backdrop = engine.Theme:AddBackdrop(overview)
-    -- The landing: AuroUI's wordmark, what AuroUI is, and where its name comes from.
+    -- The landing: AuroUI's wordmark on its own row, then a welcome, what
+    -- AuroUI is, and where its name comes from.
     local Theme = engine.Theme
     frame.landingLogo = overview:CreateTexture(nil, "ARTWORK")
     frame.landingLogo:SetTexture(Theme.WORDMARK)
     frame.landingLogo:SetTexCoord(0, Theme.WORDMARK_WIDTH / 512, 0, 1)
-    frame.landingLogo:SetSize(56 * Theme.WORDMARK_WIDTH / 128, 56)
-    frame.landingLogo:SetPoint("TOPLEFT")
+    frame.landingLogo:SetSize(LANDING_LOGO * Theme.WORDMARK_WIDTH / 128, LANDING_LOGO)
+    frame.landingLogo:SetPoint("TOPLEFT", -4, 2)
     local title = UI.Text(overview, "Welcome", "title", "accent")
-    title:SetPoint("TOPLEFT", frame.landingLogo, "TOPRIGHT", 12, -2)
+    title:SetPoint("TOPLEFT", frame.landingLogo, "BOTTOMLEFT", 4, -6)
     frame.landingTitle = title
-    frame.landingText = UI.Text(overview, LANDING_TEXT, "body", "muted")
+    frame.landingText = UI.Text(overview, LANDING_TEXT, "body")
     frame.landingText:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-    frame.landingText:SetPoint("RIGHT", overview, "RIGHT", -140, 0)
+    frame.landingText:SetPoint("RIGHT", overview, "RIGHT")
     frame.landingText:SetJustifyH("LEFT")
     frame.landingText:SetWordWrap(true)
+    frame.landingText:SetSpacing(4)
     -- The profile in use, and the way to the Profiles page (new, copy, delete, share).
     frame.manageProfiles = UI.Button(overview, "Manage profiles", 130, 22, function()
         engine:SelectOptionsPage("Profiles")
     end)
-    frame.manageProfiles:SetPoint("TOPRIGHT", 0, -64)
+    frame.manageProfiles:SetPoint("TOPRIGHT", frame.landingText, "BOTTOMRIGHT", 0, -10)
     frame.profile = UI.Text(overview, "", "label")
-    frame.profile:SetPoint("TOPLEFT", frame.landingLogo, "BOTTOMLEFT", 0, -12)
+    frame.profile:SetPoint("TOPLEFT", frame.landingText, "BOTTOMLEFT", 0, -15)
     frame.profile:SetPoint("RIGHT", frame.manageProfiles, "LEFT", -126, 0)
     frame.profile:SetWordWrap(false)
     frame.pending = UI.Text(overview, "", "body", "muted")

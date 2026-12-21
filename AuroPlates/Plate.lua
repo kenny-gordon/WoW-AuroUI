@@ -247,7 +247,7 @@ local function arrange(frame)
     -- The head faces left, sized to the bar and centred on it, its plate's
     -- flat right edge flush against the bar's left end.
     local badge = frame.badge
-    local size = math.max(16, math.min(engine.Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 2.4))
+    local size = math.max(20, math.min(engine.Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 3))
     badge:ClearAllPoints()
     badge:SetSize(size, size)
     badge:SetPoint("RIGHT", frame, "LEFT", 0, 0)

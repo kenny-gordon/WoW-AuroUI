@@ -79,7 +79,8 @@ Theme.BORDERS = {
     ember = { file = "BorderEmber", opening = 99 },
 }
 local BORDER_SIZE = 128
-Theme.PLATE_HEAD_SIZE = 28   -- at most; nameplates size it to their bar
+local BORDER_ALPHA = 0.7   -- subtle: a frame, not a feature
+Theme.PLATE_HEAD_SIZE = 36   -- at most; nameplates size it to their bar
 
 Appearance.choices.theme = {
     { value = "flat", label = "Flat" },
@@ -230,6 +231,12 @@ function Theme:SetHorns(frame, side, which)
     return true
 end
 
+-- Whether frame wears horns for its unit now (decided afresh, so callers
+-- need not wait for SetHorns).
+function Theme:HasHorns(frame)
+    return framed[frame] ~= nil and self:HornColor(whichOf[frame], frame.unit) ~= nil
+end
+
 -- After a unit frame's unit or classification changed: its horns follow.
 function Theme:UpdateHorns(frame)
     local side = framed[frame]
@@ -247,7 +254,7 @@ local bordersOf = setmetatable({}, { __mode = "k" })
 function Theme:UpdateBorder(frame)
     local portrait, border = frame.portrait, bordersOf[frame]
     local horns = hornsOf[frame]
-    local color = portrait and portrait:IsShown() and not (horns and horns:IsShown())
+    local color = portrait and portrait:IsShown() and not (horns and horns:IsShown()) and not self:HasHorns(frame)
         and self:BorderColor(frame.unit)
     if not color then
         if border then border:Hide() end
@@ -264,6 +271,7 @@ function Theme:UpdateBorder(frame)
     local side = portrait:GetHeight() or 0
     local pad = side * (BORDER_SIZE - art.opening) / (2 * (BORDER_SIZE + art.opening))
     border:SetTexture(MEDIA .. art.file)
+    border:SetAlpha(BORDER_ALPHA)
     border:ClearAllPoints()
     border:SetPoint("TOPLEFT", portrait, "TOPLEFT", -pad, pad)
     border:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", pad, -pad)

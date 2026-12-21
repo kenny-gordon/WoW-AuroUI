@@ -208,7 +208,8 @@ New libraries and textures: **restart the game client**.
 ### Aurochs theme (experimental)
 
 - [ ] `/auro` and the minimap button open on the Overview, AuroUI's landing:
-  the AuroUI wordmark (bull and name, no dark box round it), "Welcome", a line on the name, then the modules, even
+  the AuroUI wordmark on its own row (bull and name, no dark box round it),
+  "Welcome" under it, a line on the name, then the modules, even
   if another page was open last time.
 - [ ] The gold square bull badge shows on the minimap button, in the addon
   compartment, the addon list and the settings title bar, sharp and with no
@@ -233,11 +234,12 @@ New libraries and textures: **restart the game client**.
   the plate's flat edge flush against the health bar's left end (a raid marker moves left of it),
   and the level loses its + and R. **Bull heads on nameplates** off brings
   the marks back.
-- [ ] The target and focus frames show a square badge after the level
-  in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
+- [ ] An elite target with horns shows just its level, no + and no badge
+  (the horns say it). With its horns switched off it shows a square badge
+  after the level in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
   back.
 - [ ] Portraits without horns (the player, an ordinary target, party frames
-  with portraits) get a thin iron border hugging the portrait; an elite
+  with portraits) get a thin, slightly faded iron border hugging the portrait; an elite
   target swaps its border for gold horns. **Portrait borders** off removes
   them.
 - [ ] Back to **Flat**: every horn, badge, border and the bull are gone without a reload.

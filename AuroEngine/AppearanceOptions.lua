@@ -66,8 +66,8 @@ local SPECS = {
     badgeNameplates = { type = "toggle", label = "Bull heads on nameplates",
         description = "Elite, rare and boss nameplates get a bull's head on the bar's left end in place of + and R." },
     badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
-        description = "The target, focus and other unit frames show a bull badge after the level in place of +, R, "
-            .. "R+ and B." },
+        description = "Unit frames without horns show a bull badge after the level in place of +, R, R+ and B. "
+            .. "Horns already say elite, rare or boss." },
     portraitBorders = { type = "toggle", label = "Portrait borders",
         description = "A thin border round unit frame portraits in the unit's metal: iron for ordinary units, gold, "
             .. "silver or ember for elites, rares and bosses. Not where horns already frame it." },

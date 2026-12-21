@@ -111,7 +111,7 @@ with an Appearance section can use the suite's look or their own.
 - **Bull heads on nameplates**: elite, rare and boss nameplates get a
   bull's head on the bar's left end in place of + and R.
 - **Badges on unit frames**: a bull badge after the level in place of +, R,
-  R+ and B.
+  R+ and B, on frames without horns (horns already say elite, rare or boss).
 - **Portrait borders**: a thin border round portraits in the unit's metal
   (iron for ordinary units), where no horns frame them.
 - A faint bull behind the settings Overview.

@@ -94,8 +94,12 @@ local function hex(r, g, b)
 end
 
 -- Level colored by difficulty, as Blizzard's target frame; "Boss" for ??.
--- short: the badge's form, "??" and a one or two letter mark.
-local function levelLabel(unit, short)
+-- short: the badge's form, "??" and a one or two letter mark. horned: the
+-- frame wears the Aurochs theme's horns, whose metal already says elite,
+-- rare or boss (as Blizzard's dragon), so no mark or badge.
+local function horned(frame) return engine.Theme ~= nil and engine.Theme:HasHorns(frame) end
+
+local function levelLabel(unit, short, horned)
     local level = read(UnitEffectiveLevel or UnitLevel, unit)
     if type(level) ~= "number" then return end
     local label = level < 0 and (short and "??" or "Boss") or tostring(level)
@@ -107,6 +111,7 @@ local function levelLabel(unit, short)
             label = "|cff" .. hex(color.r, color.g, color.b) .. label .. "|r"
         end
     end
+    if horned then return label end
     local classification = not player and read(UnitClassification, unit)
     -- The Aurochs theme's head badge, drawn in the text, in place of the mark.
     local badge = not player and engine.Theme
@@ -174,7 +179,7 @@ end
 function UnitFrame:DetailText(frame)
     local unit, parts = frame.unit, {}
     local function add(text) if text then parts[#parts + 1] = text end end
-    if option(frame, "showLevel") and not levelOnPortrait(frame) then add(levelLabel(unit)) end
+    if option(frame, "showLevel") and not levelOnPortrait(frame) then add(levelLabel(unit, false, horned(frame))) end
     if option(frame, "showRole") then
         add(ROLES[read(UnitGroupRolesAssigned, unit) or ""])
         if type(GetPartyAssignment) == "function" then
@@ -236,7 +241,7 @@ end
 local function updateBadge(frame)
     local badge = frame.levelBadge
     if not badge then return end
-    local label = levelOnPortrait(frame) and frame.portrait:IsShown() and levelLabel(frame.unit, true)
+    local label = levelOnPortrait(frame) and frame.portrait:IsShown() and levelLabel(frame.unit, true, horned(frame))
     if not label then
         badge.text:SetText("")
         badge:Hide()
