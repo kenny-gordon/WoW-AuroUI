@@ -18,6 +18,13 @@ come from this file.
     unit kind), bull's heads on their nameplates, badges on unit frames,
     iron edges and metal portrait borders on frames without horns, a faint bull behind empty
     action buttons, and a faint bull behind every settings page.
+- **Self-checks and report code**
+  - AuroUI checks itself while you play: each module's checks run a little
+    after login, after combat and when your group or zone changes, and the
+    results are kept between sessions.
+  - `/auro report code` packs those results, your client build, modules,
+    settings and AuroUI's recent problems into one line to paste to a
+    developer; `dev/tools/report.lua` reads it.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.
@@ -48,11 +55,14 @@ come from this file.
   (`/auro guild export`), a warning for large withdrawals, and an Open
   window button on the settings page.
 - **Chat**: shorter channel names (`[2. T]`), and Alt-click a name to invite.
+  A copy button beside the chat menu button, and **Copy chat** in a chat
+  tab's right-click menu, open the window's lines as text to copy.
 - **Bags**: items in sections, green arrows on upgrades, and an Alts button
   to look in your other characters' bags and bank.
 - **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
   a chat line when one is ready, and an option to keep tooltips short in
-  combat.
+  combat. Copy your characters to another computer, or keep a backup, with
+  `/auro alts export` and `/auro alts import`.
 - **Nameplates**: give a kind of mob its own color and size
   (`/auro plates unit`).
 - **Progress bars**: the experience tooltip says how many quests are ready
@@ -110,6 +120,9 @@ come from this file.
   happy, content and unhappy icons.
 - Guild: hovering an item on the Contents tab no longer raises an error, and
   shows which tabs hold it.
+- Chat: **Keep chat history** never saved anything. The lines are now saved
+  as you leave the world, before the game clears the settings' defaults at
+  logout.
 
 ## 0.1.2 (2026-12-20)
 

@@ -58,7 +58,7 @@ settings once, with a chat line saying so.
   to Default brings your settings back.
 - [ ] "Use a profile just for this character" creates a profile named after the
   character with the same settings. "Use the shared Default profile" returns.
-- [ ] Log in on a second character: it uses Default.
+- [x] (build 71542) Log in on a second character: it uses Default.
 - [ ] Copy (Overview) makes a new profile with the current settings.
   `/auro profile from <name>` copies another profile into the active one.
 - [x] (build 71542) Deleting a profile asks first, and lists any character still using it.
@@ -114,6 +114,13 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
   AuroEngine v...", version answers on (or the notice turned off) with the
   message types, and "Readability presets: every size of 5 module(s) is a
   valid setting."
+- [ ] `/auro report code` opens a copy window with one line starting
+  `!AURORPT1!`. Pasted to a developer, it decodes
+  (`lua dev/tools/report.lua`) with your client build, every module and a
+  list of self-checks, and no character or profile name.
+- [ ] Play a few minutes, fight something and `/reload`: a new code has more
+  self-checks, with the place (solo, party, world) beside them.
+  `/auro report clear` empties the list.
 - [ ] With AuroBars on, a second bar addon that takes the micro menu or bag
   bar makes the Bars line warn "... was taken back by Blizzard or another
   addon." instead of failing silently.
@@ -1007,6 +1014,9 @@ on from its page under Interface, or `/auro chat enable`.
   shows once. Your own repeats always show.
 - [ ] `/auro chat copy`: the shown window's lines as plain text; type in
   the search to keep matching lines.
+- [ ] The copy button (two sheets, beside the chat menu button) and
+  **Copy chat** in a chat tab's right-click menu open the same box for that
+  window. Select the text, Ctrl+C, then paste it anywhere with Ctrl+V.
 - [ ] `/reload`, then log out and in: the main window's last lines come
   back once, followed by "-- end of chat history --".
 - [ ] Chat buttons On mouseover: the menu button shows only while the mouse
@@ -1264,7 +1274,7 @@ on from its page under Interface, or `/auro alts enable`.
   where you left it, on the same tab.
 - [ ] `/auro alts gold`, `find linen`, `hide <name>`, `minimap` (twice),
   `recipes` and `lockouts` do what they say.
-- [ ] Log out and back in: gold and experience are right (not zero).
+- [x] (build 71542) Log out and back in: gold and experience are right (not zero).
 - [ ] `/auro alts disable`: the window and minimap button go, tooltips have
   no AuroAlts lines, without a reload. Records stay for when it is on again.
 
@@ -1277,6 +1287,16 @@ on from its page under Interface, or `/auro alts enable`.
   once. **Say when cooldowns are ready** off: no line.
 - [ ] **Show in combat** off: in combat, item tooltips have no AuroAlts
   lines; after combat they come back.
+
+### Another computer (ALT-09)
+
+- [ ] `/auro alts export` shows one line starting `!AURO1!`; Ctrl+C copies
+  it. Alts settings, **Export characters**, shows the same.
+- [ ] On the other computer, `/auro alts import`, paste, **Import**: it says
+  how many characters were added and updated, and they show in the window
+  and item tooltips. Importing the same line again adds nothing.
+- [ ] Pasting a profile string, or a cut-off line, says what is wrong and
+  changes nothing.
 
 ## M17: AuroFishing
 

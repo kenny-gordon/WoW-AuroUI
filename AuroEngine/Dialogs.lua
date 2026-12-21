@@ -380,7 +380,8 @@ end
 
 -- Shows text to copy (mode "export") or a box to paste into (mode "import").
 -- options: title, note, text (export), onImport(text, name) -> ok, message
--- (import; the window stays open with the message when it fails).
+-- (import; the window stays open with the message when it fails), noName
+-- (import without the Name box).
 function UI.ShowShare(mode, options)
     share = share or createShare()
     share.mode = mode
@@ -388,8 +389,8 @@ function UI.ShowShare(mode, options)
     share.note:SetText(options.note or "")
     share.status:SetText("")
     local import = mode == "import"
-    share.nameLabel:SetShown(import)
-    share.name:SetShown(import)
+    share.nameLabel:SetShown(import and not options.noName)
+    share.name:SetShown(import and not options.noName)
     share.name:SetText("")
     share.readOnly = not import and (options.text or "") or nil
     share.text:SetText(import and "" or options.text or "")

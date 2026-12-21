@@ -33,6 +33,7 @@ function engine:Fire(event, ...)
             and not self.IsSecret(detail)
         self.Log:Note("AuroEngine", plain and (event .. " " .. detail) or event)
     end
+    if self.Checks then pcall(self.Checks.Event, self.Checks, event, (...)) end
     registry:Fire(event, ...)
 end
 

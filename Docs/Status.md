@@ -30,18 +30,18 @@ build from `/auro probe` beside a tick.
 
 | Module | Checks confirmed in game | State |
 | --- | --- | --- |
-| AuroEngine and suite-wide | 11 of 184 | Unconfirmed |
+| AuroEngine and suite-wide | 12 of 186 | Unconfirmed |
 | AuroFrames | 4 of 117 | Unconfirmed |
 | AuroBars | 2 of 47 | Unconfirmed |
 | AuroTips | 3 of 14 | Unconfirmed |
 | AuroClick | 16 of 16 | Confirmed |
 | AuroMaps | 20 of 23 | New header strip checks pending |
 | AuroPanel | 1 of 19 | Unconfirmed |
-| AuroChat | 1 of 18 | Unconfirmed |
+| AuroChat | 1 of 19 | Unconfirmed |
 | AuroBags | 1 of 27 | Unconfirmed |
 | AuroPlates | 1 of 24 | Unconfirmed |
 | AuroMeter | 0 of 13 | Unconfirmed |
-| AuroAlts | 0 of 13 | Unconfirmed |
+| AuroAlts | 1 of 16 | Unconfirmed |
 | AuroGuild | 0 of 14 | Unconfirmed |
 | AuroFishing | 0 of 12 | Unconfirmed |
 | AuroNavigation | 0 of 19 | Unconfirmed |

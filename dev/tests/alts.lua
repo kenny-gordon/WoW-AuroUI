@@ -285,7 +285,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Data", "Cooldowns", "Window", "Tooltip", "Core" }) do
+for _, file in ipairs({ "Data", "Cooldowns", "Window", "Tooltip", "Share", "Core" }) do
     load("AuroAlts/" .. file .. ".lua", "AuroAlts", alts)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -813,6 +813,46 @@ assert(alts.db.tooltipDetail == "auto", "the new profile's settings")
 assert(engine:SetProfile("Default"))
 runTimers()
 assert(alts.active and alts.db.tooltipDetail == "compact", "back to the first profile")
+
+-- Another computer -------------------------------------------------------------------------------
+
+local Share = alts.Share
+local exported = assert(Share.Export(alts.data))
+assert(exported:sub(1, 7) == "!AURO1!" and Share.Export(alts.data) == exported, "export is stable text")
+-- The other computer knows a character this one lacks, an older copy of one,
+-- a newer copy of another, and its own copy of the one being played.
+local other = Share.Read(exported)
+assert(other and other.chars[KEY], "a string reads back")
+local function record(seen, gold)
+    return { class = "MAGE", lastSeen = seen, gold = gold, bags = { [2589] = 2 }, bank = {}, equipped = {}, mail = {},
+        currencies = {}, professions = {}, goldHistory = {}, lockouts = {} }
+end
+local here = { chars = { Old = record(100, 1), Fresh = record(900, 2), [KEY] = record(1, 3) }, craftableBy = {
+    [2996] = { Old = "Tailoring" } }, items = { [2589] = { "Linen Cloth", 1 } }, hidden = {}, recipeInfo = {} }
+Data.Repair(here)
+local there = { kind = "alts", format = 1, chars = { Old = record(500, 10), Fresh = record(800, 20), New = record(50, 30),
+    [KEY] = record(9999, 40), ["Bad|Name"] = record(1, 1) }, craftableBy = { [2996] = { New = "Tailoring" },
+    [3000] = { Old = "Cooking" } }, items = { [2589] = { "Wrong" }, [4306] = { "Silk Cloth", 1 } },
+    hidden = { New = true, Fresh = true } }
+there.chars.New.bags[4306] = 1
+local added, updated, unchanged = Share.Merge(here, there, KEY)
+assert(added == 1 and updated == 1 and unchanged == 1, "merge counts: " .. added .. updated .. unchanged)
+assert(here.chars.Old.gold == 10 and here.chars.Fresh.gold == 2 and here.chars.New.gold == 30,
+    "the most recently seen record wins")
+assert(here.chars[KEY].gold == 3 and here.chars["Bad|Name"] == nil, "the played character and bad names are left alone")
+assert(here.craftableBy[2996].Old == nil and here.craftableBy[2996].New == "Tailoring"
+    and here.craftableBy[3000].Old == "Cooking", "crafters follow the records taken")
+assert(here.items[2589][1] == "Linen Cloth" and here.items[4306][1] == "Silk Cloth", "item names only fill gaps")
+assert(here.hidden.New and not here.hidden.Fresh, "a hidden new character stays hidden; existing choices stay")
+there.chars.Old.lastSeen = 500
+assert(select(1, Share.Merge(here, there, KEY)) == 0, "importing twice adds nothing")
+assert(Share.Read("nonsense") == nil and select(2, Share.Read("nonsense")):find("alt data string"), "not a string")
+local profileText = assert(engine:ExportProfile())
+assert(select(2, Share.Read(profileText)):find("profile string"), "a profile string is pointed at Profiles")
+local ok, message = Share.Import(exported)
+assert(ok and message:find("already up to date"), "importing this computer's own string changes nothing")
+command("export")
+command("import")
 
 -- Off --------------------------------------------------------------------------------------------
 

@@ -302,4 +302,54 @@ if mode == "both" then
     assert(#select(2, Readability:Check()) == 0)
     for _, module in ipairs(engine:GetModules()) do assert(engine:SetModuleEnabled(module.name, false)) end
 end
+-- Self-checks and the report code (Report.lua): every module's self-test runs
+-- and is recorded, the code round-trips, and a damaged code is refused.
+if mode == "both" then
+    local Checks, Report = engine.Checks, engine.Report
+    Checks:Clear()
+    for _, module in ipairs(engine:GetModules()) do assert(engine:SetModuleEnabled(module.name, true)) end
+    combat = true
+    assert(not Checks:Run("combat"), "self-checks ran in combat")
+    combat = false
+    assert(Checks:Run("login"))
+    local store = Checks:Store()
+    for _, module in ipairs(engine:GetModules()) do
+        local entry = store[module.name .. ":running"]
+        assert(entry and entry.p == 1 and entry.f == 0 and entry.at.solo and entry.at.world, module.name .. " not recorded")
+    end
+    assert(store["AuroBags:test:The bag window is built."], "a module's self-test line was not recorded")
+    assert(store["AuroEngine:run:login"])
+    -- Engine events and /auro commands that ran are evidence.
+    env.SlashCmdList.AUROENGINE("grid")
+    env.SlashCmdList.AUROENGINE("version")
+    assert(store["AuroEngine:command:/auro grid"] and store["AuroEngine:command:/auro version"])
+    assert(engine:SetModuleEnabled("AuroBags", false) and engine:SetModuleEnabled("AuroBags", true))
+    assert(store["AuroEngine:event:ModuleEnabled AuroBags"] and store["AuroEngine:event:ModuleDisabled AuroBags"])
+    -- A module's next word is kept only when it is a common verb, never a name.
+    local nav = engine:GetModuleByCommand("nav") and "nav"
+    if nav then
+        env.SlashCmdList.AUROENGINE("nav Somebody")
+        for key in pairs(store) do assert(not key:lower():find("somebody"), "a player name was recorded: " .. key) end
+    end
+    assert(engine:Verify("AuroBags", "custom.check", false, "it broke") and store["AuroBags:custom.check"].d == "it broke")
+    engine.Log:Error("AuroBags", "lua.error", "AuroBags/Core.lua:1: boom", "stack line")
+
+    local code = assert(Report:Build())
+    assert(code:sub(1, #Report.PREFIX) == Report.PREFIX and not code:find("%s"))
+    local value = assert(Report:Read(code))
+    assert(value.version == engine.version and value.client.build == "0" and value.client.interface == 16001)
+    assert(#value.modules == #engine:GetModules() and value.profile == "shared Default")
+    assert(value.checks["AuroBags:custom.check"].f == 1 and value.checks["AuroBags:running"].p >= 1)
+    assert(value.problems[1].message == "AuroBags/Core.lua:1: boom")
+    assert(type(value.settings.engine) == "table" and type(value.addons) == "table")
+    assert(value.actions["AuroEngine / report.code"] == nil, "the code counted itself before it was made")
+    -- A cut or edited code is refused; a profile string is not a report code.
+    assert(not Report:Read(code:sub(1, -5)))
+    assert(not Report:Read(code:sub(1, 20) .. "A" .. code:sub(22)))
+    local _, problem = Report:Read(assert(engine:ExportProfile()))
+    assert(problem:find("not an AuroUI report code", 1, true), problem)
+    env.SlashCmdList.AUROENGINE("report clear")
+    assert(Checks:Store()["AuroBags:custom.check"] == nil and Checks:Store()["AuroEngine:command:/auro report clear"])
+    for _, module in ipairs(engine:GetModules()) do assert(engine:SetModuleEnabled(module.name, false)) end
+end
 print("AuroUI: " .. mode .. " TOCs, embedded libraries, Forever startup and module contract passed")

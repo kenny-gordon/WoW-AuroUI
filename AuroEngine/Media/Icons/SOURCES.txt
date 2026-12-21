@@ -15,6 +15,7 @@ Downloaded from symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg:
   expand_less    chat scroll up
   expand_more    chat scroll down, combat log filters
   keyboard_double_arrow_down  chat scroll to bottom
+  content_copy   chat copy button
 
 Pictogrammers Material Design Icons, Apache License 2.0; see LICENSE.txt.
 Source repository: https://github.com/Templarian/MaterialDesign

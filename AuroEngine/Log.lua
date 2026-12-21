@@ -246,6 +246,15 @@ function Log:Init()
     end
     self:InstallCapture()
     self:Action(addonName, "session.start", "AuroUI session started.")
+    -- Self-checks (Report.lua): the log and the debug switch outlived /reload.
+    if self.persistent and self.session > 1 and engine.Verify then
+        local kept = false
+        for _, entry in ipairs(self.entries) do
+            if entry.session < self.session then kept = true; break end
+        end
+        engine:Verify(addonName, "log.kept", kept, "no entries from an earlier session")
+        if self.debug then engine:Verify(addonName, "log.debugKept", true) end
+    end
     if previous and previous ~= self.client then
         self:Action(addonName, "client.changed", "The client changed from " .. previous .. " to " .. self.client .. ".")
     end

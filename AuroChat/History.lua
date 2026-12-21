@@ -1,8 +1,10 @@
 -- Chat history and copying (CHT-07, CHT-11, CHT-03).
 --
 -- History: the main window's lines are read from Blizzard's own buffer when
--- the character logs out (or the UI reloads), kept per character, and added
--- back once at the next login. Nothing hooks AddMessage (hooking it
+-- the character leaves the world (a logout, a reload or a loading screen),
+-- kept per character, and added back once at the next login. Not at
+-- PLAYER_LOGOUT: AceDB strips the defaults from saved settings first, so the
+-- "Keep chat history" switch reads as off there and nothing was ever kept. Nothing hooks AddMessage (hooking it
 -- taints chat). Lines with restricted values or Battle.net
 -- name tokens (|K, valid for one session only) are never kept.
 --
@@ -36,10 +38,10 @@ local function keepable(text)
     return not text:find("|K", 1, true) and not text:find(chat.HISTORY_MARKER, 1, true)
 end
 
--- At logout: the main window's last lines into the character's history.
+-- On leaving the world: the main window's last lines into the character's history.
 function chat:SaveHistory()
     local store = self.store
-    if not (store and self.active) then return end
+    if not (store and self.active) or engine.closing then return end
     if not self.db.history then
         store.char.history = {}
         return
