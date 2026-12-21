@@ -241,6 +241,10 @@ New libraries and textures: **restart the game client**.
   (the horns say it). With its horns switched off it shows a square badge
   after the level in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
   back.
+- [ ] Every AuroUI unit frame without horns (player, an ordinary target,
+  party, raid, bosses) has a thin iron rim with riveted corners, clear of
+  the text; horned frames have none. **Iron edges on unit frames** off
+  removes them.
 - [ ] Portraits without horns (the player, an ordinary target, party frames
   with portraits) get a thin, slightly faded iron border hugging the portrait; an elite
   target swaps its border for gold horns. **Portrait borders** off removes

@@ -68,6 +68,8 @@ local SPECS = {
     badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
         description = "Unit frames without horns show a bull badge after the level in place of +, R, R+ and B. "
             .. "Horns already say elite, rare or boss." },
+    ironEdges = { type = "toggle", label = "Iron edges on unit frames",
+        description = "A thin iron rim round every AuroUI unit frame without horns, so plain frames match the art." },
     settingsBull = { type = "toggle", label = "Bull behind the settings",
         description = "A faint charging bull behind every page of this window." },
     slotArt = { type = "toggle", label = "Bull on empty action buttons",
@@ -90,7 +92,7 @@ local SECTIONS = {
 -- Suite-wide only: modules have no theme of their own.
 local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
     "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
-    "portraitBorders", "slotArt", "settingsBull" } }
+    "portraitBorders", "slotArt", "settingsBull", "ironEdges" } }
 local THEME_KEYS = {}
 for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 

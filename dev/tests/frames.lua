@@ -311,12 +311,19 @@ end
 assert(border(player) == "Iron" and border(target) == "Iron", "ordinary units: iron borders")
 assert(engine.Appearance:Set(nil, "portraitBorders", false) and not border(player) and not border(target))
 assert(engine.Appearance:Set(nil, "portraitBorders", true) and border(player) == "Iron")
+-- Every frame without horns gets an iron edge: the iron ring cut into eight pieces.
+local function edged(frame) local edge = Theme:GetEdge(frame); return edge ~= nil and edge:IsShown() end
+assert(edged(player) and edged(target) and #Theme:GetEdge(player).pieces == 8)
+assert(Theme:GetEdge(player).pieces[1].texture:find("BorderIron$"))
+assert(engine.Appearance:Set(nil, "ironEdges", false) and not edged(player))
+assert(engine.Appearance:Set(nil, "ironEdges", true) and edged(player))
 local classify = env.UnitClassification
 env.UnitClassification = function(unit) return unit == "target" and "rareelite" or "normal" end
 UnitFrame:Update(target)
 assert(Theme:GetHorns(target):IsShown() and Theme:GetHorns(target).color == "mixed", "follows the target's kind")
 assert(Theme:GetHorns(target).side == "RIGHT")
 assert(not border(target), "horns frame it: no border")
+assert(not edged(target), "nor an iron edge")
 assert(engine.Appearance:Set(nil, "hornPlayer", true))
 assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(player).color == "iron")
 assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
@@ -327,6 +334,7 @@ assert(engine.Appearance:Set(nil, "hornPlayer", false))
 assert(engine.Appearance:Set(nil, "hornPlayer", true))
 assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player):IsShown())
 assert(not border(player) and not border(target), "no borders in Flat")
+assert(not edged(player) and not edged(target), "no edges in Flat")
 
 -- Health text formats. Missing is the default; full health shows nothing.
 assert(player.health.value == 40 and player.health.maximum == 100)

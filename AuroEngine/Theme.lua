@@ -218,6 +218,7 @@ function Theme:SetHorns(frame, side, which)
     if not color then
         if horns then horns:Hide() end
         self:UpdateBorder(frame)
+        self:UpdateEdge(frame)
         return false
     end
     if not horns then
@@ -237,6 +238,7 @@ function Theme:SetHorns(frame, side, which)
         horns:Show()
     end
     self:UpdateBorder(frame)
+    self:UpdateEdge(frame)
     return true
 end
 
@@ -288,6 +290,75 @@ function Theme:UpdateBorder(frame)
     return true
 end
 
+-- Iron edges: every AuroUI unit frame without horns gets a thin iron rim,
+-- the iron portrait border's ring cut into eight pieces (corners kept,
+-- sides stretched), so plain frames match the painted art.
+local edgesOf = setmetatable({}, { __mode = "k" })
+local EDGE_CORNER = 28       -- texture pixels kept at each corner
+local EDGE_RING = 11         -- the ring's thickness in texture pixels
+local EDGE_SCALE = 0.36      -- UI units per texture pixel: a rim about 4 high
+local SLICES = { -- point, texcoord left, right, top, bottom (fractions of the corner, 0 = outer edge)
+    { "TOPLEFT", 0, 1, 0, 1 }, { "TOP", 1, -1, 0, 1 }, { "TOPRIGHT", -1, 0, 0, 1 },
+    { "LEFT", 0, 1, 1, -1 }, { "RIGHT", -1, 0, 1, -1 },
+    { "BOTTOMLEFT", 0, 1, -1, 0 }, { "BOTTOM", 1, -1, -1, 0 }, { "BOTTOMRIGHT", -1, 0, -1, 0 },
+}
+
+local function edgeCoord(value)
+    local c = EDGE_CORNER / BORDER_SIZE
+    if value == 0 then return 0 elseif value == 1 then return c elseif value == -1 then return 1 - c end
+end
+
+local function buildEdge(frame)
+    local holder = CreateFrame("Frame", nil, frame)
+    holder:SetFrameLevel(frame:GetFrameLevel() + 1)
+    local out = EDGE_RING * EDGE_SCALE - 1   -- the ring's inner pixel sits on the frame's edge
+    holder:SetPoint("TOPLEFT", frame, "TOPLEFT", -out, out)
+    holder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", out, -out)
+    local corner = EDGE_CORNER * EDGE_SCALE
+    holder.pieces = {}
+    for _, slice in ipairs(SLICES) do
+        local texture = holder:CreateTexture(nil, "ARTWORK")
+        texture:SetTexture(MEDIA .. Theme.BORDERS.iron.file)
+        local l, r, t, b = edgeCoord(slice[2]), edgeCoord(slice[3]), edgeCoord(slice[4]), edgeCoord(slice[5])
+        texture:SetTexCoord(l, r, t, b)
+        local point = slice[1]
+        if point == "TOP" or point == "BOTTOM" then
+            texture:SetPoint(point .. "LEFT", holder, point .. "LEFT", corner, 0)
+            texture:SetPoint(point .. "RIGHT", holder, point .. "RIGHT", -corner, 0)
+            texture:SetHeight(corner)
+        elseif point == "LEFT" or point == "RIGHT" then
+            texture:SetPoint("TOP" .. point, holder, "TOP" .. point, 0, -corner)
+            texture:SetPoint("BOTTOM" .. point, holder, "BOTTOM" .. point, 0, corner)
+            texture:SetWidth(corner)
+        else
+            texture:SetPoint(point, holder, point, 0, 0)
+            texture:SetSize(corner, corner)
+        end
+        holder.pieces[#holder.pieces + 1] = texture
+    end
+    return holder
+end
+
+-- Shows or hides frame's iron edge: on in the Aurochs theme with Iron edges
+-- on, unless the frame wears horns.
+function Theme:UpdateEdge(frame)
+    local edge = edgesOf[frame]
+    local wanted = self:IsAurochs() and Appearance:Get(nil, "ironEdges") == true and not self:HasHorns(frame)
+    if not wanted then
+        if edge then edge:Hide() end
+        return false
+    end
+    if not edge then
+        edge = buildEdge(frame)
+        edgesOf[frame] = edge
+    end
+    edge:Show()
+    return true
+end
+
+-- frame's iron edge, once drawn (for tests).
+function Theme:GetEdge(frame) return edgesOf[frame] end
+
 -- frame's portrait border, once drawn (for tests).
 function Theme:GetBorder(frame) return bordersOf[frame] end
 
@@ -321,6 +392,7 @@ end
 function Theme:Refresh()
     for frame, side in pairs(framed) do self:SetHorns(frame, side) end
     for frame in pairs(bordersOf) do self:UpdateBorder(frame) end
+    for frame in pairs(edgesOf) do self:UpdateEdge(frame) end
     local shown = self:ShowsBackdrop()
     for texture in pairs(backdrops) do texture:SetShown(shown) end
 end
