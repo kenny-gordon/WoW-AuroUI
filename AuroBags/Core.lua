@@ -23,9 +23,9 @@ local defaults = {
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
     restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
-    -- Aurochs: at the right edge above the micro menu, clear of the target, focus
-    -- and their targets (bars 4 and 5 go under it, as under Blizzard's bags).
-    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -4, y = 130 },
+    -- Aurochs: left of bars 4 and 5 (as in Classic), above the target, focus
+    -- and their targets, which reach 1500 across a 1920-wide screen.
+    position = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -98, y = 330 },
 }
 bags.defaults = defaults
 
