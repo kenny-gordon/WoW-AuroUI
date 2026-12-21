@@ -224,7 +224,8 @@ New libraries and textures: **restart the game client**.
   they grow with the frame, never stretch, and past about 110 high stay that
   size, centred on the frame's outer edge.
 - [ ] Nameplates (AuroPlates on, Level and classification on): a 16 x 16 head
-  badge after the level, in place of + and R. Gold on elites, silver on rares,
+  badge on the health bar's left end (a raid marker moves left of it), and
+  the level loses its + and R. Gold on elites, silver on rares,
   silver with gold horns on rare elites, the crowned ember head on world and
   raid bosses (??). Normal mobs and players have none. The target and focus
   frames show the same badge after the level (on the portrait or in the

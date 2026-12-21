@@ -74,7 +74,7 @@ local function create(base)
     frame.nameText = text(top)
     frame.valueText = text(top)
     frame.levelText = text(top)
-    -- The Aurochs theme's head badge for elites, rares and bosses.
+    -- The Aurochs theme's head badge for elites, rares and bosses, left of the bar.
     frame.badge = top:CreateTexture(nil, "OVERLAY")
     frame.badge:Hide()
     frame.titleText = text(top)
@@ -247,8 +247,10 @@ local function arrange(frame)
     local badge, size = frame.badge, px(engine.Theme.BADGE_SIZE, frame)
     badge:ClearAllPoints()
     badge:SetSize(size, size)
-    badge:SetPoint("LEFT", frame.levelShown and frame.levelText or name, "RIGHT", px(2, frame), 0)
-    badge:SetShown(frame.badgeShown and not frame.nameOnly)
+    -- On the bar's left end, as Blizzard's elite dragon sits on its frame.
+    badge:SetPoint("RIGHT", frame.health, "LEFT", -px(2, frame), 0)
+    local badgeShown = frame.badgeShown and not nameOnly
+    badge:SetShown(badgeShown)
     frame.valueText:ClearAllPoints()
     frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
     frame.titleText:ClearAllPoints()
@@ -264,7 +266,7 @@ local function arrange(frame)
     else
         local size = math.min(20, frame.height + 6)
         marker:SetSize(size, size)
-        marker:SetPoint("RIGHT", frame, "LEFT", -px(3, frame), 0)
+        marker:SetPoint("RIGHT", badgeShown and badge or frame, "LEFT", -px(3, frame), 0)
     end
     frame.quest:ClearAllPoints()
     frame.quest:SetSize(12, 12)
