@@ -114,6 +114,13 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
   AuroEngine v...", version answers on (or the notice turned off) with the
   message types, and "Readability presets: every size of 5 module(s) is a
   valid setting."
+- [ ] `/auro report code` opens a copy window with one line starting
+  `!AURORPT1!`. Pasted to a developer, it decodes
+  (`lua dev/tools/report.lua`) with your client build, every module and a
+  list of self-checks, and no character or profile name.
+- [ ] Play a few minutes, fight something and `/reload`: a new code has more
+  self-checks, with the place (solo, party, world) beside them.
+  `/auro report clear` empties the list.
 - [ ] With AuroBars on, a second bar addon that takes the micro menu or bag
   bar makes the Bars line warn "... was taken back by Blizzard or another
   addon." instead of failing silently.

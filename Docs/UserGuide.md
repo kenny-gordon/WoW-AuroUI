@@ -159,6 +159,12 @@ your choice.
 - `/auro report` builds a bug report to copy: what was happening, each
   module's self-checks, missing client features and this session's
   problems. Character and profile names are left out.
+- `/auro report code` gives the same in one line of text to paste to a
+  developer: your client build, which modules are on, your AuroUI
+  settings, the names of other addons you have loaded, AuroUI's recent
+  problems, and the self-checks AuroUI made while you played (each module
+  checks itself a little after login, after combat and when your group or
+  zone changes). `/auro report clear` starts the self-checks afresh.
 - `/auro logs [errors|warnings|<module>]` opens AuroUI's log.
 - `/auro debug` keeps extra detail in the log until you turn it off.
 - `/auro probe` lists what this client supports: run it once out of combat,

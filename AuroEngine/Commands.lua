@@ -104,8 +104,7 @@ function engine:RunModuleCommand(module, rest)
     end
 end
 
-SLASH_AUROENGINE1 = "/auro"
-SlashCmdList.AUROENGINE = function(message)
+local function run(message)
     local command, rest = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
     command = command:lower()
     if command == "help" then
@@ -123,6 +122,8 @@ SlashCmdList.AUROENGINE = function(message)
         say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro report builds a bug report;"
             .. " /auro debug turns detailed logging on or off.")
+        say("/auro report code makes a code with self-checks and errors to paste to a developer;"
+            .. " /auro report clear starts the self-checks afresh.")
         say("/auro version lists versions (/auro version notice turns the newer-version notice on or off); /auro db shows saved-settings status.")
         return
     elseif command == "db" then
@@ -224,7 +225,15 @@ SlashCmdList.AUROENGINE = function(message)
             for _, line in ipairs((engine.Performance:Report())) do say(line) end
         end
     elseif command == "report" then
-        engine.Diagnostics:ShowReport()
+        local action = rest:lower()
+        if action == "code" then
+            engine.Report:Show()
+        elseif action == "clear" then
+            engine.Checks:Clear()
+            say("self-check results cleared; new ones are recorded as you play.")
+        else
+            engine.Diagnostics:ShowReport()
+        end
     elseif command == "debug" then
         local on = engine.Log:SetDebug(not engine.Log.debug)
         say(on and "detailed logging on; it stays on until /auro debug again." or "detailed logging off.")
@@ -252,5 +261,33 @@ SlashCmdList.AUROENGINE = function(message)
         else
             engine:RunModuleCommand(module, rest)
         end
+    end
+end
+
+-- Commands that ran to the end are self-check evidence (Report.lua): the
+-- command and its first word, such as "/auro report code" or "/auro bags sort".
+local engineCommands = { allow = true, blizzard = true, controls = true, cpu = true, db = true, debug = true,
+    disable = true, enable = true, export = true, grid = true, help = true, import = true, layout = true,
+    lock = true, logs = true, minimap = true, modules = true, options = true, positions = true, probe = true,
+    profile = true, report = true, reset = true, unlock = true, version = true, welcome = true }
+
+local moduleVerbs = {}
+for word in ("on off enable disable show hide toggle open close sort reset lock unlock copy report list clear"
+    .. " bind feeds find stop restock unit test scan sync export import history window status help stats"):gmatch("%S+") do
+    moduleVerbs[word] = true
+end
+
+SLASH_AUROENGINE1 = "/auro"
+SlashCmdList.AUROENGINE = function(message)
+    run(message)
+    local command, first = (message or ""):lower():match("^%s*(%S*)%s*([%w]*)")
+    if not engine.Checks or not engine.ace then return end
+    if command == "" then command = "options" end
+    local isModule = not engineCommands[command] and engine:GetModuleByCommand(command)
+    if engineCommands[command] or isModule then
+        -- A module's next word can be a player's name (/auro nav <name>); only
+        -- common verbs are kept for modules.
+        local keep = first ~= "" and #first <= 12 and (not isModule or moduleVerbs[first])
+        engine.Checks:Command("/auro " .. command .. (keep and (" " .. first) or ""))
     end
 end

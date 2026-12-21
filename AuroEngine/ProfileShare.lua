@@ -132,25 +132,27 @@ local function deflate()
     return LibStub and LibStub("LibDeflate", true)
 end
 
-function Share.Encode(payload)
+-- prefix: PREFIX by default; the report code (Report.lua) uses its own.
+function Share.Encode(payload, prefix)
     local lib = deflate()
     assert(lib, "LibDeflate is missing. Reinstall AuroEngine.")
-    return PREFIX .. Share.Checksum(payload) .. "!" .. lib:EncodeForPrint(lib:CompressDeflate(payload, { level = 9 }))
+    return (prefix or PREFIX) .. Share.Checksum(payload) .. "!" .. lib:EncodeForPrint(lib:CompressDeflate(payload, { level = 9 }))
 end
 
 -- Returns the payload, or nil and a message for the player. what names the
--- string in those messages ("AuroUI profile string" by default).
-function Share.Decode(text, what)
-    what = what or "AuroUI profile string"
+-- string in those messages ("AuroUI profile string" by default); prefix is
+-- PREFIX by default (the report code, Report.lua, has its own).
+function Share.Decode(text, what, prefix)
+    what, prefix = what or "AuroUI profile string", prefix or PREFIX
     local short = what:gsub("^AuroUI ", "")
     if type(text) ~= "string" then return nil, "Paste an " .. what .. "." end
     text = text:gsub("%s", "")
     if text == "" then return nil, "Paste an " .. what .. "." end
     if #text > MAX_TEXT then return nil, "The " .. short .. " is too large." end
-    if text:sub(1, #PREFIX) ~= PREFIX then
-        return nil, "This is not an " .. what .. " (it starts with " .. PREFIX .. ")."
+    if text:sub(1, #prefix) ~= prefix then
+        return nil, "This is not an " .. what .. " (it starts with " .. prefix .. ")."
     end
-    local checksum, body = text:sub(#PREFIX + 1):match("^(%x%x%x%x%x%x%x%x)!(.+)$")
+    local checksum, body = text:sub(#prefix + 1):match("^(%x%x%x%x%x%x%x%x)!(.+)$")
     local lib = deflate()
     if not lib then return nil, "LibDeflate is missing. Reinstall AuroEngine." end
     local compressed = body and lib:DecodeForPrint(body)

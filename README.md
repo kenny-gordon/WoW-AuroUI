@@ -58,6 +58,7 @@ Most module commands also work on their own as `/a<command>`, for example
 | `/auro unlock` | Move frames (Escape locks again) |
 | `/auro profile` | Switch, copy or create profiles |
 | `/auro report` | Build a bug report to copy |
+| `/auro report code` | Build a one-line code of self-checks and errors to paste to a developer |
 | `/auro help` | List every command |
 
 ## Documentation

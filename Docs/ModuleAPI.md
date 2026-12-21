@@ -132,7 +132,17 @@ change) `MediaChanged` (the font choice changed, or another addon registered med
   AuroUI files are caught through BugGrabber when it is installed.
 - `selfTest = function(add) ... end` adds the module's own checks to
   `/auro report`. Call `add("pass"|"warn"|"fail", message)` for each check, for example
-  AuroBars noticing that another addon took its micro menu back.
+  AuroBars noticing that another addon took its micro menu back. The
+  same checks also run on their own while the player plays (a little after
+  login, after combat, when the group or zone changes) and are kept as
+  self-check results for `/auro report code`. Keep their messages the same
+  from version to version: numbers may change, the words should not.
+- `AuroEngine:Verify(module, id, ok, detail)` records one self-check result
+  when the module sees a feature work (or fail) during play, such as
+  `AuroEngine:Verify("AuroBags", "sort.done", true)`. `ok` is true, false or
+  `"warn"`; `detail` says what went wrong. `AuroEngine:Seen(module, id)` is
+  the same with a pass. Keep `id` the same between versions:
+  `dev/tools/report-checks.lua` maps ids to lines in the in-game checklist.
 - Every addon's TOC carries the same `## Version`; a mismatch is reported
   once at login. Only release builds (a plain `x.y.z` version, see
   `engine.RELEASE_VERSION`) ask the guild and group for their version.
