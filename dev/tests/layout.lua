@@ -125,7 +125,8 @@ env.SlashCmdList.AUROENGINE("unlock")
 assert(engine.Layout:IsUnlocked() and #moverList() == 2)
 local one, two = movers[1], movers[2]
 assert(one.key == "one" and one.label.text == "First" and one.width == 120 and one.height == 30)
-assert(one.label.width == 116, "a narrow box: just the name, wrapped to its width")
+assert(one.label.width == 116, "a narrow box: just the name, within its width")
+assert(one.label.font[2] == engine.Media.type.small, "a narrow box: the name in small type, on one line")
 assert(one.point[4] == 10 and one.point[5] == 20 and not two.hidden)
 local toolbar = env.AuroEngineLayoutToolbar
 assert(toolbar and not toolbar.hidden and toolbar.title.text:find("drag to move", 1, true))

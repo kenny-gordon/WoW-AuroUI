@@ -874,11 +874,13 @@ function Layout:Refresh()
             local width, height = entry.spec.size()
             mover:SetSize(width, height)
             -- The label stays inside its box: wrapped to the box's width, and
-            -- just the frame's name on narrow boxes (side bars, the raid tab),
-            -- so neighbours' labels never run into each other or off screen.
+            -- on narrow boxes (side bars, the raid tab) just the frame's name,
+            -- small and on one line, so neighbours' labels never run into each
+            -- other or off screen.
             local narrow = width < 140
+            engine.Media:SetFont(mover.label, narrow and "small" or "body")
             mover.label:SetWidth(math.max(width - 4, 1))
-            mover.label:SetWordWrap(true)
+            mover.label:SetWordWrap(not narrow)
             mover.label:SetJustifyH("CENTER")
             mover.label:SetText(narrow and entry.spec.label or label(entry))
             if not mover.dragging then self:Place(mover, entry.spec.get()) end
