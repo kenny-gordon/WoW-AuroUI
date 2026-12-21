@@ -1,8 +1,9 @@
 -- AuroMaps: settings, repair, commands and module registration (/auro maps).
 -- Map.lua styles and places the map, Info.lua adds the zone text,
 -- coordinates and difficulty badge, Extras.lua the click menus, flat
--- icons, mail and clock, Compartment.lua the addon menu button and
--- Buttons.lua the addon button drawer.
+-- icons, mail and clock, Compartment.lua the addon menu button,
+-- Buttons.lua the addon button drawer and Header.lua the strip above the
+-- map that holds the zone text and icons.
 local addonName, maps = ...
 local engine = AuroEngine
 _G.AuroMaps = maps
@@ -33,6 +34,8 @@ local defaults = {
     managePosition = true, position = copyPosition(maps.DEFAULT_POSITION),
     square = true, border = true, customSize = false, size = 180,
     hideZoom = true, hideArt = true, questAreas = true, autoZoom = 10,
+    -- The header strip above the map holds the zone text and corner icons.
+    headerStrip = true, buttonsOnHover = false,
     -- Text.
     zoneText = true, zoneSize = 12, coords = false, coordsPrecision = 1, difficulty = true,
     -- Buttons and clicks.
@@ -91,10 +94,12 @@ function maps:Apply(shown)
     if shown == nil then shown = handle:IsEnabled() end
     self.active = shown and maps.Map() ~= nil or false
     self:ApplyMap(db)
+    self:ApplyHeader(db)
     self:ApplyInfo(db)
     self:ApplyExtras(db)
     self:ApplyCompartment(db)
     self:ApplyButtons(db)
+    self:ApplyHover()
     self:ApplyPosition()
     self:PublishEdge()
 end
@@ -176,10 +181,16 @@ local settings = {
       get = function() return type(GetCVarBool) == "function" and GetCVarBool("rotateMinimap") or false end,
       set = function(value) if type(SetCVar) == "function" then SetCVar("rotateMinimap", value and "1" or "0") end end },
     { type = "header", label = "Buttons" },
+    setting({ type = "toggle", key = "headerStrip", label = "Header strip above the map",
+      description = "The zone text and the corner icons sit on a thin dark strip above the map, so map pins "
+          .. "from quest addons never cover them. Off puts them inside the map's top edge." }),
+    setting({ type = "toggle", key = "buttonsOnHover", label = "Show buttons on mouseover",
+      description = "The tracking, calendar, addon menu and drawer icons stay hidden until the pointer is over "
+          .. "the map or the header strip. The zone text and difficulty badge always show." }),
     setting({ type = "toggle", key = "flatTracking", label = "Flat tracking icon",
-      description = "Blizzard's tracking button becomes a flat icon in the map's top-left corner." }),
+      description = "Blizzard's tracking button becomes a flat icon in the top-left corner." }),
     setting({ type = "toggle", key = "flatCalendar", label = "Flat calendar icon",
-      description = "Blizzard's calendar button becomes a flat icon in the map's top-left corner." }),
+      description = "Blizzard's calendar button becomes a flat icon in the top-left corner." }),
     setting({ type = "toggle", key = "clickActions", label = "Right and middle click menus",
       description = "Clicks on the map open the tracking menu or the calendar. Ignored in combat. Any click still "
           .. "pings." }),
@@ -190,7 +201,7 @@ local settings = {
     setting({ type = "select", key = "clockMode", label = "Minimap clock", choices = CLOCK_MODES,
       description = "Automatic hides the clock while AuroPanel shows the time." }),
     setting({ type = "select", key = "addonButton", label = "Addon menu button", choices = ADDON_BUTTON,
-      description = "Blizzard's addon menu button, flat in the map's top-right corner. Hidden: AuroUI stays on "
+      description = "Blizzard's addon menu button, flat in the top-right corner. Hidden: AuroUI stays on "
           .. "its minimap button or in the drawer. In the Info Panel: it stays on the map for now." }),
     { type = "header", label = "Addon buttons" },
     setting({ type = "toggle", key = "collectButtons", label = "Gather buttons in a drawer",
@@ -221,7 +232,8 @@ local settings = {
       disabledReason = "Turn on Collect addon buttons first." },
     { type = "header", label = "Text" },
     setting({ type = "toggle", key = "zoneText", label = "Zone text",
-      description = "Inside the map's top edge, colored by PvP status. Click it to open the world map." }),
+      description = "On the header strip (or inside the map's top edge), colored by PvP status. Click it to open "
+          .. "the world map." }),
     setting({ type = "range", key = "zoneSize", label = "Zone text size", min = LIMITS.zoneSize[1],
       max = LIMITS.zoneSize[2], step = 1, description = "The size of the zone name's letters." }),
     setting({ type = "toggle", key = "coords", label = "Player coordinates",

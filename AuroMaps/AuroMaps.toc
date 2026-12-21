@@ -12,4 +12,5 @@ Info.lua
 Extras.lua
 Compartment.lua
 Buttons.lua
+Header.lua
 Core.lua

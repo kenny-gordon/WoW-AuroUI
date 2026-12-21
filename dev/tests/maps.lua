@@ -3,7 +3,8 @@
 -- quest rings, GetMinimapShape, compass art, size, the cluster placed by the
 -- visible map, clamping, Edit Mode, minimapLeft, faded and parked parts, the
 -- tracking and calendar shortcuts and clicks, mail, the clock, the addon
--- compartment, the drawer (collect, flatten, yield, live restore), repair,
+-- compartment, the drawer (collect, flatten, yield, live restore), the header
+-- strip, buttons on mouseover, repair,
 -- profiles, and everything given back when AuroMaps turns off.
 --
 -- Every Blizzard frame and every other addon's button is guarded: a field
@@ -293,7 +294,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Map", "Info", "Extras", "Compartment", "Buttons", "Core" }) do
+for _, file in ipairs({ "Map", "Info", "Extras", "Compartment", "Buttons", "Header", "Core" }) do
     load("AuroMaps/" .. file .. ".lua", "AuroMaps", maps)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -354,7 +355,7 @@ assert(faded(tracking) and faded(calendar))
 -- Blizzard's own addon compartment moves into the map's top-right corner,
 -- flat: its click is Blizzard's, so it opens the real addon menu.
 assert(not faded(compartment) and compartment.parent == Minimap and compartment.width == 16)
-assert(compartment.points[1][1] == "TOPRIGHT" and compartment.points[1][2] == Minimap
+assert(compartment.points[1][1] == "TOPRIGHT" and compartment.points[1][2] == maps.header
     and compartment.points[1][4] == -3 and compartment.points[1][5] == -3)
 assert(compartmentArt.alpha == 0 and #compartmentRegions > 1, "round art gives way to the flat fill")
 assert(compartment.level > maps.zone.level, "above the zone text, so its clicks arrive")
@@ -379,10 +380,12 @@ noWrites("on")
 -- Position: the visible map lands on the mover ---------------------------------------------------
 
 -- Cluster top-right (1920, 1080), map top-right (1904, 1028): the cluster
--- goes 16 right and 52 up of the map's spot.
+-- goes 16 right and 52 up of the map's spot. The header strip (22) sits
+-- above the map, so the strip's top lands on the mover's.
+local STRIP = 22
 local p = cluster.points[1]
 assert(p[1] == "TOPRIGHT" and p[2] == UIParent and p[3] == "TOPRIGHT", "placed on UIParent's corner")
-assert(near(p[4], -4 + 16) and near(p[5], -4 + 52), "cluster offset by the map's place in it: "
+assert(near(p[4], -4 + 16) and near(p[5], -4 + 52 - STRIP), "cluster offset by the map's place in it: "
     .. tostring(p[4]) .. ", " .. tostring(p[5]))
 assert(cluster.clamped == false, "clamping is off while AuroMaps places the cluster")
 assert(Layout:GetShared("minimapLeft") == 1706, "the map's left edge is published")
@@ -395,23 +398,23 @@ assert(near(cluster.points[1][4], -4 + 16), "same map spot after the cluster res
 cluster.scale, cluster.rect = 2, { 840, 400, 120, 140 }
 maps:ApplyPosition()
 runTimers()
-assert(near(cluster.points[1][4], (-4 + 16) / 2) and near(cluster.points[1][5], (-4 + 52) / 2))
+assert(near(cluster.points[1][4], (-4 + 16) / 2) and near(cluster.points[1][5], (-4 + 52 - STRIP) / 2))
 cluster.scale, cluster.rect = 1, { 1680, 800, 240, 280 }
 maps:ApplyPosition()
 runTimers()
 -- A top panel's inset moves the map down with every frame on that edge; the mover follows.
 Layout:SetInset("Panel", "TOP", 22)
 runTimers()
-assert(near(cluster.points[1][5], -4 + 52 - 22), "the map clears the panel")
-local cx, cy = Layout:CentreOf(maps.db.position, 198, 198)
-assert(near(cy, UIParent:GetHeight() / 2 - 4 - 22 - 99), "the mover moves with it")
+assert(near(cluster.points[1][5], -4 + 52 - STRIP - 22), "the map clears the panel")
+local cx, cy = Layout:CentreOf(maps.db.position, 198, 198 + STRIP)
+assert(near(cy, UIParent:GetHeight() / 2 - 4 - 22 - (198 + STRIP) / 2), "the mover moves with it")
 Layout:SetInset("Panel", "TOP", nil)
 runTimers()
 -- The mover.
 local entry = Layout:GetEntry("AuroMaps:map")
 assert(entry, "the minimap is on the layout editor")
 local w, h = entry.spec.size()
-assert(w == 198 and h == 198 and entry.spec.isActive())
+assert(w == 198 and h == 198 + STRIP and entry.spec.isActive(), "the mover covers the map and its strip")
 maps.db.position.x = -100
 entry.spec.apply()
 runTimers()
@@ -553,7 +556,7 @@ noWrites("extras")
 
 -- The cluster lays its children out again (Edit Mode, resizes): back to the corner.
 compartment:SetPoint("TOPRIGHT", cluster, "TOPRIGHT", -10, -40)
-assert(#compartment.points == 1 and compartment.points[1][2] == Minimap and compartment.points[1][4] == -3)
+assert(#compartment.points == 1 and compartment.points[1][2] == maps.header and compartment.points[1][4] == -3)
 -- Late entries: Blizzard redraws the button; its art stays hidden.
 compartmentArt:SetAlpha(1)
 compartment:UpdateDisplay()
@@ -665,6 +668,73 @@ state.combat = false
 engine:RunSafeWork()
 assert(late.parent == drawer, "collected after combat")
 noWrites("drawer")
+
+-- Header strip and buttons on mouseover ----------------------------------------------------------
+
+-- On by default: a strip above the map holds the zone text and every corner icon.
+local header = maps.header
+assert(header and not header.hidden and header.parent == Minimap, "the header strip")
+assert(header.points[1][1] == "BOTTOMLEFT" and header.points[1][2] == Minimap and header.points[1][3] == "TOPLEFT")
+assert(math.abs(header.height - STRIP) < 0.1 and maps:StripHeight() == STRIP, "a whole-pixel strip")
+assert(maps.zone.points[1][2] == header and maps.shortcuts.tracking.points[1][2] == header
+    and maps.toggle.points[1][2] == header and maps.difficulty.points[1][2] == header)
+-- The zone text keeps clear of the icons: two on the left, two on the right.
+assert(maps.zone.text.points[1][4] == 3 + 2 * (16 + 2) and maps.zone.text.points[2][4] == -(3 + 2 * (16 + 2)))
+-- Off: everything goes back inside the map's top edge and the mover shrinks.
+set("headerStrip", false)
+runTimers()
+assert(header.hidden and maps:StripHeight() == 0)
+assert(maps.zone.points[1][2] == Minimap and maps.zone.points[1][5] == -3)
+assert(maps.shortcuts.tracking.points[1][2] == Minimap and compartment.points[1][2] == Minimap
+    and maps.toggle.points[1][2] == Minimap)
+assert(near(cluster.points[1][5], -4 + 52), "the map takes the strip's place")
+assert(select(2, entry.spec.size()) == 198)
+set("headerStrip", true)
+runTimers()
+assert(not header.hidden and compartment.points[1][2] == header and near(cluster.points[1][5], -4 + 52 - STRIP))
+-- Buttons on mouseover: the icons hide until the pointer is over the map or the strip.
+drawer:Hide()
+set("buttonsOnHover", true)
+local icons = { maps.shortcuts.tracking, maps.shortcuts.calendar, maps.toggle, compartment }
+for _, icon in ipairs(icons) do assert(icon.alpha == 0 and not icon.hidden, "hidden until mouseover") end
+assert(not maps.zone.hidden and maps.zone.alpha ~= 0, "the zone text stays")
+rawset(Minimap, "mouseOver", true)
+client.fire(Minimap, "OnEnter")
+for _, icon in ipairs(icons) do assert(icon.alpha == 1, "shown on mouseover") end
+runTimers()
+assert(maps.shortcuts.tracking.alpha == 1, "still over the map")
+-- An open drawer keeps them while the pointer is away; closing it hides them.
+drawer:Show()
+rawset(Minimap, "mouseOver", false)
+client.fire(Minimap, "OnLeave")
+runTimers()
+assert(maps.toggle.alpha == 1, "the drawer is open")
+rawset(Minimap, "mouseOver", true)
+client.fire(Minimap, "OnEnter")
+drawer:Hide()
+-- From the map onto the strip: still shown.
+rawset(Minimap, "mouseOver", false)
+client.fire(Minimap, "OnLeave")
+header.mouseOver = true
+client.fire(header, "OnEnter")
+runTimers()
+assert(maps.shortcuts.tracking.alpha == 1, "over the strip")
+header.mouseOver = false
+client.fire(header, "OnLeave")
+runTimers()
+for _, icon in ipairs(icons) do assert(icon.alpha == 0, "hidden again once the pointer leaves") end
+-- Pointing at a hidden icon shows them all.
+client.fire(maps.shortcuts.calendar, "OnEnter")
+client.fire(maps.shortcuts.calendar, "OnLeave")
+assert(compartment.alpha == 1)
+runTimers()
+assert(compartment.alpha == 0)
+-- The addon menu button handed back to Blizzard comes back fully visible.
+set("addonButton", "hide")
+set("addonButton", "show")
+set("buttonsOnHover", false)
+for _, icon in ipairs(icons) do assert(icon.alpha == 1, "always shown") end
+noWrites("header")
 
 -- Commands, repair and profiles -------------------------------------------------------------------
 

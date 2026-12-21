@@ -107,6 +107,7 @@ function maps.IconButton(name, glyph, title, hint)
     button.Paint = paint
     paint(false)
     button:SetScript("OnEnter", function(self)
+        maps:WakeHover()
         paint(true)
         maps.TooltipOwner(self)
         local colors = Skin:GetColors(maps.name)
@@ -117,6 +118,7 @@ function maps.IconButton(name, glyph, title, hint)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function(self)
+        maps:LeaveHover()
         paint(false)
         if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
     end)
@@ -124,10 +126,11 @@ function maps.IconButton(name, glyph, title, hint)
     return button
 end
 
--- Left to right from the top-left corner, after the difficulty badge.
+-- Left to right from the top-left corner (of the map or its header strip),
+-- after the difficulty badge.
 function maps:PlaceShortcuts()
     if not self.shortcuts then return end
-    local map = maps.Map()
+    local anchor = maps.HeaderAnchor()
     local x = INSET
     local badge = self.difficulty
     if badge and badge:IsShown() then x = x + engine.SafeNumber(badge:GetWidth(), 0) + GAP end
@@ -135,10 +138,12 @@ function maps:PlaceShortcuts()
         local button = self.shortcuts[info.key]
         if button and button:IsShown() then
             button:ClearAllPoints()
-            button:SetPoint("TOPLEFT", map, "TOPLEFT", x, -INSET)
+            button:SetPoint("TOPLEFT", anchor, "TOPLEFT", x, -INSET)
             x = x + SIZE + GAP
         end
     end
+    self.shortcutsRight = x
+    self:PlaceZone()
 end
 
 local function setupShortcuts()
