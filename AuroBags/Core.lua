@@ -31,11 +31,11 @@ bags.defaults = defaults
 
 -- The window's spot by layout. Blizzard's bags open in a column at the right
 -- edge, above the bag bar: AuroUI's single window sits there, left of bars 4
--- and 5; in Modern it rises above the focus and target of target.
+-- and 5; in Modern it rises clear above the focus and target of target.
 local positions = {
     aurochs = defaults.position,
     classic = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 132 },
-    modern = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 317 },
+    modern = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", x = -105, y = 347 },
 }
 
 local function say(text) print("AuroBags: " .. text) end

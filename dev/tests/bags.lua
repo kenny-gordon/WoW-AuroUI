@@ -772,7 +772,7 @@ assert(bags.db.position.x == -105 and bags.db.position.y == 132 and window().poi
 assert(engine.Layout:ApplyLayout("modern"))
 bags.db.position.x = 0
 command("reset")
-assert(bags.db.position.x == -105 and bags.db.position.y == 317, "reset to the active layout's spot")
+assert(bags.db.position.x == -105 and bags.db.position.y == 347, "reset to the active layout's spot")
 assert(engine.Layout:ApplyLayout("aurochs") and bags.db.position.x == -4 and bags.db.position.y == 130)
 noWrites("actions")
 
