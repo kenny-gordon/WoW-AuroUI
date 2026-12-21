@@ -1081,6 +1081,16 @@ assert(bars.db.micro.fade == "mouseover" and bars.db.bags.fade == "mouseover", "
 assert(bars.defaultSettings.micro.fadeAlpha == 0 and bars.defaultSettings.bags.fadeAlpha == 0)
 tick(1.5)
 assert(near(micro.alpha, 0) and near(bagHolder.alpha, 0), "hidden until the pointer is over them")
+do -- Blizzard's layouts show them, as Blizzard's own; the setting stays for Aurochs.
+    local isBlizzard = engine.Layout.IsBlizzard
+    engine.Layout.IsBlizzard = function() return true end
+    bars:ApplyFade()
+    assert(micro.alpha == 1 and bagHolder.alpha == 1 and bars.db.micro.fade == "mouseover", "shown in Classic and Modern")
+    engine.Layout.IsBlizzard = isBlizzard
+    bars:ApplyFade()
+    tick(1.5)
+    assert(near(micro.alpha, 0) and near(bagHolder.alpha, 0), "faded again in Aurochs")
+end
 -- The bag bar's buttons report the pointer (the fade hooks them when it is laid).
 bagsBar.GetChildren = function() return backpack end
 bars:ApplyFade()

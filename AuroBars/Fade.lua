@@ -56,10 +56,21 @@ local function conditionShows(condition)
     return result ~= "" and result ~= "fade" and result ~= "hide"
 end
 
+-- A group's fade mode. Blizzard's layouts (Classic, Modern) always show the
+-- micro menu and bag bar, as Blizzard's own do; their Fade setting stays
+-- saved for Aurochs.
+local MENUS = { micro = true, bags = true }
+function bars:FadeMode(key)
+    local cfg = self:ConfigOf(key)
+    if not cfg then return "never" end
+    if MENUS[key] and engine.Layout:IsBlizzard() then return "never" end
+    return cfg.fade or "never"
+end
+
 -- The opacity a group wants now, and whether it should get there at once.
 local function wanted(key, state)
     local cfg = bars:ConfigOf(key)
-    local mode = cfg and cfg.fade or "never"
+    local mode = bars:FadeMode(key)
     if mode == "never" then return 1, true end
     if engine.Layout:IsUnlocked() or cursorBusy() then return 1, true end
     if state.hover then return 1, false end
@@ -179,7 +190,7 @@ function bars:ApplyFade()
     end
     for key in pairs(states) do
         local cfg = self:ConfigOf(key)
-        if not keep[key] or not cfg or cfg.fade == "never" then
+        if not keep[key] or not cfg or self:FadeMode(key) == "never" then
             local frame = frameOf(key)
             if frame then frame:SetAlpha(keep[key] and baseAlpha(key) or 1) end
             states[key] = nil
@@ -188,7 +199,7 @@ function bars:ApplyFade()
     for key in pairs(keep) do
         local cfg = self:ConfigOf(key)
         local frame = frameOf(key)
-        if cfg and cfg.fade ~= "never" then
+        if cfg and self:FadeMode(key) ~= "never" then
             if not states[key] then states[key] = { alpha = 1 } end
             if frame then frame:SetAlpha(states[key].alpha * baseAlpha(key)) end
             for _, target in ipairs(hoverTargets(key)) do hook(target, key) end

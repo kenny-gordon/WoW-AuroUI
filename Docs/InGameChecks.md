@@ -1563,8 +1563,9 @@ every module is turned on and off.
 - [ ] Action Bars > Micro menu: **Fade** reads On mouseover and **Faded
   opacity** 0. Set Always shown: the micro menu stays visible. Do the same
   for the bag bar.
-- [ ] Blizzard Classic and Modern: the micro menu and bag bar fade the same
-  way on a new profile. Switching layout keeps each menu's Fade setting.
+- [ ] Blizzard Classic and Modern: the micro menu and bag bar always show,
+  as Blizzard's own, and light up under the pointer. Back in Aurochs they
+  fade again (each menu's Fade setting is kept).
 - [ ] `/auro unlock` shows both menus at once; locking them lets them fade
   again. Enter a vehicle and leave it: no Lua error, the micro menu comes back.
 - [ ] A profile saved before this change keeps its own Fade (Always shown).
