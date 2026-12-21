@@ -107,7 +107,9 @@ with an Appearance section can use the suite's look or their own.
 
 **Theme** at the top is **Aurochs** by default: AuroUI's bull art, each part
 with its own switch under it, set to match Blizzard's own marks. **Flat**
-keeps plain surfaces and no art.
+keeps plain surfaces and no art. **Reset theme to defaults** brings back
+AuroUI's own look (theme, switches, palette, accent and bar) and leaves
+your other choices.
 
 - **Horn frames** round the target and focus, by default only on elites
   (gold), rares (silver), rare elites (gold and silver) and bosses (ember).

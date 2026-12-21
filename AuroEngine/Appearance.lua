@@ -229,6 +229,19 @@ function Appearance:ResetSuite()
     return true
 end
 
+-- The theme and AuroUI's look back to the brand defaults: Aurochs, every
+-- theme switch, and the palette, accent and bar texture. Other choices stay.
+Appearance.THEME_RESET_KEYS = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus", "hornNormal",
+    "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames", "portraitBorders",
+    "slotArt", "settingsBull", "ironEdges", "palette", "accent", "texture" }
+function Appearance:ResetTheme()
+    local values = suite()
+    if not values then return nil, "Settings are not initialized." end
+    for _, key in ipairs(self.THEME_RESET_KEYS) do values[key] = copy(self.defaults[key]) end
+    refresh(nil)
+    return true
+end
+
 -- Ownership --------------------------------------------------------------------
 
 local owners = setmetatable({}, { __mode = "k" })

@@ -208,6 +208,12 @@ function engine:BuildAppearanceSettings()
         settings[#settings + 1] = { type = "header", label = section.label }
         for _, key in ipairs(section.keys) do
             settings[#settings + 1] = control(nil, key)
+            if key == "ironEdges" then
+                settings[#settings + 1] = { type = "button", label = "Reset theme to defaults", confirm = true,
+                    description = "Back to AuroUI's own look: the Aurochs theme with every switch above at its "
+                        .. "default, the Aurochs palette, Blizzard's gold and the shaded bar. Other choices stay.",
+                    action = function() Appearance:ResetTheme() end }
+            end
             if key == "contrast" then
                 settings[#settings + 1] = { type = "button", label = "Retry fonts",
                     description = "Load AuroUI's fonts again after the game fell back to its own font on a cold start.",

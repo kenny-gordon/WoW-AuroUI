@@ -503,6 +503,17 @@ assert(Theme:Badge("elite") and Theme:PlateHead("elite"):find("PlateGold$"))
 assert(Appearance:Set(nil, "badgeUnitFrames", false) and Theme:Badge("elite") == nil and Theme:PlateHead("elite"))
 assert(Appearance:Set(nil, "badgeNameplates", false) and Theme:PlateHead("elite") == nil)
 assert(Appearance:Set(nil, "theme", "flat") and not horns:IsShown() and not backdrop:IsShown())
+-- Reset theme to defaults: Aurochs, every switch, the brand's palette,
+-- accent and bar; other choices stay.
+assert(Appearance:Set(nil, "hornPlayer", true) and Appearance:Set(nil, "palette", "plum"))
+assert(Appearance:Set(nil, "slotArt", false) and Appearance:Set(nil, "iconZoom", 12))
+local themeReset = rowInPage("Reset theme to defaults")
+assert(themeReset and themeReset.control:IsEnabled(), "offered in Flat too")
+assert(Appearance:ResetTheme())
+assert(Appearance:Get(nil, "theme") == "aurochs" and not Appearance:Get(nil, "hornPlayer"))
+assert(Appearance:Get(nil, "slotArt") and Appearance:Get(nil, "palette") == "aurochs")
+assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 12, "the rest stays")
+assert(Appearance:Set(nil, "iconZoom", 8) and Appearance:Set(nil, "theme", "flat"))
 assert(launcher.icon == Theme.ICON, "the bull's head is AuroUI's icon in every theme")
 
 -- Nothing the engine made uses a Blizzard template, and nothing errored.

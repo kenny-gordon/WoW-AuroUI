@@ -258,6 +258,9 @@ New libraries and textures: **restart the game client**.
   icon, the title in the same size and colour, the same close button.
 - [ ] Windows, tooltips, bags and chat use the warm dark Aurochs palette,
   and health, power, cast and meter bars the shaded Auro Bevel texture.
+- [ ] Change a few theme switches and the palette, then **Reset theme to
+  defaults** (click twice): Aurochs and every switch come back, other
+  choices stay. **Reset appearance** at the bottom resets the theme too.
 - [ ] Back to **Flat**: every horn, badge, border and bull are gone without a
   reload, and the palette and bars go back to Charcoal and Auro Smooth (unless you
   picked others).
