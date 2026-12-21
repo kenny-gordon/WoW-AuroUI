@@ -175,7 +175,7 @@ local function draw()
         row.frame:ClearAllPoints()
         row.frame:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, y)
         row.frame:SetSize(width, rowHeight)
-        for _, bar in ipairs({ row.rested, row.quest, row.bar }) do inner(bar, row.frame, px) end
+        for _, bar in ipairs({ row.bar, row.rested, row.quest }) do inner(bar, row.frame, px) end
         row.frame:Show()
         fill(row)
         y = y + rowHeight + spacing

@@ -659,10 +659,19 @@ set("stripHonor", false)
 assert(Layout:GetShared("panelProgress") == true, "experience is still on")
 set("stripXP", false)
 assert(Layout:GetShared("panelProgress") == nil, "none on: AuroBars' come back")
+set("stripXP", true)
+-- A watched faction: its bar's fill is anchored to its row (only experience has extra bands).
+env.C_Reputation = { GetWatchedFactionData = function()
+    return { name = "Orgrimmar", reaction = 6, currentReactionThreshold = 9000, nextReactionThreshold = 21000,
+        currentStanding = 14250, factionID = 76 }
+end }
 set("stripReputation", true)
 assert(Layout:GetShared("panelProgress") == true)
-set("stripXP", true)
+local repStrip = panel.StripFrames().reputation
+assert(repStrip and repStrip.frame:IsShown() and #repStrip.bar.points == 2, "the reputation fill has a size")
+assert(repStrip.bar.value == 5250 and select(2, repStrip.bar:GetMinMaxValues()) == 12000, "43.8%")
 set("stripReputation", false)
+env.C_Reputation = nil
 set("stripXP", false)
 -- PNL-07: combat, Edit Mode and the bottom edge ------------------------------------------------
 
