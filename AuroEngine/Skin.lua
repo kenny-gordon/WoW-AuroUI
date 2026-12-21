@@ -155,6 +155,9 @@ local function newRoles()
         text = { 1, 1, 1, 1 },
         muted = { 0.6, 0.6, 0.6, 1 },
         accent = { 1, 0.82, 0, 1 },
+        -- Button labels: the accent in the Aurochs theme (gold, as Blizzard's
+        -- buttons), plain text in Flat.
+        button = { 1, 1, 1, 1 },
         -- Problems the player should notice (overlapping frames in the layout editor).
         warning = { 1, 0.55, 0.2, 1 },
         -- Settings and editor windows stay fully opaque whatever the surface opacity.
@@ -216,6 +219,8 @@ local function fill(roles, owner)
         or name == "custom" and Appearance:Get(owner, "accentColor") or accents[name]
     local target = roles.accent
     target[1], target[2], target[3], target[4] = accent[1], accent[2], accent[3], 1
+    local label = Appearance:Get(nil, "theme") == "aurochs" and target or roles.text
+    roles.button[1], roles.button[2], roles.button[3], roles.button[4] = label[1], label[2], label[3], 1
     local border = Appearance:Get(owner, "borderColor")
     roles.border[1], roles.border[2], roles.border[3] = border[1], border[2], border[3]
     return roles

@@ -520,11 +520,13 @@ assert(Appearance:ResetTheme())
 assert(Appearance:Get(nil, "theme") == "aurochs" and not Appearance:Get(nil, "hornPlayer"))
 assert(Appearance:Get(nil, "slotArt") and Appearance:Get(nil, "palette") == "aurochs")
 assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 12, "the rest stays")
+assert(engine.Skin.colors.button[2] == 0.82 and engine.Skin.colors.button[3] == 0, "Aurochs: gold button labels")
 assert(Appearance:Set(nil, "iconZoom", 8) and Appearance:Set(nil, "theme", "flat"))
 -- Flat is AuroUI's look before the art (main at 0.2.0-dev): charcoal, the
 -- warmer gold, the smooth bar, no rims, badges, plate heads or slot bulls.
 assert(Appearance:Get(nil, "palette") == "charcoal" and Appearance:Get(nil, "texture") == "Auro Smooth")
 assert(Appearance:Get(nil, "accent") == "amber")
+assert(engine.Skin.colors.button[2] == 1, "Flat: white button labels")
 do
     local accent = engine.Skin.colors.accent
     assert(accent[1] == 1 and accent[2] == 0.75 and accent[3] == 0.25, "main's gold")
