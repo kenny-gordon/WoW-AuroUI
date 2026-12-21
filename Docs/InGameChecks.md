@@ -217,7 +217,8 @@ New libraries and textures: **restart the game client**.
 - [ ] Appearance > Theme > **Aurochs**: no horns on the player frame or on an
   ordinary target. Targeting an elite, rare, rare elite or boss puts gold,
   silver, gold and silver or ember horns round the target frame at once, the
-  head on its outer side; an ordinary target takes them away.
+  head on its outer side; an ordinary target, or a friendly elite such as
+  a guard or flight master, takes them away.
 - [ ] The switches under Theme work at once: horns on the player frame
   (iron), target, focus, and for ordinary units, elites, rares, rare elites
   and bosses. **Horn frames** Iron, Gold, Silver, Gold and silver, Ember and

@@ -444,6 +444,11 @@ end
 unitState.classification, unitState.level = "elite", -1
 Theme:UpdateHorns(unitFrame)
 assert(horns.pieces[1].texture:find("HornsEmber$"), "a ?? level is a boss")
+unitState.classification, unitState.level = "elite", 55
+env.UnitCanAttack = function() return false end
+Theme:UpdateHorns(unitFrame)
+assert(not horns:IsShown(), "a friendly elite (a flight master): no horns")
+env.UnitCanAttack = nil
 unitState.classification, unitState.level = "normal", 60
 Theme:UpdateHorns(unitFrame)
 assert(not horns:IsShown(), "an ordinary target: no horns")
