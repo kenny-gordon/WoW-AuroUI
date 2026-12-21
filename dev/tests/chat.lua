@@ -2,7 +2,7 @@
 -- and restored, the panel, flat tabs, the edit box, the scroll bar, the
 -- font, fading), the message filters (web links, keyword highlights, the
 -- sound, the repeat filter, restricted text), link clicks, the copy box,
--- history saved at logout and added back at login, the button modes, new
+-- history saved on leaving the world and added back at login, the button modes, new
 -- whisper windows, Blizzard's chat settings, repair, and everything released
 -- when AuroChat turns off.
 --
@@ -579,18 +579,18 @@ command("copy before")
 assert(box.edit.text == "Before AuroChat", "/auro chat copy text searches")
 box:Hide()
 
--- CHT-07: history read at logout, added back once at login.
+-- CHT-07: history read on leaving the world (a logout, a reload, a loading screen), added back once at login.
 frame1:AddMessage("|Kq9|k whispers: hi", 1, 1, 1)
 for i = 1, 5 do frame1:AddMessage("line " .. i, 0.5, 0.5, 0.5) end
 set("historyLines", 10)
-fire("PLAYER_LOGOUT")
+fire("PLAYER_LEAVING_WORLD")
 local history = chat.store.char.history
 assert(#history == 7, "the main window's lines, without Battle.net tokens: " .. #history)
 assert(history[1].text == "Before AuroChat" and history[7].text == "line 5" and history[7].r == 0.5)
 set("historyLines", 10)
 chat.store.char.history = {}
 for i = 1, 12 do frame1:AddMessage("more " .. i) end
-fire("PLAYER_LOGOUT")
+fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 10 and chat.store.char.history[10].text == "more 12", "the last lines only")
 -- The next login.
 frame1.messages = {}
@@ -621,17 +621,21 @@ set("typedHistory", true)
 local typedChar = { typed = { "/say a", 5, "" } }
 chat.RepairHistory(typedChar)
 assert(#typedChar.typed == 1 and typedChar.typed[1] == "/say a", "repaired typed lines")
-fire("PLAYER_LOGOUT")
+fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 10, "the marker is never saved")
 for _, line in ipairs(chat.store.char.history) do assert(line.text ~= chat.HISTORY_MARKER) end
 command("clear")
 assert(#chat.store.char.history == 0 and hasOutput("chat history cleared"))
 set("history", false)
-fire("PLAYER_LOGOUT")
+fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 0, "nothing saved with history off")
 set("history", true)
 -- A logout closes the UI: AuroChat's hooks stop reading settings, which lose their defaults then.
+local keptLines = #chat.store.char.history
+frame1:AddMessage("after leaving")
+fire("PLAYER_LOGOUT")
 assert(engine.closing == true)
+assert(#chat.store.char.history == keptLines, "nothing read at PLAYER_LOGOUT")
 engine.closing = nil -- the test goes on as a new session would
 
 -- Buttons, the edit box, Shift+wheel ---------------------------------------------------------------
@@ -962,11 +966,24 @@ frame1.scripts.OnMouseWheel(frame1, 1)
 assert(frame1.scrolled == nil, "Shift+wheel is inert")
 state.shift = false
 chat.store.char.history = {}
-fire("PLAYER_LOGOUT")
+fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 0, "no history while off")
 state.callbacks.SetItemRef.fn(nil, "addon:AuroChat:url:https://example.com")
 assert(box.hidden, "links inert while off")
 noWrites("off again")
 assert(#state.errors == 0, state.errors[1])
 
-print("AuroChat: the look on and off, filters (links, keywords, sound, repeats, restricted text), link clicks, channel names, Alt-click invite, copy, history, button modes, the edit box, Shift+wheel, new windows, Blizzard's settings, repair and release passed")
+-- A real logout, in the client's order: leaving the world, then AceDB strips the
+-- defaults, then PLAYER_LOGOUT. The history is in the saved variables after it.
+assert(engine:SetModuleEnabled("AuroChat", true))
+runTimers()
+frame1:AddMessage("kept over a logout")
+fire("PLAYER_LEAVING_WORLD")
+libs.logout()
+fire("PLAYER_LOGOUT")
+engine.closing = nil
+local savedChar = env.AuroEngineDB.namespaces.AuroChat.char[engine.characterKey]
+local lastSaved = savedChar and savedChar.history and savedChar.history[#savedChar.history]
+assert(lastSaved and lastSaved.text == "kept over a logout", "the history survives AceDB's logout cleanup")
+
+print("AuroChat: the look on and off, filters (links, keywords, sound, repeats, restricted text), link clicks, channel names, Alt-click invite, copy, history (and over a real logout), the copy button and tab menu, button modes, the edit box, Shift+wheel, new windows, Blizzard's settings, repair and release passed")

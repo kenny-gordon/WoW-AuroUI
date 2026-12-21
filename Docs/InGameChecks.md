@@ -1000,6 +1000,9 @@ on from its page under Interface, or `/auro chat enable`.
   shows once. Your own repeats always show.
 - [ ] `/auro chat copy`: the shown window's lines as plain text; type in
   the search to keep matching lines.
+- [ ] The copy button (two sheets, beside the chat menu button) and
+  **Copy chat** in a chat tab's right-click menu open the same box for that
+  window. Select the text, Ctrl+C, then paste it anywhere with Ctrl+V.
 - [ ] `/reload`, then log out and in: the main window's last lines come
   back once, followed by "-- end of chat history --".
 - [ ] Chat buttons On mouseover: the menu button shows only while the mouse

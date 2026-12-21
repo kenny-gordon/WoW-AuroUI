@@ -4,6 +4,10 @@
 -- them and the button column. Dock.lua puts them in the tab row beside the
 -- tabs while AuroChat places the main window.
 --
+-- AuroChat adds one button of its own, Copy chat, beside them: above the
+-- menu button in Blizzard's column, last in the tab row. It follows the same
+-- modes and goes away while AuroChat is off.
+--
 -- Blizzard already fades an undocked window's button column on hover; a
 -- docked window's column stays at full alpha, so "mouseover" drives only
 -- those, and the buttons themselves while they sit in the tab row. "hidden"
@@ -22,7 +26,7 @@ chat.BUTTON_MODES = {
 
 -- In the order they sit in the tab row, left to right.
 local BUTTON_NAMES = { "QuickJoinToastButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
-    "ChatFrameToggleVoiceMuteButton", "ChatFrameMenuButton" }
+    "ChatFrameToggleVoiceMuteButton", "ChatFrameMenuButton", "AuroChatCopyButton" }
 
 -- The chat buttons this client has.
 function chat.ChatButtons()
@@ -202,6 +206,41 @@ local function parkSocial(park)
     end
 end
 
+-- The copy button ---------------------------------------------------------------------------------
+
+local copyButton
+
+local function ensureCopyButton()
+    if copyButton then return copyButton end
+    local column = chat.ButtonFrame(chat.Named("ChatFrame1"))
+    local menu = chat.Named("ChatFrameMenuButton")
+    if not (column and menu) then return nil end
+    local ok, width = Try(menu, "GetWidth")
+    local size = ok and engine.SafeNumber(width) or 26
+    if size < 16 then size = 26 end
+    copyButton = CreateFrame("Button", "AuroChatCopyButton", column)
+    copyButton:SetSize(size, size)
+    copyButton:SetPoint("BOTTOM", menu, "TOP", 0, 2)
+    engine.Appearance:SetOwner(copyButton, addonName)
+    local glyph = UI.Glyph(copyButton, "content_copy", 14, "text")
+    glyph:SetPoint("CENTER")
+    glyphs[copyButton] = glyph
+    copyButton:SetScript("OnEnter", paintGlyph)
+    copyButton:SetScript("OnLeave", paintGlyph)
+    copyButton:SetScript("OnClick", function() chat:CopyChat() end)
+    UI.Tooltip(copyButton, "Copy chat", "This window's lines as plain text, ready to copy. "
+        .. "Right-click a chat tab for the same.")
+    return copyButton
+end
+
+local function showCopyButton(on)
+    local button = on and ensureCopyButton() or copyButton
+    if button then
+        button:SetShown(on)
+        if on then paintGlyph(button) end
+    end
+end
+
 -- Applying --------------------------------------------------------------------------------------
 
 function chat:ApplyButtons()
@@ -219,6 +258,7 @@ function chat:ApplyButtons()
     end
     local mode = on and self.db.buttons or "shown"
     if self:BlizzardColumn() then mode = "shown" end
+    showCopyButton(on and mode ~= "hidden")
     if mode == "hidden" then self.handle:HideBlizzard("chatButtons") else self.handle:RestoreBlizzard("chatButtons") end
     if mode == "mouseover" then
         if not self.handle:IsTicking("buttons") then self.handle:Ticker("buttons", 0.1, tick) end
