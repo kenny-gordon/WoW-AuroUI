@@ -39,7 +39,7 @@ local defaults = {
     -- The header strip above (or below) the map holds the zone text, coordinates and icons.
     headerStrip = true, headerSide = "top", buttonsOnHover = false,
     -- Text.
-    zoneText = true, zoneSize = 12, coords = false, coordsPrecision = 1, difficulty = true,
+    zoneText = true, zoneSize = 12, coords = true, coordsPrecision = 1, difficulty = true,
     -- Buttons and clicks.
     flatTracking = true, flatCalendar = true, clickActions = true, flatMail = true, hideDiel = true,
     clockMode = "auto", addonButton = "show",
@@ -242,9 +242,9 @@ local settings = {
     setting({ type = "range", key = "zoneSize", label = "Zone text size", min = LIMITS.zoneSize[1],
       max = LIMITS.zoneSize[2], step = 1, description = "The size of the zone name's letters." }),
     setting({ type = "toggle", key = "coords", label = "Player coordinates",
-      description = "On the header strip under the zone text (or inside the map's bottom edge), in place of the "
-          .. "client's own. Hidden where the client reports "
-          .. "no map position. /auro maps coords toggles them." }),
+      description = "A second line on the header strip under the zone text (or inside the map's bottom edge), in "
+          .. "place of the client's own. With the header strip on, the client's own always make way. Hidden where "
+          .. "the client reports no map position. /auro maps coords toggles them." }),
     setting({ type = "select", key = "coordsPrecision", label = "Coordinate decimals", choices = PRECISION,
       description = "How many decimal places the coordinates show.",
       disabled = function() return not db.coords end, disabledReason = "Turn on Player coordinates first." }),
@@ -276,7 +276,13 @@ end)
 handle = engine:RegisterModule(addonName, {
     title = "Minimap",
     minApi = 1,
-    version = 1,
+    -- 2: coordinates on by default; they live on the header strip.
+    version = 2,
+    -- Before 2, coordinates off still left Blizzard's own on screen; the
+    -- header strip makes way for those, so its own line takes over.
+    migrate = function(saved, from)
+        if from < 2 then saved.coords = true end
+    end,
     enabledByDefault = false,
     -- The page ends with Appearance: follow the suite or use a custom look.
     appearance = true,
