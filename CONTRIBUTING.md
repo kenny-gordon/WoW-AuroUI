@@ -19,6 +19,9 @@ rules that keep AuroUI tidy. For how a module talks to the engine, see
   quick action is "Open window" (or "Open bags" and the like); see `controls`
   in [Docs/ModuleAPI.md](Docs/ModuleAPI.md). Something always on screen gets a
   Show/Hide button or none.
+- **Keep to AuroUI's look.** [Docs/Brand.md](Docs/Brand.md) sets the default
+  layout, theme and style and where the art goes. Colours come from the
+  skin's roles, and tool windows use `UI.TitleBar`. A test pins the defaults.
 - **Keep the docs short and true.** If you change what a command or setting
   does, update the doc that describes it in the same change.
 

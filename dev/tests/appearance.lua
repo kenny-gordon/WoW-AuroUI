@@ -85,6 +85,12 @@ events.scripts.OnEvent(events, "PLAYER_LOGIN")
 assert(module.status == "ready" and #state.errors == 0, state.errors[1])
 local saved = engine.settings
 
+-- AuroUI's look out of the box, as Docs/Brand.md says: change both together.
+local brand = { theme = "aurochs", palette = "aurochs", accent = "gold", texture = "Auro Bevel",
+    font = "Friz Quadrata", numberFont = "Arial Narrow", hornPlayer = false }
+for key, value in pairs(brand) do assert(Appearance.defaults[key] == value, "brand default " .. key) end
+assert(engine.Skin.accents.gold[2] == 0.82 and engine.Skin.accents.gold[3] == 0, "Blizzard's gold")
+assert(saved.layout.preset == "aurochs", "the Aurochs layout")
 -- The model: defaults, validation, invalid saved values shown as defaults.
 assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 8)
 assert(not Appearance:Set(nil, "iconZoom", 21) and not Appearance:Set(nil, "iconZoom", 2.5))
