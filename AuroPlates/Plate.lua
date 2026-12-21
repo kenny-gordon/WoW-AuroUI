@@ -274,17 +274,18 @@ local function arrange(frame)
     frame.levelText:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
     frame.levelText:SetShown(frame.levelShown)
     -- The head faces left, sized to the bar and centred on it, its plate's
-    -- flat right edge flush against the rim (or the bar's left end), on whole
-    -- screen pixels so the small art stays sharp.
+    -- flat right edge on the bar's left end, on whole screen pixels so the
+    -- small art stays sharp.
     local badge = frame.badge
     local Theme = engine.Theme
-    local size = math.max(16, math.min(Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 1.9))
+    -- About one and a half bars tall: bigger dwarfs the thin bar.
+    local size = math.max(14, math.min(Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 1.5))
     size = engine.Pixel:Snap(size, frame)
-    local edge = Theme:GetEdge(frame)
-    local rim = edge and edge:IsShown() and px(Theme.PLATE_EDGE_WIDTH + 1, frame) or 0
+    -- It overlaps the rim and the bar's border by a pixel each, so it reads
+    -- as part of the plate (a gap the width of the rim looked like a float).
     badge:ClearAllPoints()
     badge:SetSize(size, size)
-    badge:SetPoint("RIGHT", frame, "LEFT", -rim, 0)
+    badge:SetPoint("RIGHT", frame, "LEFT", px(1, frame), 0)
     local badgeShown = frame.badgeShown and not nameOnly
     badge:SetShown(badgeShown)
     frame.valueText:ClearAllPoints()
