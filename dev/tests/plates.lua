@@ -634,6 +634,17 @@ assert(ogre.badge.points[1][1] == "RIGHT" and ogre.badge.points[1][2] == ogre an
 -- Aurochs plates: 2 taller, a fine iron edge, the head sized to the bar.
 assert(ogre.height == 12 and engine.Theme:GetEdge(ogre):IsShown(), "taller, with an iron edge")
 assert(ogre.badge.width < 2 * ogre.height, "the head about the bar's height, not a plaque")
+-- The target in Aurochs: the iron turns gold, no white line on it.
+state.alias.target = "nameplate1"
+fire("PLAYER_TARGET_CHANGED")
+do
+    local edge = engine.Theme:GetEdge(ogre)
+    assert(ogre.isTarget and select(2, roles(ogre)) == "border", "no white border in Aurochs")
+    assert(edge.iron[1].colorTexture[2] == engine.Skin.colors.caution[2], "a gold rim")
+    state.alias.target = nil
+    fire("PLAYER_TARGET_CHANGED")
+    assert(edge.iron[2].colorTexture[1] == engine.Theme.IRON_DARK[1], "iron again")
+end
 assert(engine.Appearance:Set(nil, "ironEdges", false) and ogre.height == 10 and not engine.Theme:GetEdge(ogre):IsShown())
 assert(engine.Appearance:Set(nil, "ironEdges", true))
 for classification, file in pairs({ rare = "PlateSilver$", rareelite = "PlateMixed$", worldboss = "PlateEmber$" }) do

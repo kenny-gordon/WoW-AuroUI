@@ -171,25 +171,34 @@ plates.PinScale = pinScale
 
 local function placeOutline(frame)
     local s = px(2, frame)
+    -- In the Aurochs theme the threat outline sits outside the iron rim.
+    local edge = engine.Theme:GetEdge(frame)
+    local out = edge and edge:IsShown() and px(engine.Theme.PLATE_EDGE_WIDTH + 1, frame) or 0
     local top, bottom, left, right = frame.outline.edges[1], frame.outline.edges[2], frame.outline.edges[3],
         frame.outline.edges[4]
     for _, edge in ipairs(frame.outline.edges) do edge:ClearAllPoints() end
-    top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -s, 0)
-    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", s, 0)
+    top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -s - out, out)
+    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", s + out, out)
     top:SetHeight(s)
-    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -s, 0)
-    bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", s, 0)
+    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -s - out, -out)
+    bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", s + out, -out)
     bottom:SetHeight(s)
-    left:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
-    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 0, 0)
+    left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -out, out)
+    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -out, -out)
     left:SetWidth(s)
-    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
-    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 0, 0)
+    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", out, out)
+    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", out, -out)
     right:SetWidth(s)
 end
 
+-- The target's mark: a white border in Flat; in the Aurochs theme the iron
+-- rim turns gold instead (a white line on iron read as a pale smear).
+local function targetMarked(frame)
+    return frame.isTarget and plates.db.showTarget
+end
+
 local function borderRole(frame)
-    if frame.isTarget and plates.db.showTarget then return "text" end
+    if targetMarked(frame) and not engine.Theme:EdgesOn() then return "text" end
     if frame.isFocus then return "accent" end
     return "border"
 end
@@ -215,7 +224,9 @@ local function layout(frame)
     health:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
     health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
     Skin:Flat(frame, "surface", borderRole(frame))
-    Theme:SetEdge(frame, aurochs and not frame.nameOnly, Theme.PLATE_EDGE_WIDTH)
+    if Theme:SetEdge(frame, aurochs and not frame.nameOnly, Theme.PLATE_EDGE_WIDTH) then
+        if targetMarked(frame) then Theme:SetEdgeColor(frame, Skin:RGB("caution")) else Theme:SetEdgeColor(frame) end
+    end
     UnitFrame:ConfigurePrediction(frame)
     local fill = health.GetStatusBarTexture and health:GetStatusBarTexture()
     frame.executeTint:ClearAllPoints()
