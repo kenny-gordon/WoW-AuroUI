@@ -894,6 +894,16 @@ details(player)
 local badge = player.levelBadge
 assert(not badge.hidden and badge.text.text == "60" and player.detailText.text == "")
 assert(anchor(badge, "BOTTOMLEFT")[2] == player.portrait, "the player's badge sits on the portrait's outer corner")
+do -- inside the portrait border's ring, not over it (Aurochs)
+    local theme = engine.Appearance:Get(nil, "theme")
+    local horned = engine.Appearance:Get(nil, "hornPlayer")
+    assert(engine.Appearance:Set(nil, "theme", "aurochs") and engine.Appearance:Set(nil, "hornPlayer", false))
+    player.scripts.OnEvent(player, "UNIT_PORTRAIT_UPDATE", "player")
+    local inset = engine.Theme:BorderInset(player)
+    local point = anchor(badge, "BOTTOMLEFT")
+    assert(inset > 0 and point[4] == inset and point[5] == inset, "inside the ring")
+    assert(engine.Appearance:Set(nil, "hornPlayer", horned) and engine.Appearance:Set(nil, "theme", theme))
+end
 assert(details(target) == "" and target.levelBadge.text.text == "|cffff800062|r+")
 assert(anchor(target.levelBadge, "BOTTOMRIGHT")[2] == target.portrait)
 state.level.target, state.classification.target = -1, "worldboss"

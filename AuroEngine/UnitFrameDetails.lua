@@ -40,6 +40,7 @@ function UnitFrame:UpdatePortrait(frame)
             state.edged = edged
             self:PlaceBelow(frame)
         end
+        self:PlaceLevelBadge(frame)
     end
     if not portrait or not option(frame, "showPortrait") then return end
     local ok, result = pcall(SetPortraitTexture, portrait, frame.unit)
@@ -496,6 +497,18 @@ function UnitFrame:PlaceBelow(frame)
     if self.PlaceAuraRow and frame.auraRow then self:PlaceAuraRow(frame) end
 end
 
+-- The level badge on the portrait's bottom outer corner (the icons take the
+-- inner one), inside a portrait border's ring rather than over it.
+function UnitFrame:PlaceLevelBadge(frame)
+    local badge = frame.levelBadge
+    if not (badge and frame.portrait) then return end
+    local right = option(frame, "portraitSide") == "RIGHT"
+    local inset = engine.Theme and engine.Theme:BorderInset(frame) or 0
+    local corner = right and "BOTTOMRIGHT" or "BOTTOMLEFT"
+    badge:ClearAllPoints()
+    badge:SetPoint(corner, frame.portrait, corner, right and -inset or inset, inset)
+end
+
 local function configure(frame)
     if not frame.detailText then build(frame) end
     local size = option(frame, "textSize")
@@ -508,14 +521,7 @@ local function configure(frame)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
     UnitFrame:StyleText(frame, frame.levelBadge.text, math.max(8, size - 1))
     UnitFrame:PlaceBelow(frame)
-    -- The level badge on the portrait's bottom outer corner (the icons take
-    -- the inner one).
-    local badge = frame.levelBadge
-    badge:ClearAllPoints()
-    if frame.portrait then
-        local corner = right and "BOTTOMRIGHT" or "BOTTOMLEFT"
-        badge:SetPoint(corner, frame.portrait, corner, 0, 0)
-    end
+    UnitFrame:PlaceLevelBadge(frame)
     frame.feedback:ClearAllPoints()
     frame.feedback:SetAllPoints(frame.portrait or frame)
     if not (frame.portrait and option(frame, "showPortrait")) then frame.feedback:Hide() end

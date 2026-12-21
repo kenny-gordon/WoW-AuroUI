@@ -289,6 +289,8 @@ function Theme:UpdateBorder(frame)
     border:ClearAllPoints()
     border:SetPoint("TOPLEFT", portrait, "TOPLEFT", -pad, pad)
     border:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", pad, -pad)
+    -- The ring (about 11 of the art's 128 pixels) less what hangs outside.
+    border.inset = math.max(0, (side + 2 * pad) * 11 / BORDER_SIZE - pad)
     border:Show()
     return true
 end
@@ -412,6 +414,13 @@ function Theme:EdgeRoom(frame)
     local edge = edgesOf[frame]
     if not (edge and edge:IsShown()) then return 0 end
     return engine.Pixel:Px(edge.width + 1, frame)
+end
+
+-- How far a portrait border reaches into the portrait (0 when none shows),
+-- so the level badge sits inside the ring, not on it.
+function Theme:BorderInset(frame)
+    local border = bordersOf[frame]
+    return border and border:IsShown() and border.inset or 0
 end
 
 -- frame's iron edge, once drawn (for tests).
