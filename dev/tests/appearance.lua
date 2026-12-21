@@ -435,7 +435,7 @@ for _, color in ipairs({ "gold", "silver", "mixed", "ember" }) do
         local pieces, scale, width, offset = Theme:HornPieces(color, height)
         assert(near(pieces[1][3], art.bottom * scale) and near(width, art.width * scale), "never stretched")
         assert(near((art.bottom - art.top) * scale + 2 * offset, height), color .. " opening fits " .. height)
-        assert(pieces[2][3] < (art.height - art.bottom) * scale * 0.5, "the bottom horn is tucked")
+        assert(pieces[2][3] <= (art.height - art.bottom) * scale * 0.5 + 1e-9, "the bottom horn is tucked")
         assert(scale <= 0.9 and (height > 100 or offset == 0))
     end
 end

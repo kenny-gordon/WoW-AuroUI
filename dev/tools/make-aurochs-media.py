@@ -3,7 +3,7 @@
 # origin, power-of-two sizes. Prints the horn frames' measurements for
 # AuroEngine/Theme.lua (HORNS) so the slices there match the art.
 #
-#   horn-frames.jpg       four horn frames on magenta -> Horns<Color>.tga, 256 x 256
+#   horn-frames.png       four horn frames on magenta -> Horns<Color>.tga, 256 x 256
 #   bull-head.jpg         the bull's head             -> Icon.tga, 64 x 64
 #   bull-head-framed.jpg  the head in its stone frame -> Logo.tga, 256 x 256
 #   bull-charging.jpg     the charging bull           -> Backdrop.tga, 512 x 512
@@ -100,7 +100,7 @@ def badges():
 
 def horn_frames():
     measures = {}
-    for name, rgba in zip(HORNS, keyed("horn-frames.jpg")):
+    for name, rgba in zip(HORNS, keyed("horn-frames.png")):
         height, width = rgba.shape[:2]
         scale = (CANVAS - 2) / max(width, height)
         size = (round(width * scale), round(height * scale))
@@ -120,12 +120,15 @@ def measure(solid, size):
     rows = range(height // 3, 2 * height // 3)
     lefts = [np.argmax(solid[y]) for y in rows if solid[y].any()]
     right = int(np.median(lefts))
-    # Its top and bottom: straight up and down from a little left of the spine.
-    x = right - 40
-    column = solid[:height, x]
+    # Its top and bottom: straight up and down from the middle, measured
+    # across the horns left of the spine (clear of fur and spikes), the median.
     middle = height // 2
-    top = middle - int(np.argmax(column[middle::-1]))
-    bottom = middle + int(np.argmax(column[middle:]))
+    tops, bottoms = [], []
+    for x in range(right - 100, right - 30, 5):
+        column = solid[:height, x]
+        tops.append(middle - int(np.argmax(column[middle::-1])))
+        bottoms.append(middle + int(np.argmax(column[middle:])))
+    top, bottom = int(np.median(tops)), int(np.median(bottoms))
     return {"width": width, "height": height, "top": top, "bottom": bottom, "right": right}
 
 

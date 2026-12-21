@@ -30,15 +30,15 @@ Theme.BACKDROP = MEDIA .. "Backdrop"
 
 local SIZE = 256        -- horn textures are SIZE x SIZE, the art in the top-left corner
 local MAX_SCALE = 0.9   -- UI units per texture pixel, at most
-local TUCK = 0.3        -- the bottom horn's height, flattened (1: as drawn)
+local TUCK = 0.5        -- the bottom horn's height, flattened (1: as drawn)
 local INSET = 2         -- the spine overlaps the unit frame's edge by this much
 Theme.BACKDROP_ALPHA = 0.12
 
 Theme.HORNS = {
-    gold = { file = "HornsGold", width = 254, height = 218, top = 46, bottom = 172, right = 169 },
-    silver = { file = "HornsSilver", width = 254, height = 219, top = 47, bottom = 173, right = 169 },
-    mixed = { file = "HornsMixed", width = 254, height = 218, top = 46, bottom = 172, right = 169 },
-    ember = { file = "HornsEmber", width = 254, height = 220, top = 54, bottom = 168, right = 164 },
+    gold = { file = "HornsGold", width = 254, height = 204, top = 44, bottom = 172, right = 161 },
+    silver = { file = "HornsSilver", width = 254, height = 204, top = 44, bottom = 171, right = 161 },
+    mixed = { file = "HornsMixed", width = 254, height = 205, top = 45, bottom = 172, right = 161 },
+    ember = { file = "HornsEmber", width = 254, height = 203, top = 50, bottom = 165, right = 153 },
 }
 
 -- Classification badges, 16 x 16 on nameplates and text height on unit
