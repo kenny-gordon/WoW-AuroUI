@@ -385,7 +385,8 @@ local settings = {
           .. "accent border." },
       function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
     needs({ type = "toggle", key = "auraOnlyMine", label = "Only your debuffs",
-      description = "Shows only the debuffs you and your pet cast, as Blizzard's does on enemies." },
+      description = "Shows only the debuffs you and your pet cast, as Blizzard's does on enemies. Each gets a "
+          .. "thin accent edge once recasting it keeps the time left." },
       function() return db.auraStyle == "auro" end, "Choose the AuroUI aura display first."),
     needs({ type = "range", key = "auraDebuffs", label = "Debuff icons", min = LIMITS.auraDebuffs[1],
       max = LIMITS.auraDebuffs[2], step = 1, description = "The most debuffs shown. 0 shows none." },

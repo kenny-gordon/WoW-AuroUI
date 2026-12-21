@@ -604,7 +604,9 @@ local function auraInitializer(frame, border)
             color = Auras.UNTYPED
         end
         Auras:StyleButton(button, { owner = addonName, border = color, dispel = border == "dispel",
-            size = whole(plates.db.auraSize), showTime = false, showStacks = true, sweep = true })
+            size = whole(plates.db.auraSize), showTime = false, showStacks = true, sweep = true,
+            -- Your own debuffs light up in their refresh window.
+            refresh = border == "dispel" and plates.db.auraOnlyMine and true or false })
     end
 end
 

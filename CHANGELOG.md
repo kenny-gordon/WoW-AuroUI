@@ -35,6 +35,13 @@ come from this file.
     were last seen.
 - **Unit Frames**: the raid tools can be a thin strip instead of a block,
   and you choose which buttons it holds.
+  Raid cells show only short buffs (a minute or less), so your heals over
+  time keep their place instead of Fortitude or Mark of the Wild ("Only
+  short buffs", on any frame). Your own buffs and debuffs get a thin accent
+  edge once recasting them keeps the time left ("Refresh highlight"), on
+  unit frames and on nameplates with "Only your debuffs".
+- **Probe**: `/auro probe` notes your last casts and reports what the game
+  tells addons about your heals and damage over time, in and out of combat.
 - **Fishing**: swap into your fishing gear and back (`/auro fishing gear`),
   louder splashes while you fish, and a catch log (`/auro fishing log`).
 - **Guild**: a Contents tab for the guild bank, export to a spreadsheet

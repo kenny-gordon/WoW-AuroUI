@@ -510,6 +510,17 @@ for _, info in ipairs(everyFrame) do
     frameSetting({ type = "toggle", key = "onlyMyBuffs", label = "Only my buffs",
         description = "Buffs you cast, such as your heals over time.",
         disabled = function() return db.units[unit].buffCount == 0 end, disabledReason = "Show some buff icons first." })
+    frameSetting({ type = "toggle", key = "shortBuffs", label = "Only short buffs",
+        description = "Leaves out buffs that last over a minute, such as Fortitude, so heals over time and shields "
+            .. "keep their place.",
+        disabled = function() return db.units[unit].buffCount == 0 end, disabledReason = "Show some buff icons first." })
+    frameSetting({ type = "toggle", key = "auraRefresh", label = "Refresh highlight",
+        description = "Your own buffs and debuffs get a thin accent edge once recasting them keeps the time left, "
+            .. "as the game times it.",
+        disabled = function()
+            local cfg = db.units[unit]
+            return not ((cfg.onlyMyBuffs and cfg.buffCount > 0) or (cfg.onlyMyDebuffs and cfg.debuffCount > 0))
+        end, disabledReason = "Turn on Only my buffs or Only my debuffs first." })
     frameSetting({ type = "toggle", key = "auraTime", label = "Aura time text",
         description = "Time left on each icon.",
         disabled = noAuras, disabledReason = "Show some buff or debuff icons first." })

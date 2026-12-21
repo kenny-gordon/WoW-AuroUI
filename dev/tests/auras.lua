@@ -75,6 +75,7 @@ local function newClient(options)
         function frame:SetUnit(unit) self.auraUnit = unit end
         function frame:AddAuraGroup(key, filter, opts)
             if options.refuse then error("aura groups are not allowed") end
+            if opts.candidateFilters and state.refuseFilters then error("candidateFilters: unknown option") end
             self.groups[key] = { filter = filter, opts = opts }
         end
         function frame:AddItemEnchantment(slot, opts) self.enchants[#self.enchants + 1] = { slot = slot, opts = opts } end
@@ -127,6 +128,10 @@ local function spawn(container, key, slot)
     function button:SetDurationCooldown(cooldown) self.registered.sweep = cooldown end
     function button:SetCancelAuraButtons(which) self.cancel = which end
     function button:SetTooltipAnchorPoint(point) self.tooltip = point end
+    function button:AddPandemicRegion(region)
+        self.pandemic = self.pandemic or {}
+        self.pandemic[#self.pandemic + 1] = region
+    end
     function button:AddDispelTypeTexture(texture, info)
         self.dispel = self.dispel or {}
         self.dispel[#self.dispel + 1] = { texture, info }
@@ -381,6 +386,34 @@ set("units.target.onlyMyDebuffs", false)
 assert(target.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
 set("units.target.onlyMyBuffs", true)
 assert(target.auro.auraContainer.groups.buffs.filter == "HELPFUL|PLAYER")
+
+-- Only short buffs: the client leaves out buffs over a minute; a client
+-- without candidate filters shows them all.
+assert(target.auro.auraContainer.groups.buffs.opts.candidateFilters == nil)
+set("units.target.shortBuffs", true)
+local short = target.auro.auraContainer.groups.buffs.opts.candidateFilters
+assert(short and short.maxDuration == 60 and target.auro.auraContainer.groups.debuffs.opts.candidateFilters == nil)
+set("units.target.shortBuffs", false)
+state.refuseFilters = true
+set("units.target.buffCount", 7) -- a new set, so a new container
+set("units.target.shortBuffs", true)
+assert(target.auro.auraContainer.groups.buffs and target.auro.auraContainer.groups.buffs.opts.candidateFilters == nil)
+state.refuseFilters = nil
+set("units.target.shortBuffs", false)
+set("units.target.buffCount", 8)
+
+-- The refresh highlight: your own icons only, an accent edge the client shows.
+set("units.target.onlyMyDebuffs", true)
+local mine = spawn(target.auro.auraContainer, "debuffs")
+assert(target.auro.auraContainer.groups.debuffs.filter == "HARMFUL|PLAYER")
+assert(mine.pandemic and #mine.pandemic == 4 and mine.auro.refresh and not mine.auro.refresh.hidden)
+assert(mine.pandemic[1].hidden, "the client shows the edges in the window")
+set("units.target.auraRefresh", false)
+assert(mine.auro.refresh.hidden)
+set("units.target.auraRefresh", true)
+set("units.target.onlyMyDebuffs", false)
+local anyone = spawn(target.auro.auraContainer, "debuffs")
+assert(anyone.pandemic == nil and not anyone.auro.refresh, "no highlight on others' debuffs")
 
 -- No icons: no row; the target of target above stays.
 set("units.target.buffCount", 0)

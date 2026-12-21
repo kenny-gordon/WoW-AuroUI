@@ -490,6 +490,13 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   one): the frame has a border in its color, in combat too. An enemy's
   frame has none.
 - [ ] Enter a vehicle: the player frame's auras are the vehicle's.
+- [ ] In a raid, a raid cell shows your heals over time inside the bar but
+  not Fortitude or Mark of the Wild. Turn **Only short buffs** off: the long
+  buffs come back.
+- [ ] Put a damage over time on the target with **Only my debuffs** on: its
+  icon gets a thin accent edge near the end, when recasting keeps the time
+  left, in combat too. Same for your heals over time on raid cells and your
+  debuffs on AuroUI nameplate rows. Turn **Refresh highlight** off: no edge.
 - [ ] FRM-15b (English client): turn on **Your heals over time** on the
   player frame and cast a heal over time on yourself: a lighter strip after
   incoming heals shows what it will still heal, shrinking with each tick.

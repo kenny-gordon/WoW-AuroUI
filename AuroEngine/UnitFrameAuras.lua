@@ -113,20 +113,28 @@ end
 -- Whole counts, so 3 and 3.0 are the same set.
 local function count(frame, key) return math.floor(option(frame, key) + 0.5) end
 
--- The containers a frame needs: { side, groups = { { key, filter, count, harmful } } }.
+-- Buffs that last longer than this (Fortitude, Mark of the Wild) are left
+-- out by "Only short buffs", so heals over time and shields keep their place.
+UnitFrame.SHORT_BUFF = 60
+
+-- The containers a frame needs: { side, groups = { { key, filter, count,
+-- harmful, mine, short } } }. mine: only your own, so the refresh highlight
+-- means something; short: the client leaves out long buffs.
 local function layoutOf(frame)
     local buffs, debuffs = count(frame, "buffCount"), count(frame, "debuffCount")
-    local buffFilter = option(frame, "onlyMyBuffs") and "HELPFUL|PLAYER" or "HELPFUL"
-    local debuffFilter = option(frame, "onlyMyDebuffs") and "HARMFUL|PLAYER" or "HARMFUL"
+    local myBuffs, myDebuffs = option(frame, "onlyMyBuffs") and true or false, option(frame, "onlyMyDebuffs") and true or false
+    local buffFilter = myBuffs and "HELPFUL|PLAYER" or "HELPFUL"
+    local debuffFilter = myDebuffs and "HARMFUL|PLAYER" or "HARMFUL"
+    local short = option(frame, "shortBuffs") and true or false
     if inside(frame) then
         local _, half = insideGeometry(frame)
         return {
-            { side = "LEFT", groups = { { "debuffs", debuffFilter, math.min(debuffs, half), true } } },
-            { side = "RIGHT", groups = { { "buffs", buffFilter, math.min(buffs, half), false } } },
+            { side = "LEFT", groups = { { "debuffs", debuffFilter, math.min(debuffs, half), true, myDebuffs, false } } },
+            { side = "RIGHT", groups = { { "buffs", buffFilter, math.min(buffs, half), false, myBuffs, short } } },
         }
     end
-    return { { side = "BELOW", groups = { { "buffs", buffFilter, buffs, false },
-        { "debuffs", debuffFilter, debuffs, true } } } }
+    return { { side = "BELOW", groups = { { "buffs", buffFilter, buffs, false, myBuffs, short },
+        { "debuffs", debuffFilter, debuffs, true, myDebuffs, false } } } }
 end
 
 local function signature(layout)
@@ -134,6 +142,7 @@ local function signature(layout)
     for _, spec in ipairs(layout) do
         for _, group in ipairs(spec.groups) do
             parts[#parts + 1] = spec.side .. group[1] .. group[2] .. string.format("%d", group[3])
+                .. (group[6] and "short" or "")
         end
     end
     return table.concat(parts, ":")
@@ -147,7 +156,7 @@ local function total(layout)
     return sum
 end
 
-local function initializer(frame, harmful)
+local function initializer(frame, harmful, mine)
     return function(button)
         local state = frame.auro
         state.auraButtons[#state.auraButtons + 1] = button
@@ -160,9 +169,11 @@ local function initializer(frame, harmful)
             showStacks = option(frame, "auraStacks"),
             -- Always made where the client can drive it; the setting shows it.
             sweep = true,
+            refresh = mine,
         })
         local sweep = button.auro.sweep
         if sweep then sweep:SetShown(option(frame, "auraSweep") and true or false) end
+        if button.auro.refresh then button.auro.refresh:SetShown(option(frame, "auraRefresh") and true or false) end
     end
 end
 
@@ -175,8 +186,17 @@ local function build(frame, spec)
     local ok = Auras:Try(state.owner, "rows", "the frame aura rows could not be set up", function()
         for _, group in ipairs(spec.groups) do
             if group[3] > 0 then
-                container:AddAuraGroup(group[1], group[2],
-                    { maxFrameCount = group[3], initializeFrame = initializer(frame, group[4]) })
+                local options = { maxFrameCount = group[3], initializeFrame = initializer(frame, group[4], group[5]) }
+                -- A client without candidate filters gets every buff.
+                if group[6] then
+                    options.candidateFilters = { maxDuration = UnitFrame.SHORT_BUFF }
+                    if not pcall(container.AddAuraGroup, container, group[1], group[2], options) then
+                        options.candidateFilters = nil
+                        container:AddAuraGroup(group[1], group[2], options)
+                    end
+                else
+                    container:AddAuraGroup(group[1], group[2], options)
+                end
                 groups[#groups + 1] = group[1]
             end
         end
@@ -263,8 +283,9 @@ local function configureRows(frame)
     end
     local showTime, showStacks, showSweep = option(frame, "auraTime"), option(frame, "auraStacks"), option(frame, "auraSweep")
     for _, button in ipairs(state.auraButtons) do
-        if Auras:SizeButton(button, size, showTime, showStacks) and button.auro.sweep then
-            button.auro.sweep:SetShown(showSweep and true or false)
+        if Auras:SizeButton(button, size, showTime, showStacks) then
+            if button.auro.sweep then button.auro.sweep:SetShown(showSweep and true or false) end
+            if button.auro.refresh then button.auro.refresh:SetShown(option(frame, "auraRefresh") and true or false) end
         end
     end
 end
@@ -439,6 +460,10 @@ UnitFrame:AddPart({
     defaults = {
         -- auraPlacement: "below" the frame, or "inside" a compact cell.
         buffCount = 0, debuffCount = 0, auraSize = 18, auraPlacement = "below", onlyMyBuffs = false, onlyMyDebuffs = false,
+        -- shortBuffs: leave out buffs over a minute; auraRefresh: your own
+        -- icons light up when recasting keeps the time left (the client's
+        -- refresh window).
+        shortBuffs = false, auraRefresh = true,
         auraTime = false, auraStacks = true, auraSweep = true, dispelHighlight = false, dispelOnlyMine = false,
         dispelBadge = false,
     },

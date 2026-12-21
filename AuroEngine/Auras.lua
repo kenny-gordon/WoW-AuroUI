@@ -114,7 +114,9 @@ end
 -- opts: owner (module name), border (color; nil: the skin border), dispel
 -- (debuffs: the border shows the debuff type), cancel (right-click cancels),
 -- size, showTime, showStacks (default on), sweep (a timer swipe over the
--- icon, where the client can drive one), tooltip (anchor point).
+-- icon, where the client can drive one), tooltip (anchor point), refresh
+-- (a one-pixel accent frame the client shows in the aura's refresh window,
+-- when recasting keeps the time left; for your own auras).
 function Auras:StyleButton(button, opts)
     local owner = opts.owner
     engine.Appearance:SetOwner(button, owner)
@@ -163,8 +165,29 @@ function Auras:StyleButton(button, opts)
     count:SetPoint("TOPRIGHT", button, "TOPRIGHT", -px, -px)
     local time = timeLayer:CreateFontString(nil, "OVERLAY")
     time:SetPoint("BOTTOM", timeLayer, "BOTTOM", 0, px)
+    -- The refresh frame: the client shows its edges in the window; the
+    -- setting shows or hides the addon-owned layer they sit on.
+    local refresh = false
+    if opts.refresh and type(button.AddPandemicRegion) == "function" then
+        local refreshLayer = layer(button)
+        refreshLayer:SetFrameLevel(timeLayer:GetFrameLevel() + 1)
+        local accent = engine.Skin:GetColors(owner).accent or { 1, 0.82, 0, 1 }
+        local added = true
+        for i = 1, 4 do
+            local edge = refreshLayer:CreateTexture(nil, "OVERLAY")
+            edge:SetColorTexture(accent[1], accent[2], accent[3], 1)
+            if i == 1 then edge:SetPoint("TOPLEFT"); edge:SetPoint("TOPRIGHT"); edge:SetHeight(px)
+            elseif i == 2 then edge:SetPoint("BOTTOMLEFT"); edge:SetPoint("BOTTOMRIGHT"); edge:SetHeight(px)
+            elseif i == 3 then edge:SetPoint("TOPLEFT"); edge:SetPoint("BOTTOMLEFT"); edge:SetWidth(px)
+            else edge:SetPoint("TOPRIGHT"); edge:SetPoint("BOTTOMRIGHT"); edge:SetWidth(px) end
+            edge:Hide()
+            added = added and try(owner, "refresh", "the refresh highlight is unavailable",
+                button.AddPandemicRegion, button, edge) and true
+        end
+        if added then refresh = refreshLayer else refreshLayer:Hide() end
+    end
     button.auro = { owner = owner, edges = edges, icon = icon, count = count, time = time, timeLayer = timeLayer,
-        countLayer = countLayer, sweep = sweep }
+        countLayer = countLayer, sweep = sweep, refresh = refresh }
     self:SizeButton(button, opts.size, opts.showTime, opts.showStacks)
     if opts.tooltip and button.SetTooltipAnchorPoint then
         try(owner, "tooltip", "aura tooltips cannot be anchored", button.SetTooltipAnchorPoint, button, opts.tooltip)

@@ -169,7 +169,7 @@ assert(a.showParty == true and a.showRaid == false)
 
 -- Cell defaults: everyone's buffs, the borders, tooltips out of combat.
 local db = frames.db.units.party
-assert(db.buffCount == 6 and db.debuffCount == 3 and db.auraSize == 16 and not db.onlyMyBuffs)
+assert(db.buffCount == 6 and db.debuffCount == 3 and db.auraSize == 16 and not db.onlyMyBuffs and not db.shortBuffs)
 assert(db.highlightTarget and db.highlightAggro and db.highlightMouseover and db.dispelOnlyMine)
 assert(db.tooltip == "notCombat" and not db.showPortrait and db.showRoleIcon and db.privateAuras == 2)
 assert(db.rangeAlpha == 45 and db.powerFilter == "all" and db.arrangement == nil)
@@ -335,7 +335,7 @@ for i = 1, 8 do
 end
 local rdb = frames.db.units.raid
 assert(rdb.width == 104 and rdb.height == 40 and rdb.powerHeight == 3 and rdb.auraPlacement == "inside")
-assert(rdb.onlyMyBuffs and rdb.auraSize == 14 and rdb.powerFilter == "healers" and rdb.rangeAlpha == 45)
+assert(rdb.onlyMyBuffs and rdb.shortBuffs and rdb.auraSize == 14 and rdb.powerFilter == "healers" and rdb.rangeAlpha == 45)
 local raidCell = raidHeaders[1].cells[1]
 assert(raidCell.width == 104 and raidCell.height == 40 and raidCell.auro.cfg == rdb)
 local raidEntry = engine.Layout:GetEntry("AuroFrames:raid")
