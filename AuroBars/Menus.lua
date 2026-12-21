@@ -843,6 +843,11 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
                     engine.Layout:Place(menu.holder, configFor(key).position)
                 end
                 menu.holder:Show()
+            elseif key ~= "totem" and bars:MenusViaPanel() and adopt(menu) then
+                -- The panel hosts them: Blizzard's stay in the hidden holder,
+                -- so nothing else reparents them (that made Blizzard re-place
+                -- the action bars in combat, where it was blocked).
+                menu.holder:Hide()
             else
                 style(menu, false)
                 release(menu)

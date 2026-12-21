@@ -1094,6 +1094,9 @@ do -- Blizzard's layouts show them, as Blizzard's own; the setting stays for Aur
     assert(engine.Layout:Publish("AuroPanel", "panelMenus", true))
     bars:Apply()
     assert(bars:MenusViaPanel() and not bars:IsShownBar("micro") and not bars:IsShownBar("bags"), "in the panel")
+    -- Blizzard's stay in the hidden holders; nothing else reparents them.
+    assert(microContainer:GetParent() == micro and micro.hidden and bagsBar:GetParent() == bagHolder
+        and bagHolder.hidden, "Blizzard's kept out of sight by Action Bars")
     assert(engine.Layout:Publish("AuroPanel", "panelMenus", nil))
     bars:Apply()
     assert(bars:IsShownBar("micro") and bars:IsShownBar("bags"), "back when the panel lets go")
