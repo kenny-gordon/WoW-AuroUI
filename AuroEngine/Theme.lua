@@ -389,6 +389,15 @@ function Theme:SetEdge(frame, wanted, width)
     return true
 end
 
+-- Panels that wear the iron rim whenever iron edges are on (the raid tools,
+-- the settings and tool windows): one call, and the theme keeps it current.
+local rimmed = setmetatable({}, { __mode = "k" })
+
+function Theme:Rim(frame, width)
+    rimmed[frame] = width or 1
+    return self:SetEdge(frame, true, rimmed[frame])
+end
+
 -- Tints frame's iron (r, g, b: a target's gold) or gives it back (nil).
 function Theme:SetEdgeColor(frame, r, g, b)
     local edge = edgesOf[frame]
@@ -438,6 +447,7 @@ function Theme:Refresh()
         -- Unit frames here; nameplates restyle themselves (AuroPlates).
         if engine.UnitFrame and engine.UnitFrame.all[frame] then self:UpdateEdge(frame) end
     end
+    for frame, width in pairs(rimmed) do self:SetEdge(frame, true, width) end
     local shown = self:ShowsBackdrop()
     for texture in pairs(backdrops) do texture:SetShown(shown) end
 end

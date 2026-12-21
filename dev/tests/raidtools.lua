@@ -138,6 +138,12 @@ assert(engine.Layout:GetEntry("AuroFrames:raidTools").spec.label == "Raid tools"
 
 -- The marker grids: secure buttons in Blizzard's order.
 local drawer = tab.drawer
+-- The shared look: an iron rim on the tab and the drawer in Aurochs, none in Flat.
+local Theme = engine.Theme
+assert(engine.Appearance:Get(nil, "theme") == "aurochs" and Theme:GetEdge(tab):IsShown())
+assert(Theme:GetEdge(drawer.panel) and Theme:GetEdge(drawer.panel).width == 1)
+assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetEdge(tab):IsShown(), "Flat: no rim")
+assert(engine.Appearance:Set(nil, "theme", "aurochs") and Theme:GetEdge(tab):IsShown())
 assert(drawer.hidden and #drawer.targets.buttons == 9 and #drawer.world.buttons == 9)
 local skull = drawer.targets.buttons[1]
 assert(skull.template == "SecureActionButtonTemplate" and skull.attributes.type == "raidtarget")
@@ -341,10 +347,10 @@ party.hidden, party.parent = false, env.UIParent
 party.left, party.top, party.width, party.height = 4, 480, 120, 200
 tab.left, tab.top = 4, 500
 frames:AnchorRaidToolsDrawer()
-assert(drawer.points[1][4] == 2 + (124 - 60), "past the party frames")
+assert(drawer.points[1][4] == 4 + (124 - 60), "past the party frames (rims: 4 apart)")
 party.top = 100
 frames:AnchorRaidToolsDrawer()
-assert(drawer.points[1][4] == 2, "nothing below it: beside the tab")
+assert(drawer.points[1][4] == 4, "nothing below it: beside the tab")
 tab.left, tab.top = nil, nil
 for name, wasHidden in pairs(saw) do env[name].hidden = wasHidden end
 party.left, party.top, party.width, party.height = nil, nil, 100, 20

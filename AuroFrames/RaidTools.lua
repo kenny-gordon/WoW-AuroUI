@@ -296,6 +296,10 @@ local function build()
     -- A font before any text: the client refuses text on a font string without one.
     styleText(tab.label, 11)
     tab.label:SetText("Raid")
+    -- The shared look: the label in the accent, as tool window titles, and
+    -- the iron rim in the Aurochs theme.
+    engine.Skin:Text(tab.label, "accent")
+    engine.Theme:Rim(tab)
     tab.chevron = tab:CreateTexture(nil, "OVERLAY")
     tab.chevron:SetSize(12, 12)
     highlight(tab)
@@ -310,6 +314,7 @@ local function build()
     drawer.panel:SetAllPoints(drawer)
     drawer.panel:SetFrameLevel(drawer:GetFrameLevel())
     engine.Skin:Flat(drawer.panel, "window", "border")
+    engine.Theme:Rim(drawer.panel)
     if secure then tab:SetFrameRef("drawer", drawer) end
     tab.drawer = drawer
     drawer.title = drawer:CreateFontString(nil, "OVERLAY")
@@ -613,12 +618,14 @@ function frames:AnchorRaidToolsDrawer()
     local side = self:RaidToolsSide(tab)
     tab.side = side
     drawer:ClearAllPoints()
+    -- Room for both iron rims when they show.
+    local gap = engine.Theme:EdgesOn() and 4 or 2
     if side == "DOWN" then
-        drawer:SetPoint("TOP", tab, "BOTTOM", 0, -2)
+        drawer:SetPoint("TOP", tab, "BOTTOM", 0, -gap)
     elseif side == "LEFT" then
-        drawer:SetPoint("TOPRIGHT", tab, "TOPLEFT", -2 - self:RaidToolsClearance(tab, side), 0)
+        drawer:SetPoint("TOPRIGHT", tab, "TOPLEFT", -gap - self:RaidToolsClearance(tab, side), 0)
     else
-        drawer:SetPoint("TOPLEFT", tab, "TOPRIGHT", 2 + self:RaidToolsClearance(tab, side), 0)
+        drawer:SetPoint("TOPLEFT", tab, "TOPRIGHT", gap + self:RaidToolsClearance(tab, side), 0)
     end
 end
 
