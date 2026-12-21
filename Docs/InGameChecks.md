@@ -232,8 +232,8 @@ New libraries and textures: **restart the game client**.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
   they grow with the frame, never stretch, and past about 145 high stay that
   size, centred on the frame's outer edge.
-- [ ] Nameplates (AuroPlates on) are 2 pixels taller in Aurochs, with a
-  fine iron rim; still compact in a crowd. With Level and classification
+- [ ] Nameplates (AuroPlates on) are 2 pixels taller and 20 wider in
+  Aurochs (room for "Stone Guardian" beside its level), with a fine iron rim; still compact in a crowd. With Level and classification
   on, the name sits above the bar's left end (cut short with "..." before
   the level), and the level above its right end. Elites, rares, rare elites
   and bosses get a small bull's head right of the level, about the text's

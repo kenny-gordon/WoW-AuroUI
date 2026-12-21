@@ -86,6 +86,7 @@ local BORDER_ALPHA = 0.7   -- subtle: a frame, not a feature
 Theme.PLATE_HEAD_SIZE = 28   -- at most; nameplates size it to their bar
 -- Aurochs nameplates: a little taller, with a fine iron edge (pixels).
 Theme.PLATE_EXTRA_HEIGHT = 2
+Theme.PLATE_EXTRA_WIDTH = 20  -- room for the name beside the level and head
 Theme.PLATE_EDGE_WIDTH = 1
 
 Appearance.choices.theme = {

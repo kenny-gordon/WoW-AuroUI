@@ -224,7 +224,7 @@ local function layout(frame)
     pinScale(frame)
     local Theme = engine.Theme
     local aurochs = Theme:EdgesOn()
-    local width = db.width * frame.size
+    local width = (db.width + (aurochs and Theme.PLATE_EXTRA_WIDTH or 0)) * frame.size
     local height = (db.height + (aurochs and Theme.PLATE_EXTRA_HEIGHT or 0)) * frame.size
     if frame.width ~= width or frame.height ~= height then
         frame.width, frame.height = width, height

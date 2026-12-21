@@ -641,7 +641,7 @@ assert(left[1] == "BOTTOMLEFT" and left[3] == "TOPLEFT" and left[4] == 0 and rig
     and right[4] < levelPoint[4] - #ogre.levelText.text * 6, "the name stops short of the level")
 assert(left[5] > 1 and left[5] == levelPoint[5], "name and level clear the rim, on one line")
 -- Aurochs plates: 2 taller, a fine iron edge, the head sized to the text.
-assert(ogre.height == 12 and engine.Theme:GetEdge(ogre):IsShown(), "taller, with an iron edge")
+assert(ogre.height == 12 and ogre.width == 130 and engine.Theme:GetEdge(ogre):IsShown(), "taller and wider, with an iron edge")
 assert(ogre.badge.width <= 16, "about the text's height, not a plaque")
 -- The cast bar wears the same rim, both rims clear; health text at the right end.
 local castEdge = ogre.cast and engine.Theme:GetEdge(ogre.cast)
@@ -1045,7 +1045,7 @@ assert(not plates.active and next(plates.byUnit) == nil and alpha("nameplate1", 
     "a new profile has AuroPlates off, Blizzard's plates back")
 assert(engine:SetModuleEnabled("AuroPlates", true))
 runTimers()
-assert(plates.db.width == 110 and close(overlay("nameplate1").width, 110), "the new profile's defaults")
+assert(plates.db.width == 110 and close(overlay("nameplate1").width, 110 + (engine.Theme:EdgesOn() and engine.Theme.PLATE_EXTRA_WIDTH or 0)), "the new profile's defaults")
 assert(engine:SetProfile("Default"))
 runTimers()
 assert(plates.active and close(overlay("nameplate1").width, 130), "switching back restyles live")
