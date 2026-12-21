@@ -414,35 +414,49 @@ assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
 -- frames given them and the Overview's faint bull, both following the theme.
 local Theme = engine.Theme
 assert(Appearance:Get(nil, "theme") == "flat" and Appearance:Get(nil, "hornFrames") == "auto")
-assert(not Theme:IsAurochs() and Theme:HornColor() == nil)
+assert(not Appearance:Get(nil, "hornPlayer") and Appearance:Get(nil, "hornTarget") and not Appearance:Get(nil, "hornNormal"))
+assert(not Theme:IsAurochs() and Theme:HornColor("target", "target") == nil)
 assert(not rowInPage("Horn frames").control:IsEnabled(), "horn frames wait for the Aurochs theme")
+assert(not rowInPage("Horns for bosses").control:IsEnabled())
 assert(not Appearance:Set(nil, "theme", "plaid") and not Appearance:Set(nil, "hornFrames", "bronze"))
-local unitFrame = env.CreateFrame("Button", nil, env.UIParent)
-unitFrame:SetSize(260, 60)
-assert(Theme:SetHorns(unitFrame, "RIGHT") == false and Theme:GetHorns(unitFrame) == nil, "nothing drawn in Flat")
-local backdrop = Theme:AddBackdrop(env.CreateFrame("Frame", nil, env.UIParent))
-assert(not backdrop:IsShown() and backdrop.texture == Theme.BACKDROP)
-assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs() and Theme:HornColor() == "iron")
-assert(rowInPage("Horn frames").control:IsEnabled())
-local horns = Theme:GetHorns(unitFrame)
-assert(horns and horns:IsShown() and backdrop:IsShown(), "the theme change draws them")
-assert(horns.pieces[1].texture:find("HornsIron$"), "By unit: iron for an ordinary unit")
--- By unit: the metal of the unit's classification, as the badges.
-local unitState = { classification = "normal", level = 60 }
+assert(not Appearance:Set(nil, "hornBoss", "yes"))
+local unitState = { classification = "elite", level = 60 }
 env.UnitClassification = function() return unitState.classification end
 env.UnitLevel = function() return unitState.level end
+local unitFrame = env.CreateFrame("Button", nil, env.UIParent)
+unitFrame:SetSize(260, 60)
 unitFrame.unit = "target"
-for classification, file in pairs({ elite = "HornsGold$", rare = "HornsSilver$", rareelite = "HornsMixed$",
-    worldboss = "HornsEmber$", normal = "HornsIron$" }) do
+assert(Theme:SetHorns(unitFrame, "RIGHT", "target") == false and Theme:GetHorns(unitFrame) == nil, "nothing in Flat")
+local backdrop = Theme:AddBackdrop(env.CreateFrame("Frame", nil, env.UIParent))
+assert(not backdrop:IsShown() and backdrop.texture == Theme.BACKDROP)
+assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs())
+assert(rowInPage("Horn frames").control:IsEnabled() and rowInPage("Horns for bosses").control:IsEnabled())
+local horns = Theme:GetHorns(unitFrame)
+assert(horns and horns:IsShown() and backdrop:IsShown(), "the theme change draws them")
+assert(horns.pieces[1].texture:find("HornsGold$"), "an elite target: gold")
+-- By default only special targets get horns, in their badge's metal; the
+-- player frame and ordinary units stay plain.
+for classification, file in pairs({ rare = "HornsSilver$", rareelite = "HornsMixed$", worldboss = "HornsEmber$" }) do
     unitState.classification = classification
     Theme:UpdateHorns(unitFrame)
-    assert(horns.pieces[1].texture:find(file), classification)
+    assert(horns:IsShown() and horns.pieces[1].texture:find(file), classification)
 end
 unitState.classification, unitState.level = "elite", -1
 Theme:UpdateHorns(unitFrame)
 assert(horns.pieces[1].texture:find("HornsEmber$"), "a ?? level is a boss")
 unitState.classification, unitState.level = "normal", 60
 Theme:UpdateHorns(unitFrame)
+assert(not horns:IsShown(), "an ordinary target: no horns")
+assert(Theme:HornColor("player", "player") == nil, "the player frame: off by default")
+-- Each frame and each kind can be switched.
+assert(Appearance:Set(nil, "hornNormal", true) and horns:IsShown() and horns.pieces[1].texture:find("HornsIron$"))
+assert(Appearance:Set(nil, "hornPlayer", true) and Theme:HornColor("player", "player") == "iron")
+assert(Appearance:Set(nil, "hornTarget", false) and not horns:IsShown())
+assert(Appearance:Set(nil, "hornTarget", true) and horns:IsShown())
+unitState.classification = "rare"
+assert(Appearance:Set(nil, "hornRare", false) and not horns:IsShown(), "rares turned off")
+assert(Appearance:Set(nil, "hornRare", true) and horns:IsShown())
+assert(Theme:HornColor("focus", "focus") == "silver" and Theme:HornColor("pet", "pet") == nil)
 -- The art keeps its shape: it scales with the frame up to its cap, then is
 -- centred; the bottom horn is tucked. The head's side mirrors it.
 for _, color in ipairs({ "iron", "gold", "silver", "mixed", "ember" }) do
@@ -460,12 +474,16 @@ assert(coords[1] == 0 and coords[2] > 0.9, "the head on the right: the art as dr
 Theme:SetHorns(unitFrame, "LEFT")
 coords = horns.pieces[1].texCoord
 assert(coords[1] > 0.9 and coords[2] == 0, "the head on the left: mirrored")
-assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[2].texture:find("HornsEmber$"))
+assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[2].texture:find("HornsEmber$"), "one metal")
 assert(Appearance:Set(nil, "hornFrames", "off") and not horns:IsShown() and backdrop:IsShown())
-assert(Appearance:Set(nil, "hornFrames", "silver") and horns:IsShown())
+assert(Appearance:Set(nil, "hornFrames", "auto") and horns:IsShown())
 Theme:SetHorns(unitFrame, nil)
 assert(not horns:IsShown(), "a frame can give its horns back")
 Theme:SetHorns(unitFrame, "RIGHT")
+-- Badges and nameplate heads have their own switches.
+assert(Theme:Badge("elite") and Theme:PlateHead("elite"):find("PlateGold$"))
+assert(Appearance:Set(nil, "badgeUnitFrames", false) and Theme:Badge("elite") == nil and Theme:PlateHead("elite"))
+assert(Appearance:Set(nil, "badgeNameplates", false) and Theme:PlateHead("elite") == nil)
 assert(Appearance:Set(nil, "theme", "flat") and not horns:IsShown() and not backdrop:IsShown())
 assert(launcher.icon == Theme.ICON, "the bull's head is AuroUI's icon in every theme")
 

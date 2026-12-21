@@ -625,9 +625,9 @@ fire("UNIT_LEVEL", "nameplate1")
 -- The Aurochs theme: a head badge by classification in place of + and R.
 assert(ogre.badge.hidden, "no badge in Flat")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
-assert(ogre.levelText.text == "62" and not ogre.badge.hidden and ogre.badge.texture:find("BadgeGold$"), "elite: gold")
+assert(ogre.levelText.text == "62" and not ogre.badge.hidden and ogre.badge.texture:find("PlateGold$"), "elite: gold")
 assert(ogre.badge.points[1][1] == "RIGHT" and ogre.badge.points[1][2] == ogre.health, "on the bar's left end")
-for classification, file in pairs({ rare = "BadgeSilver$", rareelite = "BadgeMixed$", worldboss = "BadgeEmber$" }) do
+for classification, file in pairs({ rare = "PlateSilver$", rareelite = "PlateMixed$", worldboss = "PlateEmber$" }) do
     units.nameplate1.classification = classification
     fire("UNIT_CLASSIFICATION_CHANGED", "nameplate1")
     assert(not ogre.badge.hidden and ogre.badge.texture:find(file), classification)
@@ -635,7 +635,7 @@ end
 units.nameplate1.classification = "elite"
 units.nameplate1.level = -1
 fire("UNIT_LEVEL", "nameplate1")
-assert(ogre.levelText.text == "??" and ogre.badge.texture:find("BadgeEmber$"), "a ?? level is a boss")
+assert(ogre.levelText.text == "??" and ogre.badge.texture:find("PlateEmber$"), "a ?? level is a boss")
 units.nameplate1.level = 62
 fire("UNIT_LEVEL", "nameplate1")
 assert(wolf.badge.hidden, "normal units get none")

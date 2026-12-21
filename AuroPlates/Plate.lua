@@ -244,11 +244,11 @@ local function arrange(frame)
     frame.levelText:ClearAllPoints()
     frame.levelText:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
     frame.levelText:SetShown(frame.levelShown)
-    local badge, size = frame.badge, px(engine.Theme.BADGE_SIZE, frame)
+    local badge, size = frame.badge, px(engine.Theme.PLATE_HEAD_SIZE, frame)
     badge:ClearAllPoints()
     badge:SetSize(size, size)
-    -- On the bar's left end, as Blizzard's elite dragon sits on its frame.
-    badge:SetPoint("RIGHT", frame.health, "LEFT", -px(2, frame), 0)
+    -- The head faces left, its neck joining the bar's left end.
+    badge:SetPoint("RIGHT", frame.health, "LEFT", px(1, frame), 0)
     local badgeShown = frame.badgeShown and not nameOnly
     badge:SetShown(badgeShown)
     frame.valueText:ClearAllPoints()
@@ -298,7 +298,7 @@ local function updateLevel(frame)
         local boss = classification == "worldboss" or (level and level < 0)
         -- The Aurochs theme draws a head badge in place of + and R. Blizzard's
         -- PvP classification art wins over both.
-        if not frame.pvpClassification then badge = engine.Theme:Badge(boss and "boss" or classification) end
+        if not frame.pvpClassification then badge = engine.Theme:PlateHead(boss and "boss" or classification) end
         if boss then
             label, r, g, b = "??", 1, 0.2, 0.2
         elseif level and level > 0 then

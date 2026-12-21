@@ -201,7 +201,7 @@ function frames:Apply(db, shown)
             frame = frame or create(info)
             UnitFrame:Configure(frame, self:UnitConfig(unit, db), sharedFor(info, db))
             -- The Aurochs theme's horn frames: the main frames, the bull's head on the outer side.
-            engine.Theme:SetHorns(frame, info.main and info.portrait or nil)
+            engine.Theme:SetHorns(frame, info.main and info.portrait or nil, info.unit)
             self:Position(frame, db.positions[unit])
             if UnitFrame:IsActive(frame) then UnitFrame:Update(frame) else UnitFrame:Activate(frame) end
             -- For click-casting (AuroClick binds registered unit buttons).

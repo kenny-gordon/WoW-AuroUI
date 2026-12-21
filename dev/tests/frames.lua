@@ -301,16 +301,21 @@ assert(engine.Appearance:Set(nil, "outline", "auto"))
 local Theme = engine.Theme
 assert(Theme:GetHorns(player) == nil or not Theme:GetHorns(player):IsShown(), "none in Flat")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
-assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(target):IsShown() and Theme:GetHorns(focus):IsShown())
-assert(Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(target).side == "RIGHT")
-assert(Theme:GetHorns(player).color == "iron", "By unit: the player's horns are iron")
+assert(not (Theme:GetHorns(player) and Theme:GetHorns(player):IsShown()), "the player frame: off by default")
+assert(not (Theme:GetHorns(target) and Theme:GetHorns(target):IsShown()), "an ordinary target: none")
 local classify = env.UnitClassification
 env.UnitClassification = function(unit) return unit == "target" and "rareelite" or "normal" end
 UnitFrame:Update(target)
-assert(Theme:GetHorns(target).color == "mixed", "the target's follow its classification on update")
+assert(Theme:GetHorns(target):IsShown() and Theme:GetHorns(target).color == "mixed", "follows the target's kind")
+assert(Theme:GetHorns(target).side == "RIGHT")
+assert(engine.Appearance:Set(nil, "hornPlayer", true))
+assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(player).color == "iron")
+assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
 env.UnitClassification = classify
 UnitFrame:Update(target)
-assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
+assert(not Theme:GetHorns(target):IsShown())
+assert(engine.Appearance:Set(nil, "hornPlayer", false))
+assert(engine.Appearance:Set(nil, "hornPlayer", true))
 assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player):IsShown())
 
 -- Health text formats. Missing is the default; full health shows nothing.

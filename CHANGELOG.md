@@ -12,9 +12,9 @@ come from this file.
   - AuroUI has its own icon, a bull's head, on the minimap button, the
     settings title and the welcome window.
   - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
-    frames round the player, target and focus frames, in gold, silver, both
-    or ember, a faint bull behind the settings Overview, and bull's-head
-    badges on elite, rare, rare elite and boss nameplates and unit frames.
+    frames round elite, rare and boss targets (configurable per frame and
+    unit kind), bull's heads on their nameplates, badges on unit frames, and
+    a faint bull behind the settings Overview.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

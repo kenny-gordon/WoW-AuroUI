@@ -41,9 +41,13 @@ Theme.HORNS = {
     ember = { file = "HornsEmber", width = 254, height = 203, top = 50, bottom = 165, right = 153 },
     iron = { file = "HornsIron", width = 254, height = 187, top = 40, bottom = 158, right = 164 },
 }
--- Horn frames "By unit": plain iron, or the metal of the unit's
--- classification, as the badges.
-Theme.HORNS_BY_CLASSIFICATION = { elite = "gold", rare = "silver", rareelite = "mixed", worldboss = "ember" }
+-- Horn frames "Match the unit" (the default): iron for ordinary units and the
+-- player, the badge's metal for elites, rares, rare elites and bosses.
+Theme.HORNS_BY_KIND = { normal = "iron", elite = "gold", rare = "silver", rareelite = "mixed", boss = "ember" }
+-- Which unit kinds get horns (Appearance keys), and which frames.
+local KIND_KEYS = { normal = "hornNormal", elite = "hornElite", rare = "hornRare", rareelite = "hornRareElite",
+    boss = "hornBoss" }
+local FRAME_KEYS = { player = "hornPlayer", target = "hornTarget", focus = "hornFocus" }
 
 -- Classification badges, 16 x 16 on nameplates and text height on unit
 -- frames, in place of + and R, by unit classification (Ken's mapping): gold
@@ -56,13 +60,22 @@ Theme.BADGES = {
     worldboss = MEDIA .. "BadgeEmber",
 }
 Theme.BADGE_SIZE = 16
+-- Nameplates: the frame's head and neck, facing left, its neck joining the
+-- bar's left end, in the same metals.
+Theme.PLATE_HEADS = {
+    elite = MEDIA .. "PlateGold",
+    rare = MEDIA .. "PlateSilver",
+    rareelite = MEDIA .. "PlateMixed",
+    worldboss = MEDIA .. "PlateEmber",
+}
+Theme.PLATE_HEAD_SIZE = 20
 
 Appearance.choices.theme = {
     { value = "flat", label = "Flat" },
     { value = "aurochs", label = "Aurochs" },
 }
 Appearance.choices.hornFrames = {
-    { value = "auto", label = "By unit (iron; gold, silver or ember for elites, rares and bosses)" },
+    { value = "auto", label = "Match the unit (iron; gold, silver or ember for elites, rares and bosses)" },
     { value = "iron", label = "Iron" },
     { value = "gold", label = "Gold" },
     { value = "silver", label = "Silver" },
@@ -75,31 +88,50 @@ function Theme:IsAurochs()
     return Appearance:Get(nil, "theme") == "aurochs"
 end
 
--- The metal for unit's classification: iron for players and normal units.
-function Theme:UnitHorns(unit)
-    if type(unit) ~= "string" then return "iron" end
+-- The unit's kind: "boss" (world boss or ?? level), "rareelite", "rare",
+-- "elite" or "normal" (also players, and anything unreadable).
+function Theme:UnitKind(unit)
+    if type(unit) ~= "string" then return "normal" end
     local level = type(UnitLevel) == "function" and engine.SafeNumber(select(2, pcall(UnitLevel, unit)))
-    if level and level < 0 then return "ember" end
+    if level and level < 0 then return "boss" end
     local classification = type(UnitClassification) == "function"
         and engine.SafeString(select(2, pcall(UnitClassification, unit)), nil)
-    return classification and self.HORNS_BY_CLASSIFICATION[classification] or "iron"
+    if classification == "worldboss" then return "boss" end
+    return KIND_KEYS[classification] and classification or "normal"
 end
 
--- The horn metal in effect (for unit, under By unit), or nil when no horn
--- frames are drawn.
-function Theme:HornColor(unit)
+-- The horn metal for which frame ("player", "target" or "focus") showing
+-- unit, or nil when it gets none: Flat, Horn frames Off, that frame turned
+-- off, or (target and focus) that unit kind turned off. The player frame
+-- has its own switch whatever its kind.
+function Theme:HornColor(which, unit)
     if not self:IsAurochs() then return end
-    local color = Appearance:Get(nil, "hornFrames")
-    if color == "auto" then return self:UnitHorns(unit) end
-    if self.HORNS[color] then return color end
+    local style = Appearance:Get(nil, "hornFrames")
+    local key = FRAME_KEYS[which]
+    if style == "off" or not (key and Appearance:Get(nil, key)) then return end
+    local kind = which == "player" and "normal" or self:UnitKind(unit)
+    if which ~= "player" and not Appearance:Get(nil, KIND_KEYS[kind]) then return end
+    if style == "auto" then return self.HORNS_BY_KIND[kind] end
+    if self.HORNS[style] then return style end
 end
 
 -- The badge texture for a unit classification ("elite", "rare", "rareelite",
 -- "worldboss"; "boss" for a ?? level), or nil: none in Flat, or for others.
 function Theme:Badge(classification)
-    if not self:IsAurochs() or type(classification) ~= "string" then return end
+    if not (self:IsAurochs() and Appearance:Get(nil, "badgeUnitFrames")) or type(classification) ~= "string" then
+        return
+    end
     if classification == "boss" then classification = "worldboss" end
     return self.BADGES[classification]
+end
+
+-- The nameplate head for a classification (as Badge), or nil.
+function Theme:PlateHead(classification)
+    if not (self:IsAurochs() and Appearance:Get(nil, "badgeNameplates")) or type(classification) ~= "string" then
+        return
+    end
+    if classification == "boss" then classification = "worldboss" end
+    return self.PLATE_HEADS[classification]
 end
 
 -- The pieces' places for a frame of height h: { texture top, texture bottom,
@@ -139,15 +171,18 @@ local function layout(horns)
 end
 
 local framed = setmetatable({}, { __mode = "k" })   -- frame -> side
+local whichOf = setmetatable({}, { __mode = "k" })  -- frame -> "player", "target" or "focus"
 local hornsOf = setmetatable({}, { __mode = "k" })  -- frame -> its horns
 
--- Puts horn frames round frame (an AuroUI unit frame) with the bull's head
--- on side ("LEFT" or "RIGHT", the frame's outer side), or takes them away
--- (side nil). They follow the theme from then on. Returns true when drawn.
-function Theme:SetHorns(frame, side)
+-- Puts horn frames round frame (an AuroUI unit frame: which is "player",
+-- "target" or "focus") with the bull's head on side ("LEFT" or "RIGHT", the
+-- frame's outer side), or takes them away (side nil). They follow the theme,
+-- the settings and the unit's kind from then on. Returns true when drawn.
+function Theme:SetHorns(frame, side, which)
     framed[frame] = side
+    whichOf[frame] = which or whichOf[frame]
     local horns = hornsOf[frame]
-    local color = side and self:HornColor(frame.unit)
+    local color = side and self:HornColor(whichOf[frame], frame.unit)
     if not color then
         if horns then horns:Hide() end
         return false

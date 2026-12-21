@@ -102,12 +102,17 @@ outline and shadow, bar texture, icon zoom and the cooldown swipe. Modules
 with an Appearance section can use the suite's look or their own.
 
 **Theme** at the top is Flat by default: plain surfaces, no art. **Aurochs**
-(experimental) adds bull art: horn frames round the player, target and focus
-frames, a faint bull behind the settings Overview, and bull's-head badges after
-the level on nameplates and unit frames, in place of + and R: gold for elites, silver for rares, silver and gold for rare
-elites, and a crowned ember head for bosses. **Horn frames** By unit
-(the default) draws iron, and the badge's metal for elites, rares, rare
-elites and bosses; or pick one metal for every frame, or Off.
+(experimental) adds bull art, each part with its own switch under it:
+
+- **Horn frames** round the target and focus, by default only on elites
+  (gold), rares (silver), rare elites (gold and silver) and bosses (ember).
+  Switches pick the frames (player, target, focus) and the unit kinds;
+  **Horn frames** picks the metal (match the unit, one metal, or Off).
+- **Bull heads on nameplates**: elite, rare and boss nameplates get a
+  bull's head on the bar's left end in place of + and R.
+- **Badges on unit frames**: a bull badge after the level in place of +, R,
+  R+ and B.
+- A faint bull behind the settings Overview.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
 setting scales AuroUI with the rest of the interface. **Blizzard fonts**

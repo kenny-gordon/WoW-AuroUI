@@ -46,9 +46,28 @@ local SPECS = {
         description = "Flat keeps AuroUI's plain surfaces. Aurochs adds the bull art: horn frames round the player, "
             .. "target and focus frames, and a faint bull behind the settings Overview. Experimental." },
     hornFrames = { type = "select", label = "Horn frames",
-        description = "The horn frames round the player, target and focus frames in the Aurochs theme. By unit "
-            .. "draws iron, and gold, silver, gold and silver or ember for elites, rares, rare elites and bosses, "
-            .. "as the badges. A metal draws that one on every frame. Off keeps the rest of the theme." },
+        description = "The horn frames' metal in the Aurochs theme. Match the unit draws iron, and gold, silver, "
+            .. "gold and silver or ember for elites, rares, rare elites and bosses, as the badges. A metal draws "
+            .. "that one everywhere. Off: no horn frames." },
+    hornPlayer = { type = "toggle", label = "Horns on the player frame",
+        description = "Off by default, so the horns mark only targets worth noticing." },
+    hornTarget = { type = "toggle", label = "Horns on the target frame",
+        description = "For the unit kinds ticked below." },
+    hornFocus = { type = "toggle", label = "Horns on the focus frame",
+        description = "For the unit kinds ticked below." },
+    hornNormal = { type = "toggle", label = "Horns for ordinary units",
+        description = "Players and ordinary mobs on the target and focus frames. Off by default." },
+    hornElite = { type = "toggle", label = "Horns for elites", description = "Gold when matching the unit." },
+    hornRare = { type = "toggle", label = "Horns for rares", description = "Silver when matching the unit." },
+    hornRareElite = { type = "toggle", label = "Horns for rare elites",
+        description = "Gold and silver when matching the unit." },
+    hornBoss = { type = "toggle", label = "Horns for bosses",
+        description = "World and raid bosses (??), ember when matching the unit." },
+    badgeNameplates = { type = "toggle", label = "Bull heads on nameplates",
+        description = "Elite, rare and boss nameplates get a bull's head on the bar's left end in place of + and R." },
+    badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
+        description = "The target, focus and other unit frames show a bull badge after the level in place of +, R, "
+            .. "R+ and B." },
     opacity = { type = "range", label = "Surface opacity", min = Appearance.MIN_OPACITY, max = 1, step = 0.05,
         format = percent,
         description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged; the settings window "
@@ -62,7 +81,10 @@ local SECTIONS = {
     { label = "Surfaces", keys = { "opacity" } },
 }
 -- Suite-wide only: modules have no theme of their own.
-local THEME = { label = "Theme", keys = { "theme", "hornFrames" } }
+local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
+    "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames" } }
+local THEME_KEYS = {}
+for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 
 local function choicesFor(key)
     local source = Appearance.choices[key]
@@ -96,7 +118,7 @@ local function control(owner, key, hiddenWhen)
     if spec.type == "select" then setting.choices = function() return choicesFor(key) end end
     local function customAccentOff() return Appearance:Get(owner, "accent") ~= "custom" end
     if hiddenWhen then setting.hidden = hiddenWhen end
-    if key == "hornFrames" then
+    if THEME_KEYS[key] then
         setting.disabled = function() return Appearance:Get(nil, "theme") ~= "aurochs" end
         setting.disabledReason = "set Theme to Aurochs to use it"
     end

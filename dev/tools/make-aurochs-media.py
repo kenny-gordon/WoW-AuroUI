@@ -9,7 +9,9 @@
 #   bull-head.jpg         the bull's head             -> Icon.tga, 64 x 64
 #   bull-head-framed.jpg  the head in its stone frame -> Logo.tga, 256 x 256
 #   bull-charging.jpg     the charging bull           -> Backdrop.tga, 512 x 512
-#   head-badges.png       four heads on magenta       -> Badge<Color>.tga, 32 x 32 (nameplates)
+#   head-badges.png       four heads on magenta       -> Badge<Color>.tga, 32 x 32 (unit frames)
+#   (the horn frames)     each head and its neck, facing left -> Plate<Color>.tga, 64 x 64
+#                         (nameplates: the neck joins the bar's left end)
 #
 # Usage: python3 dev/tools/make-aurochs-media.py   (needs Pillow, NumPy, SciPy)
 import os
@@ -97,7 +99,22 @@ def badges():
         side = max(width, height)
         square = np.zeros((side, side, 4), np.float32)
         square[(side - height) // 2:(side - height) // 2 + height, (side - width) // 2:(side - width) // 2 + width] = rgba
-        write_tga("Badge" + name, resize(square, (32, 32)))
+        write_tga("Badge" + name, resize(square[:, ::-1], (32, 32)))  # facing left
+
+
+def plate_head(canvas, m):
+    """The head and the top of its neck from a horn frame, turned to face
+    left, the neck cut flush with the right edge (where the bar starts)."""
+    top, right = m["top"], m["right"]
+    crop = canvas[max(0, top - 30):top + 100, right - 6:right + 94].astype(np.float32)
+    # The top horn's base, behind the head where the frame turns the corner.
+    crop[:38, :20, 3] = 0
+    crop[:6, :, 3] = 0
+    crop = crop[:, ::-1]
+    height, width = crop.shape[:2]
+    square = np.zeros((height, height, 4), np.float32)
+    square[:, height - width:] = crop
+    return resize(square, (64, 64))
 
 
 def horn_frames():
@@ -113,6 +130,8 @@ def horn_frames():
         canvas[:size[1], :size[0]] = small
         write_tga("Horns" + name, canvas)
         measures[name] = measure(canvas[..., 3] > 128, size)
+        if name != "Iron":  # nameplates mark elites, rares and bosses only
+            write_tga("Plate" + name, plate_head(canvas, measures[name]))
     return measures
 
 
@@ -160,8 +179,9 @@ def backdrop():
 def main():
     os.makedirs(OUT, exist_ok=True)
     measures = horn_frames()
-    write_tga("Icon", square(load("bull-head.jpg"), 96, 80, 860, 64))
-    framed = load("bull-head-framed.jpg")
+    # The icon and logo face left, as the nameplate heads and badges.
+    write_tga("Icon", square(load("bull-head.jpg")[:, ::-1], 1024 - 96 - 860, 80, 860, 64))
+    framed = load("bull-head-framed.jpg")[:, ::-1]
     write_tga("Logo", square(framed, 0, 0, framed.shape[0], 256))
     write_tga("Backdrop", backdrop())
     badges()

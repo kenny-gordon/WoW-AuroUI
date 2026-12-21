@@ -55,13 +55,16 @@ Appearance.order = {
     "palette", "accent", "accentColor", "borderColor",
     "font", "numberFont", "outline", "shadow", "contrast",
     "texture", "barBackground", "iconZoom", "cooldownSwipe", "opacity",
-    "theme", "hornFrames",
+    "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
+    "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
 }
 Appearance.defaults = {
     palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
-    theme = "flat", hornFrames = "auto",
+    theme = "flat", hornFrames = "auto", hornPlayer = false, hornTarget = true, hornFocus = true,
+    hornNormal = false, hornElite = true, hornRare = true, hornRareElite = true, hornBoss = true,
+    badgeNameplates = true, badgeUnitFrames = true,
 }
 Appearance.MIN_OPACITY = 0.35
 local validators = {
@@ -74,6 +77,10 @@ local validators = {
     opacity = inRange(Appearance.MIN_OPACITY, 1),
     theme = listed("theme"), hornFrames = listed("hornFrames"),
 }
+for _, key in ipairs({ "hornPlayer", "hornTarget", "hornFocus", "hornNormal", "hornElite", "hornRare",
+    "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames" }) do
+    validators[key] = function(value) return type(value) == "boolean" end
+end
 
 function Appearance:IsValid(key, value)
     local check = validators[key]

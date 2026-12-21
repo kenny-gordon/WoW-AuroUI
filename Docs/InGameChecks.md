@@ -210,15 +210,14 @@ New libraries and textures: **restart the game client**.
 - [ ] The bull's head shows on the minimap button, in the addon compartment,
   the addon list, the settings title bar and the welcome window, sharp and
   with no magenta or dark fringe.
-- [ ] Appearance > Theme > **Aurochs**: horn frames appear round the player,
-  target and focus frames at once, the head on each frame's outer side, the
-  horns hugging the frame's top and bottom edges. Pet and target of target
-  stay plain.
-- [ ] **Horn frames** By unit (the default): the player's frame is iron; the
-  target's turns gold, silver, gold and silver or ember on an elite, rare,
-  rare elite or boss as you change targets, iron otherwise.
-- [ ] Iron, Gold, Silver, Gold and silver, Ember and Off each restyle the
-  frames at once; it is greyed while Theme is Flat.
+- [ ] Appearance > Theme > **Aurochs**: no horns on the player frame or on an
+  ordinary target. Targeting an elite, rare, rare elite or boss puts gold,
+  silver, gold and silver or ember horns round the target frame at once, the
+  head on its outer side; an ordinary target takes them away.
+- [ ] The switches under Theme work at once: horns on the player frame
+  (iron), target, focus, and for ordinary units, elites, rares, rare elites
+  and bosses. **Horn frames** Iron, Gold, Silver, Gold and silver, Ember and
+  Off restyle them; everything is greyed while Theme is Flat.
 - [ ] A faint bull shows behind the settings Overview only, and never makes
   the module list hard to read. Other pages stay plain.
 - [ ] The bottom horn runs flat along the frame's bottom edge, clear of the
@@ -226,13 +225,14 @@ New libraries and textures: **restart the game client**.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
   they grow with the frame, never stretch, and past about 110 high stay that
   size, centred on the frame's outer edge.
-- [ ] Nameplates (AuroPlates on, Level and classification on): a 16 x 16 head
-  badge on the health bar's left end (a raid marker moves left of it), and
-  the level loses its + and R. Gold on elites, silver on rares,
-  silver with gold horns on rare elites, the crowned ember head on world and
-  raid bosses (??). Normal mobs and players have none. The target and focus
-  frames show the same badge after the level (on the portrait or in the
-  detail row) in place of +, R, R+ and B.
+- [ ] Nameplates (AuroPlates on, Level and classification on): elites,
+  rares, rare elites and bosses get a bull's head facing left on the health
+  bar's left end, its neck joining the bar (a raid marker moves left of it),
+  and the level loses its + and R. **Bull heads on nameplates** off brings
+  the marks back.
+- [ ] The target and focus frames show a badge (facing left) after the level
+  in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
+  back.
 - [ ] Back to **Flat**: every horn, badge and the bull are gone without a reload.
 
 ### Blizzard fonts (ENG-92)
