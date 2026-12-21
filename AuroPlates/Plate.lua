@@ -74,7 +74,7 @@ local function create(base)
     frame.nameText = text(top)
     frame.valueText = text(top)
     frame.levelText = text(top)
-    -- The Aurochs theme's head badge for elites, rares and bosses, left of the bar.
+    -- The Aurochs theme's head badge for elites, rares and bosses, beside the level.
     frame.badge = top:CreateTexture(nil, "OVERLAY")
     frame.badge:Hide()
     frame.titleText = text(top)
@@ -249,9 +249,12 @@ local function layout(frame)
     placeOutline(frame)
     local cast = frame.cast
     if cast and CastBar:IsEnabled(cast) then
+        -- In Aurochs the cast bar wears the same fine rim, both rims clear.
+        Theme:SetEdge(cast, aurochs, Theme.PLATE_EDGE_WIDTH)
+        local gap = px(CAST_GAP, frame) + Theme:EdgeRoom(frame) + Theme:EdgeRoom(cast)
         cast:ClearAllPoints()
-        cast:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -px(CAST_GAP, frame))
-        cast:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -px(CAST_GAP, frame))
+        cast:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -gap)
+        cast:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -gap)
     end
 end
 
@@ -300,8 +303,14 @@ local function arrange(frame)
         name:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, gap)
         name:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -reserve, gap)
     end
+    -- Health text: centred in Flat; at the bar's right end in Aurochs, under
+    -- the level, as the row above is laid out.
     frame.valueText:ClearAllPoints()
-    frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
+    if engine.Theme:EdgesOn() then
+        frame.valueText:SetPoint("RIGHT", frame.health, "RIGHT", -px(2, frame), 0)
+    else
+        frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
+    end
     frame.titleText:ClearAllPoints()
     frame.titleText:SetPoint("TOP", name, "BOTTOM", 0, -gap)
     frame.titleText:SetShown(nameOnly and frame.title ~= nil)

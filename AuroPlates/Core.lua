@@ -353,7 +353,7 @@ local settings = {
     { type = "header", label = "Indicators" },
     toggle("showLevelBadge", "Level and classification",
         "The level beside the name in its difficulty color: + elite, R rare, ?? boss. The Aurochs "
-            .. "theme shows a bull's-head badge left of the bar instead: gold elite, silver rare, both for rare elite, ember boss."),
+            .. "theme shows a bull's-head badge beside the level instead: gold elite, silver rare, both for rare elite, ember boss."),
     toggle("showQuestMarker", "Quest marker", "Marks units the client says are quest objectives."),
     toggle("showRaidTarget", "Raid markers", "The skull, cross and other raid markers above the plate."),
     toggle("showPrediction", "Health prediction",

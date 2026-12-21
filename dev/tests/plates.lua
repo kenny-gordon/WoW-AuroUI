@@ -643,6 +643,11 @@ assert(left[5] > 1 and left[5] == levelPoint[5], "name and level clear the rim, 
 -- Aurochs plates: 2 taller, a fine iron edge, the head sized to the text.
 assert(ogre.height == 12 and engine.Theme:GetEdge(ogre):IsShown(), "taller, with an iron edge")
 assert(ogre.badge.width <= 16, "about the text's height, not a plaque")
+-- The cast bar wears the same rim, both rims clear; health text at the right end.
+local castEdge = ogre.cast and engine.Theme:GetEdge(ogre.cast)
+assert(castEdge and castEdge:IsShown(), "the cast bar's rim")
+assert(ogre.cast.points[1][5] < -2 * engine.Theme:EdgeRoom(ogre), "the cast bar clears both rims")
+assert(ogre.valueText.points[1][1] == "RIGHT", "health text at the right end")
 -- The target in Aurochs: the iron turns gold, no white line on it.
 state.alias.target = "nameplate1"
 fire("PLAYER_TARGET_CHANGED")
