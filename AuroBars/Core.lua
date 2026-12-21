@@ -62,12 +62,12 @@ local defaults = {
     emptyAlpha = 50,
     -- Fading (Fade.lua): shared times in seconds.
     fadeIn = 0.2, fadeOut = 0.4, fadeDelay = 0.5,
-    -- The status bars (Status.lua): AuroBars owns the experience, reputation and honor bars.
-    -- Along AuroPanel's edge while AuroPanel is on (placement "panel"), else above the action bars.
+    -- The progress bars (Status.lua): experience, reputation and honor above the action bars.
+    -- They step aside while the Info Panel shows progress bars of its own (Aurochs).
     status = {
         enabled = true, xp = true, reputation = true, honor = true, rested = true, questXP = true,
         classColor = false,
-        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both", placement = "panel",
+        autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both",
         fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
         position = { point = "BOTTOM", x = 0, y = 24 },
     },
@@ -191,9 +191,6 @@ local function repair(saved)
         if key == "status" then
             if not isChoice(bars.STATUS_TEXT, cfg.text) then reset(cfg, "text", base.text, "status.text") end
             if not isChoice(bars.STATUS_FORMATS, cfg.format) then reset(cfg, "format", base.format, "status.format") end
-            if not isChoice(bars.STATUS_PLACEMENT, cfg.placement) then
-                reset(cfg, "placement", base.placement, "status.placement")
-            end
         end
         repairFade(cfg, base, key .. ".")
         if not engine.Layout:IsValidPosition(cfg.position) then
@@ -201,12 +198,8 @@ local function repair(saved)
             cfg.moved = false
         end
     end
-    -- AuroBars owns the status bars now (PNL-09), AuroPanel's strips are the fallback. Profiles
-    -- from before get them on, along AuroPanel while it is on. Once only: a choice made since sticks.
-    if not saved.statusOwned then
-        saved.statusOwned = true
-        saved.status.enabled, saved.status.placement = true, "panel"
-    end
+    -- The Info Panel shows its own progress bars now; the old "along AuroPanel" choice is gone.
+    saved.status.placement, saved.statusOwned = nil, nil
     -- The micro menu and bag bar use their own size (28) by default,
     -- not bar 1's. Profiles from before get that once; a choice made since sticks.
     if not saved.menuOwned then
@@ -321,7 +314,10 @@ local function addFade(add, cfg, disabled, offReason, actionBar)
               return pcall(SecureCmdOptionParse, value), "That condition could not be read."
           end,
           disabled = function() return disabled() or cfg().fade ~= "custom" end,
-          disabledReason = function() return disabled() and offReason or "Set Fade to Custom condition first." end })
+          disabledReason = function()
+              if not disabled() then return "Set Fade to Custom condition first." end
+              return type(offReason) == "function" and offReason() or offReason
+          end })
 end
 
 local function barChoices()
@@ -461,12 +457,20 @@ local function section(path, disabledFn, offReason)
     end
 end
 
-settings[#settings + 1] = { type = "header", label = "Status bars" }
-local function statusOff() return not db.status.enabled end
-local STATUS_OFF = "Turn on Show status bars first."
+settings[#settings + 1] = { type = "header", label = "Progress bars" }
+-- The module that shows the bars controls them: while the Info Panel shows its own, these wait.
+local VIA_PANEL = "The Info Panel shows the progress bars. Change them in Info Panel > Progress bars."
+local function statusOff() return bars.StatusViaPanel() or not db.status.enabled end
+local function statusReason()
+    if bars.StatusViaPanel() then return VIA_PANEL end
+    return "Turn on Show progress bars first."
+end
+local STATUS_OFF = statusReason
 local addStatus = section("status.", statusOff, STATUS_OFF)
-addStatus({ type = "toggle", key = "enabled", label = "Show status bars", disabled = never,
-    description = "Experience, reputation and honor. Blizzard's bars stay parked while these run." })
+addStatus({ type = "toggle", key = "enabled", label = "Show progress bars",
+    disabled = function() return bars.StatusViaPanel() end, disabledReason = VIA_PANEL,
+    description = "Experience, reputation and honor above the action bars. Blizzard's bars stay parked "
+        .. "while these run. While the Info Panel shows its progress bars, these step aside." })
 settings[#settings + 1] = { type = "subheader", label = "Bars shown" }
 addStatus({ type = "toggle", key = "xp", label = "Experience", description = "Below the level cap." })
 addStatus({ type = "toggle", key = "classColor", label = "Class-colored experience",
@@ -479,22 +483,19 @@ addStatus({ type = "toggle", key = "reputation", label = "Reputation",
     description = "The faction chosen to show on the experience bar in the reputation window." })
 addStatus({ type = "toggle", key = "autoWatch", label = "Follow your latest reputation",
     description = "Switches the watched faction as you gain reputation." })
-addStatus({ type = "toggle", key = "honor", label = "Honor (at the level cap)",
-    description = "Honor toward your next rank once experience is finished." })
-addStatus({ type = "select", key = "placement", label = "Place", choices = bars.STATUS_PLACEMENT,
-    description = "Along AuroPanel's inner edge, in place of its progress strips, while AuroPanel is on; "
-        .. "above the action bars otherwise. Aurochs only; Classic and Modern keep Blizzard's place." })
+addStatus({ type = "toggle", key = "honor", label = "Honor",
+    description = "Honor toward your next rank, once you reach the level cap." })
 settings[#settings + 1] = { type = "subheader", label = "Text and size" }
 addStatus({ type = "select", key = "text", label = "Text", choices = bars.STATUS_TEXT,
-    description = "When the numbers show on the bars." })
+    description = "When the numbers show on the bars. Hovering a bar always shows its full numbers." })
 addStatus({ type = "select", key = "format", label = "Text format", choices = bars.STATUS_FORMATS,
     description = "Current and maximum, percent, or what is left." })
 addStatus({ type = "range", key = "width", label = "Width", min = 0, max = 1200, step = 10,
     description = "0 follows bar 1's width." })
 addStatus({ type = "range", key = "height", label = "Bar height", min = 4, max = 30, step = 1,
-    description = "Each status bar's height." })
+    description = "How thick each progress bar is." })
 addStatus({ type = "range", key = "spacing", label = "Space between bars", min = 0, max = 10, step = 1, advanced = true,
-    description = "The gap between stacked status bars." })
+    description = "The gap between stacked progress bars." })
 addFade(addStatus, function() return db.status end, statusOff, STATUS_OFF)
 
 settings[#settings + 1] = { type = "header", label = "Micro menu, bags and totems" }
@@ -590,7 +591,7 @@ for _, entry in ipairs({
       description = "How far bar 1 sits above the bottom of the screen." },
 
     { type = "header", label = "Visibility" },
-    { type = "note", label = "Fading note", text = "Each bar, the status bars and the menus choose whether they "
+    { type = "note", label = "Fading note", text = "Each bar, the progress bars and the menus choose whether they "
         .. "fade in their own section. These timings apply to all of them." },
 }) do settings[#settings + 1] = entry end
 for _, spec in ipairs({
@@ -730,9 +731,9 @@ engine:On("EditModeChanged", function()
 end)
 -- The layout editor shows faded bars fully.
 engine:On("LayoutUnlocked", function() bars:RefreshFade() end)
--- AuroPanel turning on or off moves status bars placed along it (PNL-09).
+-- The Info Panel showing progress bars or not: these step aside or come back.
 engine:On("LayoutShared", function(name)
-    if name == "panelEdge" and bars.active and db and db.status.placement == "panel" then bars:Queue() end
+    if name == "panelProgress" and bars.active then bars:Queue() end
 end)
 -- Another layout: Classic and Modern use Blizzard's bar shapes, Aurochs brings the player's back.
 engine:On("LayoutPresetChanged", function()

@@ -607,6 +607,29 @@ assert(topOffset(cluster) == -29)
 strip.scripts.OnEnter(strip)
 assert(tooltipHas("Level 10") and tooltipHas("Rested: 100"))
 strip.scripts.OnLeave(strip)
+-- Finished quests: the tooltip says how many quests make up the experience waiting in them.
+-- Quests that give no experience are not counted.
+local questLog = {
+    { questID = 1, xp = 120 }, { questID = 2, xp = 80 }, { isHeader = true }, { questID = 3, xp = 0 },
+    { questID = 4, xp = 50, open = true },
+}
+env.C_QuestLog = {
+    GetNumQuestLogEntries = function() return #questLog end,
+    GetInfo = function(i) return questLog[i] end,
+    ReadyForTurnIn = function(id) return questLog[id >= 3 and id + 1 or id].open ~= true end,
+}
+env.GetQuestLogRewardXP = function(id) return questLog[id >= 3 and id + 1 or id].xp end
+fire("QUEST_LOG_UPDATE")
+strip.scripts.OnEnter(strip)
+assert(tooltipHas("2 quests to hand in: 200"), "the quest count with the experience")
+strip.scripts.OnLeave(strip)
+questLog[2].xp = 0
+fire("QUEST_LOG_UPDATE")
+strip.scripts.OnEnter(strip)
+assert(tooltipHas("1 quest to hand in: 120"), "one quest")
+strip.scripts.OnLeave(strip)
+env.C_QuestLog, env.GetQuestLogRewardXP = nil, nil
+fire("QUEST_LOG_UPDATE")
 -- PNL-10: purple by default, the class color on request; a new level flashes the strip.
 local xpStrip = panel.StripFrames().xp
 assert(near(xpStrip.bar.barColor[1], 0.58), "purple by default")
@@ -622,25 +645,24 @@ fire("PLAYER_LEVEL_UP")
 assert(strip.hidden and Layout:GetInset("TOP") == 24, "no XP strip at the level cap")
 state.level = 10
 fire("PLAYER_XP_UPDATE")
--- PNL-09: AuroBars' status bars along the panel replace the strips and count in the space.
-local edgeCalls = {}
-Layout:Publish("AuroBars", "progressEdge", { replaces = true, LayoutEdge = function(_, frame, edge, offset)
-    edgeCalls[#edgeCalls + 1] = { frame = frame, edge = edge, offset = offset }
-    return 12
-end })
-runTimers()
-local lastCall = edgeCalls[#edgeCalls]
-assert(lastCall and lastCall.frame == bar and lastCall.edge == "TOP" and lastCall.offset == 0, "the provider lays out")
-assert(strip.hidden and #panel:VisibleStrips() == 0, "the panel's own strips stay off")
-assert(Layout:GetInset("TOP") == 22 + 12 + 2, "the provider's height is part of the reserved space")
+-- The panel controls the bars it shows: panelProgress tells AuroBars to step aside while any is
+-- on (whether or not it has a reading), and its settings never wait for AuroBars.
+assert(Layout:GetShared("panelProgress") == true, "the panel shows progress bars")
 local stripToggle
 for _, entry in ipairs(engine.modules.AuroPanel.options.settings) do
     if entry.key == "stripXP" then stripToggle = entry end
 end
-assert(stripToggle.disabled() and stripToggle.disabledReason():find("AuroBars"), "the strip settings wait")
-Layout:Publish("AuroBars", "progressEdge", nil)
-runTimers()
-assert(not strip.hidden and Layout:GetInset("TOP") == 29 and not stripToggle.disabled(), "the strips are back")
+assert(not stripToggle.disabled, "the panel's own settings, never waiting for AuroBars")
+assert(panel.db.stripReputation and panel.db.stripHonor, "reputation and honor on by default too")
+set("stripReputation", false)
+set("stripHonor", false)
+assert(Layout:GetShared("panelProgress") == true, "experience is still on")
+set("stripXP", false)
+assert(Layout:GetShared("panelProgress") == nil, "none on: AuroBars' come back")
+set("stripReputation", true)
+assert(Layout:GetShared("panelProgress") == true)
+set("stripXP", true)
+set("stripReputation", false)
 set("stripXP", false)
 -- PNL-07: combat, Edit Mode and the bottom edge ------------------------------------------------
 

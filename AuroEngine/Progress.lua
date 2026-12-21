@@ -1,5 +1,5 @@
--- Progress readers (ENG-124): experience, reputation and honor, for
--- AuroBars' status bars now and AuroPanel's strips later (M10). Each reader
+-- Progress readers (ENG-124): experience, reputation and honor, for the
+-- progress bars of AuroBars (above the action bars) and AuroPanel (along the panel). Each reader
 -- returns a plain table or nil when there is nothing to show. Every client
 -- call is wrapped; a restricted or missing value reads as nothing.
 local _, engine = ...
@@ -38,30 +38,34 @@ function Progress:AtMaxLevel()
     return max ~= nil and self:Level() >= max
 end
 
--- Experience the quests ready to hand in would give.
+-- Experience the quests ready to hand in would give, and how many quests
+-- give it (quests that give no experience are not counted).
 function Progress:QuestXP()
     local log = C_QuestLog
-    if type(log) ~= "table" or type(GetQuestLogRewardXP) ~= "function" then return 0 end
-    local total = 0
+    if type(log) ~= "table" or type(GetQuestLogRewardXP) ~= "function" then return 0, 0 end
+    local total, count = 0, 0
     for i = 1, SafeNumber(call(log.GetNumQuestLogEntries), 0) do
         local info = call(log.GetInfo, i)
         local id = type(info) == "table" and engine.CanAccessTable(info) and not info.isHeader
             and SafeNumber(info.questID)
         if id and call(log.ReadyForTurnIn, id) == true then
-            total = total + SafeNumber(call(GetQuestLogRewardXP, id), 0)
+            local xp = SafeNumber(call(GetQuestLogRewardXP, id), 0)
+            if xp > 0 then total, count = total + xp, count + 1 end
         end
     end
-    return total
+    return total, count
 end
 
--- { current, max, rested, quest, level } below the level cap, while gaining.
+-- { current, max, rested, quest, quests, level } below the level cap, while gaining.
+-- quest is the experience waiting in finished quests, quests how many they are.
 function Progress:XP()
     if self:AtMaxLevel() or call(IsXPUserDisabled) == true then return nil end
     local current, max = SafeNumber(call(UnitXP, "player")), SafeNumber(call(UnitXPMax, "player"))
     if not current or not max or max <= 0 then return nil end
+    local quest, quests = self:QuestXP()
     return {
         kind = "xp", current = current, max = max, level = self:Level(),
-        rested = SafeNumber(call(GetXPExhaustion), 0), quest = self:QuestXP(),
+        rested = SafeNumber(call(GetXPExhaustion), 0), quest = quest, quests = quests,
     }
 end
 
@@ -160,6 +164,31 @@ function Progress:Format(data, style)
     local values = self:Number(data.current) .. " / " .. self:Number(data.max)
     if style == "value" then return values end
     return values .. " (" .. pct .. ")"
+end
+
+-- The lines a progress bar's tooltip shows: level, values, what is left, rested
+-- and quest experience (with how many quests) for experience; faction and
+-- standing for reputation. AuroBars and AuroPanel both use it.
+function Progress:Tooltip(tooltip, data)
+    if not (data and tooltip and tooltip.AddLine) then return end
+    if data.kind == "xp" then
+        tooltip:AddLine("Level " .. data.level, 1, 1, 1)
+        tooltip:AddLine(self:Format(data, "both"))
+        tooltip:AddLine(self:Format(data, "remaining"))
+        if data.rested > 0 then tooltip:AddLine("Rested: " .. self:Number(data.rested), 0.4, 0.6, 1) end
+        if data.quest > 0 then
+            local quests = SafeNumber(data.quests, 0)
+            local label = quests == 1 and "1 quest to hand in: " or quests .. " quests to hand in: "
+            tooltip:AddLine(label .. self:Number(data.quest), 1, 0.8, 0.3)
+        end
+    elseif data.kind == "reputation" then
+        tooltip:AddLine(data.name, 1, 1, 1)
+        tooltip:AddLine(data.standing, data.color[1], data.color[2], data.color[3])
+        tooltip:AddLine(self:Format(data, "both"))
+    else
+        tooltip:AddLine("Honor level " .. data.level, 1, 1, 1)
+        tooltip:AddLine(self:Format(data, "both"))
+    end
 end
 
 -- The earned-experience colour: AuroUI's purple, or the player's class colour

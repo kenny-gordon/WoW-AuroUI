@@ -1,6 +1,6 @@
 -- AuroPanel: settings, repair, commands and module registration (/auro panel).
 -- Readouts.lua has the readouts, Menus.lua the Addons and Menu readouts,
--- Feeds.lua other addons' data feeds, Strips.lua the progress strips and
+-- Feeds.lua other addons' data feeds, Strips.lua the progress bars and
 -- Bar.lua the panel itself.
 local addonName, panel = ...
 local engine = AuroEngine
@@ -37,11 +37,11 @@ local defaults = {
         ammo = true, shards = true, performance = true, clock = true, addons = false, menu = false,
     },
     feeds = {},
-    -- Strips: the experience strip on, 16 high, above the bar (Aurochs). AuroBars' own
-    -- status bars are off by default, so the two never double up.
-    stripXP = true, stripReputation = false, stripHonor = false, stripHeight = 16, stripText = "hover",
-    stripFormat = "both", stripRested = true, stripTooltip = true, stripAutoWatch = false, honorMaxLevelOnly = true,
-    stripClassColor = false,
+    -- Progress bars (Strips.lua): experience, reputation and honor (at the cap), 16 high, above
+    -- the bar (Aurochs). While any is on, AuroBars' bars above the action bars step aside.
+    stripXP = true, stripReputation = true, stripHonor = true, stripHeight = 16, stripText = "hover",
+    stripFormat = "both", stripRested = true, stripQuestXP = true, stripTooltip = true, stripAutoWatch = false,
+    honorMaxLevelOnly = true, stripClassColor = false,
 }
 panel.defaults = defaults
 
@@ -140,7 +140,7 @@ end
 
 local function noHonor() return type(UnitHonorMax) ~= "function" end
 
--- Sections follow the settings rules (dev/tests/menus.lua): General, Readouts, Progress strips, then Text.
+-- Sections follow the settings rules (dev/tests/menus.lua): General, Readouts, Progress bars, then Text.
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "select", key = "edge", label = "Screen edge", choices = EDGES,
@@ -175,34 +175,38 @@ for _, spec in ipairs(panel.readouts) do
 end
 
 local more = {
-    { type = "header", label = "Progress strips" },
-    setting({ type = "toggle", key = "stripXP", label = "Experience strip", apply = strips,
-      description = "A thin bar on the panel's inner edge. Classic and Modern use AuroBars' status bars instead; "
-          .. "if you turn those on in Aurochs too, turn one of them off." }),
+    { type = "header", label = "Progress bars" },
+    setting({ type = "toggle", key = "stripXP", label = "Experience", apply = strips,
+      description = "A thin bar along the panel's inner edge, below the level cap. While any of these is on, "
+          .. "the Info Panel shows the progress bars and Action Bars' own step aside. "
+          .. "Aurochs only: Classic and Modern show Action Bars' progress bars in Blizzard's place." }),
     setting({ type = "toggle", key = "stripClassColor", label = "Class-colored experience", apply = strips,
       description = "The experience you have earned takes your class color instead of purple.",
-      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
-    setting({ type = "toggle", key = "stripRested", label = "Rested and quest experience", apply = strips,
-      description = "The experience strip shades the rested bonus and experience from finished quests.",
-      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience strip first." }),
-    setting({ type = "toggle", key = "stripReputation", label = "Reputation strip", apply = strips,
-      description = "The faction watched in Blizzard's reputation window." }),
+      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience first." }),
+    setting({ type = "toggle", key = "stripRested", label = "Rested experience", apply = strips,
+      description = "A lighter band for the rested bonus on the experience bar.",
+      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience first." }),
+    setting({ type = "toggle", key = "stripQuestXP", label = "Quest experience", apply = strips,
+      description = "A band for the experience waiting in quests you can turn in.",
+      disabled = stripOff("stripXP"), disabledReason = "Turn on Experience first." }),
+    setting({ type = "toggle", key = "stripReputation", label = "Reputation", apply = strips,
+      description = "The faction chosen to show on the experience bar in the reputation window." }),
     setting({ type = "toggle", key = "stripAutoWatch", label = "Follow your latest reputation",
-      description = "The reputation strip switches to a faction as soon as you gain reputation with it.",
-      apply = strips, disabled = stripOff("stripReputation"), disabledReason = "Turn on Reputation strip first." }),
-    setting({ type = "toggle", key = "stripHonor", label = "Honor strip", apply = strips, hidden = noHonor,
-      description = "A strip for honor toward your next honor level." }),
+      description = "Switches the watched faction as you gain reputation.",
+      apply = strips, disabled = stripOff("stripReputation"), disabledReason = "Turn on Reputation first." }),
+    setting({ type = "toggle", key = "stripHonor", label = "Honor", apply = strips, hidden = noHonor,
+      description = "Honor toward your next rank." }),
     setting({ type = "toggle", key = "honorMaxLevelOnly", label = "Honor only at the level cap", apply = strips,
-      description = "The honor strip shows only once you reach the level cap.",
-      hidden = noHonor, disabled = stripOff("stripHonor"), disabledReason = "Turn on Honor strip first." }),
-    setting({ type = "range", key = "stripHeight", label = "Strip height", min = LIMITS.stripHeight[1],
-      max = LIMITS.stripHeight[2], step = 1, description = "How thick the progress strips are." }),
-    setting({ type = "select", key = "stripText", label = "Strip text", choices = STRIP_TEXT, apply = strips,
-      description = "Text on thin strips is hard to read; raise the strip height to read it comfortably." }),
-    setting({ type = "select", key = "stripFormat", label = "Strip text format", choices = STRIP_FORMATS,
-      apply = strips, description = "How the strip text writes progress: values, percent, both, or what is left." }),
-    setting({ type = "toggle", key = "stripTooltip", label = "Strip tooltips", apply = strips,
-      description = "Hovering a strip shows its full numbers." }),
+      description = "The honor bar shows only once you reach the level cap.",
+      hidden = noHonor, disabled = stripOff("stripHonor"), disabledReason = "Turn on Honor first." }),
+    setting({ type = "select", key = "stripText", label = "Text", choices = STRIP_TEXT, apply = strips,
+      description = "When the numbers show on the bars. Thin bars are hard to read: raise Bar height to read them." }),
+    setting({ type = "select", key = "stripFormat", label = "Text format", choices = STRIP_FORMATS,
+      apply = strips, description = "Current and maximum, percent, or what is left." }),
+    setting({ type = "range", key = "stripHeight", label = "Bar height", min = LIMITS.stripHeight[1],
+      max = LIMITS.stripHeight[2], step = 1, description = "How thick each progress bar is." }),
+    setting({ type = "toggle", key = "stripTooltip", label = "Tooltips", apply = strips,
+      description = "Hovering a bar shows its full numbers, rested experience and the quests ready to hand in." }),
     { type = "header", label = "Text" },
     setting({ type = "range", key = "fontSize", label = "Font size", min = LIMITS.fontSize[1],
       max = LIMITS.fontSize[2], step = 1,
@@ -217,20 +221,7 @@ local more = {
     setting({ type = "toggle", key = "clock24", label = "24-hour clock",
       description = "15:30 instead of 3:30 PM." }),
 }
--- PNL-09: while AuroBars' status bars run along the panel, the strip settings wait.
-local VIA_BARS = "AuroBars shows its status bars along the panel. Change them in AuroBars."
-local function viaBars() return panel:EdgeProvider() ~= nil and not engine.Layout:IsBlizzard() end
-for _, entry in ipairs(more) do
-    if entry.key and (entry.key:match("^strip") or entry.key == "honorMaxLevelOnly") then
-        local disabled, reason = entry.disabled, entry.disabledReason
-        entry.disabled = function() return viaBars() or (disabled and disabled() or false) end
-        entry.disabledReason = function()
-            if viaBars() then return VIA_BARS end
-            return type(reason) == "function" and reason() or reason
-        end
-    end
-    settings[#settings + 1] = entry
-end
+for _, entry in ipairs(more) do settings[#settings + 1] = entry end
 
 -- Module ----------------------------------------------------------------------------------------
 
@@ -270,14 +261,14 @@ end
 
 -- Engine events outlive the module; they act only while it is on.
 engine:On("LayoutShared", function(name)
-    if panel.active and (name == "minimapAddons" or name == "progressEdge") then panel:Layout() end
+    if panel.active and name == "minimapAddons" then panel:Layout() end
 end)
 engine:On("EditModeChanged", function()
     if panel.active then panel:Layout() end
 end)
 -- A layout puts the panel on its edge: the top in Classic and Modern, where
 -- Blizzard's action bars hold the bottom, the bottom in Aurochs. Classic and
--- Modern also turn the strips off (AuroBars' status bars take over).
+-- Modern also turn the progress bars off (AuroBars' take over in Blizzard's place).
 engine:On("LayoutPresetChanged", function(name)
     if db then db.edge = engine.Layout:IsBlizzard(name) and "TOP" or "BOTTOM" end
     if panel.active then
