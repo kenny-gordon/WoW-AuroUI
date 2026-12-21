@@ -207,6 +207,9 @@ New libraries and textures: **restart the game client**.
 
 ### Aurochs theme (experimental)
 
+- [ ] `/auro` and the minimap button open on the Overview, AuroUI's landing:
+  the bull, "Welcome to AuroUI", a line on the name, then the modules, even
+  if another page was open last time.
 - [ ] The bull's head shows on the minimap button, in the addon compartment,
   the addon list, the settings title bar and the welcome window, sharp and
   with no magenta or dark fringe.

@@ -104,17 +104,26 @@ def badges():
 
 
 def plate_head(canvas, m):
-    """The head and the top of its neck from a horn frame, turned to face
-    left, the neck cut flush with the right edge (where the bar starts)."""
+    """The head from a horn frame, turned to face left and squared up tight,
+    for the left end of a nameplate's bar. The neck below the chin fades out."""
     top, right = m["top"], m["right"]
-    crop = canvas[max(0, top - 30):top + 100, right - 6:right + 94].astype(np.float32)
+    crop = canvas[max(0, top - 30):top + 90, right - 6:right + 94].astype(np.float32)
     # The top horn's base, behind the head where the frame turns the corner.
     crop[:38, :20, 3] = 0
     crop[:6, :, 3] = 0
+    height = crop.shape[0]
+    rows = np.arange(height, dtype=np.float32)
+    t = np.clip((height - rows) / 14, 0, 1)
+    crop[..., 3] *= (t * t * (3 - 2 * t))[:, None]
     crop = crop[:, ::-1]
+    solid = crop[..., 3] > 8
+    ys, xs = np.nonzero(solid)
+    crop = crop[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     height, width = crop.shape[:2]
-    square = np.zeros((height, height, 4), np.float32)
-    square[:, height - width:] = crop
+    side = max(height, width)
+    square = np.zeros((side, side, 4), np.float32)
+    y0 = (side - height) // 2
+    square[y0:y0 + height, side - width:] = crop  # flush right, against the bar
     return resize(square, (64, 64))
 
 

@@ -11,6 +11,8 @@ come from this file.
 - **Appearance**
   - AuroUI has its own icon, a bull's head, on the minimap button, the
     settings title and the welcome window.
+  - `/auro` and the minimap button open on the Overview, a landing page
+    with the bull and a line on where the name comes from.
   - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
     frames round elite, rare and boss targets (configurable per frame and
     unit kind), bull's heads on their nameplates, badges on unit frames, and

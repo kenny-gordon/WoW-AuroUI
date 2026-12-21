@@ -244,11 +244,13 @@ local function arrange(frame)
     frame.levelText:ClearAllPoints()
     frame.levelText:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
     frame.levelText:SetShown(frame.levelShown)
-    local badge, size = frame.badge, px(engine.Theme.PLATE_HEAD_SIZE, frame)
+    -- The head faces left, sized to the bar, centred on it and tucked a
+    -- little over its left end, so it reads as the bar's cap.
+    local badge = frame.badge
+    local size = math.max(16, math.min(engine.Theme.PLATE_HEAD_SIZE, (frame.height or 10) * 2.4))
     badge:ClearAllPoints()
     badge:SetSize(size, size)
-    -- The head faces left, its neck joining the bar's left end.
-    badge:SetPoint("RIGHT", frame.health, "LEFT", px(1, frame), 0)
+    badge:SetPoint("RIGHT", frame, "LEFT", size * 0.15, 0)
     local badgeShown = frame.badgeShown and not nameOnly
     badge:SetShown(badgeShown)
     frame.valueText:ClearAllPoints()

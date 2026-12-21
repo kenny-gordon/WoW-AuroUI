@@ -67,7 +67,7 @@ Theme.PLATE_HEADS = {
     rareelite = MEDIA .. "PlateMixed",
     worldboss = MEDIA .. "PlateEmber",
 }
-Theme.PLATE_HEAD_SIZE = 20
+Theme.PLATE_HEAD_SIZE = 28   -- at most; nameplates size it to their bar
 
 Appearance.choices.theme = {
     { value = "flat", label = "Flat" },

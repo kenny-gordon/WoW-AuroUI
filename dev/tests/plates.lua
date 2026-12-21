@@ -626,7 +626,8 @@ fire("UNIT_LEVEL", "nameplate1")
 assert(ogre.badge.hidden, "no badge in Flat")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
 assert(ogre.levelText.text == "62" and not ogre.badge.hidden and ogre.badge.texture:find("PlateGold$"), "elite: gold")
-assert(ogre.badge.points[1][1] == "RIGHT" and ogre.badge.points[1][2] == ogre.health, "on the bar's left end")
+assert(ogre.badge.points[1][1] == "RIGHT" and ogre.badge.points[1][2] == ogre and ogre.badge.points[1][3] == "LEFT"
+    and ogre.badge.points[1][5] == 0, "on the bar's left end, centred on it")
 for classification, file in pairs({ rare = "PlateSilver$", rareelite = "PlateMixed$", worldboss = "PlateEmber$" }) do
     units.nameplate1.classification = classification
     fire("UNIT_CLASSIFICATION_CHANGED", "nameplate1")

@@ -134,7 +134,7 @@ SlashCmdList.AUROENGINE = function(message)
         return
     end
     if command == "" or command == "options" then
-        engine:ToggleOptions()
+        engine:ToggleOptionsHome()
     elseif command == "welcome" then
         engine.Welcome:Show()
     elseif command == "layout" and rest ~= "" then

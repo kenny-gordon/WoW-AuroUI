@@ -27,7 +27,7 @@ local function toggleLayout()
 end
 
 local function onClick(_, button)
-    if button == "RightButton" then toggleLayout() else engine:ToggleOptions() end
+    if button == "RightButton" then toggleLayout() else engine:ToggleOptionsHome() end
 end
 
 local function describe(tooltip)

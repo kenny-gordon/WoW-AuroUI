@@ -572,19 +572,34 @@ local function restorePosition(frame)
     end
 end
 
+-- The landing's two lines, under its title.
+local LANDING_TEXT = "A set of modules that each restyle one part of the interface. Tick the ones you want below, "
+    .. "or pick a page on the left.\nWhy Auro? AuroUI is named for the aurochs, the great wild ox in its art."
+
 local function createOverview(frame)
     local overview = CreateFrame("Frame", nil, frame)
     -- The Aurochs theme's faint bull, behind the module list.
     frame.backdrop = engine.Theme:AddBackdrop(overview)
-    local title = UI.Text(overview, "Overview", "title", "accent")
-    title:SetPoint("TOPLEFT")
+    -- The landing: AuroUI's bull, what AuroUI is, and where its name comes from.
+    frame.landingLogo = overview:CreateTexture(nil, "ARTWORK")
+    frame.landingLogo:SetTexture(engine.Theme.LOGO)
+    frame.landingLogo:SetSize(56, 56)
+    frame.landingLogo:SetPoint("TOPLEFT")
+    local title = UI.Text(overview, "Welcome to AuroUI", "title", "accent")
+    title:SetPoint("TOPLEFT", frame.landingLogo, "TOPRIGHT", 12, -2)
+    frame.landingTitle = title
+    frame.landingText = UI.Text(overview, LANDING_TEXT, "body", "muted")
+    frame.landingText:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    frame.landingText:SetPoint("RIGHT", overview, "RIGHT", -140, 0)
+    frame.landingText:SetJustifyH("LEFT")
+    frame.landingText:SetWordWrap(true)
     -- The profile in use, and the way to the Profiles page (new, copy, delete, share).
     frame.manageProfiles = UI.Button(overview, "Manage profiles", 130, 22, function()
         engine:SelectOptionsPage("Profiles")
     end)
-    frame.manageProfiles:SetPoint("TOPRIGHT", 0, -30)
+    frame.manageProfiles:SetPoint("TOPRIGHT", 0, -64)
     frame.profile = UI.Text(overview, "", "label")
-    frame.profile:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -14)
+    frame.profile:SetPoint("TOPLEFT", frame.landingLogo, "BOTTOMLEFT", 0, -12)
     frame.profile:SetPoint("RIGHT", frame.manageProfiles, "LEFT", -126, 0)
     frame.profile:SetWordWrap(false)
     frame.pending = UI.Text(overview, "", "body", "muted")
@@ -769,6 +784,15 @@ end
 function engine:RestoreOptions()
     if restoreBar then restoreBar:Hide() end
     if window then window:Show() end
+end
+
+-- /auro and the minimap button: the window opens on the landing (the
+-- Overview), or closes when it is open.
+function engine:ToggleOptionsHome()
+    if not (window and window:IsShown()) and not (restoreBar and restoreBar:IsShown()) then
+        self:SelectOptionsPage(nil)
+    end
+    self:ToggleOptions()
 end
 
 -- Shows or hides the window; open = true only shows it.

@@ -486,4 +486,14 @@ for _, name in ipairs(env.UISpecialFrames) do
     if name == "AuroEngineOptions" then listed = listed + 1 end
 end
 assert(frame:IsShown() and listed == 1)
+
+-- /auro and the minimap button open on the landing: the Overview, with the
+-- bull and the line on AuroUI's name; a page link (a module's) opens its page.
+engine:SelectOptionsPage("Example")
+frame:Hide()
+engine:ToggleOptionsHome()
+assert(frame:IsShown() and frame.overview:IsShown() and not frame.page:IsShown() and frame.crumb.text == "Overview")
+assert(frame.landingLogo.texture == engine.Theme.LOGO and frame.landingText.text:find("aurochs", 1, true))
+engine:ToggleOptionsHome()
+assert(not frame:IsShown(), "it closes an open window")
 print("AuroEngine: options window, navigation, settings rows, footer and profile controls passed")
