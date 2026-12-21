@@ -263,29 +263,43 @@ local function arrange(frame)
     frame.valueText:SetShown(not nameOnly and plates.db.healthFormat ~= "none")
     if nameOnly then frame.hover:Hide() end
     name:ClearAllPoints()
-    local gap = px(1, frame)
-    if nameOnly then
-        name:SetPoint("CENTER", frame, "CENTER", 0, 0)
-    else
-        -- As Blizzard's: the full name centred above the bar, free to pass its ends.
-        name:SetPoint("BOTTOM", frame, "TOP", 0, gap)
-    end
-    frame.levelText:ClearAllPoints()
-    frame.levelText:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
-    frame.levelText:SetShown(frame.levelShown)
-    -- The head is an emblem astride the bar's left end, as other nameplate
-    -- addons pin their elite and rare icons to the bar's corner: centred on
-    -- the end, a little taller than the bar so it reads at a glance without
-    -- dwarfing it, on whole screen pixels so the small art stays sharp.
-    local badge = frame.badge
-    local Theme = engine.Theme
-    local size = math.max(14, math.min(Theme.PLATE_HEAD_SIZE, (frame.height or 10) + 6))
-    size = engine.Pixel:Snap(size, frame)
+    -- Text clears the Aurochs rim.
+    local gap = px(1, frame) + engine.Theme:EdgeRoom(frame)
+    local level, badge = frame.levelText, frame.badge
+    level:ClearAllPoints()
     badge:ClearAllPoints()
-    badge:SetSize(size, size)
-    badge:SetPoint("CENTER", frame, "LEFT", 0, 0)
-    local badgeShown = frame.badgeShown and not nameOnly
+    local levelShown, badgeShown = frame.levelShown, frame.badgeShown and not nameOnly
+    level:SetShown(levelShown)
     badge:SetShown(badgeShown)
+    if nameOnly then
+        name:SetJustifyH("CENTER")
+        name:SetPoint("CENTER", frame, "CENTER", 0, 0)
+    elseif not engine.Theme:EdgesOn() then
+        -- Flat, as Blizzard's: the full name centred above the bar, free to
+        -- pass its ends, the level after it.
+        name:SetJustifyH("CENTER")
+        name:SetPoint("BOTTOM", frame, "TOP", 0, gap)
+        level:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", px(3, frame), 0)
+    else
+        -- Aurochs: one row above the bar, as most nameplate addons lay it out: the
+        -- name from the bar's left end, cut short before the level; the
+        -- level and the Aurochs head (in place of + and R) at the right end.
+        local reserve = 0
+        if badgeShown then
+            local size = Pixel:Snap(math.min(engine.Theme.PLATE_HEAD_SIZE, (plates.db.nameFontSize + 4) * frame.size),
+                frame)
+            badge:SetSize(size, size)
+            badge:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, gap - px(2, frame))
+            reserve = size + px(2, frame)
+        end
+        if levelShown then
+            level:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -reserve, gap)
+            reserve = reserve + SafeNumber(level:GetStringWidth(), 0) + px(4, frame)
+        end
+        name:SetJustifyH("LEFT")
+        name:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, gap)
+        name:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -reserve, gap)
+    end
     frame.valueText:ClearAllPoints()
     frame.valueText:SetPoint("CENTER", frame.health, "CENTER", 0, 0)
     frame.titleText:ClearAllPoints()
@@ -301,7 +315,7 @@ local function arrange(frame)
     else
         local size = math.min(20, frame.height + 6)
         marker:SetSize(size, size)
-        marker:SetPoint("RIGHT", badgeShown and badge or frame, "LEFT", -px(3, frame), 0)
+        marker:SetPoint("RIGHT", frame, "LEFT", -px(3, frame), 0)
     end
     frame.quest:ClearAllPoints()
     frame.quest:SetSize(12, 12)

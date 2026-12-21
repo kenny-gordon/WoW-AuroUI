@@ -629,11 +629,20 @@ fire("UNIT_LEVEL", "nameplate1")
 assert(ogre.badge.hidden, "no badge in Flat")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
 assert(ogre.levelText.text == "62" and not ogre.badge.hidden and ogre.badge.texture:find("PlateGold$"), "elite: gold")
-assert(ogre.badge.points[1][1] == "CENTER" and ogre.badge.points[1][2] == ogre and ogre.badge.points[1][3] == "LEFT"
-    and ogre.badge.points[1][4] == 0 and ogre.badge.points[1][5] == 0, "astride the bar's left end")
--- Aurochs plates: 2 taller, a fine iron edge, the head sized to the bar.
+-- One row above the bar: the name from the left end, the level and the head
+-- at the right end, the name stopping short of them.
+local headPoint, levelPoint = ogre.badge.points[1], ogre.levelText.points[1]
+assert(headPoint[1] == "BOTTOMRIGHT" and headPoint[2] == ogre and headPoint[3] == "TOPRIGHT" and headPoint[4] == 0,
+    "the head at the bar's right end")
+assert(levelPoint[1] == "BOTTOMRIGHT" and levelPoint[3] == "TOPRIGHT" and levelPoint[4] < -ogre.badge.width,
+    "the level left of the head")
+local left, right = ogre.nameText.points[1], ogre.nameText.points[2]
+assert(left[1] == "BOTTOMLEFT" and left[3] == "TOPLEFT" and left[4] == 0 and right[1] == "BOTTOMRIGHT"
+    and right[4] < levelPoint[4] - #ogre.levelText.text * 6, "the name stops short of the level")
+assert(left[5] > 1 and left[5] == levelPoint[5], "name and level clear the rim, on one line")
+-- Aurochs plates: 2 taller, a fine iron edge, the head sized to the text.
 assert(ogre.height == 12 and engine.Theme:GetEdge(ogre):IsShown(), "taller, with an iron edge")
-assert(ogre.badge.width <= ogre.height + 7, "a little taller than the bar, not a plaque")
+assert(ogre.badge.width <= 16, "about the text's height, not a plaque")
 -- The target in Aurochs: the iron turns gold, no white line on it.
 state.alias.target = "nameplate1"
 fire("PLAYER_TARGET_CHANGED")
