@@ -66,6 +66,8 @@ come from this file.
 
 ### Fixed
 
+- Progress bars: the reputation and honor bars showed no fill (only the
+  experience bar did), on the Info Panel and above the action bars.
 - Bags: opening the bank no longer shows "AuroBags has been blocked
   from an action only available to the Blizzard UI". The bags window now
   opens a moment after Blizzard's bank instead of during it, so the bank's

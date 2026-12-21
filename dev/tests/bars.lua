@@ -752,6 +752,10 @@ regen()
 local status = env.AuroBarsStatus
 local shownStatus = bars:VisibleStatus()
 assert(#shownStatus == 2 and shownStatus[1] == "xp" and shownStatus[2] == "reputation")
+-- Every row's fill is anchored to its row, not only experience's (which also has rested and quest bands).
+for _, kind in ipairs(shownStatus) do
+    assert(#bars.StatusRows()[kind].bar.points == 2, kind .. "'s fill has a size")
+end
 assert(status:IsShown() and status.width == 476 and status.height == 10 + 2 + 10, "bar 1's width, two rows")
 assert(at("status").y == 24 + 168 + 36 + 30 + 6, "above the pet bar")
 assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30 + 6 + 22), "AuroFrames sits above them")

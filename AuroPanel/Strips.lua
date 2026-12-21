@@ -142,7 +142,7 @@ function panel:LayoutStrips()
             frame:SetPoint("BOTTOMRIGHT", self.frame, "TOPRIGHT", 0, offset)
         end
         frame:SetHeight(height)
-        for _, bar in ipairs({ strip.rested, strip.quest, strip.bar }) do
+        for _, bar in ipairs({ strip.bar, strip.rested, strip.quest }) do
             bar:ClearAllPoints()
             bar:SetPoint("TOPLEFT", frame, "TOPLEFT", px, -px)
             bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
