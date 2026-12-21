@@ -1,6 +1,6 @@
 -- AuroMaps info: the zone text (colored by PvP status; it opens the world
 -- map, as Blizzard's zone button does), coordinates, the instance difficulty
--- badge. Forever has no difficulty frame of its own, so the
+-- badge. Header.lua places the zone text and badge. Forever has no difficulty frame of its own, so the
 -- badge is the only one.
 local _, maps = ...
 local engine = AuroEngine
@@ -72,6 +72,7 @@ function maps:UpdateZone()
 end
 
 local function setupZone()
+    -- Placed on the map or its header strip by maps:PlaceZone.
     local zone = label("TOP", -3, "Button")
     zone:RegisterForClicks("LeftButtonUp")
     zone:SetScript("OnClick", function()
@@ -196,7 +197,6 @@ local function setupDifficulty()
     local badge = CreateFrame("Frame", nil, map)
     maps.handle:SetAppearanceOwner(badge)
     badge:SetSize(24, 16)
-    badge:SetPoint("TOPLEFT", map, "TOPLEFT", 3, -3)
     badge:SetFrameLevel(maps.Number(map, "GetFrameLevel", 1) + 5)
     Skin:Flat(badge, "window", "border")
     badge.text = UI.Text(badge, "", "small")
@@ -221,6 +221,7 @@ function maps:SetupInfo()
     self.zone = setupZone()
     self.coords = label("BOTTOM", 3)
     self.difficulty = setupDifficulty()
+    self:PlaceZone()
     maps.HookScript(maps.Map(), "OnShow", "coords", function() maps:ScheduleCoords() end)
 end
 

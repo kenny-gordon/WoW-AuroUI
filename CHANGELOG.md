@@ -43,6 +43,12 @@ come from this file.
 
 ### Changed
 
+- **Minimap**: the zone name and the corner icons (tracking, calendar,
+  addon menu, addon buttons) sit on a thin dark **Header strip** above the
+  map, so quest pins no longer cover them. It is on by default; turn it off
+  to put them back inside the map's top edge. A new **Show buttons on
+  mouseover** option hides the icons until you point at the map. The zone
+  name no longer runs under the icons.
 - The Info Panel controls the progress bars it shows (experience,
   reputation, honor). While any is on, Action Bars' progress bars above the
   action bars step aside and their settings point to the Info Panel. Both

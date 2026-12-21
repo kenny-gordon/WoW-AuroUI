@@ -12,8 +12,9 @@ changed. AuroUI is built for **WoW: Forever** (client 1.60, interface
   client that copies Forever's combat lockdown and restricted values. They
   catch a lot, but a mock is not the game.
 - **Mostly unconfirmed in game.** Only AuroClick and AuroMaps have been
-  checked through their full in-game list. Everything else has had at most a
-  spot check. Expect bugs.
+  checked through their full in-game list (AuroMaps' new header strip still
+  waits for its check). Everything else has had at most a spot check.
+  Expect bugs.
 - **Forever only.** AuroUI assumes Forever's restricted values, secure
   templates and two talent groups. It is not built or tested for Retail,
   Classic Era or other clients.
@@ -34,7 +35,7 @@ build from `/auro probe` beside a tick.
 | AuroBars | 2 of 46 | Unconfirmed |
 | AuroTips | 3 of 14 | Unconfirmed |
 | AuroClick | 16 of 16 | Confirmed |
-| AuroMaps | 20 of 20 | Confirmed |
+| AuroMaps | 20 of 22 | New header strip checks pending |
 | AuroPanel | 1 of 19 | Unconfirmed |
 | AuroChat | 1 of 18 | Unconfirmed |
 | AuroBags | 1 of 27 | Unconfirmed |

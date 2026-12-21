@@ -41,8 +41,9 @@ function maps:PlaceToggle()
     local frame = compartment()
     local beside = self.compartmentSkinned and frame and frame:IsShown() or false
     toggle:ClearAllPoints()
-    toggle:SetPoint("TOPRIGHT", maps.Map(), "TOPRIGHT",
+    toggle:SetPoint("TOPRIGHT", maps.HeaderAnchor(), "TOPRIGHT",
         -(maps.ICON_INSET + (beside and (maps.ICON_SIZE + maps.ICON_GAP) or 0)), -maps.ICON_INSET)
+    self:PlaceZone()
 end
 
 -- Skin ------------------------------------------------------------------------------------------
@@ -75,7 +76,7 @@ end
 local function place(frame)
     placing = true
     Try(frame, "ClearAllPoints")
-    Try(frame, "SetPoint", "TOPRIGHT", maps.Map(), "TOPRIGHT", -maps.ICON_INSET, -maps.ICON_INSET)
+    Try(frame, "SetPoint", "TOPRIGHT", maps.HeaderAnchor(), "TOPRIGHT", -maps.ICON_INSET, -maps.ICON_INSET)
     placing = nil
 end
 
@@ -118,11 +119,14 @@ local function hook(frame)
     end)
     maps.HookScript(frame, "OnEnter", "compartmentEnter", function(self)
         if not maps.compartmentSkinned then return end
+        maps:WakeHover()
         paint(self, true)
         showTooltip(self)
     end)
     maps.HookScript(frame, "OnLeave", "compartmentLeave", function(self)
-        if maps.compartmentSkinned then paint(self, false) end
+        if not maps.compartmentSkinned then return end
+        maps:LeaveHover()
+        paint(self, false)
     end)
     maps.HookScript(frame, "OnShow", "compartmentShow", function() maps:PlaceToggle() end)
     maps.HookScript(frame, "OnHide", "compartmentHide", function() maps:PlaceToggle() end)
@@ -183,6 +187,8 @@ local function unskin(frame)
     maps.compartmentSkinned = nil
     local saved = native
     native = nil
+    -- Buttons on mouseover may have faded it.
+    Try(frame, "SetAlpha", 1)
     Skin:SetSurfaceShown(frame, false)
     for region, alpha in pairs(saved.alphas) do Try(region, "SetAlpha", alpha) end
     local text = textOf(frame)

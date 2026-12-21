@@ -822,6 +822,16 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   Blizzard's position. LibDBIcon buttons circle the round edge again.
 - [x] Taint: after a session with AuroMaps on (combat, Edit Mode, a
   dungeon), `/auro logs` and BugSack show nothing blamed on AuroUI.
+- [ ] Header strip (on by default, 2026-12-21): a thin dark strip sits on
+  top of the map with the zone name in the middle, the tracking and calendar
+  icons on the left and the addon menu and drawer icons on the right. Quest
+  pins near the map's top edge no longer cover them, and a long zone name
+  stops short of the icons. `/auro unlock`: the mover covers the map and
+  the strip, and the strip stays on screen in the top-right corner. Turn it
+  off: everything goes back inside the map's top edge.
+- [ ] Show buttons on mouseover: the four icons are hidden; pointing at the
+  map or the strip shows them, and they go again shortly after the pointer
+  leaves (not while the drawer is open). The zone name stays.
 
 ## M10: AuroPanel
 
