@@ -31,6 +31,7 @@ UnitFrame.PORTRAIT_CROP = 0.15
 -- Blizzard's portraits are round; the square inside the circle shows no edge.
 function UnitFrame:UpdatePortrait(frame)
     local portrait = frame.portrait
+    if engine.Theme then engine.Theme:UpdateBorder(frame) end
     if not portrait or not option(frame, "showPortrait") then return end
     local ok, result = pcall(SetPortraitTexture, portrait, frame.unit)
     if not ok or result == false then

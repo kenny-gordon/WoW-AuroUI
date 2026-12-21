@@ -112,6 +112,8 @@ with an Appearance section can use the suite's look or their own.
   bull's head on the bar's left end in place of + and R.
 - **Badges on unit frames**: a bull badge after the level in place of +, R,
   R+ and B.
+- **Portrait borders**: a thin border round portraits in the unit's metal
+  (iron for ordinary units), where no horns frame them.
 - A faint bull behind the settings Overview.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one

@@ -229,14 +229,18 @@ New libraries and textures: **restart the game client**.
   they grow with the frame, never stretch, and past about 145 high stay that
   size, centred on the frame's outer edge.
 - [ ] Nameplates (AuroPlates on, Level and classification on): elites,
-  rares, rare elites and bosses get a bull's head facing left on the health
-  bar's left end, its neck joining the bar (a raid marker moves left of it),
+  rares, rare elites and bosses get a bull's head on a plate, facing left,
+  the plate's flat edge flush against the health bar's left end (a raid marker moves left of it),
   and the level loses its + and R. **Bull heads on nameplates** off brings
   the marks back.
 - [ ] The target and focus frames show a square badge after the level
   in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
   back.
-- [ ] Back to **Flat**: every horn, badge and the bull are gone without a reload.
+- [ ] Portraits without horns (the player, an ordinary target, party frames
+  with portraits) get a thin iron border hugging the portrait; an elite
+  target swaps its border for gold horns. **Portrait borders** off removes
+  them.
+- [ ] Back to **Flat**: every horn, badge, border and the bull are gone without a reload.
 
 ### Blizzard fonts (ENG-92)
 

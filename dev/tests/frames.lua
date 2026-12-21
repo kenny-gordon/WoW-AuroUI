@@ -303,11 +303,20 @@ assert(Theme:GetHorns(player) == nil or not Theme:GetHorns(player):IsShown(), "n
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
 assert(not (Theme:GetHorns(player) and Theme:GetHorns(player):IsShown()), "the player frame: off by default")
 assert(not (Theme:GetHorns(target) and Theme:GetHorns(target):IsShown()), "an ordinary target: none")
+-- Portraits without horns get a thin border in the unit's metal instead.
+local function border(frame)
+    local texture = Theme:GetBorder(frame)
+    return texture and not texture.hidden and texture.texture:match("Border(%a+)$") or nil
+end
+assert(border(player) == "Iron" and border(target) == "Iron", "ordinary units: iron borders")
+assert(engine.Appearance:Set(nil, "portraitBorders", false) and not border(player) and not border(target))
+assert(engine.Appearance:Set(nil, "portraitBorders", true) and border(player) == "Iron")
 local classify = env.UnitClassification
 env.UnitClassification = function(unit) return unit == "target" and "rareelite" or "normal" end
 UnitFrame:Update(target)
 assert(Theme:GetHorns(target):IsShown() and Theme:GetHorns(target).color == "mixed", "follows the target's kind")
 assert(Theme:GetHorns(target).side == "RIGHT")
+assert(not border(target), "horns frame it: no border")
 assert(engine.Appearance:Set(nil, "hornPlayer", true))
 assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(player).color == "iron")
 assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
@@ -317,6 +326,7 @@ assert(not Theme:GetHorns(target):IsShown())
 assert(engine.Appearance:Set(nil, "hornPlayer", false))
 assert(engine.Appearance:Set(nil, "hornPlayer", true))
 assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player):IsShown())
+assert(not border(player) and not border(target), "no borders in Flat")
 
 -- Health text formats. Missing is the default; full health shows nothing.
 assert(player.health.value == 40 and player.health.maximum == 100)

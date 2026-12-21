@@ -68,6 +68,9 @@ local SPECS = {
     badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
         description = "The target, focus and other unit frames show a bull badge after the level in place of +, R, "
             .. "R+ and B." },
+    portraitBorders = { type = "toggle", label = "Portrait borders",
+        description = "A thin border round unit frame portraits in the unit's metal: iron for ordinary units, gold, "
+            .. "silver or ember for elites, rares and bosses. Not where horns already frame it." },
     opacity = { type = "range", label = "Surface opacity", min = Appearance.MIN_OPACITY, max = 1, step = 0.05,
         format = percent,
         description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged; the settings window "
@@ -82,7 +85,8 @@ local SECTIONS = {
 }
 -- Suite-wide only: modules have no theme of their own.
 local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
-    "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames" } }
+    "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
+    "portraitBorders" } }
 local THEME_KEYS = {}
 for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 

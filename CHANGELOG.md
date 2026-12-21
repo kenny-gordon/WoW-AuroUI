@@ -15,8 +15,8 @@ come from this file.
     with the bull and a line on where the name comes from.
   - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
     frames round elite, rare and boss targets (configurable per frame and
-    unit kind), bull's heads on their nameplates, badges on unit frames, and
-    a faint bull behind the settings Overview.
+    unit kind), bull's heads on their nameplates, badges on unit frames,
+    metal borders on portraits without horns, and a faint bull behind the settings Overview.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

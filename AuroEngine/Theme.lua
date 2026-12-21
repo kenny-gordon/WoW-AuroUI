@@ -66,6 +66,16 @@ Theme.PLATE_HEADS = {
     rareelite = MEDIA .. "PlateMixed",
     worldboss = MEDIA .. "PlateEmber",
 }
+-- Square portrait borders, BORDER_SIZE x BORDER_SIZE; opening is the hole's
+-- side in texture pixels. The ring is centred on the portrait's edge.
+Theme.BORDERS = {
+    iron = { file = "BorderIron", opening = 106 },
+    gold = { file = "BorderGold", opening = 105 },
+    silver = { file = "BorderSilver", opening = 105 },
+    mixed = { file = "BorderMixed", opening = 106 },
+    ember = { file = "BorderEmber", opening = 99 },
+}
+local BORDER_SIZE = 128
 Theme.PLATE_HEAD_SIZE = 28   -- at most; nameplates size it to their bar
 
 Appearance.choices.theme = {
@@ -121,6 +131,18 @@ function Theme:Badge(classification)
     end
     if classification == "boss" then classification = "worldboss" end
     return self.BADGES[classification]
+end
+
+-- The portrait border's metal for unit (the player in iron), or nil: none in
+-- Flat, with the switch off, or with horns off (Horn frames Off).
+function Theme:BorderColor(unit)
+    if not (self:IsAurochs() and Appearance:Get(nil, "portraitBorders")) then return end
+    local style = Appearance:Get(nil, "hornFrames")
+    if style == "off" then return end
+    if self.BORDERS[style] then return style end
+    local isPlayer = false
+    pcall(function() isPlayer = unit ~= nil and UnitIsUnit(unit, "player") == true end)
+    return self.HORNS_BY_KIND[isPlayer and "normal" or self:UnitKind(unit)]
 end
 
 -- The nameplate head for a classification (as Badge), or nil.
@@ -182,6 +204,7 @@ function Theme:SetHorns(frame, side, which)
     local color = side and self:HornColor(whichOf[frame], frame.unit)
     if not color then
         if horns then horns:Hide() end
+        self:UpdateBorder(frame)
         return false
     end
     if not horns then
@@ -200,6 +223,7 @@ function Theme:SetHorns(frame, side, which)
         layout(horns)
         horns:Show()
     end
+    self:UpdateBorder(frame)
     return true
 end
 
@@ -211,6 +235,41 @@ end
 
 -- frame's horn frames, once SetHorns has drawn them (for /auro checks and tests).
 function Theme:GetHorns(frame) return hornsOf[frame] end
+
+-- A unit frame's portrait border (frame.portrait, as AuroEngine's UnitFrame
+-- draws it): shown in the unit's metal while the portrait is, unless the
+-- frame's horns are showing.
+local bordersOf = setmetatable({}, { __mode = "k" })
+
+function Theme:UpdateBorder(frame)
+    local portrait, border = frame.portrait, bordersOf[frame]
+    local horns = hornsOf[frame]
+    local color = portrait and portrait:IsShown() and not (horns and horns:IsShown())
+        and self:BorderColor(frame.unit)
+    if not color then
+        if border then border:Hide() end
+        return false
+    end
+    if not border then
+        local holder = CreateFrame("Frame", nil, frame)
+        holder:SetAllPoints(frame)
+        holder:SetFrameLevel(frame:GetFrameLevel() + 2)
+        border = holder:CreateTexture(nil, "ARTWORK")
+        bordersOf[frame] = border
+    end
+    local art = self.BORDERS[color]
+    local side = portrait:GetHeight() or 0
+    local pad = side * (BORDER_SIZE - art.opening) / (2 * (BORDER_SIZE + art.opening))
+    border:SetTexture(MEDIA .. art.file)
+    border:ClearAllPoints()
+    border:SetPoint("TOPLEFT", portrait, "TOPLEFT", -pad, pad)
+    border:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", pad, -pad)
+    border:Show()
+    return true
+end
+
+-- frame's portrait border, once drawn (for tests).
+function Theme:GetBorder(frame) return bordersOf[frame] end
 
 -- The Overview's faint bull: a texture on parent, in its bottom-right corner,
 -- as tall as parent; shown only in the Aurochs theme.
@@ -236,6 +295,7 @@ end
 
 function Theme:Refresh()
     for frame, side in pairs(framed) do self:SetHorns(frame, side) end
+    for frame in pairs(bordersOf) do self:UpdateBorder(frame) end
     local aurochs = self:IsAurochs()
     for texture in pairs(backdrops) do texture:SetShown(aurochs) end
 end

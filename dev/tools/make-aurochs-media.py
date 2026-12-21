@@ -7,12 +7,17 @@
 #                      silver, ember), head on the left -> Horns<Color>.tga, 256 x 256,
 #                      mirrored so the head is on the right (Theme.lua mirrors it
 #                      back for frames whose outer side is the left)
-#                      and each head alone (not iron), facing left -> Plate<Color>.tga, 64 x 64
-#                      (nameplates, against the bar's left end)
 #   square-badges.png  five square badges on magenta, same order
 #                      -> Badge<Color>.tga, 32 x 32 (unit frames, not iron); the gold one
 #                      is AuroUI's icon too: Icon.tga 64 x 64, Logo.tga 256 x 256
+#   plate-heads.png    five heads on plates, facing left, same order
+#                      -> Plate<Color>.tga, 64 x 64, flush right (nameplates,
+#                      against the bar's left end; not iron)
 #   bull-charging.jpg  the charging bull -> Backdrop.tga, 512 x 512
+#   borders.png        square (top row) and round borders, same order
+#                      -> Border<Color>.tga, 128 x 128, from the square ones
+#                      (AuroUI's portraits are square; the round ones are kept
+#                      for later)
 #
 # Usage: python3 dev/tools/make-aurochs-media.py   (needs Pillow, NumPy, SciPy)
 import os
@@ -61,10 +66,11 @@ def resize(rgba, size):
     return np.dstack([np.clip(rgb, 0, 255), small[..., 3:]]).astype(np.uint8)
 
 
-def keyed(file, expected):
-    """The pieces of art on a magenta sheet, keyed out and cropped tight,
-    left to right."""
+def keyed(file, expected, rows=(0, 1)):
+    """The pieces of art on a magenta sheet (between rows, as fractions of
+    its height), keyed out and cropped tight, left to right."""
     image = load(file)
+    image = image[int(rows[0] * image.shape[0]):int(rows[1] * image.shape[0])]
     magenta = np.minimum(image[..., 0], image[..., 2]) - image[..., 1]
     labels, found = ndimage.label(ndimage.binary_closing(magenta < 120, iterations=2))
     sizes = ndimage.sum(np.ones_like(labels), labels, range(1, found + 1))
@@ -124,33 +130,17 @@ def measure(solid):
             "bottom": int(height), "right": right}
 
 
-def plate_head(piece):
-    """The head alone (the frame as drawn faces left), squared up flush right
-    so it sits against the bar's left end; the neck below it fades out."""
-    solid = piece[..., 3] > 128
-    height, width = solid.shape
-    band = range(int(height * 0.72), int(height * 0.88))
-    lows = [np.argmax(solid[y]) for y in band if solid[y].any()]
-    highs = [width - 1 - np.argmax(solid[y, ::-1]) for y in band if solid[y].any()]
-    neck_left, neck_right = int(np.median(lows)), int(np.median(highs))
-    # The head ends where nothing is drawn left of the neck any more.
-    head_rows = [y for y in range(height) if solid[y].any() and np.argmax(solid[y]) < neck_left - 4]
-    bottom = head_rows[-1] + 6
-    crop = piece[:bottom, :neck_right + 2].astype(np.float32)
-    # The neck below the chin tapers off.
-    rows = np.arange(crop.shape[0], dtype=np.float32)
-    t = np.clip((bottom - rows) / 10, 0, 1)
-    crop[..., 3] *= (t * t * (3 - 2 * t))[:, None]
-    drawn = np.nonzero((crop[..., 3] > 8).any(axis=1))[0]
-    crop = crop[drawn[0]:drawn[-1] + 1]
-    return resize(squared(crop, "right"), (64, 64))
+def plate_heads():
+    """Each nameplate head, squared up flush right: the plate's flat right
+    edge sits against the bar's left end."""
+    for name, piece in zip(METALS, keyed("plate-heads.png", len(METALS))):
+        if name != "Iron":  # ordinary units get no badge
+            write_tga("Plate" + name, resize(squared(piece, "right"), (64, 64)))
 
 
 def horn_frames():
     measures = {}
     for name, piece in zip(METALS, keyed("horn-frames.png", len(METALS))):
-        if name != "Iron":  # ordinary units get no badge
-            write_tga("Plate" + name, plate_head(piece))
         mirrored = piece[:, ::-1]
         height, width = mirrored.shape[:2]
         scale = (CANVAS - 2) / max(width, height)
@@ -184,15 +174,32 @@ def backdrop():
     return resize(np.dstack([crop, alpha]), (512, 512))
 
 
+def borders():
+    """Square portrait borders; returns each one's opening (the hole's side
+    in texture pixels, centred) for Theme.lua (BORDERS)."""
+    openings = {}
+    for name, piece in zip(METALS, keyed("borders.png", len(METALS), (0, 0.5))):
+        square = resize(squared(piece), (128, 128))
+        hole, _ = ndimage.label(square[..., 3] < 128)
+        inside = ndimage.find_objects((hole == hole[64, 64]).astype(int))[0]
+        openings[name] = min(inside[0].stop - inside[0].start, inside[1].stop - inside[1].start)
+        write_tga("Border" + name, square)
+    return openings
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     measures = horn_frames()
     badges()
+    plate_heads()
+    openings = borders()
     write_tga("Backdrop", backdrop())
     for name in METALS:
         m = measures[name]
         print("    %s = { file = \"Horns%s\", width = %d, height = %d, top = %d, bottom = %d, right = %d },"
               % (name.lower(), name, m["width"], m["height"], m["top"], m["bottom"], m["right"]))
+    for name in METALS:
+        print("    %s = { file = \"Border%s\", opening = %d }," % (name.lower(), name, openings[name]))
 
 
 main()
