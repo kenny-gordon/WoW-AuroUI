@@ -1090,6 +1090,14 @@ do -- Blizzard's layouts show them, as Blizzard's own; the setting stays for Aur
     bars:ApplyFade()
     tick(1.5)
     assert(near(micro.alpha, 0) and near(bagHolder.alpha, 0), "faded again in Aurochs")
+    -- Aurochs with the Info Panel hosting them: both step aside.
+    assert(engine.Layout:Publish("AuroPanel", "panelMenus", true))
+    bars:Apply()
+    assert(bars:MenusViaPanel() and not bars:IsShownBar("micro") and not bars:IsShownBar("bags"), "in the panel")
+    assert(engine.Layout:Publish("AuroPanel", "panelMenus", nil))
+    bars:Apply()
+    assert(bars:IsShownBar("micro") and bars:IsShownBar("bags"), "back when the panel lets go")
+    tick(1.5)
 end
 -- The bag bar's buttons report the pointer (the fade hooks them when it is laid).
 bagsBar.GetChildren = function() return backpack end

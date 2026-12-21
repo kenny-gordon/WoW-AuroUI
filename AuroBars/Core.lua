@@ -737,7 +737,7 @@ end)
 engine:On("LayoutUnlocked", function() bars:RefreshFade() end)
 -- The Info Panel showing progress bars or not: these step aside or come back.
 engine:On("LayoutShared", function(name)
-    if name == "panelProgress" and bars.active then bars:Queue() end
+    if (name == "panelProgress" or name == "panelMenus") and bars.active then bars:Queue() end
 end)
 -- Another layout: Classic and Modern use Blizzard's bar shapes, Aurochs brings the player's back.
 engine:On("LayoutPresetChanged", function()

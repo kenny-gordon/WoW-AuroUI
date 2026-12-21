@@ -1566,6 +1566,9 @@ every module is turned on and off.
 - [ ] Blizzard Classic and Modern: the micro menu and bag bar always show,
   as Blizzard's own, and light up under the pointer. Back in Aurochs they
   fade again (each menu's Fade setting is kept).
+- [ ] Aurochs with the Info Panel on: the micro menu and bag bar are gone
+  from the bottom right, and the panel shows Menu and Bags (both clickable).
+  Info Panel > Micro menu and bags in the panel off: they come back.
 - [ ] `/auro unlock` shows both menus at once; locking them lets them fade
   again. Enter a vehicle and leave it: no Lua error, the micro menu comes back.
 - [ ] A profile saved before this change keeps its own Fade (Always shown).
