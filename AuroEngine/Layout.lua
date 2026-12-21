@@ -984,13 +984,28 @@ function Layout:ApplyLayout(name)
     return true
 end
 
+-- A layout the player chose: applied now, or once combat ends (the latest
+-- choice wins). Returns whether it worked and a line to show the player.
+function Layout:ChooseLayout(name)
+    if not layoutNames[name] then return nil, "There is no layout named " .. tostring(name) .. "." end
+    if InCombatLockdown() then
+        engine:WhenSafe("Layout:choose", function()
+            local ok, failure = Layout:ApplyLayout(name)
+            print("AuroUI: " .. (ok and (layoutNames[name] .. " is now the layout.") or failure))
+        end)
+        return true, layoutNames[name] .. " will be the layout when combat ends."
+    end
+    local ok, failure = self:ApplyLayout(name)
+    if not ok then return nil, failure end
+    return true, layoutNames[name] .. " is now the layout."
+end
+
 function engine:BuildLayoutSettings()
     local saved = settings() or {}
     local function useLayout(name)
-        local ok, failure = Layout:ApplyLayout(name)
-        local message = ok and (layoutNames[name] .. " is now the layout.") or failure
+        local ok, message = Layout:ChooseLayout(name)
         if engine.SetOptionsStatus then engine:SetOptionsStatus(message) end
-        if not ok then print("AuroUI: " .. failure) end
+        if not ok then print("AuroUI: " .. message) end
     end
     local result = {
         { type = "header", label = "Layouts" },

@@ -371,6 +371,16 @@ classicRow.control:Click()
 state.now = state.now + 1
 classicRow.control:Click()
 assert(Layout:GetActiveLayout() == "classic" and options.status.text == "Blizzard Classic is now the layout.")
+-- In combat the choice waits for combat to end instead of failing.
+state.combat = true
+local modernRow = client.row(engine, page, "Use Blizzard Modern")
+modernRow.control:Click()
+state.now = state.now + 1
+modernRow.control:Click()
+assert(Layout:GetActiveLayout() == "classic" and options.status.text == "1 change waits for combat to end.")
+state.combat = false
+events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
+assert(Layout:GetActiveLayout() == "modern", "applied once combat ends")
 assert(Layout:ApplyLayout("aurochs"))
 client.openSection(engine, page, "Move mode")
 page.rows[2].control:Click()

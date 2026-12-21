@@ -139,9 +139,8 @@ SlashCmdList.AUROENGINE = function(message)
         engine.Welcome:Show()
     elseif command == "layout" and rest ~= "" then
         local name = rest:lower()
-        if report(engine.Layout:ApplyLayout(name)) then
-            say(engine.Layout:GetLayoutLabel(name) .. " is now the layout.")
-        end
+        local _, message = engine.Layout:ChooseLayout(name)
+        say(message)
     elseif command == "unlock" or command == "layout" or command == "lock" then
         report(engine.Layout:SetUnlocked(command ~= "lock"))
     elseif command == "grid" then

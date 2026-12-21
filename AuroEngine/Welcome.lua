@@ -108,8 +108,8 @@ local function buildLayouts(_, page)
     for _, layout in ipairs(engine.Layout.LAYOUTS) do
         local name = layout.value
         local button = UI.Button(page, layout.label, 190, 26, function()
-            local ok, failure = engine.Layout:ApplyLayout(name)
-            say(ok and (layout.label .. " is now the layout.") or failure)
+            local _, message = engine.Layout:ChooseLayout(name)
+            say(message)
             Welcome:Refresh()
         end)
         if previous then
