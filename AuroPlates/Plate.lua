@@ -171,23 +171,20 @@ plates.PinScale = pinScale
 
 local function placeOutline(frame)
     local s = px(2, frame)
-    -- In the Aurochs theme the threat outline sits outside the iron rim.
-    local edge = engine.Theme:GetEdge(frame)
-    local out = edge and edge:IsShown() and px(engine.Theme.PLATE_EDGE_WIDTH + 1, frame) or 0
     local top, bottom, left, right = frame.outline.edges[1], frame.outline.edges[2], frame.outline.edges[3],
         frame.outline.edges[4]
     for _, edge in ipairs(frame.outline.edges) do edge:ClearAllPoints() end
-    top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -s - out, out)
-    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", s + out, out)
+    top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -s, 0)
+    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", s, 0)
     top:SetHeight(s)
-    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -s - out, -out)
-    bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", s + out, -out)
+    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -s, 0)
+    bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", s, 0)
     bottom:SetHeight(s)
-    left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -out, out)
-    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", -out, -out)
+    left:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
+    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 0, 0)
     left:SetWidth(s)
-    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", out, out)
-    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", out, -out)
+    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
+    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 0, 0)
     right:SetWidth(s)
 end
 
@@ -195,6 +192,24 @@ end
 -- rim turns gold instead (a white line on iron read as a pale smear).
 local function targetMarked(frame)
     return frame.isTarget and plates.db.showTarget
+end
+
+-- The Aurochs rim carries the plate's mark, one ring only: the threat
+-- colour while the unit targets you, gold for your target, else iron.
+-- Returns whether the rim shows (then the separate threat outline stays off).
+local function paintRim(frame)
+    local Theme = engine.Theme
+    local edge = Theme:GetEdge(frame)
+    if not (edge and edge:IsShown()) then return false end
+    if frame.threatened then
+        local c = plates:Color("targetingMe")
+        Theme:SetEdgeColor(frame, c[1], c[2], c[3])
+    elseif targetMarked(frame) then
+        Theme:SetEdgeColor(frame, Skin:RGB("caution"))
+    else
+        Theme:SetEdgeColor(frame)
+    end
+    return true
 end
 
 local function borderRole(frame)
@@ -224,9 +239,8 @@ local function layout(frame)
     health:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
     health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
     Skin:Flat(frame, "surface", borderRole(frame))
-    if Theme:SetEdge(frame, aurochs and not frame.nameOnly, Theme.PLATE_EDGE_WIDTH) then
-        if targetMarked(frame) then Theme:SetEdgeColor(frame, Skin:RGB("caution")) else Theme:SetEdgeColor(frame) end
-    end
+    Theme:SetEdge(frame, aurochs and not frame.nameOnly, Theme.PLATE_EDGE_WIDTH)
+    paintRim(frame)
     UnitFrame:ConfigurePrediction(frame)
     local fill = health.GetStatusBarTexture and health:GetStatusBarTexture()
     frame.executeTint:ClearAllPoints()
@@ -452,9 +466,12 @@ local function updateColor(frame)
     end
     frame.colorState = state
     if not frame.valueFaded then Media:SetBarTextColor(frame.valueText, r, g, b, 1, 1, 1) end
-    -- The outline sits outside the border, never competing with target or focus.
+    -- The outline sits outside the border, never competing with target or focus
+    -- (Flat; in Aurochs the rim takes the threat colour instead).
     local outline = frame.outline
     local show = not frame.nameOnly and plates:TargetingMe(unit)
+    frame.threatened = show and true or false
+    if paintRim(frame) then show = false end
     if show then
         local c = plates:Color("targetingMe")
         for _, edge in ipairs(outline.edges) do edge:SetColorTexture(c[1], c[2], c[3], 0.9) end

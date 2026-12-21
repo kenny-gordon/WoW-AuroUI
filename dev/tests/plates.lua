@@ -644,6 +644,14 @@ do
     state.alias.target = nil
     fire("PLAYER_TARGET_CHANGED")
     assert(edge.iron[2].colorTexture[1] == engine.Theme.IRON_DARK[1], "iron again")
+    -- Targeting you: the rim takes the threat colour; no second ring.
+    units.nameplate1.target = "player"
+    fire("UNIT_TARGET", "nameplate1")
+    assert(ogre.outline.hidden and edge.iron[1].colorTexture[1] == 1 and edge.iron[1].colorTexture[3] < 0.5,
+        "one ring: the threat rim")
+    units.nameplate1.target = nil
+    fire("UNIT_TARGET", "nameplate1")
+    assert(edge.iron[1].colorTexture[1] == engine.Theme.IRON_LIGHT[1])
 end
 assert(engine.Appearance:Set(nil, "ironEdges", false) and ogre.height == 10 and not engine.Theme:GetEdge(ogre):IsShown())
 assert(engine.Appearance:Set(nil, "ironEdges", true))
