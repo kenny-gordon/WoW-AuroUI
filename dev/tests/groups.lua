@@ -549,6 +549,13 @@ assert(partyPets.hidden)
 local bossBox = env.AuroFramesBoss
 assert(bossBox and not bossBox.hidden and bossBox.points[1][1] == "TOP" and bossBox.points[1][3] == "TOP"
     and bossBox.points[1][4] == 0 and bossBox.points[1][5] == -122)
+-- Classic and Modern: under the arrow and Blizzard's breath timers (which sit
+-- just under the arrow too); then back to Aurochs.
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(engine.Layout:ApplyLayout(name) and bossBox.points[1][5] == -184, name .. ": under the timers")
+    assert(env.AuroFramesMirrorTimers == nil or env.AuroFramesMirrorTimers.points[1][5] == -118)
+end
+assert(engine.Layout:ApplyLayout("aurochs") and bossBox.points[1][5] == -122)
 assert(env.Boss1TargetFrame:GetParent() == hidden and env.BossTargetFrameContainer:GetParent() == hidden)
 local bdb = frames.db.units.boss
 assert(bdb.width == 160 and bdb.height == 26 and bdb.powerHeight == 3 and bdb.showPortrait and bdb.align == "center")

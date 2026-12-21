@@ -21,10 +21,11 @@ frames.castPositions = {
 }
 -- Blizzard Classic and Modern: the cast bar was hidden in the capture (Blizzard's
 -- bottom container places it at runtime), so it sits centred above the stance and
--- pet bars; the timers stay at Blizzard's spot.
+-- pet bars; the timers sit just under the navigation arrow (Blizzard's spot,
+-- TOP -96, is under it now).
 for _, name in ipairs({ "classic", "modern" }) do
     frames.layouts[name].castbar = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 200 }
-    frames.layouts[name].mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -96 }
+    frames.layouts[name].mirror = { point = "TOP", relPoint = "TOP", x = 0, y = -118 }
 end
 frames.MIRROR_WIDTH, frames.MIRROR_HEIGHT, frames.MIRROR_GAP = 220, 18, 4
 local MIRROR_COUNT = 3
