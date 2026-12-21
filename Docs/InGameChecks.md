@@ -1274,6 +1274,16 @@ on from its page under Interface, or `/auro alts enable`.
 - [ ] **Show in combat** off: in combat, item tooltips have no AuroAlts
   lines; after combat they come back.
 
+### Another computer (ALT-09)
+
+- [ ] `/auro alts export` shows one line starting `!AURO1!`; Ctrl+C copies
+  it. Alts settings, **Export characters**, shows the same.
+- [ ] On the other computer, `/auro alts import`, paste, **Import**: it says
+  how many characters were added and updated, and they show in the window
+  and item tooltips. Importing the same line again adds nothing.
+- [ ] Pasting a profile string, or a cut-off line, says what is wrong and
+  changes nothing.
+
 ## M17: AuroFishing
 
 AuroFishing is a new addon folder: add a junction `AddOns\AuroFishing` to

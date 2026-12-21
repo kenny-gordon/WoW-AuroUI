@@ -47,7 +47,8 @@ come from this file.
   to look in your other characters' bags and bank.
 - **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
   a chat line when one is ready, and an option to keep tooltips short in
-  combat.
+  combat. Copy your characters to another computer, or keep a backup, with
+  `/auro alts export` and `/auro alts import`.
 - **Nameplates**: give a kind of mob its own color and size
   (`/auro plates unit`).
 - **Progress bars**: the experience tooltip says how many quests are ready
