@@ -363,7 +363,7 @@ assert(compartmentText.textColor[2] == 1 and compartmentText.points[1][1] == "CE
     and compartmentText.points[1][5] == 0)
 assert(not faded(clock) and clock.alpha ~= 0, "Automatic keeps the clock while AuroPanel shows no time")
 assert(parked(diel), "day/night badge parked")
-assert(not parked(coords), "Blizzard's coordinates stay while AuroMaps' are off")
+assert(parked(coords), "Blizzard's coordinates make way for the strip's own (on by default)")
 -- Our zone text, shortcuts and drawer toggle sit above the zone text.
 assert(maps.zone and not maps.zone.hidden and maps.zone.text.text == "Goldshire")
 assert(not maps.shortcuts.tracking.hidden and not maps.shortcuts.calendar.hidden)
@@ -380,9 +380,10 @@ noWrites("on")
 -- Position: the visible map lands on the mover ---------------------------------------------------
 
 -- Cluster top-right (1920, 1080), map top-right (1904, 1028): the cluster
--- goes 16 right and 52 up of the map's spot. The header strip (22) sits
--- above the map, so the strip's top lands on the mover's.
-local STRIP = 22
+-- goes 16 right and 52 up of the map's spot. The header strip (22, and 12
+-- more for the coordinates line) sits above the map, so the strip's top
+-- lands on the mover's.
+local STRIP = 22 + 12
 local p = cluster.points[1]
 assert(p[1] == "TOPRIGHT" and p[2] == UIParent and p[3] == "TOPRIGHT", "placed on UIParent's corner")
 assert(near(p[4], -4 + 16) and near(p[5], -4 + 52 - STRIP), "cluster offset by the map's place in it: "
@@ -487,8 +488,7 @@ fire("ZONE_CHANGED")
 assert(maps.zone.text.textColor[1] == 1 and maps.zone.text.textColor[2] == 0.1, "hostile zones are red")
 client.fire(maps.zone, "OnClick", "LeftButton")
 assert(state.worldMap == 1, "the zone text opens the world map")
-set("coords", true)
-assert(parked(coords), "Blizzard's coordinates make way")
+assert(maps.db.coords and parked(coords), "Blizzard's coordinates make way")
 state.mapID = 37
 maps:UpdateCoords()
 assert(maps.coords.text.text == "45.3, 62.1")
@@ -498,7 +498,12 @@ state.mapID = nil
 maps:UpdateCoords()
 assert(maps.coords.text.text == "", "no position, no coordinates")
 set("coords", false)
-assert(not parked(coords) and maps.coords.hidden)
+assert(parked(coords) and maps.coords.hidden, "the strip keeps Blizzard's away: they would sit on it")
+set("headerStrip", false)
+assert(not parked(coords), "Blizzard's coordinates back without the strip")
+set("headerStrip", true)
+-- The strip without the coordinates line.
+STRIP = 22
 state.instance = true
 fire("PLAYER_DIFFICULTY_CHANGED")
 assert(not maps.difficulty.hidden and maps.difficulty.text.text == "5H", "difficulty badge")

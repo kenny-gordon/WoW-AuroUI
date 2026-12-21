@@ -46,7 +46,8 @@ come from this file.
 - **Minimap**: the zone name, coordinates and the icons (tracking,
   calendar, addon menu, addon buttons) sit on a thin dark **Header strip**
   above the map, so quest pins no longer cover them. **Header strip
-  position** puts it below the map instead. It is on by default; turn it off
+  position** puts it below the map instead. Coordinates are on by default
+  and sit on the strip as a second line; Blizzard's own make way. It is on by default; turn it off
   to put everything back inside the map's edges. A new **Show buttons on
   mouseover** option hides the icons until you point at the map. The zone
   name no longer runs under the icons.

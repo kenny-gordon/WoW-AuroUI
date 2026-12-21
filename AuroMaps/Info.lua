@@ -234,8 +234,9 @@ function maps:ApplyInfo(db)
     else
         self.handle:RestoreBlizzard("minimapZone")
     end
-    -- Forever draws its own coordinates; they make way for AuroMaps' line.
-    if on and db.coords then
+    -- Forever draws its own coordinates under the map; they make way for
+    -- AuroMaps' line, and for the header strip (they would sit on it).
+    if on and (db.coords or self.stripShown) then
         self.handle:HideBlizzard("minimapCoords")
     else
         self.handle:RestoreBlizzard("minimapCoords")
