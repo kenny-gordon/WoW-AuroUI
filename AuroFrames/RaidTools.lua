@@ -208,7 +208,7 @@ local function armedButton(parent, label, run)
     end)
     button.label = label
     textSkin(button, label)
-    if button.text.SetTextColor then button.text:SetTextColor(1, 0.45, 0.4) end
+    if button.text.SetTextColor then button.text:SetTextColor(engine.Skin:RGB("bad")) end
     return button
 end
 
@@ -648,7 +648,7 @@ function frames:UpdateRaidToolsTab()
         local ground = drawer.world:IsShown()
         for button, lit in pairs({ [drawer.unitTab] = not ground, [drawer.groundTab] = ground }) do
             if button.text.SetTextColor then
-                button.text:SetTextColor(lit and 1 or 0.6, lit and 0.82 or 0.6, lit and 0 or 0.6)
+                button.text:SetTextColor(engine.Skin:RGB(lit and "caution" or "muted"))
             end
         end
     end

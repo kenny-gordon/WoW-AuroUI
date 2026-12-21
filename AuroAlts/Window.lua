@@ -14,7 +14,8 @@ local SEARCH_W, TAB_GAP = 150, 4
 -- the screen); beyond it the widest column gives way and its row tooltip has
 -- the full text.
 local MAX_AUTO_W, MAX_SIDEBAR_W = 1200, 260
-local GREEN, YELLOW, RED, GREY = "|cff40d060", "|cffffd100", "|cffe05050", "|cff808080"
+-- Status colors from the shared skin.
+local GREEN, YELLOW, RED, GREY = Skin:Hex("good"), Skin:Hex("caution"), Skin:Hex("bad"), Skin:Hex("dim")
 local MAIL_WARN_DAYS = 3
 
 local Window = { selected = "ALL" }

@@ -17,7 +17,7 @@ plates.byUnit = {}                                   -- unit token -> overlay
 local CAST_GAP = 2
 local QUEST_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 local MARKER_ICONS = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
-local SUFFIX = { elite = "+", rare = " |cffc0c0c0R|r", rareelite = "+ |cffc0c0c0R|r" }
+local SUFFIX = { elite = "+", rare = " " .. Skin:Hex("silver") .. "R|r", rareelite = "+ " .. Skin:Hex("silver") .. "R|r" }
 
 local function call(...) return plates.Call(...) end
 local function px(n, region) return Pixel:Px(n, region) end

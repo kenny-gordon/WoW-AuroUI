@@ -137,8 +137,18 @@ Skin.MIN_OPACITY = Appearance.MIN_OPACITY
 -- Role colors for one appearance. The suite's set is Skin.colors: consumers
 -- keep references to it, and Apply rewrites its contents rather than
 -- replacing it.
+local function rgb(hex)
+    return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1 }
+end
+
 local function newRoles()
     local roles = {
+        -- Status colors, the same in every palette: gains and ready (good),
+        -- losses, warnings and "you" (bad), Blizzard's gold for coins and
+        -- partial states (caution), quiet placeholders (dim), and silver for
+        -- coins and the rare mark.
+        good = rgb("40d060"), bad = rgb("e05050"), caution = rgb("ffd100"), dim = rgb("808080"),
+        silver = rgb("c0c0c0"),
         border = { 0, 0, 0, 1 },
         text = { 1, 1, 1, 1 },
         muted = { 0.6, 0.6, 0.6, 1 },
@@ -441,6 +451,19 @@ engine:On("ScaleChanged", function() Skin:RefreshGeometry() end)
 local function paintText(fontString, role)
     local color = rolesFor(fontString)[role]
     fontString:SetTextColor(color[1], color[2], color[3], color[4])
+end
+
+-- A role's color as a "|cffrrggbb" text escape, for colored words in text.
+function Skin:Hex(role)
+    local c = assert(colors[role], "AuroEngine: unknown skin role.")
+    return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
+        math.floor(c[3] * 255 + 0.5))
+end
+
+-- A role's color as r, g, b.
+function Skin:RGB(role)
+    local c = assert(colors[role], "AuroEngine: unknown skin role.")
+    return c[1], c[2], c[3]
 end
 
 function Skin:Text(fontString, role)
