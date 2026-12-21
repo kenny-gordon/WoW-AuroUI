@@ -2,8 +2,8 @@
 --
 -- The bull's head is AuroUI's icon in every theme: the minimap button, the
 -- addon compartment, the settings title bar and the welcome window. The
--- Appearance page's Theme setting picks Flat (the default: plain surfaces, no
--- art) or Aurochs, which adds horn frames round the player, target and focus
+-- Appearance page's Theme setting picks Aurochs (the default) or Flat (plain
+-- surfaces, no art). Aurochs adds horn frames round the player, target and focus
 -- frames (Horn frames picks their metal, or Off), a faint charging bull
 -- behind every settings page, and head badges on elite, rare and boss
 -- nameplates (AuroPlates).
@@ -107,12 +107,6 @@ end
 -- "elite" or "normal" (also players, and anything unreadable).
 function Theme:UnitKind(unit)
     if type(unit) ~= "string" then return "normal" end
-    -- Friendly elites (guards, flight masters) are no threat: ordinary. Only
-    -- a unit the player can attack is ranked.
-    if type(UnitCanAttack) == "function" then
-        local ok, attackable = pcall(UnitCanAttack, "player", unit)
-        if ok and not engine.IsSecret(attackable) and attackable == false then return "normal" end
-    end
     local level = type(UnitLevel) == "function" and engine.SafeNumber(select(2, pcall(UnitLevel, unit)))
     if level and level < 0 then return "boss" end
     local classification = type(UnitClassification) == "function"

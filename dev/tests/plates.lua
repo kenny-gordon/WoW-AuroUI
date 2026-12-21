@@ -604,6 +604,9 @@ noWrites("name-only")
 
 -- Level, classification and quest marker (PLT-05) ---------------------------------------------------------------------
 
+-- Flat's marks first (Aurochs is the default).
+assert(engine.Appearance:Set(nil, "theme", "flat"))
+
 assert(ogre.levelText.text == "62+" and not ogre.levelText.hidden, "level with the elite mark: " .. tostring(ogre.levelText.text))
 assert(ogre.levelText.textColor[1] == 1, "difficulty color")
 assert(alpha("nameplate1", "PlayerLevelDiffFrame") == 0, "Blizzard's level difference icon goes while ours shows")

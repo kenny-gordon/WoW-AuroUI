@@ -205,20 +205,21 @@ New libraries and textures: **restart the game client**.
   stays on screen. The buttons stop at 64% and 100%.
 - [ ] In combat the buttons and the toggle are greyed, with the reason.
 
-### Aurochs theme (experimental)
+### Aurochs theme
 
-- [ ] `/auro` and the minimap button open on the Overview, AuroUI's landing:
-  the AuroUI wordmark on its own row (bull and name, no dark box round it),
-  "Welcome" under it, a line on the name, then the modules, even
-  if another page was open last time.
+- [ ] `/auro` and the minimap button open on the Overview, AuroUI's splash,
+  even if another page was open last time: the AuroUI wordmark large and
+  centred (no dark box round it), "Welcome", a line on the name, and
+  Choose modules, Turn all on and Manage profiles with the profile under
+  them. Choose modules and Setup > Modules open the module list.
 - [ ] The gold square bull badge shows on the minimap button, in the addon
   compartment, the addon list and the settings title bar, sharp and with no
   magenta fringe; the welcome window shows the framed bull portrait.
-- [ ] Appearance > Theme > **Aurochs**: no horns on the player frame or on an
+- [ ] A new profile starts in **Aurochs**. No horns on the player frame or on an
   ordinary target. Targeting an elite, rare, rare elite or boss puts gold,
   silver, gold and silver or ember horns round the target frame at once, the
-  head on its outer side; an ordinary target, or a friendly elite such as
-  a guard or flight master, takes them away.
+  head on its outer side, friendly elites such as guards and flight
+  masters too (as Blizzard's dragon); an ordinary target takes them away.
 - [ ] The switches under Theme work at once: horns on the player frame
   (iron), target, focus, and for ordinary units, elites, rares, rare elites
   and bosses. **Horn frames** Iron, Gold, Silver, Gold and silver, Ember and

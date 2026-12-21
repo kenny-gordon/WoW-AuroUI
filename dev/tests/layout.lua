@@ -299,8 +299,9 @@ assert(Skin.colors.opaque[4] == 1 and Skin.colors.opaque[1] == 0.07)
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
 local nav = options.navigation
-assert(nav[2].pageName == "Profiles" and nav[3].pageName == "Layout" and nav[4].pageName == "Appearance"
-    and nav[5].pageName == "Example")
+assert(nav[1]:GetText() == "Overview" and nav[2]:GetText() == "Modules")
+assert(nav[3].pageName == "Profiles" and nav[4].pageName == "Layout" and nav[5].pageName == "Appearance"
+    and nav[6].pageName == "Example")
 assert(engine.Skin:GetRoles(options) == "opaque")
 engine:SelectOptionsPage("Appearance")
 local page = options.page

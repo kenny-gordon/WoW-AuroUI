@@ -410,10 +410,11 @@ assert(rowInPage("Scale note").setting.text():find("is off", 1, true))
 rowInPage("Use Blizzard UI scale").setting.set(true)
 assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
 
--- The Aurochs theme: Flat by default; Aurochs draws horn frames round the
--- frames given them and the Overview's faint bull, both following the theme.
+-- The Aurochs theme (the default; Flat is plain): horn frames round the
+-- frames given them and the settings' faint bull, both following the theme.
 local Theme = engine.Theme
-assert(Appearance:Get(nil, "theme") == "flat" and Appearance:Get(nil, "hornFrames") == "auto")
+assert(Appearance:Get(nil, "theme") == "aurochs" and Appearance:Get(nil, "hornFrames") == "auto")
+assert(Appearance:Set(nil, "theme", "flat"))
 assert(not Appearance:Get(nil, "hornPlayer") and Appearance:Get(nil, "hornTarget") and not Appearance:Get(nil, "hornNormal"))
 assert(not Theme:IsAurochs() and Theme:HornColor("target", "target") == nil)
 assert(not rowInPage("Horn frames").control:IsEnabled(), "horn frames wait for the Aurochs theme")
@@ -447,7 +448,7 @@ assert(horns.pieces[1].texture:find("HornsEmber$"), "a ?? level is a boss")
 unitState.classification, unitState.level = "elite", 55
 env.UnitCanAttack = function() return false end
 Theme:UpdateHorns(unitFrame)
-assert(not horns:IsShown(), "a friendly elite (a flight master): no horns")
+assert(horns:IsShown(), "a friendly elite (a flight master) too, as Blizzard's dragon")
 env.UnitCanAttack = nil
 unitState.classification, unitState.level = "normal", 60
 Theme:UpdateHorns(unitFrame)

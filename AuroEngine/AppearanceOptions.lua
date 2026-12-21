@@ -43,8 +43,8 @@ local SPECS = {
     cooldownSwipe = { type = "range", label = "Cooldown sweep darkness", min = 0, max = 100, step = 5, format = whole,
         description = "Opacity of the dark sweep over icons on cooldown. 0 hides it; countdown numbers are unchanged." },
     theme = { type = "select", label = "Theme",
-        description = "Flat keeps AuroUI's plain surfaces. Aurochs adds the bull art: horn frames round the player, "
-            .. "target and focus frames, and a faint bull behind the settings. Experimental." },
+        description = "Aurochs (the default) adds AuroUI's bull art: horn frames where Blizzard shows its elite "
+            .. "dragon, bull badges and a faint bull behind the settings. Flat keeps plain surfaces and no art." },
     hornFrames = { type = "select", label = "Horn frames",
         description = "The horn frames' metal in the Aurochs theme. Match the unit draws iron, and gold, silver, "
             .. "gold and silver or ember for elites, rares, rare elites and bosses, as the badges. A metal draws "

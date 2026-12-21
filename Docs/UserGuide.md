@@ -101,8 +101,9 @@ accent colors plus class and role colors, surface opacity, fonts, text
 outline and shadow, bar texture, icon zoom and the cooldown swipe. Modules
 with an Appearance section can use the suite's look or their own.
 
-**Theme** at the top is Flat by default: plain surfaces, no art. **Aurochs**
-(experimental) adds bull art, each part with its own switch under it:
+**Theme** at the top is **Aurochs** by default: AuroUI's bull art, each part
+with its own switch under it, set to match Blizzard's own marks. **Flat**
+keeps plain surfaces and no art.
 
 - **Horn frames** round the target and focus, by default only on elites
   (gold), rares (silver), rare elites (gold and silver) and bosses (ember).

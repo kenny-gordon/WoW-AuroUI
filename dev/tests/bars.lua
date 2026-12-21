@@ -677,7 +677,7 @@ local function slotArt(button)
     local art = bars:SkinInfo(button).slotArt
     return art and not art.hidden and art.texture == engine.Theme.SLOT
 end
-assert(not slotArt(five), "none in Flat")
+assert(engine.Appearance:Set(nil, "theme", "flat") and not slotArt(five), "none in Flat")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
 assert(slotArt(five) and not slotArt(one), "the empty button only")
 assert(near(bars:SkinInfo(five).slotArt.alpha, engine.Theme.SLOT_ALPHA))

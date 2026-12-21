@@ -13,7 +13,7 @@ come from this file.
     settings title and the welcome window.
   - `/auro` and the minimap button open on the Overview, a landing page
     with the bull and a line on where the name comes from.
-  - **Theme: Aurochs** (experimental; Flat stays the default) adds horn
+  - **Theme: Aurochs** (the default; Flat keeps the plain look) adds horn
     frames round elite, rare and boss targets (configurable per frame and
     unit kind), bull's heads on their nameplates, badges on unit frames,
     metal borders on portraits without horns, a faint bull behind empty
