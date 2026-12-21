@@ -71,7 +71,7 @@ do
     engine.ModuleSwitchMessage = scratch.ModuleSwitchMessage
 end
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
-    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
+    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Theme", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
     "ProfileShare", "Launcher", "Commands" }) do
     local chunk
     if setfenv then
@@ -99,6 +99,7 @@ engine.settings = nil
 env.SlashCmdList.AUROENGINE("")
 local frame = assert(env.AuroEngineOptions)
 assert(frame:IsShown() and env.UISpecialFrames[1] == "AuroEngineOptions")
+assert(engine.Theme:GetEdge(frame) and engine.Theme:GetEdge(frame):IsShown(), "the window's iron rim (Aurochs)")
 
 -- No Blizzard templates anywhere in the window.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end
@@ -153,17 +154,28 @@ for _, heading in ipairs(frame.navHeadings) do
 end
 assert(table.concat(headings, ",") == "SETUP,MODULES")
 assert(frame.navigation[1].selected and frame.navigation[1].marker:IsShown())
--- Text only: no icons in the sidebar.
-assert(frame.navigation[2].icon == nil and frame.navigation[2].label.text == "Example")
-assert(frame.navigation[3].unavailable and frame.navigation[3].state.text == "starting")
-assert(frame.navigation[1].icon == nil and frame.navigation[1].state.text == "")
+-- Overview is the splash; Modules, under it, is the module list.
+assert(frame.splash:IsShown() and not frame.moduleList:IsShown())
+assert(frame.navigation[2]:GetText() == "Modules" and not frame.navigation[2].selected)
 frame.navigation[2]:Click()
-assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "Example")
+assert(frame.moduleList:IsShown() and not frame.splash:IsShown() and frame.crumb.text == "Modules")
 assert(frame.navigation[2].selected and not frame.navigation[1].selected)
+frame.navigation[1]:Click()
+assert(frame.splash:IsShown() and frame.crumb.text == "Overview")
+frame.chooseModules:Click()
+assert(frame.moduleList:IsShown(), "the splash's Choose modules opens the list")
+frame.navigation[1]:Click()
+-- Text only: no icons in the sidebar.
+assert(frame.navigation[3].icon == nil and frame.navigation[3].label.text == "Example")
+assert(frame.navigation[4].unavailable and frame.navigation[4].state.text == "starting")
+assert(frame.navigation[1].icon == nil and frame.navigation[1].state.text == "")
+frame.navigation[3]:Click()
+assert(frame.page:IsShown() and not frame.overview:IsShown() and frame.crumb.text == "Example")
+assert(frame.navigation[3].selected and not frame.navigation[1].selected)
 assert(frame.page.title.text == "Example" and frame.page.rows[1].control.mark:IsShown())
 assert(frame.page.switch:IsShown() and frame.page.switch.mark:IsShown() and not frame.page.state:IsShown())
 assert(frame.page.rows[1].control:IsEnabled())
-frame.navigation[3]:Click()
+frame.navigation[4]:Click()
 assert(frame.page.title.text == "Pending" and frame.page.state.text:find("Starting", 1, true))
 assert(#frame.page.rows == 0 and not frame.page.switch:IsShown() and not frame.page.action:IsShown())
 frame.navigation[1]:Click()
@@ -178,8 +190,8 @@ example.options.settings[2] = { type = "toggle", label = "Blizzard's option", wh
 example.options.settings[3] = { type = "toggle", label = "Guarded", disabled = function() return true end,
     disabledReason = "Turn on AuroExample first.", get = function() return false end, set = function() end }
 moduleOn.AuroExample = false
-frame.navigation[2]:Click()
-assert(frame.navigation[2].unavailable and frame.navigation[2].state.text == "off",
+frame.navigation[3]:Click()
+assert(frame.navigation[3].unavailable and frame.navigation[3].state.text == "off",
     "an off module is muted in the sidebar and says why")
 assert(frame.page.info.text == "The longer story, under the title.")
 assert(frame.page.state:IsShown() and frame.page.state.text:find("Example is off", 1, true))
@@ -188,8 +200,8 @@ assert(not frame.page.rows[1].control:IsEnabled() and frame.page.rows[2].control
 assert(not frame.page.rows[3].control:IsEnabled() and frame.page.rows[3].description.text == "")
 frame.page.action:Click()
 assert(moduleOn.AuroExample and not frame.page.state:IsShown() and frame.page.rows[1].control:IsEnabled())
-assert(not frame.navigation[2].unavailable and frame.status.text == "Example is on.")
-assert(frame.navigation[2].state.text == "")
+assert(not frame.navigation[3].unavailable and frame.status.text == "Example is on.")
+assert(frame.navigation[3].state.text == "")
 -- The page's own switch.
 frame.page.switch:Click()
 assert(not moduleOn.AuroExample and frame.page.action:IsShown())
@@ -198,7 +210,7 @@ assert(moduleOn.AuroExample)
 example.options.settings[2], example.options.settings[3], example.options.about = nil, nil, nil
 -- Paused by another addon: Use anyway.
 pending.status, pending.conflict = "paused", "OtherFrames"
-frame.navigation[3]:Click()
+frame.navigation[4]:Click()
 assert(frame.page.state.text:find("OtherFrames is loaded", 1, true) and frame.page.action:GetText() == "Use anyway")
 assert(frame.rows[2].state.text == "Paused: OtherFrames is loaded")
 frame.page.action:Click()
@@ -240,7 +252,7 @@ pending.options.settings = {
       get = function() error("pending module setting must not be evaluated") end,
       set = function() error("pending module setting must not be changed") end },
 }
-frame.navigation[2]:Click()
+frame.navigation[3]:Click()
 frame.navScroll:Scroll(100)
 frame.page.scroll:Scroll(100)
 frame.search:SetText("  APPEARANCE tint  ")
@@ -276,10 +288,10 @@ frame.search:SetText("   ")
 assert(frame.overview:IsShown() and frame.navigation[1]:IsShown())
 
 -- Rows are pooled by type: switching pages reuses them.
-frame.navigation[2]:Click()
+frame.navigation[3]:Click()
 local toggleRow = frame.page.rows[1]
 frame.navigation[1]:Click()
-frame.navigation[2]:Click()
+frame.navigation[3]:Click()
 assert(frame.page.rows[1] == toggleRow)
 
 -- Every control type, advanced settings and disabled settings.
@@ -343,7 +355,7 @@ rows = frame.page.rows
 assert(engine.ace.global.window.advanced == true and #rows == 2 and rows[2].label.text == "Debug")
 frame.advanced:Click()
 frame.navigation[1]:Click()
-frame.navigation[2]:Click()
+frame.navigation[3]:Click()
 assert(frame.page.section == 2, "the open section is remembered")
 frame.search:SetText("debug")
 rows = frame.page.rows
@@ -486,4 +498,14 @@ for _, name in ipairs(env.UISpecialFrames) do
     if name == "AuroEngineOptions" then listed = listed + 1 end
 end
 assert(frame:IsShown() and listed == 1)
+
+-- /auro and the minimap button open on the landing: the Overview, with the
+-- bull and the line on AuroUI's name; a page link (a module's) opens its page.
+engine:SelectOptionsPage("Example")
+frame:Hide()
+engine:ToggleOptionsHome()
+assert(frame:IsShown() and frame.overview:IsShown() and not frame.page:IsShown() and frame.crumb.text == "Overview")
+assert(frame.landingLogo.texture == engine.Theme.WORDMARK and frame.landingText.text:find("aurochs", 1, true))
+engine:ToggleOptionsHome()
+assert(not frame:IsShown(), "it closes an open window")
 print("AuroEngine: options window, navigation, settings rows, footer and profile controls passed")

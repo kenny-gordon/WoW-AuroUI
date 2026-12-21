@@ -137,16 +137,14 @@ function bags:CreateBankView()
     Skin:Shadow(view)
     view:SetScript("OnUpdate", watchType)
 
-    view.title = UI.Text(view, "Bank", "heading", "accent")
-    view.title:SetPoint("TOPLEFT", Px(PAD + 2), -Px(8))
+    -- Hides this view only; Blizzard's bank stays open.
+    view.title, view.close = UI.TitleBar(view, "Bank",
+        { left = Px(PAD + 2), top = Px(6), onClose = function() bags:HideBankView() end })
     local titleHit = CreateFrame("Frame", nil, view)
     titleHit:SetAllPoints(view.title)
     titleHit:EnableMouse(true)
     UI.Tooltip(titleHit, function() return view.title:GetText() end, bankTooltip)
 
-    -- Hides this view only; Blizzard's bank stays open.
-    view.close = UI.CloseButton(view, 20, function() bags:HideBankView() end)
-    view.close:SetPoint("TOPRIGHT", -Px(4), -Px(4))
     UI.Tooltip(view.close, "Close", "Hides this view until the bank next opens. Blizzard's bank stays open.")
 
     view.take = UI.Button(view, "Take", 44, 20, function() bags:MoveShown("out") end)

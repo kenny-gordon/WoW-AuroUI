@@ -295,6 +295,8 @@ function Boxes:Apply(index)
         frame.fill:Hide()
     end
     if box.border then Skin:SetBorderColor(frame, nil) else Skin:SetBorderColor(frame, 0, 0, 0, 0) end
+    -- In the Aurochs theme a bordered box wears the iron rim, as windows do.
+    if box.border then engine.Theme:Rim(frame) else engine.Theme:Unrim(frame) end
     -- Editing the layout shows every box that is on, whatever its condition, so it can be moved.
     frame:SetShown(placed and (wanted(box) or (inLayout(box) and engine.Layout:IsUnlocked())))
 end
@@ -490,7 +492,8 @@ function Boxes:BuildSettings()
           format = function(value) return value .. "%" end,
           get = field("opacity"), set = store("opacity"), disabled = off, disabledReason = offReason },
         { type = "toggle", label = "Box border", get = field("border"), set = store("border"),
-          description = "The suite's 1-pixel border.", disabled = off, disabledReason = offReason },
+          description = "The suite's 1-pixel border, and the iron rim in the Aurochs theme.", disabled = off,
+          disabledReason = offReason },
         { type = "select", label = "Box layer", choices = Boxes.LAYERS, get = field("layer"), set = store("layer"),
           description = "Behind everything suits backdrops; Among bars and frames can cover them.",
           disabled = off, disabledReason = offReason },

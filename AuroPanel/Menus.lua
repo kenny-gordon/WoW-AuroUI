@@ -295,6 +295,9 @@ table.insert(panel.readouts, {
 
 table.insert(panel.readouts, {
     id = "menu", label = "Menu", get = function() return "Open" end,
+    -- "Micro menu and bags in the panel" (Aurochs) turns this readout on.
+    requested = function() return panel:MenusInPanel() end,
+    requestedReason = function() return "Shown because Micro menu and bags in the panel is on." end,
     desc = "Shortcuts to Blizzard's character, spellbook, talents and other windows.",
     hint = "Click: menu",
     supported = function() return #panel.MicroEntries() > 0 end,

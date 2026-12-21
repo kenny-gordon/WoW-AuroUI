@@ -325,7 +325,19 @@ assert(topOffset(buffs) == -34 and topOffset(tracker) == -324, "buffs and the tr
 for _, id in ipairs({ "location", "friends", "guild", "gold", "bags", "durability", "performance", "clock" }) do
     assert(shown(id), id .. " shows by default")
 end
-for _, id in ipairs({ "xp", "addons", "menu" }) do assert(not shown(id), id .. " is off by default") end
+for _, id in ipairs({ "xp", "addons" }) do assert(not shown(id), id .. " is off by default") end
+-- Aurochs: the panel hosts the micro menu and bags; Action Bars' step aside.
+assert(Layout:GetActiveLayout() == "aurochs" and shown("menu"), "the Menu readout stands in for the micro menu")
+assert(Layout:GetShared("panelMenus") == true, "AuroBars' micro menu and bag bar step aside")
+local edgeBefore = panel.db.edge
+assert(Layout:ApplyLayout("modern") and not shown("menu") and Layout:GetShared("panelMenus") == nil, "Blizzard's own there")
+assert(Layout:ApplyLayout("aurochs") and Layout:GetShared("panelMenus") == true)
+panel.db.menusInPanel = false
+panel:Apply()
+assert(not shown("menu") and Layout:GetShared("panelMenus") == nil, "the switch gives them back")
+panel.db.menusInPanel = true
+panel.db.edge = edgeBefore
+panel:Apply()
 assert(not shown("ammo") and not shown("shards"), "a mage has no ammo or soul shards")
 assert(text("location") == "Zone: Goldshire")
 state.pvp = "hostile"
@@ -503,8 +515,7 @@ assert(not shown("ammo"))
 
 -- PNL-03: menus ----------------------------------------------------------------------------
 
-set("show.menu", true)
-assert(shown("menu"))
+assert(shown("menu"), "on with the micro menu in the panel (Aurochs)")
 click("menu")
 local menu = panel.menu
 assert(menu and not menu.hidden and menu.kind == "micro")
@@ -516,8 +527,10 @@ click("menu")
 menu.rows[1].scripts.OnClick(menu.rows[1], "LeftButton")
 assert(state.micro == 1 and hasOutput("after combat"), "never in combat")
 state.combat = false
-set("show.menu", false)
+set("menusInPanel", false)
+assert(not shown("menu"))
 noWrites("menu")
+set("menusInPanel", true)
 
 -- Feeds: a LibDataBroker data source and launcher.
 local ldb = env.LibStub("LibDataBroker-1.1")

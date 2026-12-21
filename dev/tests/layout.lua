@@ -124,7 +124,9 @@ assert(not engine.Layout:IsUnlocked())
 env.SlashCmdList.AUROENGINE("unlock")
 assert(engine.Layout:IsUnlocked() and #moverList() == 2)
 local one, two = movers[1], movers[2]
-assert(one.key == "one" and one.label.text == "Example: First" and one.width == 120 and one.height == 30)
+assert(one.key == "one" and one.label.text == "First" and one.width == 120 and one.height == 30)
+assert(one.label.width == 116, "a narrow box: just the name, within its width")
+assert(one.label.font[2] == engine.Media.type.small, "a narrow box: the name in small type, on one line")
 assert(one.point[4] == 10 and one.point[5] == 20 and not two.hidden)
 local toolbar = env.AuroEngineLayoutToolbar
 assert(toolbar and not toolbar.hidden and toolbar.title.text:find("drag to move", 1, true))
@@ -283,7 +285,7 @@ fireAll("PLAYER_ROLES_ASSIGNED")
 assert(accent[1] == 0.35 and accent[3] == 1, "tank blue after the role changes")
 env.UnitGroupRolesAssigned, env.C_SpecializationInfo, env.GetSpecializationRole = nil, nil, nil
 fireAll("PLAYER_ROLES_ASSIGNED")
-assert(accent[1] == 1 and accent[2] == 0.75, "gold without a role")
+assert(accent[1] == 1 and accent[2] == 0.82, "Blizzard's gold without a role")
 assert(Skin:Set("accent", "class"))
 local calls = 0
 local remove = Skin:OnChange(function() calls = calls + 1 end)
@@ -299,8 +301,9 @@ assert(Skin.colors.opaque[4] == 1 and Skin.colors.opaque[1] == 0.07)
 env.SlashCmdList.AUROENGINE("")
 local options = env.AuroEngineOptions
 local nav = options.navigation
-assert(nav[2].pageName == "Profiles" and nav[3].pageName == "Layout" and nav[4].pageName == "Appearance"
-    and nav[5].pageName == "Example")
+assert(nav[1]:GetText() == "Overview" and nav[2]:GetText() == "Modules")
+assert(nav[3].pageName == "Profiles" and nav[4].pageName == "Layout" and nav[5].pageName == "Appearance"
+    and nav[6].pageName == "Example")
 assert(engine.Skin:GetRoles(options) == "opaque")
 engine:SelectOptionsPage("Appearance")
 local page = options.page
@@ -317,9 +320,12 @@ assert(list:IsShown() and list.owner == paletteRow.control)
 local charcoal = client.find(list.rows, function(row) return row.choice and row.choice.value == "charcoal" end)
 charcoal:Click()
 assert(not list:IsShown() and Skin:Get("palette") == "charcoal")
-assert(paletteRow.control.label.text == "Charcoal (default)" and not paletteRow.control.previous:IsEnabled())
+assert(paletteRow.control.label.text == "Charcoal" and paletteRow.control.previous:IsEnabled())
+paletteRow.control.previous:Click()
+assert(Skin:Get("palette") == "aurochs" and paletteRow.control.label.text == "Aurochs (default)")
+assert(not paletteRow.control.previous:IsEnabled(), "Aurochs comes first")
 paletteRow.control.next:Click()
-assert(Skin:Get("palette") ~= "charcoal")
+assert(Skin:Get("palette") == "charcoal")
 paletteRow.control:Choose("plum")
 assert(Skin:Get("palette") == "plum")
 accentRow.control:Choose("gold")
@@ -345,7 +351,7 @@ assert(resetRow.control.label.text == "Reset appearance")
 resetRow.control:Click()
 state.now = state.now + 1
 resetRow.control:Click()
-assert(Skin:Get("palette") == "charcoal" and Skin:Get("opacity") == 1 and resetRow.control.label.text == "Reset appearance")
+assert(Skin:Get("palette") == "aurochs" and Skin:Get("opacity") == 1 and resetRow.control.label.text == "Reset appearance")
 assert(saved.appearance.font == nil and probe.font[1]:find("FRIZQT"))
 
 -- The Layout page lists a reset per owner and toggles the editor.
@@ -366,6 +372,16 @@ classicRow.control:Click()
 state.now = state.now + 1
 classicRow.control:Click()
 assert(Layout:GetActiveLayout() == "classic" and options.status.text == "Blizzard Classic is now the layout.")
+-- In combat the choice waits for combat to end instead of failing.
+state.combat = true
+local modernRow = client.row(engine, page, "Use Blizzard Modern")
+modernRow.control:Click()
+state.now = state.now + 1
+modernRow.control:Click()
+assert(Layout:GetActiveLayout() == "classic" and options.status.text == "1 change waits for combat to end.")
+state.combat = false
+events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
+assert(Layout:GetActiveLayout() == "modern", "applied once combat ends")
 assert(Layout:ApplyLayout("aurochs"))
 client.openSection(engine, page, "Move mode")
 page.rows[2].control:Click()
@@ -399,7 +415,7 @@ saved.appearance.palette = "neon"
 local before = #state.output
 Skin:Apply()
 Skin:Apply()
-assert(Skin:Get("palette") == "charcoal" and saved.appearance.palette == "neon")
+assert(Skin:Get("palette") == "aurochs" and saved.appearance.palette == "neon")
 assert(#state.output == before + 1 and last():find("appearance is invalid", 1, true))
 assert(#state.errors == 1)
 -- M10: a panel's edge inset moves module frames anchored to that edge (not
@@ -495,6 +511,7 @@ do
         Boxes.FollowFits()
         local box = Boxes.frames[1]
         assert(box:IsShown() and not Boxes.entries[1].spec.isActive(), name .. " shows the backdrop, without a mover")
+        assert(engine.Theme:GetEdge(box) and engine.Theme:GetEdge(box):IsShown(), "a bordered box: the iron rim")
         -- Bar 1 from -495 to -39, the micro menu's buttons from -35 to 265, both 2 to 38 up; 4 to spare.
         assert(box.width == 768 and box.height == 44, name .. " " .. box.width .. "x" .. box.height)
         assert(box.points[1][1] == "CENTER" and box.points[1][4] == -115 and box.points[1][5] == -280)

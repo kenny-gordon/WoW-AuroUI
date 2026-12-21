@@ -521,6 +521,8 @@ panel.readouts = {
     { id = "bags", label = "Bags", get = bags, tooltip = bagsTooltip, events = { "BAG_UPDATE_DELAYED" },
       supported = function() return has("C_Container.GetContainerNumSlots") end,
       desc = "Free bag slots. Warnings count general-purpose slots only.", hint = "Click: open bags",
+      requested = function() return panel:MenusInPanel() end,
+      requestedReason = function() return "Shown because Micro menu and bags in the panel is on." end,
       click = toggleBags },
     { id = "durability", label = "Durability", get = durability, tooltip = durabilityTooltip,
       events = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" },

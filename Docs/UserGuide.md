@@ -96,10 +96,40 @@ only.
 
 ## Appearance
 
-The Appearance page sets the look for the whole suite: ten palettes, ten
-accent colors plus class and role colors, surface opacity, fonts, text
-outline and shadow, bar texture, icon zoom and the cooldown swipe. Modules
+The Appearance page sets the look for the whole suite: eleven palettes
+(Aurochs, a warm dark brown, is the default), ten accent colors (Gold,
+Blizzard's own, is the default) plus class and role colors, surface opacity,
+fonts, text outline and shadow, bar texture, icon zoom and the cooldown
+swipe. Auro Bevel, a shaded bar, is the default bar texture. Switching
+Theme brings that theme's palette and bar texture (Flat: Charcoal and Auro
+Smooth), unless you picked others. Modules
 with an Appearance section can use the suite's look or their own.
+
+**Theme** at the top is **Aurochs** by default: AuroUI's bull art, each part
+with its own switch under it, set to match Blizzard's own marks. **Flat**
+is AuroUI's earlier plain look: the Charcoal palette, Amber accent, smooth
+bars and no art on frames. The bull icon and the bull behind the settings
+show in both. **Reset theme to defaults** brings back
+AuroUI's own look (theme, switches, palette, accent and bar) and leaves
+your other choices.
+
+- **Horn frames** round the target and focus, by default only on elites
+  (gold), rares (silver), rare elites (gold and silver) and bosses (ember).
+  Switches pick the frames (player, target, focus) and the unit kinds;
+  **Horn frames** picks the metal (match the unit, one metal, or Off).
+- **Bull heads on nameplates**: elite, rare and boss nameplates get a
+  bull's head on the bar's left end in place of + and R.
+- **Badges on unit frames**: a bull badge after the level in place of +, R,
+  R+ and B, on frames without horns (horns already say elite, rare or boss).
+- **Iron edges**: a crisp dark iron rim round every AuroUI unit frame
+  without horns, and a finer one round nameplates (which grow 2 pixels
+  taller), windows, menus and the raid tools.
+- **Portrait borders**: a thin border round portraits in the unit's metal
+  (iron for ordinary units), where no horns frame them.
+- **Bull on empty action buttons**: a faint dark bull behind empty
+  AuroBars buttons; a spell covers it.
+- **Bull behind the settings**: a faint charging bull behind every page of
+  the settings window, in either theme.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one
 setting scales AuroUI with the rest of the interface. **Blizzard fonts**

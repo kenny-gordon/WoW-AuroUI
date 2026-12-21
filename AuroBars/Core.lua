@@ -74,8 +74,9 @@ local defaults = {
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
     -- Looks (BAR-09): game icons and flat bag squares in even rows
     -- of menuSize and menuSpacing (Match bar 1's buttons off, the default; on: bar
-    -- 1's size and spacing). Faded to nothing until the pointer is over them (BAR-07),
-    -- as in Classic and Modern; they stay clickable.
+    -- 1's size and spacing). In Aurochs, faded to nothing until the pointer is over
+    -- them (BAR-07); they stay clickable. Classic and Modern always show them, as
+    -- Blizzard's own do (Fade.lua).
     micro = { enabled = true, look = "icons", scale = 1, backdrop = false, fade = "mouseover", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 66 } },
     bags = { enabled = true, look = "flat", scale = 0.6, backdrop = false, fade = "mouseover", fadeAlpha = 0, fadeCondition = "",
@@ -718,6 +719,9 @@ handle = engine:RegisterModule(addonName, {
     onCommand = onCommand,
 })
 
+-- The Aurochs theme's bull on empty buttons follows the suite's Appearance.
+engine:On("AppearanceChanged", function(owner) if db and owner == nil then bars:RefreshEmpty() end end)
+
 -- The layout editor names its entries "bar<key>".
 engine:On("LayoutChanged", function(owner, entry)
     if owner == addonName and db then
@@ -733,7 +737,7 @@ end)
 engine:On("LayoutUnlocked", function() bars:RefreshFade() end)
 -- The Info Panel showing progress bars or not: these step aside or come back.
 engine:On("LayoutShared", function(name)
-    if name == "panelProgress" and bars.active then bars:Queue() end
+    if (name == "panelProgress" or name == "panelMenus") and bars.active then bars:Queue() end
 end)
 -- Another layout: Classic and Modern use Blizzard's bar shapes, Aurochs brings the player's back.
 engine:On("LayoutPresetChanged", function()

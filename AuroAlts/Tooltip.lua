@@ -9,7 +9,8 @@ local Data = alts.Data
 local Tooltip = {}
 alts.Tooltip = Tooltip
 
-local GREEN, YELLOW, GREY, MUTED = "|cff40d060", "|cffffd100", "|cff808080", "|cffa0a0a0"
+local Skin = engine.Skin
+local GREEN, YELLOW, GREY, MUTED = Skin:Hex("good"), Skin:Hex("caution"), Skin:Hex("dim"), "|cffa0a0a0"
 local PLACES = { bags = "bags", bank = "bank", equipped = "worn", mail = "mail" }
 -- "auto" shows details for up to three characters; Shift always shows them.
 local COMPACT_LIMIT = 3

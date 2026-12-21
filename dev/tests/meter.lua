@@ -316,6 +316,7 @@ noWrites("on")
 -- MTR-01: damage, sorted, ranked, per second, realms stripped.
 assert(meter.title.text == "Damage done", "the display's name")
 assert(meter.segment.text.text == "Current  1:35", "segment and duration: " .. tostring(meter.segment.text.text))
+assert(meter.segment.width >= #"Current  1:35" * 6, "the segment fits its text")
 assert(shownRows() == 3, "three sources")
 assert(rowText(1) == "1. Test Character" and rowText(2) == "2. Tank" and rowText(3) == "3. Rogue",
     "sorted by amount, realms stripped: " .. tostring(rowText(2)))

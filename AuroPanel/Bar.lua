@@ -270,13 +270,21 @@ function panel:Follow(on)
 end
 
 -- Tells other modules what the panel shows: AuroMaps hides its own clock and
--- addon button while the panel duplicates them.
+-- addon button while the panel duplicates them, AuroBars its micro menu and
+-- bag bar while the panel hosts them.
 function panel:PublishShared()
     local shown = self.frame and self.frame:IsShown()
     local clock, addons = self.ReadoutById("clock"), self.ReadoutById("addons")
     self.handle:Publish("panelClock", (shown and clock and self:Shown(clock)) and true or nil)
     self.handle:Publish("panelAddons", (shown and addons and self:Shown(addons)) and true or nil)
     self.handle:Publish("panelEdge", self.active and self:Edge() or nil)
+    -- The micro menu and bags live here (Aurochs): Action Bars' step aside
+    -- while the Menu and Bags readouts show. The panel never parks Blizzard's
+    -- own: Action Bars already holds them, and parking them as well made
+    -- Blizzard re-place the action bars in combat, where it was blocked.
+    local menu, bags = self.ReadoutById("menu"), self.ReadoutById("bags")
+    local hosting = shown and self:MenusInPanel() and menu and bags and self:Shown(menu) and self:Shown(bags)
+    self.handle:Publish("panelMenus", hosting and true or nil)
 end
 
 -- The tick refreshes periodic readouts (performance, time) once a second,

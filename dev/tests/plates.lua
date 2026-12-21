@@ -328,6 +328,8 @@ for _, file in ipairs({ "Color", "Units", "Native", "Plate", "Core" }) do
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
+-- Flat first (Aurochs, the default, is tested on its own below).
+assert(engine.Appearance:Set(nil, "theme", "flat"))
 runTimers()
 local function fire(event, ...)
     for _, frame in ipairs(created) do
@@ -604,6 +606,7 @@ noWrites("name-only")
 
 -- Level, classification and quest marker (PLT-05) ---------------------------------------------------------------------
 
+
 assert(ogre.levelText.text == "62+" and not ogre.levelText.hidden, "level with the elite mark: " .. tostring(ogre.levelText.text))
 assert(ogre.levelText.textColor[1] == 1, "difficulty color")
 assert(alpha("nameplate1", "PlayerLevelDiffFrame") == 0, "Blizzard's level difference icon goes while ours shows")
@@ -622,6 +625,69 @@ fire("UNIT_LEVEL", "nameplate1")
 assert(ogre.levelText.text == "??", "a boss")
 units.nameplate1.level = 62
 fire("UNIT_LEVEL", "nameplate1")
+-- The Aurochs theme: a head badge by classification in place of + and R.
+assert(ogre.badge.hidden, "no badge in Flat")
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(ogre.levelText.text == "62" and not ogre.badge.hidden and ogre.badge.texture:find("PlateGold$"), "elite: gold")
+-- One row above the bar: the name from the left end, the level and the head
+-- at the right end, the name stopping short of them.
+local headPoint, levelPoint = ogre.badge.points[1], ogre.levelText.points[1]
+assert(headPoint[1] == "BOTTOMRIGHT" and headPoint[2] == ogre and headPoint[3] == "TOPRIGHT" and headPoint[4] == 0,
+    "the head at the bar's right end")
+assert(levelPoint[1] == "BOTTOMRIGHT" and levelPoint[3] == "TOPRIGHT" and levelPoint[4] < -ogre.badge.width,
+    "the level left of the head")
+local left, right = ogre.nameText.points[1], ogre.nameText.points[2]
+assert(left[1] == "BOTTOMLEFT" and left[3] == "TOPLEFT" and left[4] == 0 and right[1] == "BOTTOMRIGHT"
+    and right[4] < levelPoint[4] - #ogre.levelText.text * 6, "the name stops short of the level")
+assert(left[5] > 1 and left[5] == levelPoint[5], "name and level clear the rim, on one line")
+-- Aurochs plates: 2 taller, a fine iron edge, the head sized to the text.
+assert(ogre.height == 12 and ogre.width == 130 and engine.Theme:GetEdge(ogre):IsShown(), "taller and wider, with an iron edge")
+assert(ogre.badge.width <= 16, "about the text's height, not a plaque")
+-- The cast bar wears the same rim, both rims clear; health text at the right end.
+local castEdge = ogre.cast and engine.Theme:GetEdge(ogre.cast)
+assert(castEdge and castEdge:IsShown(), "the cast bar's rim")
+assert(ogre.cast.points[1][5] < -2 * engine.Theme:EdgeRoom(ogre), "the cast bar clears both rims")
+assert(ogre.valueText.points[1][1] == "RIGHT", "health text at the right end")
+-- The target in Aurochs: the iron turns gold, no white line on it.
+state.alias.target = "nameplate1"
+fire("PLAYER_TARGET_CHANGED")
+do
+    local edge = engine.Theme:GetEdge(ogre)
+    assert(ogre.isTarget and select(2, roles(ogre)) == "border", "no white border in Aurochs")
+    assert(edge.iron[1].colorTexture[2] == engine.Skin.colors.caution[2], "a gold rim")
+    state.alias.target = nil
+    fire("PLAYER_TARGET_CHANGED")
+    assert(edge.iron[2].colorTexture[1] == engine.Theme.IRON_DARK[1], "iron again")
+    -- Targeting you: the rim takes the threat colour; no second ring.
+    units.nameplate1.target = "player"
+    fire("UNIT_TARGET", "nameplate1")
+    assert(ogre.outline.hidden and edge.iron[1].colorTexture[1] == 1 and edge.iron[1].colorTexture[3] < 0.5,
+        "one ring: the threat rim")
+    units.nameplate1.target = nil
+    fire("UNIT_TARGET", "nameplate1")
+    assert(edge.iron[1].colorTexture[1] == engine.Theme.IRON_LIGHT[1])
+end
+assert(engine.Appearance:Set(nil, "ironEdges", false) and ogre.height == 10 and not engine.Theme:GetEdge(ogre):IsShown())
+assert(engine.Appearance:Set(nil, "ironEdges", true))
+for classification, file in pairs({ rare = "PlateSilver$", rareelite = "PlateMixed$", worldboss = "PlateEmber$" }) do
+    units.nameplate1.classification = classification
+    fire("UNIT_CLASSIFICATION_CHANGED", "nameplate1")
+    assert(not ogre.badge.hidden and ogre.badge.texture:find(file), classification)
+end
+units.nameplate1.classification = "elite"
+units.nameplate1.level = -1
+fire("UNIT_LEVEL", "nameplate1")
+assert(ogre.levelText.text == "??" and ogre.badge.texture:find("PlateEmber$"), "a ?? level is a boss")
+units.nameplate1.level = 62
+fire("UNIT_LEVEL", "nameplate1")
+assert(wolf.badge.hidden, "normal units get none")
+state.pvp.nameplate1 = true
+fire("UNIT_AURA", "nameplate1")
+assert(ogre.badge.hidden, "PvP classification art wins")
+state.pvp.nameplate1 = nil
+fire("UNIT_AURA", "nameplate1")
+assert(engine.Appearance:Set(nil, "theme", "flat"))
+assert(ogre.badge.hidden and ogre.levelText.text == "62+", "back to the + mark")
 -- Quest objectives.
 assert(ogre.quest.hidden)
 state.quests.nameplate1 = true
@@ -979,7 +1045,7 @@ assert(not plates.active and next(plates.byUnit) == nil and alpha("nameplate1", 
     "a new profile has AuroPlates off, Blizzard's plates back")
 assert(engine:SetModuleEnabled("AuroPlates", true))
 runTimers()
-assert(plates.db.width == 110 and close(overlay("nameplate1").width, 110), "the new profile's defaults")
+assert(plates.db.width == 110 and close(overlay("nameplate1").width, 110 + (engine.Theme:EdgesOn() and engine.Theme.PLATE_EXTRA_WIDTH or 0)), "the new profile's defaults")
 assert(engine:SetProfile("Default"))
 runTimers()
 assert(plates.active and close(overlay("nameplate1").width, 130), "switching back restyles live")

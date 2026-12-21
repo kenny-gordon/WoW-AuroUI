@@ -7,6 +7,15 @@ local Skin = {}
 engine.Skin = Skin
 
 local palettes = {
+    -- The Aurochs theme's: charcoal warmed towards the art's browns.
+    aurochs = {
+        window  = { 0.065, 0.055, 0.045, 0.96 },
+        surface = { 0.065, 0.055, 0.045, 1 },
+        panel   = { 0.095, 0.08, 0.065, 1 },
+        control = { 0.14, 0.12, 0.095, 1 },
+        hover   = { 0.2, 0.17, 0.135, 1 },
+        line    = { 0.23, 0.195, 0.155, 1 },
+    },
     charcoal = {
         window  = { 0.05, 0.05, 0.05, 0.96 },
         surface = { 0.05, 0.05, 0.05, 1 },
@@ -89,14 +98,15 @@ local palettes = {
     },
 }
 local paletteChoices = {
-    { value = "charcoal", label = "Charcoal" }, { value = "graphite", label = "Graphite" },
+    { value = "aurochs", label = "Aurochs" }, { value = "charcoal", label = "Charcoal" }, { value = "graphite", label = "Graphite" },
     { value = "obsidian", label = "Obsidian" }, { value = "slate", label = "Slate" },
     { value = "steel", label = "Steel" }, { value = "midnight", label = "Midnight" },
     { value = "forest", label = "Forest" }, { value = "crimson", label = "Crimson" },
     { value = "mocha", label = "Mocha" }, { value = "plum", label = "Plum" },
 }
 local accents = {
-    gold   = { 1, 0.75, 0.25, 1 },
+    gold   = { 1, 0.82, 0, 1 },   -- Blizzard's gold (NORMAL_FONT_COLOR)
+    amber  = { 1, 0.75, 0.25, 1 }, -- the Flat theme's warmer gold
     orange = { 1, 0.55, 0.2, 1 },
     red    = { 0.95, 0.32, 0.3, 1 },
     rose   = { 1, 0.45, 0.65, 1 },
@@ -108,7 +118,8 @@ local accents = {
     silver = { 0.8, 0.83, 0.88, 1 },
 }
 local accentChoices = {
-    { value = "gold", label = "Gold" }, { value = "orange", label = "Orange" },
+    { value = "gold", label = "Gold" }, { value = "amber", label = "Amber" },
+    { value = "orange", label = "Orange" },
     { value = "red", label = "Red" }, { value = "rose", label = "Rose" },
     { value = "violet", label = "Violet" }, { value = "blue", label = "Blue" },
     { value = "cyan", label = "Cyan" }, { value = "teal", label = "Teal" },
@@ -122,18 +133,31 @@ local Appearance = engine.Appearance
 Appearance.choices.palette = paletteChoices
 Appearance.choices.accent = accentChoices
 
-Skin.defaults = { palette = "charcoal", accent = "gold", opacity = 1 }
+Skin.defaults = { palette = "aurochs", accent = "gold", opacity = 1 }
 Skin.MIN_OPACITY = Appearance.MIN_OPACITY
 
 -- Role colors for one appearance. The suite's set is Skin.colors: consumers
 -- keep references to it, and Apply rewrites its contents rather than
 -- replacing it.
+local function rgb(hex)
+    return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1 }
+end
+
 local function newRoles()
     local roles = {
+        -- Status colors, the same in every palette: gains and ready (good),
+        -- losses, warnings and "you" (bad), Blizzard's gold for coins and
+        -- partial states (caution), quiet placeholders (dim), and silver for
+        -- coins and the rare mark.
+        good = rgb("40d060"), bad = rgb("e05050"), caution = rgb("ffd100"), dim = rgb("808080"),
+        silver = rgb("c0c0c0"),
         border = { 0, 0, 0, 1 },
         text = { 1, 1, 1, 1 },
         muted = { 0.6, 0.6, 0.6, 1 },
-        accent = { 1, 0.75, 0.25, 1 },
+        accent = { 1, 0.82, 0, 1 },
+        -- Button labels: the accent in the Aurochs theme (gold, as Blizzard's
+        -- buttons), plain text in Flat.
+        button = { 1, 1, 1, 1 },
         -- Problems the player should notice (overlapping frames in the layout editor).
         warning = { 1, 0.55, 0.2, 1 },
         -- Settings and editor windows stay fully opaque whatever the surface opacity.
@@ -195,6 +219,8 @@ local function fill(roles, owner)
         or name == "custom" and Appearance:Get(owner, "accentColor") or accents[name]
     local target = roles.accent
     target[1], target[2], target[3], target[4] = accent[1], accent[2], accent[3], 1
+    local label = Appearance:Get(nil, "theme") == "aurochs" and target or roles.text
+    roles.button[1], roles.button[2], roles.button[3], roles.button[4] = label[1], label[2], label[3], 1
     local border = Appearance:Get(owner, "borderColor")
     roles.border[1], roles.border[2], roles.border[3] = border[1], border[2], border[3]
     return roles
@@ -406,6 +432,8 @@ end
 
 function Skin:Shadow(frame)
     if shadows[frame] then return frame end
+    -- Floating surfaces (windows, menus) wear the theme's iron rim too.
+    if engine.Theme then engine.Theme:Rim(frame) end
     local rings = {}
     for i, alpha in ipairs(SHADOW_STEPS) do
         local ring = {}
@@ -432,6 +460,19 @@ engine:On("ScaleChanged", function() Skin:RefreshGeometry() end)
 local function paintText(fontString, role)
     local color = rolesFor(fontString)[role]
     fontString:SetTextColor(color[1], color[2], color[3], color[4])
+end
+
+-- A role's color as a "|cffrrggbb" text escape, for colored words in text.
+function Skin:Hex(role)
+    local c = assert(colors[role], "AuroEngine: unknown skin role.")
+    return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
+        math.floor(c[3] * 255 + 0.5))
+end
+
+-- A role's color as r, g, b.
+function Skin:RGB(role)
+    local c = assert(colors[role], "AuroEngine: unknown skin role.")
+    return c[1], c[2], c[3]
 end
 
 function Skin:Text(fontString, role)

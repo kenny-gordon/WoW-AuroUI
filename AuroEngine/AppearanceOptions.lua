@@ -32,8 +32,8 @@ local SPECS = {
         description = "Adaptive black/white text picks readable text for the bar's fill color; warning colors are kept. "
             .. "Adaptive background adds a dark strip behind text on unit and group frames. Off keeps the classic look." },
     texture = { type = "select", label = "Bar texture",
-        description = "The texture of health, power, cast and meter bars. Auro Smooth is the default; Gloss, Bevel and "
-            .. "Silk add shading. Textures other addons share through LibSharedMedia are listed too." },
+        description = "The texture of health, power, cast and meter bars. Auro Bevel (shaded, to sit with the Aurochs "
+            .. "art) is the default; Flat brings Auro Smooth. Textures other addons share through LibSharedMedia are listed too." },
     barBackground = { type = "select", label = "Bar background",
         description = "What fills the empty part of a bar, such as missing health: a flat color (the classic look), or "
             .. "the bar texture darkened, so shaded textures run the full width." },
@@ -42,6 +42,44 @@ local SPECS = {
             .. "border; 0 shows the whole icon." },
     cooldownSwipe = { type = "range", label = "Cooldown sweep darkness", min = 0, max = 100, step = 5, format = whole,
         description = "Opacity of the dark sweep over icons on cooldown. 0 hides it; countdown numbers are unchanged." },
+    theme = { type = "select", label = "Theme",
+        description = "Aurochs (the default) adds AuroUI's bull art: horn frames where Blizzard shows its elite "
+            .. "dragon, bull badges, iron rims and the shaded bar. Flat is AuroUI's earlier plain look: charcoal, amber, "
+            .. "the smooth bar and no art on frames. The bull icon and the settings bull show in both." },
+    hornFrames = { type = "select", label = "Horn frames",
+        description = "The horn frames' metal in the Aurochs theme. Match the unit draws iron, and gold, silver, "
+            .. "gold and silver or ember for elites, rares, rare elites and bosses, as the badges. A metal draws "
+            .. "that one everywhere. Off: no horn frames." },
+    hornPlayer = { type = "toggle", label = "Horns on the player frame",
+        description = "Off by default, so the horns mark only targets worth noticing." },
+    hornTarget = { type = "toggle", label = "Horns on the target frame",
+        description = "For the unit kinds ticked below." },
+    hornFocus = { type = "toggle", label = "Horns on the focus frame",
+        description = "For the unit kinds ticked below." },
+    hornNormal = { type = "toggle", label = "Horns for ordinary units",
+        description = "Players and ordinary mobs on the target and focus frames. Off by default." },
+    hornElite = { type = "toggle", label = "Horns for elites", description = "Gold when matching the unit." },
+    hornRare = { type = "toggle", label = "Horns for rares", description = "Silver when matching the unit." },
+    hornRareElite = { type = "toggle", label = "Horns for rare elites",
+        description = "Gold and silver when matching the unit." },
+    hornBoss = { type = "toggle", label = "Horns for bosses",
+        description = "World and raid bosses (??), ember when matching the unit." },
+    badgeNameplates = { type = "toggle", label = "Bull heads on nameplates",
+        description = "Elite, rare and boss nameplates get a bull's head on the bar's left end in place of + and R." },
+    badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
+        description = "Unit frames without horns show a bull badge after the level in place of +, R, R+ and B. "
+            .. "Horns already say elite, rare or boss." },
+    ironEdges = { type = "toggle", label = "Iron edges",
+        description = "A crisp iron rim round every AuroUI unit frame without horns, and a finer one round "
+            .. "nameplates (which grow 2 pixels taller), windows, menus and the raid tools, so plain surfaces "
+            .. "match the art." },
+    settingsBull = { type = "toggle", label = "Bull behind the settings",
+        description = "A faint charging bull behind every page of this window, in either theme." },
+    slotArt = { type = "toggle", label = "Bull on empty action buttons",
+        description = "A faint dark bull behind empty buttons on Action Bars; a spell covers it." },
+    portraitBorders = { type = "toggle", label = "Portrait borders",
+        description = "A thin border round unit frame portraits in the unit's metal: iron for ordinary units, gold, "
+            .. "silver or ember for elites, rares and bosses. Not where horns already frame it." },
     opacity = { type = "range", label = "Surface opacity", min = Appearance.MIN_OPACITY, max = 1, step = 0.05,
         format = percent,
         description = "How opaque AuroUI backgrounds are. Text and gameplay colors are unchanged; the settings window "
@@ -54,6 +92,14 @@ local SECTIONS = {
     { label = "Bars and icons", keys = { "texture", "barBackground", "iconZoom", "cooldownSwipe" } },
     { label = "Surfaces", keys = { "opacity" } },
 }
+-- Suite-wide only: modules have no theme of their own.
+local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
+    "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
+    "portraitBorders", "slotArt", "settingsBull", "ironEdges" } }
+local THEME_KEYS = {}
+-- Brand pieces that show in every theme: their switches work in Flat too.
+local BRAND_KEYS = { settingsBull = true }
+for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 
 local function choicesFor(key)
     local source = Appearance.choices[key]
@@ -87,6 +133,10 @@ local function control(owner, key, hiddenWhen)
     if spec.type == "select" then setting.choices = function() return choicesFor(key) end end
     local function customAccentOff() return Appearance:Get(owner, "accent") ~= "custom" end
     if hiddenWhen then setting.hidden = hiddenWhen end
+    if THEME_KEYS[key] and not BRAND_KEYS[key] then
+        setting.disabled = function() return Appearance:Get(nil, "theme") ~= "aurochs" end
+        setting.disabledReason = "set Theme to Aurochs to use it"
+    end
     if key == "accentColor" then
         setting.disabled = customAccentOff
         setting.disabledReason = "set Accent to Custom color to use it"
@@ -156,10 +206,18 @@ end
 
 function engine:BuildAppearanceSettings()
     local settings = {}
-    for _, section in ipairs(SECTIONS) do
+    local sections = { THEME }
+    for _, section in ipairs(SECTIONS) do sections[#sections + 1] = section end
+    for _, section in ipairs(sections) do
         settings[#settings + 1] = { type = "header", label = section.label }
         for _, key in ipairs(section.keys) do
             settings[#settings + 1] = control(nil, key)
+            if key == "ironEdges" then
+                settings[#settings + 1] = { type = "button", label = "Reset theme to defaults", confirm = true,
+                    description = "Back to AuroUI's own look: the Aurochs theme with every switch above at its "
+                        .. "default, the Aurochs palette, Blizzard's gold and the shaded bar. Other choices stay.",
+                    action = function() Appearance:ResetTheme() end }
+            end
             if key == "contrast" then
                 settings[#settings + 1] = { type = "button", label = "Retry fonts",
                     description = "Load AuroUI's fonts again after the game fell back to its own font on a cold start.",

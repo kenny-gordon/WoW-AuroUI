@@ -8,7 +8,8 @@
 --   * CHANGELOG.md's top section is the TOCs' version, and the README and
 --     Status page name its latest dated release.
 local DOCS = { "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "Docs/UserGuide.md", "Docs/ModuleAPI.md",
-    "Docs/Status.md", "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/TestSession.md", "Docs/ReleaseTest.md" }
+    "Docs/Status.md", "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/TestSession.md", "Docs/ReleaseTest.md",
+    "Docs/Brand.md" }
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel",
     "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild", "AuroNavigation" }
 -- Engine commands that take a module.

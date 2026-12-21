@@ -127,17 +127,19 @@ end
 function Data.MoneyShort(copper)
     copper = math.max(0, tonumber(copper) or 0)
     local gold = math.floor(copper / 10000)
-    if gold >= 10 then return grouped(gold) .. "|cffffd100g|r" end
-    return gold .. "|cffffd100g|r " .. math.floor((copper % 10000) / 100) .. "|cffc7c7cfs|r"
+    local Skin = engine.Skin
+    if gold >= 10 then return grouped(gold) .. Skin:Hex("caution") .. "g|r" end
+    return gold .. Skin:Hex("caution") .. "g|r " .. math.floor((copper % 10000) / 100) .. Skin:Hex("silver") .. "s|r"
 end
 
 -- A signed gold change, green for gains and red for losses.
 function Data.MoneyDelta(copper)
-    if not copper then return "|cff808080-|r" end
+    local Skin = engine.Skin
+    if not copper then return Skin:Hex("dim") .. "-|r" end
     local gold = math.floor(math.abs(copper) / 10000)
-    if gold == 0 then return "|cff8080800g|r" end
-    if copper > 0 then return "|cff40d060+" .. grouped(gold) .. "g|r" end
-    return "|cffe05050-" .. grouped(gold) .. "g|r"
+    if gold == 0 then return Skin:Hex("dim") .. "0g|r" end
+    if copper > 0 then return Skin:Hex("good") .. "+" .. grouped(gold) .. "g|r" end
+    return Skin:Hex("bad") .. "-" .. grouped(gold) .. "g|r"
 end
 
 -- Storage and repair -----------------------------------------------------------------------------

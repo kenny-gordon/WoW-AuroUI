@@ -161,6 +161,8 @@ local function create(info)
         end,
         onUpdate = function(self)
             if self.castBar then engine.CastBar:Update(self.castBar) end
+            -- Horn frames By unit follow the unit's classification.
+            engine.Theme:UpdateHorns(self)
         end,
     })
     frame.castBar = false
@@ -198,6 +200,8 @@ function frames:Apply(db, shown)
         if self:ShowsOwn(display) then
             frame = frame or create(info)
             UnitFrame:Configure(frame, self:UnitConfig(unit, db), sharedFor(info, db))
+            -- The Aurochs theme's horn frames: the main frames, the bull's head on the outer side.
+            engine.Theme:SetHorns(frame, info.main and info.portrait or nil, info.unit)
             self:Position(frame, db.positions[unit])
             if UnitFrame:IsActive(frame) then UnitFrame:Update(frame) else UnitFrame:Activate(frame) end
             -- For click-casting (AuroClick binds registered unit buttons).

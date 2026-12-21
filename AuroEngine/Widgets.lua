@@ -82,7 +82,7 @@ function UI.Button(parent, text, width, height, onClick)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(width or 120, height or 24)
     Skin:Flat(button, "control", "border")
-    button.label = UI.Text(button, text, "label")
+    button.label = UI.Text(button, text, "label", "button")
     button.label:SetPoint("LEFT", 6, 0)
     button.label:SetPoint("RIGHT", -6, 0)
     button.label:SetJustifyH("CENTER")
@@ -102,7 +102,7 @@ function UI.Button(parent, text, width, height, onClick)
         if self:IsMouseOver() then Skin:Flat(self, "hover", "accent") else restButton(self) end
     end)
     button:SetScript("OnEnable", function(self)
-        Skin:Text(self.label, "text")
+        Skin:Text(self.label, "button")
         restButton(self)
     end)
     button:SetScript("OnDisable", function(self)
@@ -133,6 +133,25 @@ function UI.CloseButton(parent, size, onClick)
     local button = UI.IconButton(parent, "close", size or 24, onClick or function() parent:Hide() end)
     UI.Tooltip(button, "Close", "Close this window. Escape also closes it.")
     return button
+end
+
+-- The title bar every AuroUI tool window shares (bags, bank, guild bank,
+-- alts): AuroUI's bull icon, the title in the heading size and accent, and
+-- one close button size. left and top place the icon (default 8, 6);
+-- onClose defaults to hiding frame. Returns the title, close button and icon.
+UI.TITLE_ICON, UI.TITLE_CLOSE = 16, 20
+function UI.TitleBar(frame, text, options)
+    options = options or {}
+    local left, top = options.left or 8, options.top or 6
+    local icon = frame:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(engine.Theme and engine.Theme.ICON or nil)
+    icon:SetSize(UI.TITLE_ICON, UI.TITLE_ICON)
+    icon:SetPoint("TOPLEFT", left, -top)
+    local title = UI.Text(frame, text, "heading", "accent")
+    title:SetPoint("LEFT", icon, "RIGHT", 5, 0)
+    local close = UI.CloseButton(frame, UI.TITLE_CLOSE, options.onClose)
+    close:SetPoint("TOPRIGHT", -4, -math.max(2, top - 2))
+    return title, close, icon
 end
 
 -- A button for destructive actions: the first click arms it, a second click

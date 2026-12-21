@@ -296,6 +296,53 @@ assert(player.nameText.shadowOffset[1] == 1 and pet.nameText.font[2] == 10)
 assert(engine.Appearance:Set(nil, "outline", "thick"))
 assert(player.nameText.font[3] == "", "the fixed style ignores the Appearance outline")
 assert(engine.Appearance:Set(nil, "outline", "auto"))
+-- The Aurochs theme puts horn frames on the main frames, the bull's head on
+-- the outer side (the player's left, the target's and focus's right).
+local Theme = engine.Theme
+assert(Theme:GetHorns(player) == nil or not Theme:GetHorns(player):IsShown(), "none in Flat")
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(not (Theme:GetHorns(player) and Theme:GetHorns(player):IsShown()), "the player frame: off by default")
+assert(not (Theme:GetHorns(target) and Theme:GetHorns(target):IsShown()), "an ordinary target: none")
+-- Portraits without horns get a thin border in the unit's metal instead.
+local function border(frame)
+    local texture = Theme:GetBorder(frame)
+    return texture and not texture.hidden and texture.texture:match("Border(%a+)$") or nil
+end
+assert(border(player) == "Iron" and border(target) == "Iron", "ordinary units: iron borders")
+assert(engine.Appearance:Set(nil, "portraitBorders", false) and not border(player) and not border(target))
+assert(engine.Appearance:Set(nil, "portraitBorders", true) and border(player) == "Iron")
+-- Every frame without horns gets an iron edge: crisp lines, iron then black.
+local function edged(frame) local edge = Theme:GetEdge(frame); return edge ~= nil and edge:IsShown() end
+assert(edged(player) and edged(target) and #Theme:GetEdge(player).pieces == 8)
+do
+    local edge = Theme:GetEdge(player)
+    assert(edge.width == 2 and edge.iron[1].colorTexture and edge.iron[1].colorTexture[1] == Theme.IRON_LIGHT[1], "lit top")
+    assert(edge.iron[2].colorTexture[1] == Theme.IRON_DARK[1] and edge.line[1].colorTexture[1] == 0, "shaded bottom, black line")
+    Theme:SetEdgeColor(player, 1, 0.82, 0)
+    assert(edge.iron[2].colorTexture[2] == 0.82, "a tint paints every side")
+    Theme:SetEdgeColor(player)
+    assert(edge.iron[2].colorTexture[1] == Theme.IRON_DARK[1], "and gives the iron back")
+end
+assert(engine.Appearance:Set(nil, "ironEdges", false) and not edged(player))
+assert(engine.Appearance:Set(nil, "ironEdges", true) and edged(player))
+local classify = env.UnitClassification
+env.UnitClassification = function(unit) return unit == "target" and "rareelite" or "normal" end
+UnitFrame:Update(target)
+assert(Theme:GetHorns(target):IsShown() and Theme:GetHorns(target).color == "mixed", "follows the target's kind")
+assert(Theme:GetHorns(target).side == "RIGHT")
+assert(not border(target), "horns frame it: no border")
+assert(not edged(target), "nor an iron edge")
+assert(engine.Appearance:Set(nil, "hornPlayer", true))
+assert(Theme:GetHorns(player):IsShown() and Theme:GetHorns(player).side == "LEFT" and Theme:GetHorns(player).color == "iron")
+assert(Theme:GetHorns(env.AuroFramesPet) == nil, "small frames stay plain")
+env.UnitClassification = classify
+UnitFrame:Update(target)
+assert(not Theme:GetHorns(target):IsShown())
+assert(engine.Appearance:Set(nil, "hornPlayer", false))
+assert(engine.Appearance:Set(nil, "hornPlayer", true))
+assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player):IsShown())
+assert(not border(player) and not border(target), "no borders in Flat")
+assert(not edged(player) and not edged(target), "no edges in Flat")
 
 -- Health text formats. Missing is the default; full health shows nothing.
 assert(player.health.value == 40 and player.health.maximum == 100)
@@ -752,8 +799,9 @@ feedback.scripts.OnUpdate(feedback, 0.3)
 assert(feedback.hidden and not feedback.scripts.OnUpdate)
 player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "HEAL", 0, secret)
 assert(feedback.text.text == "secret:+%d", "restricted amounts go to the client as they are")
+local numberSize = feedback.text.font[2]
 player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "DODGE", 0, 0)
-assert(feedback.text.text == "Dodge")
+assert(feedback.text.text == "Dodge" and feedback.text.font[2] < numberSize, "words smaller, to fit the portrait")
 player.scripts.OnEvent(player, "UNIT_COMBAT", "player", "ENERGIZE", 0, 5)
 assert(feedback.text.text == "Dodge")
 player.scripts.OnEvent(player, "UNIT_COMBAT", "target", "WOUND", 0, 9)
@@ -846,11 +894,43 @@ details(player)
 local badge = player.levelBadge
 assert(not badge.hidden and badge.text.text == "60" and player.detailText.text == "")
 assert(anchor(badge, "BOTTOMLEFT")[2] == player.portrait, "the player's badge sits on the portrait's outer corner")
+do -- inside the portrait border's ring, not over it (Aurochs)
+    local theme = engine.Appearance:Get(nil, "theme")
+    local horned = engine.Appearance:Get(nil, "hornPlayer")
+    assert(engine.Appearance:Set(nil, "theme", "aurochs") and engine.Appearance:Set(nil, "hornPlayer", false))
+    player.scripts.OnEvent(player, "UNIT_PORTRAIT_UPDATE", "player")
+    local inset = engine.Theme:BorderInset(player)
+    local point = anchor(badge, "BOTTOMLEFT")
+    assert(inset > 0 and point[4] == inset and point[5] == inset, "inside the ring")
+    assert(engine.Appearance:Set(nil, "hornPlayer", horned) and engine.Appearance:Set(nil, "theme", theme))
+end
 assert(details(target) == "" and target.levelBadge.text.text == "|cffff800062|r+")
 assert(anchor(target.levelBadge, "BOTTOMRIGHT")[2] == target.portrait)
 state.level.target, state.classification.target = -1, "worldboss"
 details(target, "UNIT_CLASSIFICATION_CHANGED")
 assert(target.levelBadge.text.text == "??")
+-- The Aurochs theme: horns on the frame already say boss (as Blizzard's
+-- dragon), so no mark and no badge.
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(target.levelBadge.text.text == "??", target.levelBadge.text.text)
+-- Without horns it draws the head badge in place of the short mark (and in
+-- the detail row in place of the word), by classification.
+assert(engine.Appearance:Set(nil, "hornTarget", false))
+assert(target.levelBadge.text.text:find("^%?%? |T.-BadgeEmber:0|t$"), target.levelBadge.text.text)
+state.level.target = 62
+for classification, file in pairs({ elite = "BadgeGold", rare = "BadgeSilver", rareelite = "BadgeMixed" }) do
+    state.classification.target = classification
+    details(target, "UNIT_CLASSIFICATION_CHANGED")
+    assert(target.levelBadge.text.text == "|cffff800062|r |T" .. engine.Theme.BADGES[classification] .. ":0|t")
+    assert(engine.Theme.BADGES[classification]:find(file .. "$"))
+end
+set("units.target.showPortrait", false)
+state.classification.target = "rareelite"
+assert(details(target) == "|cffff800062|r |T" .. engine.Theme.BADGES.rareelite .. ":0|t")
+set("units.target.showPortrait", true)
+assert(engine.Appearance:Set(nil, "hornTarget", true))
+assert(engine.Appearance:Set(nil, "theme", "flat"))
+assert(target.levelBadge.text.text == "|cffff800062|rR+", "Flat keeps the marks")
 state.level.target = secret
 details(target)
 assert(target.levelBadge.hidden, "a restricted level shows no badge")

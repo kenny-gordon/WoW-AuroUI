@@ -314,11 +314,14 @@ local function positions() return profile().positions end
 -- From the frame's left edge; an empty detail row takes no room, a filled
 -- one (player text 11: 10 + 3) pushes the row under it.
 local row = player.auraRow
+-- Below the iron rim when one shows (the Aurochs default).
+local rim = engine.Theme:EdgeRoom(player)
+assert(rim > 0 and engine.Theme:EdgeRoom(pet) > 0, "rimmed frames")
 assert(row and not row.hidden and row.points[1][1] == "TOPLEFT" and row.points[1][2] == player
-    and row.points[1][3] == "BOTTOMLEFT" and row.points[1][5] == -1, "no gap under an empty detail row")
+    and row.points[1][3] == "BOTTOMLEFT" and row.points[1][5] == -1 - rim, "no gap under an empty detail row")
 env.UnitIsGroupLeader = function(unit) return unit == "player" end
 UnitFrame:UpdateDetails(player)
-assert(player.detailText.text == "Leader" and row.points[1][5] == -14)
+assert(player.detailText.text == "Leader" and row.points[1][5] == -14 - rim)
 -- 260 wide, 18 icons and a gap of 1: 13 a row, so 3 + 3 fit one row.
 assert(row.width == 246 and row.height == 19 and UnitFrame:AuraRoom(units().player, profile()) == 19)
 local box = player.auro.auraContainer
@@ -333,14 +336,14 @@ assert(targetBox.groups.buffs.opts.maxFrameCount == 8 and targetBox.groups.debuf
     and targetBox.groups.debuffs.opts.maxFrameCount == 12 and target.auraRow.height == 38)
 assert(focus.auraRow.height == 57 and focus.auro.auraContainer.groups.debuffs.filter == "HARMFUL")
 assert(pet.auraRow.height == 13 and pet.auro.auraContainer.layouts.buffs.elementWidth == 12)
-assert(pet.auraRow.points[1][5] == -1, "no detail row on the pet")
+assert(pet.auraRow.points[1][5] == -1 - rim, "no detail row on the pet")
 -- The row moves back up when the detail row empties again.
 env.UnitIsGroupLeader = function() return false end
 UnitFrame:UpdateDetails(player)
-assert(player.detailText.text == "" and row.points[1][5] == -1)
+assert(player.detailText.text == "" and row.points[1][5] == -1 - rim)
 env.UnitIsGroupLeader = function(unit) return unit == "player" end
 UnitFrame:UpdateDetails(player)
-assert(row.points[1][5] == -14)
+assert(row.points[1][5] == -14 - rim)
 
 -- Aura rows hang into the room the layout leaves: no frame moves for them.
 assert(positions().focus.y == 219.5 and positions().focustarget.y == 228)

@@ -85,8 +85,14 @@ events.scripts.OnEvent(events, "PLAYER_LOGIN")
 assert(module.status == "ready" and #state.errors == 0, state.errors[1])
 local saved = engine.settings
 
+-- AuroUI's look out of the box, as Docs/Brand.md says: change both together.
+local brand = { theme = "aurochs", palette = "aurochs", accent = "gold", texture = "Auro Bevel",
+    font = "Friz Quadrata", numberFont = "Arial Narrow", hornPlayer = false }
+for key, value in pairs(brand) do assert(Appearance.defaults[key] == value, "brand default " .. key) end
+assert(engine.Skin.accents.gold[2] == 0.82 and engine.Skin.accents.gold[3] == 0, "Blizzard's gold")
+assert(saved.layout.preset == "aurochs", "the Aurochs layout")
 -- The model: defaults, validation, invalid saved values shown as defaults.
-assert(Appearance:Get(nil, "texture") == "Auro Smooth" and Appearance:Get(nil, "iconZoom") == 8)
+assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 8)
 assert(not Appearance:Set(nil, "iconZoom", 21) and not Appearance:Set(nil, "iconZoom", 2.5))
 assert(not Appearance:Set(nil, "outline", "sparkly") and not Appearance:Set(nil, "nope", 1))
 assert(not Appearance:Set(nil, "accentColor", { 1, 2, 0 }))
@@ -233,7 +239,7 @@ assert(Appearance:Set(nil, "contrast", "off"))
 local bar = Media:CreateStatusBar(env.UIParent)
 bar:SetStatusBarColor(0.2, 0.8, 0.2, 1)
 local background = Media:SetBarBackground(bar:CreateTexture(), 0.1, 0.1, 0.1, 0.8)
-assert(bar.barTexture:find("Smooth.tga", 1, true) and background.colorTexture[4] == 0.8)
+assert(bar.barTexture:find("Bevel.tga", 1, true) and background.colorTexture[4] == 0.8)
 assert(Appearance:Set(nil, "texture", "Auro Gloss") and bar.barTexture:find("Gloss.tga", 1, true))
 assert(bar.barColor[2] == 0.8)
 assert(Appearance:Set(nil, "barBackground", "texture") and background.texture:find("Gloss.tga", 1, true)
@@ -261,7 +267,7 @@ assert(fontNames.Inter and fontNames["Friz Quadrata"] and not fontNames["Friz Qu
 saved.appearance.texture = "Late Texture"
 local warnings = #engine.Log.entries
 Skin:Apply()
-assert(bar.barTexture:find("Smooth.tga", 1, true) and saved.appearance.texture == "Late Texture")
+assert(bar.barTexture:find("Bevel.tga", 1, true) and saved.appearance.texture == "Late Texture")
 assert(#engine.Log.entries == warnings + 1)
 Skin:Apply()
 assert(#engine.Log.entries == warnings + 1)
@@ -269,7 +275,7 @@ lsm:Register("statusbar", "Late Texture", "Interface\\AddOns\\Other\\Late.tga")
 runTimers()
 assert(bar.barTexture == "Interface\\AddOns\\Other\\Late.tga")
 assert(Appearance:IsChoice("texture", "Late Texture"))
-assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Smooth" and saved.appearance.palette == "charcoal")
+assert(Appearance:ResetSuite() and Appearance:Get(nil, "texture") == "Auro Bevel" and saved.appearance.palette == "aurochs")
 
 -- Profile strings: export, then import as a new profile; existing profiles
 -- are never overwritten, and damaged or foreign strings are refused.
@@ -368,8 +374,8 @@ local function rowInPage(label)
     end
     error("no row " .. label)
 end
-assert(#page.sections > 1 and page.sections[1].label == "Colors")
-for _, label in ipairs({ "Palette", "Custom accent color", "Border color", "Number font", "Text outline",
+assert(#page.sections > 1 and page.sections[1].label == "Theme" and page.sections[2].label == "Colors")
+for _, label in ipairs({ "Theme", "Horn frames", "Palette", "Custom accent color", "Border color", "Number font", "Text outline",
     "Text shadow", "Bar text contrast", "Bar texture", "Bar background", "Icon zoom", "Cooldown sweep darkness",
     "Surface opacity", "Show AuroUI minimap button", "Reset appearance" }) do
     rowInPage(label)
@@ -409,6 +415,124 @@ assert(cvars.useUiScale == "0" and not usable(larger), "the steps need Blizzard'
 assert(rowInPage("Scale note").setting.text():find("is off", 1, true))
 rowInPage("Use Blizzard UI scale").setting.set(true)
 assert(rowInPage("Scale note").setting.text():find("100%", 1, true))
+
+-- The Aurochs theme (the default; Flat is plain): horn frames round the
+-- frames given them and the settings' faint bull, both following the theme.
+local Theme = engine.Theme
+assert(Appearance:Get(nil, "theme") == "aurochs" and Appearance:Get(nil, "hornFrames") == "auto")
+-- Each theme brings its palette, unless the player picked another.
+local palette = Appearance:Get(nil, "palette")
+assert(Appearance:Set(nil, "palette", "aurochs"))
+assert(Appearance:Set(nil, "theme", "flat") and Appearance:Get(nil, "palette") == "charcoal", "Flat: charcoal")
+assert(Appearance:Get(nil, "texture") == "Auro Smooth", "and the smooth bar")
+assert(Appearance:Set(nil, "theme", "aurochs") and Appearance:Get(nil, "palette") == "aurochs", "Aurochs: its own")
+assert(Appearance:Get(nil, "texture") == "Auro Bevel", "and the shaded bar")
+assert(Appearance:Set(nil, "palette", "plum") and Appearance:Set(nil, "theme", "flat"))
+assert(Appearance:Get(nil, "palette") == "plum", "a palette the player picked stays")
+assert(Appearance:Set(nil, "palette", palette))
+assert(Appearance:Set(nil, "theme", "flat"))
+assert(not Appearance:Get(nil, "hornPlayer") and Appearance:Get(nil, "hornTarget") and not Appearance:Get(nil, "hornNormal"))
+assert(not Theme:IsAurochs() and Theme:HornColor("target", "target") == nil)
+assert(not rowInPage("Horn frames").control:IsEnabled(), "horn frames wait for the Aurochs theme")
+assert(not rowInPage("Horns for bosses").control:IsEnabled())
+assert(not Appearance:Set(nil, "theme", "plaid") and not Appearance:Set(nil, "hornFrames", "bronze"))
+assert(not Appearance:Set(nil, "hornBoss", "yes"))
+local unitState = { classification = "elite", level = 60 }
+env.UnitClassification = function() return unitState.classification end
+env.UnitLevel = function() return unitState.level end
+local unitFrame = env.CreateFrame("Button", nil, env.UIParent)
+unitFrame:SetSize(260, 60)
+unitFrame.unit = "target"
+assert(Theme:SetHorns(unitFrame, "RIGHT", "target") == false and Theme:GetHorns(unitFrame) == nil, "nothing in Flat")
+local backdrop = Theme:AddBackdrop(env.CreateFrame("Frame", nil, env.UIParent))
+assert(backdrop:IsShown() and backdrop.texture == Theme.BACKDROP, "the settings bull is brand: Flat too")
+assert(Appearance:Set(nil, "theme", "aurochs") and Theme:IsAurochs())
+assert(rowInPage("Horn frames").control:IsEnabled() and rowInPage("Horns for bosses").control:IsEnabled())
+local horns = Theme:GetHorns(unitFrame)
+assert(horns and horns:IsShown() and backdrop:IsShown(), "the theme change draws them")
+assert(horns.pieces[1].texture:find("HornsGold$"), "an elite target: gold")
+-- By default only special targets get horns, in their badge's metal; the
+-- player frame and ordinary units stay plain.
+for classification, file in pairs({ rare = "HornsSilver$", rareelite = "HornsMixed$", worldboss = "HornsEmber$" }) do
+    unitState.classification = classification
+    Theme:UpdateHorns(unitFrame)
+    assert(horns:IsShown() and horns.pieces[1].texture:find(file), classification)
+end
+unitState.classification, unitState.level = "elite", -1
+Theme:UpdateHorns(unitFrame)
+assert(horns.pieces[1].texture:find("HornsEmber$"), "a ?? level is a boss")
+unitState.classification, unitState.level = "elite", 55
+env.UnitCanAttack = function() return false end
+Theme:UpdateHorns(unitFrame)
+assert(horns:IsShown(), "a friendly elite (a flight master) too, as Blizzard's dragon")
+env.UnitCanAttack = nil
+unitState.classification, unitState.level = "normal", 60
+Theme:UpdateHorns(unitFrame)
+assert(not horns:IsShown(), "an ordinary target: no horns")
+assert(Theme:HornColor("player", "player") == nil, "the player frame: off by default")
+-- Each frame and each kind can be switched.
+assert(Appearance:Set(nil, "hornNormal", true) and horns:IsShown() and horns.pieces[1].texture:find("HornsIron$"))
+assert(Appearance:Set(nil, "hornPlayer", true) and Theme:HornColor("player", "player") == "iron")
+assert(Appearance:Set(nil, "hornTarget", false) and not horns:IsShown())
+assert(Appearance:Set(nil, "hornTarget", true) and horns:IsShown())
+unitState.classification = "rare"
+assert(Appearance:Set(nil, "hornRare", false) and not horns:IsShown(), "rares turned off")
+assert(Appearance:Set(nil, "hornRare", true) and horns:IsShown())
+assert(Theme:HornColor("focus", "focus") == "silver" and Theme:HornColor("pet", "pet") == nil)
+-- The art keeps its shape: it scales with the frame up to its cap, then is
+-- centred; it ends at the frame's bottom edge. The head's side mirrors it.
+for _, color in ipairs({ "iron", "gold", "silver", "mixed", "ember" }) do
+    local art = Theme.HORNS[color]
+    for _, height in ipairs({ 37, 60, 200 }) do
+        local pieces, scale, width, offset = Theme:HornPieces(color, height)
+        assert(near(pieces[1][3], art.bottom * scale) and near(width, art.width * scale), "never stretched")
+        assert(near((art.bottom - art.top) * scale + 2 * offset, height), color .. " opening fits " .. height)
+        assert(#pieces == 1, "the art ends at the frame's bottom edge: no bottom horn")
+        assert(scale <= 0.9 and (height > 100 or offset == 0))
+    end
+end
+local coords = horns.pieces[1].texCoord
+assert(coords[1] == 0 and coords[2] > 0.9, "the head on the right: the art as drawn")
+Theme:SetHorns(unitFrame, "LEFT")
+coords = horns.pieces[1].texCoord
+assert(coords[1] > 0.9 and coords[2] == 0, "the head on the left: mirrored")
+assert(Appearance:Set(nil, "hornFrames", "ember") and horns.pieces[1].texture:find("HornsEmber$"), "one metal")
+assert(Appearance:Set(nil, "hornFrames", "off") and not horns:IsShown() and backdrop:IsShown())
+assert(Appearance:Set(nil, "settingsBull", false) and not backdrop:IsShown(), "the settings bull's switch")
+assert(Appearance:Set(nil, "settingsBull", true) and backdrop:IsShown())
+assert(Appearance:Set(nil, "hornFrames", "auto") and horns:IsShown())
+Theme:SetHorns(unitFrame, nil)
+assert(not horns:IsShown(), "a frame can give its horns back")
+Theme:SetHorns(unitFrame, "RIGHT")
+-- Badges and nameplate heads have their own switches.
+assert(Theme:Badge("elite") and Theme:PlateHead("elite"):find("PlateGold$"))
+assert(Appearance:Set(nil, "badgeUnitFrames", false) and Theme:Badge("elite") == nil and Theme:PlateHead("elite"))
+assert(Appearance:Set(nil, "badgeNameplates", false) and Theme:PlateHead("elite") == nil)
+assert(Appearance:Set(nil, "theme", "flat") and not horns:IsShown() and backdrop:IsShown(), "brand: the bull stays")
+assert(rowInPage("Bull behind the settings").control:IsEnabled(), "its switch works in Flat")
+-- Reset theme to defaults: Aurochs, every switch, the brand's palette,
+-- accent and bar; other choices stay.
+assert(Appearance:Set(nil, "hornPlayer", true) and Appearance:Set(nil, "palette", "plum"))
+assert(Appearance:Set(nil, "slotArt", false) and Appearance:Set(nil, "iconZoom", 12))
+local themeReset = rowInPage("Reset theme to defaults")
+assert(themeReset and themeReset.control:IsEnabled(), "offered in Flat too")
+assert(Appearance:ResetTheme())
+assert(Appearance:Get(nil, "theme") == "aurochs" and not Appearance:Get(nil, "hornPlayer"))
+assert(Appearance:Get(nil, "slotArt") and Appearance:Get(nil, "palette") == "aurochs")
+assert(Appearance:Get(nil, "texture") == "Auro Bevel" and Appearance:Get(nil, "iconZoom") == 12, "the rest stays")
+assert(engine.Skin.colors.button[2] == 0.82 and engine.Skin.colors.button[3] == 0, "Aurochs: gold button labels")
+assert(Appearance:Set(nil, "iconZoom", 8) and Appearance:Set(nil, "theme", "flat"))
+-- Flat is AuroUI's look before the art (main at 0.2.0-dev): charcoal, the
+-- warmer gold, the smooth bar, no rims, badges, plate heads or slot bulls.
+assert(Appearance:Get(nil, "palette") == "charcoal" and Appearance:Get(nil, "texture") == "Auro Smooth")
+assert(Appearance:Get(nil, "accent") == "amber")
+assert(engine.Skin.colors.button[2] == 1, "Flat: white button labels")
+do
+    local accent = engine.Skin.colors.accent
+    assert(accent[1] == 1 and accent[2] == 0.75 and accent[3] == 0.25, "main's gold")
+end
+assert(not Theme:EdgesOn() and Theme:SlotArt() == nil and Theme:PlateHead("elite") == nil and Theme:Badge("elite") == nil)
+assert(launcher.icon == Theme.ICON, "the bull's head is AuroUI's icon in every theme")
 
 -- Nothing the engine made uses a Blizzard template, and nothing errored.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end

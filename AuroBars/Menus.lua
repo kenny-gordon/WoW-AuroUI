@@ -806,6 +806,11 @@ local function hasTotems()
     return SafeNumber(frame.numActiveSlots, 0) > 0
 end
 
+-- Aurochs: the Info Panel hosts the micro menu and bags (panelMenus); these step aside.
+function bars:MenusViaPanel()
+    return not engine.Layout:IsBlizzard() and engine.Layout:GetShared("panelMenus") == true
+end
+
 for _, key in ipairs({ "micro", "bags", "totem" }) do
     local menu = holderFor(key)
     bars:RegisterExtra(key, {
@@ -814,7 +819,10 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
         config = function() return configFor(key) end,
         size = function() return footprint(key) end,
         inset = PAD,
-        shown = function() return configFor(key).enabled and source(key) ~= nil and (key ~= "totem" or hasTotems()) end,
+        shown = function()
+            if key ~= "totem" and bars:MenusViaPanel() then return false end
+            return configFor(key).enabled and source(key) ~= nil and (key ~= "totem" or hasTotems())
+        end,
         -- The Aurochs corner: the bag bar at the bottom right, the micro menu 13 above it.
         -- The totem bar joins the bottom stack instead (Bars.lua).
         default = key ~= "totem" and function()
@@ -835,6 +843,11 @@ for _, key in ipairs({ "micro", "bags", "totem" }) do
                     engine.Layout:Place(menu.holder, configFor(key).position)
                 end
                 menu.holder:Show()
+            elseif key ~= "totem" and bars:MenusViaPanel() and adopt(menu) then
+                -- The panel hosts them: Blizzard's stay in the hidden holder,
+                -- so nothing else reparents them (that made Blizzard re-place
+                -- the action bars in combat, where it was blocked).
+                menu.holder:Hide()
             else
                 style(menu, false)
                 release(menu)

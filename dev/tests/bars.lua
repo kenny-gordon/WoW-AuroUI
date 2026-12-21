@@ -672,8 +672,22 @@ set("bars.1.emptyAlpha", 0)
 assert(five.attributes.showgrid == 2 and five.alpha == 1, "Blizzard hides and shows them")
 set("bars.1.emptyAlpha", 35)
 assert(five.attributes.showgrid == 1026)
-five.attributes.showgrid = 1024
+-- The Aurochs theme: a faint bull behind empty buttons, gone under a spell.
+local function slotArt(button)
+    local art = bars:SkinInfo(button).slotArt
+    return art and not art.hidden and art.texture == engine.Theme.SLOT
+end
+assert(engine.Appearance:Set(nil, "theme", "flat") and not slotArt(five), "none in Flat")
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(slotArt(five) and not slotArt(one), "the empty button only")
+assert(near(bars:SkinInfo(five).slotArt.alpha, engine.Theme.SLOT_ALPHA))
+assert(engine.Appearance:Set(nil, "slotArt", false) and not slotArt(five), "the switch")
+assert(engine.Appearance:Set(nil, "slotArt", true) and slotArt(five))
 state.actions[5] = nil
+five:Update()
+assert(not slotArt(five), "a spell covers it")
+assert(engine.Appearance:Set(nil, "theme", "flat"))
+five.attributes.showgrid = 1024
 
 -- Blizzard's style: its art back, the fonts and settings kept.
 set("skin", "blizzard")
@@ -1067,6 +1081,27 @@ assert(bars.db.micro.fade == "mouseover" and bars.db.bags.fade == "mouseover", "
 assert(bars.defaultSettings.micro.fadeAlpha == 0 and bars.defaultSettings.bags.fadeAlpha == 0)
 tick(1.5)
 assert(near(micro.alpha, 0) and near(bagHolder.alpha, 0), "hidden until the pointer is over them")
+do -- Blizzard's layouts show them, as Blizzard's own; the setting stays for Aurochs.
+    local isBlizzard = engine.Layout.IsBlizzard
+    engine.Layout.IsBlizzard = function() return true end
+    bars:ApplyFade()
+    assert(micro.alpha == 1 and bagHolder.alpha == 1 and bars.db.micro.fade == "mouseover", "shown in Classic and Modern")
+    engine.Layout.IsBlizzard = isBlizzard
+    bars:ApplyFade()
+    tick(1.5)
+    assert(near(micro.alpha, 0) and near(bagHolder.alpha, 0), "faded again in Aurochs")
+    -- Aurochs with the Info Panel hosting them: both step aside.
+    assert(engine.Layout:Publish("AuroPanel", "panelMenus", true))
+    bars:Apply()
+    assert(bars:MenusViaPanel() and not bars:IsShownBar("micro") and not bars:IsShownBar("bags"), "in the panel")
+    -- Blizzard's stay in the hidden holders; nothing else reparents them.
+    assert(microContainer:GetParent() == micro and micro.hidden and bagsBar:GetParent() == bagHolder
+        and bagHolder.hidden, "Blizzard's kept out of sight by Action Bars")
+    assert(engine.Layout:Publish("AuroPanel", "panelMenus", nil))
+    bars:Apply()
+    assert(bars:IsShownBar("micro") and bars:IsShownBar("bags"), "back when the panel lets go")
+    tick(1.5)
+end
 -- The bag bar's buttons report the pointer (the fade hooks them when it is laid).
 bagsBar.GetChildren = function() return backpack end
 bars:ApplyFade()
