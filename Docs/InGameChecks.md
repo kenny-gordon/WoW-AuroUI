@@ -254,6 +254,8 @@ New libraries and textures: **restart the game client**.
 - [ ] AuroBars on: empty action buttons show a faint dark bull; drag a spell
   onto one and the bull is gone, drag it off and it is back. **Bull on empty
   action buttons** off removes it.
+- [ ] Bags, the bank view, Guild Bank and Alts share one title bar: the bull
+  icon, the title in the same size and colour, the same close button.
 - [ ] Windows, tooltips, bags and chat use the warm dark Aurochs palette,
   and health, power, cast and meter bars the shaded Auro Bevel texture.
 - [ ] Back to **Flat**: every horn, badge, border and bull are gone without a
