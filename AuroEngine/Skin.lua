@@ -96,7 +96,7 @@ local paletteChoices = {
     { value = "mocha", label = "Mocha" }, { value = "plum", label = "Plum" },
 }
 local accents = {
-    gold   = { 1, 0.75, 0.25, 1 },
+    gold   = { 1, 0.82, 0, 1 },   -- Blizzard's gold (NORMAL_FONT_COLOR)
     orange = { 1, 0.55, 0.2, 1 },
     red    = { 0.95, 0.32, 0.3, 1 },
     rose   = { 1, 0.45, 0.65, 1 },
@@ -133,7 +133,7 @@ local function newRoles()
         border = { 0, 0, 0, 1 },
         text = { 1, 1, 1, 1 },
         muted = { 0.6, 0.6, 0.6, 1 },
-        accent = { 1, 0.75, 0.25, 1 },
+        accent = { 1, 0.82, 0, 1 },
         -- Problems the player should notice (overlapping frames in the layout editor).
         warning = { 1, 0.55, 0.2, 1 },
         -- Settings and editor windows stay fully opaque whatever the surface opacity.

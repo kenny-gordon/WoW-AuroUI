@@ -283,7 +283,7 @@ fireAll("PLAYER_ROLES_ASSIGNED")
 assert(accent[1] == 0.35 and accent[3] == 1, "tank blue after the role changes")
 env.UnitGroupRolesAssigned, env.C_SpecializationInfo, env.GetSpecializationRole = nil, nil, nil
 fireAll("PLAYER_ROLES_ASSIGNED")
-assert(accent[1] == 1 and accent[2] == 0.75, "gold without a role")
+assert(accent[1] == 1 and accent[2] == 0.82, "Blizzard's gold without a role")
 assert(Skin:Set("accent", "class"))
 local calls = 0
 local remove = Skin:OnChange(function() calls = calls + 1 end)

@@ -60,7 +60,7 @@ Appearance.order = {
     "portraitBorders", "slotArt", "settingsBull", "ironEdges",
 }
 Appearance.defaults = {
-    palette = "charcoal", accent = "gold", accentColor = { 1, 0.75, 0.25 }, borderColor = { 0, 0, 0 },
+    palette = "charcoal", accent = "gold", accentColor = { 1, 0.82, 0 }, borderColor = { 0, 0, 0 },
     font = "Friz Quadrata", numberFont = "Arial Narrow", outline = "auto", shadow = "auto", contrast = "off",
     texture = "Auro Smooth", barBackground = "flat", iconZoom = 8, cooldownSwipe = 80, opacity = 1,
     theme = "aurochs", hornFrames = "auto", hornPlayer = false, hornTarget = true, hornFocus = true,
