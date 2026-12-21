@@ -11,7 +11,7 @@
 #                      -> Badge<Color>.tga, 32 x 32 (unit frames, not iron); the gold one
 #                      is AuroUI's icon too: Icon.tga 64 x 64
 #   plate-heads.png    five heads on plates, facing left, same order
-#                      -> Plate<Color>.tga, 64 x 64, flush right (nameplates,
+#                      -> Plate<Color>.tga, 32 x 32, flush right (nameplates,
 #                      against the bar's left end; not iron)
 #   wordmark.png       the AuroUI wordmark on near-black -> Wordmark.tga, 512 x 128
 #                      (the settings landing)
@@ -141,7 +141,7 @@ def plate_heads():
     edge sits against the bar's left end."""
     for name, piece in zip(METALS, keyed("plate-heads.png", len(METALS))):
         if name != "Iron":  # ordinary units get no badge
-            write_tga("Plate" + name, resize(squared(piece, "right"), (64, 64)))
+            write_tga("Plate" + name, resize(squared(piece, "right"), (32, 32)))
 
 
 def horn_frames():
