@@ -8,15 +8,14 @@
 -- behind the settings Overview, and head badges on elite, rare and boss
 -- nameplates (AuroPlates).
 --
--- Horn frames: each texture is one frame drawn as a bracket opening to the
--- left, the bull's head at its right. HORNS gives, in texture pixels, the
--- opening (top, bottom, and right: the spine's inner edge). The art keeps its
--- shape: it scales with the unit frame's height, up to MAX_SCALE, and a
--- taller frame gets it centred on its outer edge, never stretched. The art
--- ends at the opening's bottom, the frame's bottom edge (Ken: the bottom horn
--- ran under the portrait and hung into the aura row), so only the top horn,
--- the head and the neck show. dev/tools/make-aurochs-media.py makes the textures and prints these
--- numbers.
+-- Horn frames: each texture is one frame, the bull's head at its right, one
+-- horn running left along the top and the neck running down to a capped end.
+-- HORNS gives, in texture pixels, the opening (top: under the horn; bottom:
+-- the neck's end; right: the neck's inner edge). The art keeps its shape: it
+-- scales with the unit frame's height, up to MAX_SCALE, and a taller frame
+-- gets it centred on its outer edge, never stretched. Nothing hangs below the
+-- frame's bottom edge (the aura row). dev/tools/make-aurochs-media.py makes
+-- the textures and prints these numbers.
 local _, engine = ...
 local Appearance = engine.Appearance
 
@@ -34,11 +33,11 @@ local INSET = 2         -- the spine overlaps the unit frame's edge by this much
 Theme.BACKDROP_ALPHA = 0.12
 
 Theme.HORNS = {
-    gold = { file = "HornsGold", width = 254, height = 204, top = 44, bottom = 172, right = 161 },
-    silver = { file = "HornsSilver", width = 254, height = 204, top = 44, bottom = 171, right = 161 },
-    mixed = { file = "HornsMixed", width = 254, height = 205, top = 45, bottom = 172, right = 161 },
-    ember = { file = "HornsEmber", width = 254, height = 203, top = 50, bottom = 165, right = 153 },
-    iron = { file = "HornsIron", width = 254, height = 187, top = 40, bottom = 158, right = 164 },
+    iron = { file = "HornsIron", width = 251, height = 208, top = 46, bottom = 208, right = 161 },
+    gold = { file = "HornsGold", width = 251, height = 208, top = 47, bottom = 208, right = 161 },
+    silver = { file = "HornsSilver", width = 252, height = 208, top = 47, bottom = 208, right = 161 },
+    mixed = { file = "HornsMixed", width = 251, height = 207, top = 46, bottom = 207, right = 162 },
+    ember = { file = "HornsEmber", width = 251, height = 214, top = 51, bottom = 214, right = 158 },
 }
 -- Horn frames "Match the unit" (the default): iron for ordinary units and the
 -- player, the badge's metal for elites, rares, rare elites and bosses.

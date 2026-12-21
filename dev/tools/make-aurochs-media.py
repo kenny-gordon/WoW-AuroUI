@@ -1,18 +1,18 @@
 # Cuts the Aurochs theme art (dev/art/aurochs) into game textures in
 # AuroEngine/Media/Aurochs: uncompressed 32-bit TGA, straight alpha, top-left
 # origin, power-of-two sizes. Prints the horn frames' measurements for
-# AuroEngine/Theme.lua (HORNS) so the slices there match the art.
+# AuroEngine/Theme.lua (HORNS) so the frames sit where the art says.
 #
-#   horn-frames.png       four horn frames on magenta -> Horns<Color>.tga, 256 x 256
-#                         (cut at the frame's bottom edge, the neck faded out)
-#   horn-frame-iron.png   the plain iron frame, head on the left (mirrored to
-#                         match the others)          -> HornsIron.tga, 256 x 256
-#   bull-head.jpg         the bull's head             -> Icon.tga, 64 x 64
-#   bull-head-framed.jpg  the head in its stone frame -> Logo.tga, 256 x 256
-#   bull-charging.jpg     the charging bull           -> Backdrop.tga, 512 x 512
-#   head-badges.png       four heads on magenta       -> Badge<Color>.tga, 32 x 32 (unit frames)
-#   (the horn frames)     each head and its neck, facing left -> Plate<Color>.tga, 64 x 64
-#                         (nameplates: the neck joins the bar's left end)
+#   horn-frames.png    five horn frames on magenta (iron, gold, silver, gold and
+#                      silver, ember), head on the left -> Horns<Color>.tga, 256 x 256,
+#                      mirrored so the head is on the right (Theme.lua mirrors it
+#                      back for frames whose outer side is the left)
+#                      and each head alone (not iron), facing left -> Plate<Color>.tga, 64 x 64
+#                      (nameplates, against the bar's left end)
+#   square-badges.png  five square badges on magenta, same order
+#                      -> Badge<Color>.tga, 32 x 32 (unit frames, not iron); the gold one
+#                      is AuroUI's icon too: Icon.tga 64 x 64, Logo.tga 256 x 256
+#   bull-charging.jpg  the charging bull -> Backdrop.tga, 512 x 512
 #
 # Usage: python3 dev/tools/make-aurochs-media.py   (needs Pillow, NumPy, SciPy)
 import os
@@ -24,6 +24,11 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ART = os.path.join(ROOT, "dev", "art", "aurochs")
 OUT = os.path.join(ROOT, "AuroEngine", "Media", "Aurochs")
 
+METALS = ["Iron", "Gold", "Silver", "Mixed", "Ember"]   # left to right on both sheets
+CANVAS = 256
+MAGENTA = np.array([255, 0, 255], np.float32)
+OPAQUE, CLEAR = 60.0, 215.0  # magenta-ness (min(R, B) - G) from fully drawn to keyed out
+
 
 def write_tga(name, rgba):
     rgba = np.ascontiguousarray(rgba, dtype=np.uint8)
@@ -34,10 +39,9 @@ def write_tga(name, rgba):
     header[14:16] = height.to_bytes(2, "little")
     header[16] = 32
     header[17] = 8 | 0x20  # 8 alpha bits, top-left origin
-    bgra = rgba[..., [2, 1, 0, 3]]
     with open(os.path.join(OUT, name + ".tga"), "wb") as out:
         out.write(bytes(header))
-        out.write(bgra.tobytes())
+        out.write(rgba[..., [2, 1, 0, 3]].tobytes())
 
 
 def load(name):
@@ -57,26 +61,17 @@ def resize(rgba, size):
     return np.dstack([np.clip(rgb, 0, 255), small[..., 3:]]).astype(np.uint8)
 
 
-# Horn frames -------------------------------------------------------------------------
-
-MAGENTA = np.array([255, 0, 255], np.float32)
-OPAQUE, CLEAR = 60.0, 215.0  # magenta-ness (min(R, B) - G) from fully drawn to keyed out
-# The four frames by their place on the sheet, read left to right, top to bottom.
-HORNS = ["Gold", "Silver", "Mixed", "Ember"]
-CANVAS = 256
-
-
-def keyed(file, count=4):
-    """The pieces of art on a magenta sheet, keyed out and cropped, in sheet
-    order: top row first, then left to right."""
+def keyed(file, expected):
+    """The pieces of art on a magenta sheet, keyed out and cropped tight,
+    left to right."""
     image = load(file)
     magenta = np.minimum(image[..., 0], image[..., 2]) - image[..., 1]
-    labels, count = ndimage.label(ndimage.binary_closing(magenta < 120, iterations=2))
-    sizes = ndimage.sum(np.ones_like(labels), labels, range(1, count + 1))
-    pieces = [i + 1 for i, size in enumerate(sizes) if size > 20000]
-    assert len(pieces) == count, "expected %d pieces in %s, found %d" % (count, file, len(pieces))
+    labels, found = ndimage.label(ndimage.binary_closing(magenta < 120, iterations=2))
+    sizes = ndimage.sum(np.ones_like(labels), labels, range(1, found + 1))
+    pieces = [i + 1 for i, size in enumerate(sizes) if size > 5000]
+    assert len(pieces) == expected, "expected %d pieces in %s, found %d" % (expected, file, len(pieces))
     boxes = {i: ndimage.find_objects((labels == i).astype(int))[0] for i in pieces}
-    pieces.sort(key=lambda i: (boxes[i][0].start > image.shape[0] / 2, boxes[i][1].start))
+    pieces.sort(key=lambda i: boxes[i][1].start)
     result = []
     for piece in pieces:
         mask = ndimage.binary_dilation(labels == piece, iterations=3)
@@ -94,100 +89,87 @@ def keyed(file, count=4):
     return result
 
 
-def badges():
-    for name, rgba in zip(HORNS, keyed("head-badges.png")):
-        height, width = rgba.shape[:2]
-        side = max(width, height)
-        square = np.zeros((side, side, 4), np.float32)
-        square[(side - height) // 2:(side - height) // 2 + height, (side - width) // 2:(side - width) // 2 + width] = rgba
-        write_tga("Badge" + name, resize(square[:, ::-1], (32, 32)))  # facing left
-
-
-def plate_head(canvas, m):
-    """The head from a horn frame, turned to face left and squared up tight,
-    for the left end of a nameplate's bar. The neck below the chin fades out."""
-    top, right = m["top"], m["right"]
-    crop = canvas[max(0, top - 30):top + 90, right - 6:right + 94].astype(np.float32)
-    # The top horn's base, behind the head where the frame turns the corner.
-    crop[:38, :20, 3] = 0
-    crop[:6, :, 3] = 0
-    height = crop.shape[0]
-    rows = np.arange(height, dtype=np.float32)
-    t = np.clip((height - rows) / 14, 0, 1)
-    crop[..., 3] *= (t * t * (3 - 2 * t))[:, None]
-    crop = crop[:, ::-1]
-    solid = crop[..., 3] > 8
-    ys, xs = np.nonzero(solid)
-    crop = crop[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    height, width = crop.shape[:2]
+def squared(rgba, align="center"):
+    """rgba on a square transparent canvas: centred, or flush right."""
+    height, width = rgba.shape[:2]
     side = max(height, width)
-    square = np.zeros((side, side, 4), np.float32)
+    out = np.zeros((side, side, 4), np.float32)
     y0 = (side - height) // 2
-    square[y0:y0 + height, side - width:] = crop  # flush right, against the bar
-    return resize(square, (64, 64))
+    x0 = side - width if align == "right" else (side - width) // 2
+    out[y0:y0 + height, x0:x0 + width] = rgba
+    return out
 
 
-FADE = 12  # texture pixels over which the neck fades out above the frame's bottom edge
+# Horn frames -------------------------------------------------------------------------
 
 
-def fade_bottom(canvas, bottom):
-    """The game draws the frames down to the opening's bottom (the unit
-    frame's bottom edge) only: the bottom horn goes, and the neck and fur
-    fade out smoothly over FADE pixels instead of ending in a hard cut."""
-    faded = canvas.astype(np.float32)
-    rows = np.arange(CANVAS, dtype=np.float32)
-    t = np.clip((bottom - rows) / FADE, 0, 1)
-    ramp = t * t * (3 - 2 * t)  # smoothstep
-    faded[..., 3] *= ramp[:, None]
-    faded[faded[..., 3] < 1] = 0
-    return faded.astype(np.uint8)
+def measure(solid):
+    """Where the frame meets a unit frame, in texture pixels (art mirrored:
+    head and neck on the right, the horn running left along the top):
+    right, the neck's inner edge; top, the horn's underside; bottom, the
+    neck's capped end."""
+    rows = np.nonzero(solid.any(axis=1))[0]
+    height = rows[-1] + 1
+    # Below the head only the neck is drawn: its left edge.
+    lows = [np.argmax(solid[y]) for y in range(int(height * 0.72), int(height * 0.88)) if solid[y].any()]
+    right = int(np.median(lows))
+    # Under the horn, left of the head: the horn's lowest drawn row.
+    undersides = []
+    for x in range(right - 70, right - 20, 4):
+        drawn = np.nonzero(solid[:height // 2, x])[0]
+        if len(drawn):
+            undersides.append(drawn[-1] + 1)
+    top = int(np.median(undersides))
+    return {"width": int(solid.any(axis=0).nonzero()[0][-1] + 1), "height": int(height), "top": top,
+            "bottom": int(height), "right": right}
+
+
+def plate_head(piece):
+    """The head alone (the frame as drawn faces left), squared up flush right
+    so it sits against the bar's left end; the neck below it fades out."""
+    solid = piece[..., 3] > 128
+    height, width = solid.shape
+    band = range(int(height * 0.72), int(height * 0.88))
+    lows = [np.argmax(solid[y]) for y in band if solid[y].any()]
+    highs = [width - 1 - np.argmax(solid[y, ::-1]) for y in band if solid[y].any()]
+    neck_left, neck_right = int(np.median(lows)), int(np.median(highs))
+    # The head ends where nothing is drawn left of the neck any more.
+    head_rows = [y for y in range(height) if solid[y].any() and np.argmax(solid[y]) < neck_left - 4]
+    bottom = head_rows[-1] + 6
+    crop = piece[:bottom, :neck_right + 2].astype(np.float32)
+    # The neck below the chin tapers off.
+    rows = np.arange(crop.shape[0], dtype=np.float32)
+    t = np.clip((bottom - rows) / 10, 0, 1)
+    crop[..., 3] *= (t * t * (3 - 2 * t))[:, None]
+    drawn = np.nonzero((crop[..., 3] > 8).any(axis=1))[0]
+    crop = crop[drawn[0]:drawn[-1] + 1]
+    return resize(squared(crop, "right"), (64, 64))
 
 
 def horn_frames():
     measures = {}
-    frames = list(zip(HORNS, keyed("horn-frames.png")))
-    frames.append(("Iron", keyed("horn-frame-iron.png", 1)[0][:, ::-1]))
-    for name, rgba in frames:
-        height, width = rgba.shape[:2]
+    for name, piece in zip(METALS, keyed("horn-frames.png", len(METALS))):
+        if name != "Iron":  # ordinary units get no badge
+            write_tga("Plate" + name, plate_head(piece))
+        mirrored = piece[:, ::-1]
+        height, width = mirrored.shape[:2]
         scale = (CANVAS - 2) / max(width, height)
         size = (round(width * scale), round(height * scale))
-        small = resize(rgba, size)
         canvas = np.zeros((CANVAS, CANVAS, 4), np.uint8)
-        canvas[:size[1], :size[0]] = small
-        measures[name] = measure(canvas[..., 3] > 128, size)
-        if name != "Iron":  # nameplates mark elites, rares and bosses only
-            write_tga("Plate" + name, plate_head(canvas, measures[name]))
-        write_tga("Horns" + name, fade_bottom(canvas, measures[name]["bottom"]))
+        canvas[:size[1], :size[0]] = resize(mirrored, size)
+        write_tga("Horns" + name, canvas)
+        measures[name] = measure(canvas[..., 3] > 128)
     return measures
 
 
-def measure(solid, size):
-    """The frame's opening, in texture pixels."""
-    width, height = size
-    # The opening's right side: in the middle third of the art, rows with art
-    # only on the right (between the horns) start at the spine.
-    rows = range(height // 3, 2 * height // 3)
-    lefts = [np.argmax(solid[y]) for y in rows if solid[y].any()]
-    right = int(np.median(lefts))
-    # Its top and bottom: straight up and down from the middle, measured
-    # across the horns left of the spine (clear of fur and spikes), the median.
-    middle = height // 2
-    tops, bottoms = [], []
-    for x in range(right - 100, right - 30, 5):
-        column = solid[:height, x]
-        tops.append(middle - int(np.argmax(column[middle::-1])))
-        bottoms.append(middle + int(np.argmax(column[middle:])))
-    top, bottom = int(np.median(tops)), int(np.median(bottoms))
-    return {"width": width, "height": height, "top": top, "bottom": bottom, "right": right}
-
-
-# The icon, logo and backdrop --------------------------------------------------------------
-
-
-def square(image, x, y, side, size):
-    crop = image[y:y + side, x:x + side]
-    rgba = np.dstack([crop, np.full(crop.shape[:2], 255, np.float32)])
-    return resize(rgba, (size, size))
+def badges():
+    for name, piece in zip(METALS, keyed("square-badges.png", len(METALS))):
+        square = squared(piece)
+        if name != "Iron":
+            write_tga("Badge" + name, resize(square, (32, 32)))
+        if name == "Gold":
+            write_tga("Icon", resize(square, (64, 64)))
+            write_tga("Logo", resize(square, (256, 256)))
 
 
 def backdrop():
@@ -205,16 +187,12 @@ def backdrop():
 def main():
     os.makedirs(OUT, exist_ok=True)
     measures = horn_frames()
-    # The icon and logo face left, as the nameplate heads and badges.
-    write_tga("Icon", square(load("bull-head.jpg")[:, ::-1], 1024 - 96 - 860, 80, 860, 64))
-    framed = load("bull-head-framed.jpg")[:, ::-1]
-    write_tga("Logo", square(framed, 0, 0, framed.shape[0], 256))
-    write_tga("Backdrop", backdrop())
     badges()
-    for name in HORNS + ["Iron"]:
+    write_tga("Backdrop", backdrop())
+    for name in METALS:
         m = measures[name]
-        print("    %s = { width = %d, height = %d, top = %d, bottom = %d, right = %d },"
-              % (name.lower(), m["width"], m["height"], m["top"], m["bottom"], m["right"]))
+        print("    %s = { file = \"Horns%s\", width = %d, height = %d, top = %d, bottom = %d, right = %d },"
+              % (name.lower(), name, m["width"], m["height"], m["top"], m["bottom"], m["right"]))
 
 
 main()

@@ -210,7 +210,7 @@ New libraries and textures: **restart the game client**.
 - [ ] `/auro` and the minimap button open on the Overview, AuroUI's landing:
   the bull, "Welcome to AuroUI", a line on the name, then the modules, even
   if another page was open last time.
-- [ ] The bull's head shows on the minimap button, in the addon compartment,
+- [ ] The gold square bull badge shows on the minimap button, in the addon compartment,
   the addon list, the settings title bar and the welcome window, sharp and
   with no magenta or dark fringe.
 - [ ] Appearance > Theme > **Aurochs**: no horns on the player frame or on an
@@ -223,17 +223,17 @@ New libraries and textures: **restart the game client**.
   Off restyle them; everything is greyed while Theme is Flat.
 - [ ] A faint bull shows behind the settings Overview only, and never makes
   the module list hard to read. Other pages stay plain.
-- [ ] The horns end at the frame's bottom edge: nothing hangs below it into
-  the aura row.
+- [ ] The horn runs along the frame's top edge and the neck down its outer
+  edge to the bottom: nothing hangs below it into the aura row.
 - [ ] A taller player frame (AuroFrames settings) keeps the horns' shape:
-  they grow with the frame, never stretch, and past about 110 high stay that
+  they grow with the frame, never stretch, and past about 145 high stay that
   size, centred on the frame's outer edge.
 - [ ] Nameplates (AuroPlates on, Level and classification on): elites,
   rares, rare elites and bosses get a bull's head facing left on the health
   bar's left end, its neck joining the bar (a raid marker moves left of it),
   and the level loses its + and R. **Bull heads on nameplates** off brings
   the marks back.
-- [ ] The target and focus frames show a badge (facing left) after the level
+- [ ] The target and focus frames show a square badge after the level
   in place of +, R, R+ and B; **Badges on unit frames** off brings the marks
   back.
 - [ ] Back to **Flat**: every horn, badge and the bull are gone without a reload.
