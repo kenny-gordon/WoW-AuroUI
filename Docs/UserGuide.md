@@ -114,6 +114,8 @@ with an Appearance section can use the suite's look or their own.
   R+ and B, on frames without horns (horns already say elite, rare or boss).
 - **Portrait borders**: a thin border round portraits in the unit's metal
   (iron for ordinary units), where no horns frame them.
+- **Bull on empty action buttons**: a faint dark bull behind empty
+  AuroBars buttons; a spell covers it.
 - A faint bull behind the settings Overview.
 
 The Scale section is Blizzard's UI scale. AuroUI sizes follow it, so one

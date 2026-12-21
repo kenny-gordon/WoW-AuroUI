@@ -1,7 +1,7 @@
 Aurochs art
 
 Icon.tga, Logo.tga, Backdrop.tga, the five Horns*.tga, the four Plate*.tga, the four Badge*.tga and
-the five Border*.tga, Wordmark.tga
+the five Border*.tga, Wordmark.tga, Slot.tga
 are cut from art
 supplied by AuroUI's author (the originals are in dev/art/aurochs) by
 dev/tools/make-aurochs-media.py. Experimental: the right to ship this art

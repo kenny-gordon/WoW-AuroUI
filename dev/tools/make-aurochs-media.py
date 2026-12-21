@@ -17,6 +17,8 @@
 #                      (the settings landing)
 #   portrait.png       the framed bull portrait -> Logo.tga, 256 x 256 (the welcome
 #                      window; too dark to read at icon sizes)
+#   slot.png           the dark front-facing bull -> Slot.tga, 64 x 64 (empty
+#                      action buttons)
 #   bull-charging.jpg  the charging bull -> Backdrop.tga, 512 x 512
 #   borders.png        square (top row) and round borders, same order
 #                      -> Border<Color>.tga, 128 x 128, from the square ones
@@ -226,6 +228,9 @@ def main():
     openings = borders()
     # The framed portrait: too dark to read at icon sizes, so the welcome
     # window's large logo only.
+    # The bull behind empty action buttons: square, opaque, dark.
+    slot = load("slot.png")
+    write_tga("Slot", resize(np.dstack([slot, np.full(slot.shape[:2], 255.0)]), (64, 64)))
     portrait = load("portrait.png")
     write_tga("Logo", resize(np.dstack([portrait, np.full(portrait.shape[:2], 255.0)]), (256, 256)))
     print("    Wordmark: %d x 128 of 512 x 128" % wordmark())

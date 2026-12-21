@@ -242,7 +242,10 @@ New libraries and textures: **restart the game client**.
   with portraits) get a thin, slightly faded iron border hugging the portrait; an elite
   target swaps its border for gold horns. **Portrait borders** off removes
   them.
-- [ ] Back to **Flat**: every horn, badge, border and the bull are gone without a reload.
+- [ ] AuroBars on: empty action buttons show a faint dark bull; drag a spell
+  onto one and the bull is gone, drag it off and it is back. **Bull on empty
+  action buttons** off removes it.
+- [ ] Back to **Flat**: every horn, badge, border and bull are gone without a reload.
 
 ### Blizzard fonts (ENG-92)
 

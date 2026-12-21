@@ -28,6 +28,9 @@ Theme.LOGO = MEDIA .. "Logo"
 Theme.BACKDROP = MEDIA .. "Backdrop"
 -- The AuroUI wordmark (bull and name), WORDMARK_WIDTH x 128 of a 512 x 128 texture.
 Theme.WORDMARK = MEDIA .. "Wordmark"
+-- The dark bull behind empty action buttons, and how faint it is.
+Theme.SLOT = MEDIA .. "Slot"
+Theme.SLOT_ALPHA = 0.6
 Theme.WORDMARK_WIDTH = 399
 
 local SIZE = 256        -- horn textures are SIZE x SIZE, the art in the top-left corner
@@ -147,6 +150,12 @@ function Theme:BorderColor(unit)
     local isPlayer = false
     pcall(function() isPlayer = unit ~= nil and UnitIsUnit(unit, "player") == true end)
     return self.HORNS_BY_KIND[isPlayer and "normal" or self:UnitKind(unit)]
+end
+
+-- The texture for empty action buttons, or nil: none in Flat or with the
+-- switch off.
+function Theme:SlotArt()
+    if self:IsAurochs() and Appearance:Get(nil, "slotArt") then return self.SLOT end
 end
 
 -- The nameplate head for a classification (as Badge), or nil.

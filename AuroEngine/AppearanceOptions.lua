@@ -68,6 +68,8 @@ local SPECS = {
     badgeUnitFrames = { type = "toggle", label = "Badges on unit frames",
         description = "Unit frames without horns show a bull badge after the level in place of +, R, R+ and B. "
             .. "Horns already say elite, rare or boss." },
+    slotArt = { type = "toggle", label = "Bull on empty action buttons",
+        description = "A faint dark bull behind empty action bar buttons (AuroBars); a spell covers it." },
     portraitBorders = { type = "toggle", label = "Portrait borders",
         description = "A thin border round unit frame portraits in the unit's metal: iron for ordinary units, gold, "
             .. "silver or ember for elites, rares and bosses. Not where horns already frame it." },
@@ -86,7 +88,7 @@ local SECTIONS = {
 -- Suite-wide only: modules have no theme of their own.
 local THEME = { label = "Theme", keys = { "theme", "hornFrames", "hornPlayer", "hornTarget", "hornFocus",
     "hornNormal", "hornElite", "hornRare", "hornRareElite", "hornBoss", "badgeNameplates", "badgeUnitFrames",
-    "portraitBorders" } }
+    "portraitBorders", "slotArt" } }
 local THEME_KEYS = {}
 for i = 2, #THEME.keys do THEME_KEYS[THEME.keys[i]] = true end
 

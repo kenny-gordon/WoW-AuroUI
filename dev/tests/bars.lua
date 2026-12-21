@@ -672,8 +672,22 @@ set("bars.1.emptyAlpha", 0)
 assert(five.attributes.showgrid == 2 and five.alpha == 1, "Blizzard hides and shows them")
 set("bars.1.emptyAlpha", 35)
 assert(five.attributes.showgrid == 1026)
-five.attributes.showgrid = 1024
+-- The Aurochs theme: a faint bull behind empty buttons, gone under a spell.
+local function slotArt(button)
+    local art = bars:SkinInfo(button).slotArt
+    return art and not art.hidden and art.texture == engine.Theme.SLOT
+end
+assert(not slotArt(five), "none in Flat")
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(slotArt(five) and not slotArt(one), "the empty button only")
+assert(near(bars:SkinInfo(five).slotArt.alpha, engine.Theme.SLOT_ALPHA))
+assert(engine.Appearance:Set(nil, "slotArt", false) and not slotArt(five), "the switch")
+assert(engine.Appearance:Set(nil, "slotArt", true) and slotArt(five))
 state.actions[5] = nil
+five:Update()
+assert(not slotArt(five), "a spell covers it")
+assert(engine.Appearance:Set(nil, "theme", "flat"))
+five.attributes.showgrid = 1024
 
 -- Blizzard's style: its art back, the fonts and settings kept.
 set("skin", "blizzard")

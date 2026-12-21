@@ -718,6 +718,9 @@ handle = engine:RegisterModule(addonName, {
     onCommand = onCommand,
 })
 
+-- The Aurochs theme's bull on empty buttons follows the suite's Appearance.
+engine:On("AppearanceChanged", function(owner) if db and owner == nil then bars:RefreshEmpty() end end)
+
 -- The layout editor names its entries "bar<key>".
 engine:On("LayoutChanged", function(owner, entry)
     if owner == addonName and db then
