@@ -432,6 +432,8 @@ end
 
 function Skin:Shadow(frame)
     if shadows[frame] then return frame end
+    -- Floating surfaces (windows, menus) wear the theme's iron rim too.
+    if engine.Theme then engine.Theme:Rim(frame) end
     local rings = {}
     for i, alpha in ipairs(SHADOW_STEPS) do
         local ring = {}

@@ -70,8 +70,9 @@ local SPECS = {
         description = "Unit frames without horns show a bull badge after the level in place of +, R, R+ and B. "
             .. "Horns already say elite, rare or boss." },
     ironEdges = { type = "toggle", label = "Iron edges",
-        description = "A thin iron rim round every AuroUI unit frame without horns, and a finer one round "
-            .. "nameplates (which grow 2 pixels taller), so plain bars match the art." },
+        description = "A crisp iron rim round every AuroUI unit frame without horns, and a finer one round "
+            .. "nameplates (which grow 2 pixels taller), windows, menus and the raid tools, so plain surfaces "
+            .. "match the art." },
     settingsBull = { type = "toggle", label = "Bull behind the settings",
         description = "A faint charging bull behind every page of this window, in either theme." },
     slotArt = { type = "toggle", label = "Bull on empty action buttons",

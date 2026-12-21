@@ -99,6 +99,7 @@ engine.settings = nil
 env.SlashCmdList.AUROENGINE("")
 local frame = assert(env.AuroEngineOptions)
 assert(frame:IsShown() and env.UISpecialFrames[1] == "AuroEngineOptions")
+assert(engine.Theme:GetEdge(frame) and engine.Theme:GetEdge(frame):IsShown(), "the window's iron rim (Aurochs)")
 
 -- No Blizzard templates anywhere in the window.
 for _, object in ipairs(created) do assert(object.template == nil, "template " .. tostring(object.template)) end

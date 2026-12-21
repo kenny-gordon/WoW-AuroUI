@@ -15,7 +15,8 @@ this page when you do.
 | Accent | **Gold**, Blizzard's own (1, 0.82, 0), for titles, headings and the selected item. Flat brings Amber (1, 0.75, 0.25). |
 | Bar texture | **Auro Bevel**, shaded to sit with the painted metal. Flat brings Auro Smooth. |
 | Fonts | **Friz Quadrata** for text and **Arial Narrow** for numbers, as Blizzard's. |
-| Borders | A 1 pixel black line on every surface. In Aurochs, unit frames without horns and nameplates also get a thin iron rim. |
+| Borders | A 1 pixel black line on every surface. In Aurochs, an iron rim drawn in whole screen pixels (black line, then iron lit top and left) goes round unit frames without horns (2 pixels), nameplates, windows, menus and the raid tools (1 pixel). The target's nameplate rim turns gold. |
+| Buttons | Gold labels in Aurochs, as Blizzard's; white in Flat. |
 | Tool windows | One title bar: the bull icon, the title in the heading size and accent, one close button size. |
 
 ## The two themes
