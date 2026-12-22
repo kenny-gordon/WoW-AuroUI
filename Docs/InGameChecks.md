@@ -790,8 +790,9 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   it shows as combat starts. Fade the progress bars and the micro menu too.
 - [ ] **Free bag slots on the backpack**: the backpack shows the free slot
   count.
-- [ ] `/auro bars bind` (and the Quick Keybind button): Blizzard's Quick
-  Keybind mode opens and binds AuroBars' buttons; in combat it says to wait.
+- [ ] `/auro bars bind` opens the Action Bars page; its Keybinds button opens
+  Blizzard's Quick Keybind mode, which binds AuroBars' buttons. In combat it
+  says to wait. Afterwards fight: `/auro logs` has no `taint.blocked` entry.
 - [x] (build 71542) `/auro bars disable`: Blizzard's bars, buttons, micro menu, bag bar
   and tracking bars all come back without a reload.
 
@@ -1502,8 +1503,8 @@ every module is turned on and off.
   the footer says what happened. Turn it back on from the button.
 - [ ] Turn a module off in combat and on in combat: the footer says when it
   takes effect (after combat, or after a reload), and it does.
-- [ ] AuroBars off: press-and-hold casting, free bag slots and Quick Keybind
-  still work and stay unlocked.
+- [ ] AuroBars off: press-and-hold casting and free bag slots still work
+  and stay unlocked.
 - [ ] Load an addon that does the same job as an Auro module: the module
   shows Paused with the other addon named. Use anyway runs it.
 - [ ] AuroBars and AuroFrames list their sections under their sidebar entry;

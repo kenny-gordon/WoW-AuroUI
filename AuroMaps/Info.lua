@@ -55,10 +55,6 @@ end
 
 -- Zone text -------------------------------------------------------------------------------------
 
-function maps.WorldMapOpener()
-    if type(ToggleWorldMap) == "function" then return ToggleWorldMap end
-end
-
 function maps:UpdateZone()
     local zone = self.zone
     if not zone then return end
@@ -76,8 +72,7 @@ local function setupZone()
     local zone = label("TOP", -3, "Button")
     zone:RegisterForClicks("LeftButtonUp")
     zone:SetScript("OnClick", function()
-        local open = maps.WorldMapOpener()
-        if open then pcall(open) end
+        engine.Opener.Refuse(maps.Say)
     end)
     zone:SetScript("OnEnter", function(self)
         tooltipOwner(self)
@@ -91,8 +86,13 @@ local function setupZone()
         local muted = Skin:GetColors(maps.name).muted
         GameTooltip:AddLine("Click: open the world map", muted[1], muted[2], muted[3])
         GameTooltip:Show()
+        engine.Opener:Arm(self, { LeftButton = "MinimapCluster.ZoneTextButton" },
+            function() zone:GetScript("OnLeave")(zone) end)
     end)
-    zone:SetScript("OnLeave", function(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end)
+    zone:SetScript("OnLeave", function(self)
+        if engine.Opener:Covers(self) then return end
+        if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+    end)
     return zone
 end
 

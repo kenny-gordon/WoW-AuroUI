@@ -896,21 +896,21 @@ function bars:SetFreeSlots(on)
     end
 end
 
--- Blizzard's Quick Keybind mode: hover a button and press a key.
-function bars:OpenKeybind()
-    if InCombatLockdown() then return false, "Quick Keybind opens after combat." end
-    local frame = QuickKeybindFrame
-    if not usable(frame) then
-        if C_AddOns and type(C_AddOns.LoadAddOn) == "function" then pcall(C_AddOns.LoadAddOn, "Blizzard_QuickKeybind") end
-        frame = QuickKeybindFrame
+-- Blizzard's Quick Keybind mode: hover a button and press a key. It shows
+-- the empty buttons of every action bar, so it must open from secure code
+-- (AuroEngine/Opener.lua): this secure button shows Blizzard's window.
+-- Nil in combat and on a client without the mode.
+local keybindButton
+function bars.KeybindButton()
+    if InCombatLockdown() then return end
+    if keybindButton then return keybindButton end
+    if not usable(QuickKeybindFrame) and C_AddOns and type(C_AddOns.LoadAddOn) == "function" then
+        pcall(C_AddOns.LoadAddOn, "Blizzard_QuickKeybind")
     end
-    if not usable(frame) then return false, "This client has no Quick Keybind mode." end
-    if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and SettingsPanel.Close then
-        pcall(SettingsPanel.Close, SettingsPanel, true)
-    end
-    -- The settings window steps aside (a restore bar brings it back).
-    if engine.MinimiseOptions then engine:MinimiseOptions() end
-    local ok = type(ShowUIPanel) == "function" and pcall(ShowUIPanel, frame)
-    if not ok or not frame:IsShown() then frame:Show() end
-    return true
+    if not usable(QuickKeybindFrame) then return end
+    keybindButton = CreateFrame("Button", "AuroBarsKeybind", UIParent, "SecureHandlerClickTemplate")
+    keybindButton:Hide()
+    keybindButton:SetFrameRef("keybind", QuickKeybindFrame)
+    keybindButton:SetAttribute("_onclick", [[ self:GetFrameRef("keybind"):Show(true) ]])
+    return keybindButton
 end

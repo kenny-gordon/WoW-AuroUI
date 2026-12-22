@@ -12,6 +12,8 @@ local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin
 local Layout = engine.Layout
 
+function maps.Say(text) print("AuroMaps: " .. text) end
+
 -- Openers ---------------------------------------------------------------------------------------
 
 -- A Blizzard button whose own click handler can be run, or nil.
@@ -84,7 +86,7 @@ local SHORTCUTS = {
     { key = "tracking", setting = "flatTracking", group = "minimapTracking", glyph = "search", title = "Tracking",
       hint = "Click: choose what the map shows (herbs, minerals, town services)", opener = "TrackingOpener" },
     { key = "calendar", setting = "flatCalendar", group = "minimapCalendar", glyph = "calendar_month",
-      title = "Calendar", hint = "Click: open the calendar", opener = "CalendarOpener" },
+      title = "Calendar", hint = "Click: open the calendar", opener = "CalendarOpener", opens = "GameTimeFrame" },
 }
 maps.SHORTCUTS = SHORTCUTS
 
@@ -116,8 +118,12 @@ function maps.IconButton(name, glyph, title, hint)
         local detail = type(hint) == "function" and hint() or hint
         if detail then GameTooltip:AddLine(detail, muted[1], muted[2], muted[3], true) end
         GameTooltip:Show()
+        if self.opens then
+            engine.Opener:Arm(self, { LeftButton = self.opens }, function() button:GetScript("OnLeave")(button) end)
+        end
     end)
     button:SetScript("OnLeave", function(self)
+        if engine.Opener:Covers(self) then return end
         maps:LeaveHover()
         paint(false)
         if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
@@ -150,7 +156,11 @@ local function setupShortcuts()
     maps.shortcuts = {}
     for _, info in ipairs(SHORTCUTS) do
         local button = maps.IconButton(nil, info.glyph, info.title, info.hint)
-        button:SetScript("OnClick", function(self) run(maps[info.opener](), self, "shortcut." .. info.key) end)
+        button.opens = info.opens
+        button:SetScript("OnClick", function(self)
+            if self.opens then return engine.Opener.Refuse(maps.Say) end
+            run(maps[info.opener](), self, "shortcut." .. info.key)
+        end)
         maps.shortcuts[info.key] = button
     end
 end

@@ -76,7 +76,7 @@ env.C_Map = {
     GetPlayerMapPosition = function() return { GetXY = function() return 0.4531, 0.6208 end } end,
 }
 env.ToggleCalendar = function() state.calendar = state.calendar + 1 end
-env.ToggleWorldMap = function() state.worldMap = state.worldMap + 1 end
+env.ToggleWorldMap = function() error("AuroMaps called ToggleWorldMap itself") end
 env.MenuUtil = { CreateContextMenu = function(owner, generator)
     local root = {}
     generator(owner, root)
@@ -192,6 +192,8 @@ rawset(container, "PlayerCoords", coords)
 local diel = guarded(nil, container, "Frame", "DielFrame")
 rawset(cluster, "DielFrame", diel)
 local calendar = guarded("GameTimeFrame", cluster, "Button")
+-- Only a secure click may run Blizzard's window code (AuroEngine/Opener.lua).
+rawset(calendar, "Click", function() assert(state.secure); state.calendar = state.calendar + 1 end)
 local clock = guarded("TimeManagerClockButton", cluster, "Button")
 local compartment = guarded("AddonCompartmentFrame", cluster, "DropdownButton")
 rawset(compartment, "registeredAddons", { {}, {} })
@@ -486,8 +488,25 @@ noWrites("map")
 state.pvp = "hostile"
 fire("ZONE_CHANGED")
 assert(maps.zone.text.textColor[1] == 1 and maps.zone.text.textColor[2] == 0.1, "hostile zones are red")
-client.fire(maps.zone, "OnClick", "LeftButton")
+rawset(zone, "Click", function() assert(state.secure); state.worldMap = state.worldMap + 1 end)
+-- The secure button slides under the pointer and is clicked.
+local function secureClick(region)
+    rawset(region, "GetRect", function() return 100, 200, 80, 20 end)
+    client.fire(region, "OnEnter")
+    local opener = env.AuroEngineOpener
+    assert(opener and not opener.hidden, "the secure button lies over it")
+    client.fire(region, "OnLeave")
+    state.secure = true
+    opener:GetAttribute("*clickbutton1"):Click("LeftButton")
+    state.secure = false
+    client.fire(opener, "PostClick")
+    client.fire(opener, "OnLeave")
+    assert(opener.hidden)
+end
+secureClick(maps.zone)
 assert(state.worldMap == 1, "the zone text opens the world map")
+client.fire(maps.zone, "OnClick", "LeftButton")
+assert(state.worldMap == 1, "never from AuroMaps' own code")
 assert(maps.db.coords and parked(coords), "Blizzard's coordinates make way")
 state.mapID = 37
 maps:UpdateCoords()
@@ -530,7 +549,7 @@ state.combat = false
 assert(#state.menus == 1, "no menus in combat")
 client.fire(maps.shortcuts.tracking, "OnClick", "LeftButton")
 assert(#state.menus == 2 and state.menus[2].owner == maps.shortcuts.tracking, "the tracking icon")
-client.fire(maps.shortcuts.calendar, "OnClick", "LeftButton")
+secureClick(maps.shortcuts.calendar)
 assert(state.calendar == 2, "the calendar icon")
 set("flatTracking", false)
 assert(not faded(tracking) and maps.shortcuts.tracking.hidden, "Blizzard's tracking button back")
@@ -753,7 +772,9 @@ for _, icon in ipairs(icons) do assert(icon.alpha == 0, "hidden again once the p
 -- Pointing at a hidden icon shows them all.
 client.fire(maps.shortcuts.calendar, "OnEnter")
 client.fire(maps.shortcuts.calendar, "OnLeave")
-assert(compartment.alpha == 1)
+runTimers()
+assert(compartment.alpha == 1, "the secure button over the icon keeps them shown")
+client.fire(env.AuroEngineOpener, "OnLeave")
 runTimers()
 assert(compartment.alpha == 0)
 -- The addon menu button handed back to Blizzard comes back fully visible.

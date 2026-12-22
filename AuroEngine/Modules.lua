@@ -65,7 +65,8 @@ function engine:RegisterModule(name, options)
         "AuroEngine: a module may have at most two controls.")
     -- controls: the module's quick actions, at the top of its page: label and
     -- action functions, and an optional description (text or a function)
-    -- for the button's tooltip.
+    -- for the button's tooltip. opens() gives a secure button to click for the
+    -- player in place of action, opened() runs after it (Opener.lua).
     for _, control in ipairs(options.controls or {}) do
         assert(type(control) == "table" and type(control.label) == "function"
             and type(control.action) == "function",

@@ -253,7 +253,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Readouts", "Opener", "Menus", "Feeds", "Strips", "Bar", "Core" }) do
+for _, file in ipairs({ "Readouts", "Menus", "Feeds", "Strips", "Bar", "Core" }) do
     load("AuroPanel/" .. file .. ".lua", "AuroPanel", panel)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -285,7 +285,7 @@ end
 -- is left at once. Then a real click, as SecureActionButtonTemplate does it.
 local function point(region)
     region.scripts.OnEnter(region)
-    local opener = env.AuroPanelOpener
+    local opener = env.AuroEngineOpener
     if opener and not opener.hidden then region.scripts.OnLeave(region) end
     return opener
 end
@@ -300,7 +300,7 @@ local function secureClick(region, mouse)
     opener.scripts.PostClick(opener)
 end
 local function away()
-    local opener = env.AuroPanelOpener
+    local opener = env.AuroEngineOpener
     if not opener.hidden then opener.scripts.OnLeave(opener) end
 end
 local function hexOf(color)
@@ -460,7 +460,7 @@ secureClick(widget("location"))
 assert(state.worldMap == 1)
 assert(tip.owner == widget("location"), "the tooltip stays while the secure button is under the pointer")
 away()
-assert(tip.owner == nil and env.AuroPanelOpener.hidden, "leaving hides the tooltip and the secure button")
+assert(tip.owner == nil and env.AuroEngineOpener.hidden, "leaving hides the tooltip and the secure button")
 secureClick(widget("durability"))
 assert(state.micro == 1, "Durability opens the character window")
 away()
@@ -470,10 +470,10 @@ assert(state.friendsWindow == 1)
 -- Combat takes the secure button away before the lockdown, and none comes back until it ends.
 point(widget("location"))
 fire("PLAYER_REGEN_DISABLED")
-assert(env.AuroPanelOpener.hidden, "gone as combat starts")
+assert(env.AuroEngineOpener.hidden, "gone as combat starts")
 state.combat = true
 point(widget("location"))
-assert(env.AuroPanelOpener.hidden, "not in combat")
+assert(env.AuroEngineOpener.hidden, "not in combat")
 click("location")
 assert(state.worldMap == 1 and hasOutput("after combat"))
 state.combat = false
@@ -591,7 +591,7 @@ for _, entry in ipairs(panel.MicroEntries()) do micros[#micros + 1] = entry.text
 assert(table.concat(micros, ",") == "Character,Professions,Legacy,Game Menu",
     "the buttons Blizzard's menu shows, in its order: " .. table.concat(micros, ","))
 secureClick(menu.rows[1])
-assert(state.micro == 2 and menu.hidden and env.AuroPanelOpener.hidden,
+assert(state.micro == 2 and menu.hidden and env.AuroEngineOpener.hidden,
     "a secure click on Blizzard's button, and the menu closes")
 click("menu")
 secureClick(menu.rows[2])
@@ -602,7 +602,7 @@ state.output = {}
 state.combat = true
 click("menu")
 point(menu.rows[1])
-assert(env.AuroPanelOpener.hidden)
+assert(env.AuroEngineOpener.hidden)
 menu.rows[1].scripts.OnClick(menu.rows[1], "LeftButton")
 assert(state.micro == 2 and menu.hidden and hasOutput("after combat"), "never in combat")
 state.combat = false

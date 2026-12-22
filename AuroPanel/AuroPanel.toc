@@ -8,7 +8,6 @@
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 
 Readouts.lua
-Opener.lua
 Menus.lua
 Feeds.lua
 Strips.lua

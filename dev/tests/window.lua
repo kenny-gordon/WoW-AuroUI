@@ -71,7 +71,7 @@ do
     engine.ModuleSwitchMessage = scratch.ModuleSwitchMessage
 end
 for _, file in ipairs({ "Core", "Restricted", "Log", "Database", "Events", "Settings", "Secure", "Specialization",
-    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Theme", "Widgets", "Dialogs", "AppearanceOptions", "Version", "ModuleOptions", "Options",
+    "Profiles", "Appearance", "Pixel", "Media", "Skin", "Theme", "Widgets", "Dialogs", "Opener", "AppearanceOptions", "Version", "ModuleOptions", "Options",
     "ProfileShare", "Launcher", "Commands" }) do
     local chunk
     if setfenv then
@@ -140,6 +140,20 @@ local quick = frame.page.controls
 assert(quick[1]:IsShown() and quick[1]:GetText() == "Preview" and not quick[2]:IsShown())
 quick[1]:Click()
 assert(previews == 1)
+-- One that opens Blizzard's window gets the secure button laid over it.
+local target = env.CreateFrame("Button", "TestTarget", env.UIParent)
+local opened = 0
+example.options.controls[1].opens = function() return target end
+example.options.controls[1].opened = function() opened = opened + 1 end
+rawset(quick[1], "GetRect", function() return 10, 10, 96, 22 end)
+quick[1].scripts.OnEnter(quick[1])
+local opener = env.AuroEngineOpener
+assert(opener and opener:IsShown() and opener:GetAttribute("*clickbutton1") == target)
+opener.scripts.PostClick(opener)
+assert(opened == 1)
+opener.scripts.OnLeave(opener)
+assert(not opener:IsShown())
+example.options.controls[1].opens = nil
 frame.page.switch:Click()
 assert(not moduleOn.AuroExample and not quick[1]:IsShown(), "quick actions wait until the module is on")
 frame.page.switch:Click()

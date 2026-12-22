@@ -29,7 +29,7 @@ end
 -- title and description may be functions.
 function UI.Tooltip(frame, title, description)
     if not description or description == "" then return end
-    frame:HookScript("OnEnter", function(self)
+    function frame:ShowHint()
         local heading = type(title) == "function" and title() or title
         local detail = type(description) == "function" and description() or description
         if not detail or detail == "" then return end
@@ -38,10 +38,12 @@ function UI.Tooltip(frame, title, description)
         GameTooltip:SetText(heading or "", accent[1], accent[2], accent[3])
         GameTooltip:AddLine(detail, text[1], text[2], text[3], true)
         GameTooltip:Show()
-    end)
-    frame:HookScript("OnLeave", function(self)
+    end
+    function frame:HideHint()
         if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
-    end)
+    end
+    frame:HookScript("OnEnter", frame.ShowHint)
+    frame:HookScript("OnLeave", frame.HideHint)
 end
 
 local function rule(parent)
