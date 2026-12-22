@@ -123,6 +123,9 @@ come from this file.
 - Chat: **Keep chat history** never saved anything. The lines are now saved
   as you leave the world, before the game clears the settings' defaults at
   logout.
+- Chat: lines in General, Trade and other numbered channels, your own
+  included, were missing from the chat window while channel names were
+  shortened (the default). **Number only** now shows `[2. ]`.
 
 ## 0.1.2 (2026-12-20)
 

@@ -352,8 +352,12 @@ local function deliver(event, message, author, frame, extra)
 end
 local function command(text) env.SlashCmdList.AUROENGINE("chat " .. text) end
 -- A numbered channel's line; returns the channel string Blizzard would show.
+-- After the filters it does what Forever's MessageEventHandler and
+-- ResolvePrefixedChannelName do: a string no longer than the channel's name
+-- drops the line, and one without a number, a character and a space errors.
 local function channelLine(channel, base)
     lineID = lineID + 1
+    base = base or (type(channel) == "string" and channel:match("^%d+%. (.*)$")) or nil
     local args = { "hi " .. lineID, "Someone-Realm", "", channel, "", "", 0, 2, base or "Trade - City", 0, lineID }
     for _, filter in ipairs(state.filters.CHAT_MSG_CHANNEL or {}) do
         local result = { filter(frame1, "CHAT_MSG_CHANNEL", unpack(args, 1, 11)) }
@@ -361,7 +365,10 @@ local function channelLine(channel, base)
         if result[2] ~= nil then args = { unpack(result, 2, 12) } end
     end
     assert(args[8] == 2 and args[11] == lineID, "the number and line ID stay")
-    return args[4]
+    if type(args[4]) ~= "string" then return args[4] end
+    if base and #args[4] <= #base then return "dropped by Blizzard" end
+    local prefix, name = args[4]:match("(%d+. )(.*)")
+    return ((prefix .. name):gsub("|r", ""))
 end
 local function hexOf(color)
     return string.format("%02x%02x%02x", math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5),
@@ -526,7 +533,7 @@ assert(channelLine("4. LookingForGroup") == "4. LFG")
 assert(channelLine("5. MyGuildAlts") == "5. MyGuildAlts", "unknown channels keep their name")
 assert(channelLine(secret) == secret, "restricted names pass untouched")
 set("shortChannels", "number")
-assert(channelLine("2. Trade - City") == "2" and channelLine("5. MyGuildAlts") == "5")
+assert(channelLine("2. Trade - City") == "2. " and channelLine("5. MyGuildAlts") == "5. ")
 set("shortChannels", "full")
 assert(channelLine("2. Trade - City") == "2. Trade - City", "Blizzard's")
 set("shortChannels", "short")

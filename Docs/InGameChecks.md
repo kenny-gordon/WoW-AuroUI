@@ -1035,8 +1035,9 @@ on from its page under Interface, or `/auro chat enable`.
   buttons and fading come back without a reload.
 - [ ] Channel names (CHT-11): Trade and General lines read `[2. T]` and
   `[1. G]`, keep their colors, and clicking the channel name still opens a
-  message to that channel. **Number only** shows `[2]`; **Blizzard's**
-  brings the full names back. Guild and party lines are unchanged.
+  message to that channel. Lines you send and lines from others both show.
+  **Number only** shows `[2. ]`; **Blizzard's** brings the full names back. Guild
+  and party lines are unchanged.
 - [ ] Alt-click a player's name in chat (CHT-12): they get a group invite.
   A plain click still opens a whisper. Turn **Alt-click a name to invite**
   off: Alt-click does no more than Blizzard's click.
