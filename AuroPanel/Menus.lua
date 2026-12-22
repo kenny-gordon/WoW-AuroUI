@@ -3,7 +3,7 @@
 --     each addon once (a launcher of an addon already in the compartment adds
 --     nothing). AuroMaps asks for it with minimapAddons = "panel".
 --   Menu: Blizzard's micro buttons (character, spellbook and so on), clicked
---     for the player out of combat.
+--     for the player by a secure button, out of combat (Opener.lua).
 -- The menu closes on a click elsewhere or Escape.
 local _, panel = ...
 local engine = AuroEngine
@@ -118,31 +118,20 @@ function panel.MicroEntries()
     return list
 end
 
--- Not in combat, as the readout clicks (Readouts.lua): the click would run
--- Blizzard's micro button as AuroPanel's code.
-local function clickMicro(entry)
-    if InCombatLockdown() then return panel.Say("open that window after combat, or use its key binding.") end
-    local button, ok, failure = entry.micro, nil, nil
-    if type(button.Click) == "function" then
-        ok, failure = pcall(button.Click, button, "LeftButton")
-    else
-        local script = button.GetScript and button:GetScript("OnClick")
-        if type(script) ~= "function" then return panel.Say("that button cannot be clicked on this client.") end
-        ok, failure = pcall(script, button, "LeftButton")
-    end
-    if not ok then panel.Say(entry.text .. " failed: " .. SafeString(failure, "restricted error")) end
-end
-
 -- The menu --------------------------------------------------------------------------------------
 
 local menu
+
+local rowLeave
 
 local function rowEnter(row)
     Skin:Texture(row.highlight, "hover")
     row.highlight:Show()
     local entry = row.entry
     if not entry then return end
-    if entry.data then
+    if entry.micro then
+        panel.Opener:Arm(row, { LeftButton = entry.micro }, function() rowLeave(row) end, function() menu:Hide() end)
+    elseif entry.data then
         call(entry.data.funcOnEnter, row)
     elseif entry.obj then
         local obj = entry.obj
@@ -157,7 +146,8 @@ local function rowEnter(row)
     end
 end
 
-local function rowLeave(row)
+function rowLeave(row)
+    if panel.Opener:Covers(row) then return end
     row.highlight:Hide()
     local entry = row.entry
     if entry and entry.data then call(entry.data.funcOnLeave, row) end
@@ -191,7 +181,7 @@ local function row(index)
         if not entry then return end
         rowLeave(self)
         menu:Hide()
-        if entry.micro then clickMicro(entry) else panel.LaunchAddon(entry, self, mouse) end
+        if entry.micro then panel.Opener.Refuse() else panel.LaunchAddon(entry, self, mouse) end
     end)
     menu.rows[index] = button
     return button
@@ -212,6 +202,7 @@ local function ensureMenu()
     menu:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
     menu:SetScript("OnHide", function(self)
         self:UnregisterAllEvents()
+        if self.kind == "micro" then panel.Opener:Disarm(true) end
         self.owner, self.kind = nil, nil
     end)
     menu:SetScript("OnEvent", function(self)

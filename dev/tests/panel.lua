@@ -130,9 +130,10 @@ env.GetMaxPlayerLevel = function() return 60 end
 env.UnitXP = function() return state.xp[1] end
 env.UnitXPMax = function() return state.xp[2] end
 env.GetXPExhaustion = function() return state.rested end
-env.ToggleWorldMap = function() state.worldMap = state.worldMap + 1 end
-env.ToggleCalendar = function() state.calendar = state.calendar + 1 end
-env.TimeManager_Toggle = function() state.stopwatch = state.stopwatch + 1 end
+for _, name in ipairs({ "ToggleWorldMap", "ToggleCalendar", "TimeManager_Toggle", "ToggleCharacter",
+    "ToggleFriendsFrame", "ToggleGuildFrame" }) do
+    env[name] = function() error("AuroPanel called " .. name .. " itself") end
+end
 env.ToggleAllBags = function() state.bags = state.bags + 1 end
 env.C_AddOns = { IsAddOnLoaded = function() return false end }
 env.collectgarbage = function(what)
@@ -152,6 +153,8 @@ client.methods.RegisterForDrag = function() end
 client.methods.EnableMouseWheel = function() end
 client.methods.SetOrientation = function() end
 client.methods.SetThumbTexture = function() end
+client.methods.GetRect = function() return 100, 200, 80, 20 end
+client.methods.GetFrameStrata = function(self) return self.strata or "MEDIUM" end
 client.methods.SetJustifyH = function() end
 client.methods.SetAlpha = function(self, value) self.alpha = value end
 
@@ -198,8 +201,24 @@ buffs:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -230, -10)
 local tracker = guarded("ObjectiveTrackerFrame")
 tracker:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -80, -300)
 local character = guarded("CharacterMicroButton", "Button")
-rawset(character, "Click", function() state.micro = state.micro + 1 end)
-guarded("ProfessionMicroButton", "Button")
+-- Blizzard's buttons run its window code: only a secure click may reach them.
+-- An addon's own call marks the action bars, which then break in combat.
+local function secureOnly(frame, run)
+    rawset(frame, "Click", function(_, mouse)
+        assert(state.secure, "AuroPanel ran Blizzard's window code itself")
+        run(mouse)
+    end)
+end
+secureOnly(character, function() state.micro = state.micro + 1 end)
+secureOnly(guarded("ProfessionMicroButton", "Button"), function() state.professions = (state.professions or 0) + 1 end)
+secureOnly(guarded("GuildMicroButton", "Button"), function() state.guildWindow = (state.guildWindow or 0) + 1 end)
+rawset(env.GuildMicroButton, "GetParent", function() return nil end)
+secureOnly(guarded("QuickJoinToastButton", "Button"), function() state.friendsWindow = (state.friendsWindow or 0) + 1 end)
+secureOnly(guarded("GameTimeFrame", "Button"), function() state.calendar = state.calendar + 1 end)
+secureOnly(guarded("TimeManagerClockButton", "Button"), function() state.stopwatch = state.stopwatch + 1 end)
+local zoneText = guarded("TestZoneTextButton", "Button")
+secureOnly(zoneText, function() state.worldMap = state.worldMap + 1 end)
+rawset(cluster, "ZoneTextButton", zoneText)
 guarded("LegacyMicroButton", "Button")
 guarded("HousingMicroButton", "Button"):Hide()
 guarded("MainMenuMicroButton", "Button")
@@ -234,7 +253,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Readouts", "Menus", "Feeds", "Strips", "Bar", "Core" }) do
+for _, file in ipairs({ "Readouts", "Opener", "Menus", "Feeds", "Strips", "Bar", "Core" }) do
     load("AuroPanel/" .. file .. ".lua", "AuroPanel", panel)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -261,6 +280,28 @@ end
 local function click(id, button)
     local w = widget(id)
     w.scripts.OnClick(w, button or "LeftButton")
+end
+-- The pointer goes onto region: the secure button slides under it, so region
+-- is left at once. Then a real click, as SecureActionButtonTemplate does it.
+local function point(region)
+    region.scripts.OnEnter(region)
+    local opener = env.AuroPanelOpener
+    if opener and not opener.hidden then region.scripts.OnLeave(region) end
+    return opener
+end
+local function secureClick(region, mouse)
+    local opener = point(region)
+    assert(opener and not opener.hidden, "the secure button lies over it")
+    local suffix = mouse == "RightButton" and "2" or "1"
+    assert(opener:GetAttribute("*type" .. suffix) == "click")
+    state.secure = true
+    opener:GetAttribute("*clickbutton" .. suffix):Click(mouse or "LeftButton")
+    state.secure = false
+    opener.scripts.PostClick(opener)
+end
+local function away()
+    local opener = env.AuroPanelOpener
+    if not opener.hidden then opener.scripts.OnLeave(opener) end
 end
 local function hexOf(color)
     return string.format("%02x%02x%02x", math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5),
@@ -415,10 +456,28 @@ set("clock24", true)
 hover("location")
 assert(tip.owner == widget("location") and tip.anchor == "ANCHOR_BOTTOM", "tooltips open away from the edge")
 assert(tooltipHas("Coordinates = 45.3, 62.1") and tooltipHas("Click: world map"))
-click("location")
+secureClick(widget("location"))
 assert(state.worldMap == 1)
-widget("location").scripts.OnLeave(widget("location"))
-assert(tip.owner == nil, "leaving hides the tooltip")
+assert(tip.owner == widget("location"), "the tooltip stays while the secure button is under the pointer")
+away()
+assert(tip.owner == nil and env.AuroPanelOpener.hidden, "leaving hides the tooltip and the secure button")
+secureClick(widget("durability"))
+assert(state.micro == 1, "Durability opens the character window")
+away()
+secureClick(widget("friends"))
+away()
+assert(state.friendsWindow == 1)
+-- Combat takes the secure button away before the lockdown, and none comes back until it ends.
+point(widget("location"))
+fire("PLAYER_REGEN_DISABLED")
+assert(env.AuroPanelOpener.hidden, "gone as combat starts")
+state.combat = true
+point(widget("location"))
+assert(env.AuroPanelOpener.hidden, "not in combat")
+click("location")
+assert(state.worldMap == 1 and hasOutput("after combat"))
+state.combat = false
+state.output = {}
 
 hover("durability")
 assert(tooltipHas("Head = 20%") and tooltipHas("Chest = 90%"))
@@ -430,8 +489,9 @@ state.combat = true
 click("performance")
 assert(state.collected == 1, "never in combat")
 state.combat = false
-click("clock")
-click("clock", "RightButton")
+secureClick(widget("clock"))
+secureClick(widget("clock"), "RightButton")
+away()
 assert(state.calendar == 1 and state.stopwatch == 1, "calendar and stopwatch")
 click("bags")
 assert(state.bags == 1)
@@ -530,12 +590,21 @@ local micros = {}
 for _, entry in ipairs(panel.MicroEntries()) do micros[#micros + 1] = entry.text end
 assert(table.concat(micros, ",") == "Character,Professions,Legacy,Game Menu",
     "the buttons Blizzard's menu shows, in its order: " .. table.concat(micros, ","))
-menu.rows[1].scripts.OnClick(menu.rows[1], "LeftButton")
-assert(state.micro == 1 and menu.hidden, "the row clicks Blizzard's button and closes the menu")
+secureClick(menu.rows[1])
+assert(state.micro == 2 and menu.hidden and env.AuroPanelOpener.hidden,
+    "a secure click on Blizzard's button, and the menu closes")
+click("menu")
+secureClick(menu.rows[2])
+assert(state.professions == 1 and menu.hidden)
+assert(not client.lockdown:IsProtected(menu) and not client.lockdown:IsProtected(bar),
+    "the secure button must not lock the menu or the bar in combat")
+state.output = {}
 state.combat = true
 click("menu")
+point(menu.rows[1])
+assert(env.AuroPanelOpener.hidden)
 menu.rows[1].scripts.OnClick(menu.rows[1], "LeftButton")
-assert(state.micro == 1 and hasOutput("after combat"), "never in combat")
+assert(state.micro == 2 and menu.hidden and hasOutput("after combat"), "never in combat")
 state.combat = false
 set("menusInPanel", false)
 assert(not shown("menu"))
