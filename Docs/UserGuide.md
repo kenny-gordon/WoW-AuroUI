@@ -166,6 +166,10 @@ your choice.
   problems, and the self-checks AuroUI made while you played (each module
   checks itself a little after login, after combat and when your group or
   zone changes). `/auro report clear` starts the self-checks afresh.
+- `/auro bug <what is wrong>` notes a problem the moment you see it, in your
+  own words. AuroUI saves the note with what was going on, checks itself and
+  takes a screenshot. The note is in the next report code. The words are
+  kept as you typed them, so leave out names you don't want to share.
 - `/auro logs [errors|warnings|<module>]` opens AuroUI's log.
 - `/auro debug` keeps extra detail in the log until you turn it off.
 - `/auro probe` lists what this client supports: run it once out of combat,

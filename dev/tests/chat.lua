@@ -311,7 +311,8 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Blizzard", "Text", "Channels", "Skin", "Buttons", "History", "Dock", "Menu", "Core" }) do
+for _, file in ipairs({ "Blizzard", "Text", "Channels", "Skin", "Buttons", "History", "Dock", "Menu", "Check",
+    "Core" }) do
     load("AuroChat/" .. file .. ".lua", "AuroChat", chat)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -645,6 +646,7 @@ frame1.messages = {}
 frame1:AddMessage("Message of the day")
 chat.store.char.history[1].text = "|Hplayer:Bob-Realm:77:SAY:|h[Bob]|h says: more 3"
 chat.store.char.typed = { "/say old" }
+chat.store.char.historyDue = true
 fire("PLAYER_ENTERING_WORLD", true, false)
 assert(env.ChatFrame1EditBox.typedLines[1] == "/say old" and env.ChatFrame2EditBox.typedLines[1] == "/say old",
     "typed lines back in every edit box")
@@ -655,6 +657,9 @@ assert(frame1.messages[12][1] == "Message of the day", "above this login's own l
 assert(frame1.messages[11][1] == chat.HISTORY_MARKER, "then the marker")
 fire("PLAYER_ENTERING_WORLD", false, false)
 assert(#frame1.messages == 12, "once per session")
+-- The self-check: the last session owed a history, and it was there (it once
+-- saved nothing, with no error).
+assert(chat.store.char.historyDue == true and engine.Checks:Store()["AuroChat:history.kept"].p == 1)
 -- CHT-11: sent lines kept for the Up arrow.
 local typedBox = env.ChatFrame1EditBox
 assert(typedBox.altArrows == false, "the plain Up arrow works")
@@ -680,6 +685,7 @@ assert(#chat.store.char.history == 10, "the marker is never saved")
 for _, line in ipairs(chat.store.char.history) do assert(line.text ~= chat.HISTORY_MARKER) end
 command("clear")
 assert(#chat.store.char.history == 0 and hasOutput("chat history cleared"))
+assert(chat.store.char.historyDue == nil, "cleared by hand: nothing owed")
 set("history", false)
 fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 0, "nothing saved with history off")
@@ -1050,5 +1056,54 @@ engine.closing = nil
 local savedChar = env.AuroEngineDB.namespaces.AuroChat.char[engine.characterKey]
 local lastSaved = savedChar and savedChar.history and savedChar.history[#savedChar.history]
 assert(lastSaved and lastSaved.text == "kept over a logout", "the history survives AceDB's logout cleanup")
+
+-- Lines that arrive: the self-check finds a line by its ID in a window set to
+-- show it, and reports three missing in a row (a filter that makes Blizzard
+-- drop the line raises no error).
+do
+    local shownKey, realTimers = "AuroChat:line.shown CHANNEL", state.timers
+    state.timers = {}
+    engine.Log:Init()
+    rawset(frame1, "IsEventRegistered", function(_, event) return event == "CHAT_MSG_CHANNEL" or event == "CHAT_MSG_SAY" end)
+    rawset(frame1, "channelList", { "Trade - City" })
+    rawset(frame1, "zoneChannelList", { 2 })
+    local id = 5000
+    local function arrive(show, base, zone, event)
+        id = id + 1
+        fire(event or "CHAT_MSG_CHANNEL", "hi", "Someone-Realm", "", "2. Trade - City", "", "", zone or 0, 2,
+            base or "Trade - City", 0, id)
+        if show then frame1:AddMessage("|Hplayer:Someone-Realm:" .. id .. ":CHANNEL:2|h[Someone]|h: hi") end
+        runTimers()
+    end
+    local store = engine.Checks:Store()
+    arrive(true)
+    assert(store[shownKey] and store[shownKey].p == 1 and store[shownKey].f == 0)
+    for _ = 1, 5 do arrive(false) end
+    assert(store[shownKey].f == 0, "rests after a line that showed")
+    state.now = state.now + 61
+    arrive(false)
+    arrive(false)
+    assert(store[shownKey].f == 0, "two missing lines are not a failure yet")
+    arrive(false)
+    assert(store[shownKey].f == 1 and store[shownKey].l == "f")
+    local last = engine.Log.entries[#engine.Log.entries]
+    assert(last.event == "check.failed" and last.module == "AuroChat" and last.context, "a failure is logged with its context")
+    -- A channel no window shows, and a line a window hides as a repeat, are fine.
+    state.now = state.now + 61
+    for _ = 1, 4 do arrive(false, "Secret Club") end
+    assert(store[shownKey].f == 1)
+    -- The zone channel number is enough, as for Blizzard.
+    arrive(true, "Trade - Elsewhere", 2)
+    assert(store[shownKey].p == 2)
+    -- A window with lines that cannot be read proves nothing.
+    arrive(true, nil, nil, "CHAT_MSG_SAY")
+    assert(store["AuroChat:line.shown SAY"].p == 1)
+    state.now = state.now + 61
+    frame1:AddMessage(nil)
+    for _ = 1, 4 do arrive(false) end
+    assert(store[shownKey].f == 1, "unsure is not a failure")
+    state.timers = realTimers
+end
+assert(#state.errors == 0, state.errors[1])
 
 print("AuroChat: the look on and off, filters (links, keywords, sound, repeats, restricted text), link clicks, channel names, Alt-click invite, copy, history (and over a real logout), the copy button and tab menu, button modes, the edit box, Shift+wheel, new windows, Blizzard's settings, repair and release passed")

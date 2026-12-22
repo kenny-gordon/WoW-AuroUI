@@ -893,6 +893,15 @@ local function visibleUnits()
     return units
 end
 
+-- Plates on screen that never reached AuroPlates (the self-test).
+function plates:CountMissing()
+    local missing = 0
+    for _, unit in ipairs(visibleUnits()) do
+        if not self.byUnit[unit] and self:FindPlate(unit) then missing = missing + 1 end
+    end
+    return missing
+end
+
 -- Every plate again (turning on, a loading screen, soft-interact changes).
 -- Returns how many plates AuroPlates draws.
 function plates:RefreshAll()

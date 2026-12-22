@@ -326,7 +326,8 @@ assert(alts.data and alts.data.chars and next(alts.data.chars) == nil, "no recor
 assert(#state.postCalls == 1 and state.postCalls[1].kind == 0, "one item post-call, registered at setup")
 assert(alts.mailHooked, "SendMail hooked once")
 local selfTest = dofile("dev/tests/support/selftest.lua")
-assert(selfTest(engine, "AuroAlts") == "pass Sent mail is recorded.", "the module check")
+assert(selfTest(engine, "AuroAlts") == "pass Sent mail is recorded.\nwarn This character is not recorded yet.",
+    "the module check")
 showItem(2589)
 assert(#state.tooltip == 0, "no tooltip lines while off")
 fire("PLAYER_MONEY")

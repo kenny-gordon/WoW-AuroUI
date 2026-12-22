@@ -15,4 +15,5 @@ Buttons.lua
 History.lua
 Dock.lua
 Menu.lua
+Check.lua
 Core.lua

@@ -30,7 +30,7 @@ build from `/auro probe` beside a tick.
 
 | Module | Checks confirmed in game | State |
 | --- | --- | --- |
-| AuroEngine and suite-wide | 12 of 186 | Unconfirmed |
+| AuroEngine and suite-wide | 12 of 187 | Unconfirmed |
 | AuroFrames | 4 of 117 | Unconfirmed |
 | AuroBars | 2 of 48 | Unconfirmed |
 | AuroTips | 3 of 14 | Unconfirmed |

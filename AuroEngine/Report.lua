@@ -15,7 +15,13 @@ local addonName, engine = ...
 -- recent problems into one line of text, like a profile string. Pasted to a
 -- developer, dev/tools/report.lua decodes it and lists which in-game checks
 -- it proves. Nothing is uploaded, and it holds no character, realm or
--- profile names.
+-- profile names (a player's own /auro bug notes are kept as written).
+--
+-- The self-checks also leave a snapshot (AuroEngineLog.snapshot: the client,
+-- modules, missing APIs, other addons), so dev/tools/report.lua --saved reads
+-- the same report from the saved-variables file, with nothing to paste.
+-- /auro bug <what is wrong> notes a problem as it happens: the words, what was
+-- going on, a self-check and a screenshot.
 --
 -- Format: !AURORPT1!<checksum>!<LibDeflate print-safe text>, the profile
 -- string's serializer and checksum (ProfileShare.lua).
@@ -27,6 +33,7 @@ local Report = { PREFIX = "!AURORPT1!", FORMAT = 1, maxProblems = 80, maxStack =
 engine.Report = Report
 
 local LEVELS = { pass = "p", warn = "w", fail = "f" }
+local LETTERS = { p = true, w = true, f = true }
 local SITUATIONS = { "solo", "party", "raid", "world", "instance", "combat" }
 
 local function clean(value, limit)
@@ -53,6 +60,7 @@ local function validEntry(entry)
         if type(value) ~= "number" or value < 0 or value % 1 ~= 0 or value == math.huge then return false end
     end
     if entry.d ~= nil and (type(entry.d) ~= "string" or #entry.d > Checks.maxDetail) then return false end
+    if entry.l ~= nil and not LETTERS[entry.l] then return false end
     if entry.at ~= nil and type(entry.at) ~= "table" then return false end
     for key, value in pairs(entry.at or {}) do
         if type(key) ~= "string" or #key > 16 or value ~= true then return false end
@@ -137,8 +145,13 @@ function Checks:Record(module, id, level, detail)
     end
     local field = LEVELS[level]
     entry[field] = math.min(entry[field] + 1, 2147483646)
-    entry.last, entry.s = now, engine.Log.session or 0
+    -- l: the latest result, so a problem since fixed reads as fixed.
+    entry.last, entry.s, entry.l = now, engine.Log.session or 0, field
     if level ~= "pass" then entry.d = clean(detail, self.maxDetail) end
+    -- A failure goes in the log too, once a session, with what was going on.
+    if level == "fail" and engine.Log.ready then
+        engine.Log:Once("warn", module, "check.failed", id .. (entry.d and (": " .. entry.d) or ""), "check|" .. key)
+    end
     entry.at = entry.at or {}
     for word in pairs(self:Situation()) do entry.at[word] = true end
     return true
@@ -215,6 +228,9 @@ function Checks:Run(reason)
         end
     end
     self.lastRun = call(GetTime) or 0
+    if engine.Log.persistent and type(AuroEngineLog) == "table" then
+        AuroEngineLog.snapshot = engine.Report:Snapshot()
+    end
     self:Record(addonName, "run:" .. tostring(reason or "manual"), "pass")
     return true
 end
@@ -347,12 +363,10 @@ local function profileKind()
     return "other"
 end
 
--- Everything the report code holds, as a table.
-function Report:Collect()
-    Checks:Run("report")
+-- The client, the modules' state and what this client lacks.
+function Report:Snapshot()
     local version, build, date, interface = call(GetBuildInfo)
     local Diagnostics = engine.Diagnostics
-    local lines = Diagnostics:CheckModules()
     local modules = {}
     for _, module in ipairs(engine:GetModules()) do
         modules[#modules + 1] = { name = module.name, status = module.status, enabled = engine:IsModuleEnabled(module.name),
@@ -369,11 +383,37 @@ function Report:Collect()
         capture = engine.Log.capture, kept = engine.Log.persistent == true, debug = engine.Log.debug == true,
         now = engine:DescribeContext(), profile = profileKind(),
         layout = engine.Layout and call(engine.Layout.GetActiveLayout, engine.Layout) or nil,
-        modules = modules, moduleCheck = lines, versions = engine:GetVersions(),
-        missingAPIs = missing, missingEvents = Diagnostics:MissingEvents(),
-        checks = copy(Checks:Store()), problems = problems(), actions = actions(),
-        settings = settings(), addons = otherAddons(),
+        modules = modules, versions = engine:GetVersions(),
+        missingAPIs = missing, missingEvents = Diagnostics:MissingEvents(), addons = otherAddons(),
     }
+end
+
+-- Everything the report code holds, as a table.
+function Report:Collect()
+    Checks:Run("report")
+    local report = self:Snapshot()
+    report.moduleCheck = engine.Diagnostics:CheckModules()
+    report.checks, report.problems, report.actions = copy(Checks:Store()), problems(), actions()
+    report.settings = settings()
+    return report
+end
+
+-- /auro bug: the player saw something wrong. Their words go in the log with
+-- the context and the last steps, the self-checks run (after combat they run
+-- anyway), and the game takes a screenshot. Works before AuroUI has started.
+function Report:Bug(text)
+    text = clean(text, 500)
+    text = text and text:match("^%s*(.-)%s*$")
+    if not text or text == "" then return false, "use /auro bug <what is wrong>, in your own words." end
+    -- Each note is its own entry, even the same words again.
+    self.bugs = (self.bugs or 0) + 1
+    engine.Log:Write("warn", "Player", "bug.note", "#" .. self.bugs .. " " .. text)
+    if engine.ace then engine:Protect(addonName, "checks.run", Checks.Run, Checks, "bug") end
+    local shot = type(Screenshot) == "function" and C_Timer and C_Timer.After
+    -- A moment later, so the chat box has closed.
+    if shot then C_Timer.After(0.2, function() pcall(Screenshot) end) end
+    return true, "noted" .. (shot and ", with a screenshot" or "")
+        .. ". It is saved when you log out or /reload, and is in /auro report code."
 end
 
 function Report:Build()
@@ -406,6 +446,6 @@ function Report:Show()
     end
     return engine.UI.ShowShare("export", { title = "AuroUI report code",
         note = "Ctrl+C copies it. It holds your client build, AuroUI's settings, self-checks, other addons' names"
-            .. " and AuroUI's recent errors. Nothing is uploaded.",
+            .. " your /auro bug notes and AuroUI's recent errors. Nothing is uploaded.",
         text = text, code = true })
 end

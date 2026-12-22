@@ -341,6 +341,9 @@ function chat.RepeatFilter(_, event, message, author, ...)
     return hide
 end
 
+-- Whether the repeat filter hid this line (Check.lua).
+function chat.IsHiddenRepeat(lineID) return decisions[lineID] == true end
+
 function chat.ResetRepeats()
     lastSeen, decisions, pruneAt = {}, {}, 0
 end

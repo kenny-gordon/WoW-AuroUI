@@ -122,12 +122,17 @@ local function run(message)
         say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
         say("/auro logs [errors|warnings|module] shows diagnostics; /auro report builds a bug report;"
             .. " /auro debug turns detailed logging on or off.")
+        say("/auro bug <what is wrong> notes a problem with a screenshot, for a developer to read later.")
         say("/auro report code makes a code with self-checks and errors to paste to a developer;"
             .. " /auro report clear starts the self-checks afresh.")
         say("/auro version lists versions (/auro version notice turns the newer-version notice on or off); /auro db shows saved-settings status.")
         return
     elseif command == "db" then
         for _, line in ipairs(engine:GetDatabaseStatus()) do say(line) end
+        return
+    elseif command == "bug" then
+        local _, message = engine.Report:Bug(rest)
+        say(message)
         return
     end
     if not engine.ace then
@@ -266,7 +271,7 @@ end
 
 -- Commands that ran to the end are self-check evidence (Report.lua): the
 -- command and its first word, such as "/auro report code" or "/auro bags sort".
-local engineCommands = { allow = true, blizzard = true, controls = true, cpu = true, db = true, debug = true,
+local engineCommands = { allow = true, blizzard = true, bug = true, controls = true, cpu = true, db = true, debug = true,
     disable = true, enable = true, export = true, grid = true, help = true, import = true, layout = true,
     lock = true, logs = true, minimap = true, modules = true, options = true, positions = true, probe = true,
     profile = true, report = true, reset = true, unlock = true, version = true, welcome = true }
@@ -287,7 +292,8 @@ SlashCmdList.AUROENGINE = function(message)
     if engineCommands[command] or isModule then
         -- A module's next word can be a player's name (/auro nav <name>); only
         -- common verbs are kept for modules.
-        local keep = first ~= "" and #first <= 12 and (not isModule or moduleVerbs[first])
+        -- The words of a bug note stay in the note.
+        local keep = first ~= "" and #first <= 12 and command ~= "bug" and (not isModule or moduleVerbs[first])
         engine.Checks:Command("/auro " .. command .. (keep and (" " .. first) or ""))
     end
 end

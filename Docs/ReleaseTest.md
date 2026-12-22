@@ -17,18 +17,21 @@ and the fixes. You can stop after any step and go on later.
   the self-checks start fresh for this build.
 - Each step says which section of InGameChecks.md to tick. Tick a line only
   when you saw all of it work, with the client build after the tick.
-- If something fails, write down the step and what you saw, and carry on.
+- If something fails, type `/auro bug` and what you saw, such as
+  `/auro bug step 2, trade lines are missing`, and carry on. It saves your
+  words with a screenshot, and the report code includes them.
 
 You don't need to run `/auro report` after each step. AuroUI checks itself
 while you play, and one `/auro report code` at the end of each part holds:
 
 - your client build, and whether every module is running;
 - whether each movable frame has a size and is on screen;
-- AuroUI's own errors, with what you were doing at the time;
+- AuroUI's own errors, and errors in Blizzard's code that no other addon
+  is named in, with what you were doing at the time;
+- your `/auro bug` notes, and whether chat lines and chat history arrive;
 - whether FarstriderLib and FarstriderLib Data are installed and on.
 
-It can't see how things look, and it can miss errors that don't name an
-AuroUI file. So the steps below are the parts that need your eyes, and
+It can't see how things look. So the steps below are the parts that need your eyes, and
 BugSack still matters.
 
 ## Part 1: Solo

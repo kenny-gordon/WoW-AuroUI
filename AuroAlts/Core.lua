@@ -512,6 +512,10 @@ handle = engine:RegisterModule(addonName, {
         if not alts.db then return add("fail", "Settings did not load.") end
         if alts.mailHooked then add("pass", "Sent mail is recorded.")
         else add("warn", "Sent mail is not recorded: the client has no SendMail to hook.") end
+        local char, gold = current(), Data.Gold()
+        if not char then add("warn", "This character is not recorded yet.")
+        elseif gold and char.gold ~= gold then add("fail", "This character's recorded gold is out of date.")
+        else add("pass", "This character is recorded.") end
     end,
     controls = {
         { label = function() return "Open window" end, action = function() if active() then Window.Show() end end,

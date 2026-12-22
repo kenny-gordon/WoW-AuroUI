@@ -319,6 +319,10 @@ if mode == "both" then
     end
     assert(store["AuroBags:test:The bag window is built."], "a module's self-test line was not recorded")
     assert(store["AuroEngine:run:login"])
+    -- The run leaves a snapshot in the saved log for dev/tools/report.lua --saved.
+    local snapshot = env.AuroEngineLog.snapshot
+    assert(snapshot and snapshot.version == engine.version and #snapshot.modules == #engine:GetModules()
+        and snapshot.client.interface == 16001 and not snapshot.settings)
     -- Engine events and /auro commands that ran are evidence.
     env.SlashCmdList.AUROENGINE("grid")
     env.SlashCmdList.AUROENGINE("version")

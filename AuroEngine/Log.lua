@@ -2,14 +2,17 @@
 -- saved variable (AuroEngineLog), capped at 500 entries / 256 KiB; repeats are
 -- counted instead of duplicated, and routine entries are pruned before
 -- warnings and errors. Errors from Auro files are captured through BugGrabber
--- (observed, never replaced) or a chained error handler. Nothing is uploaded.
+-- (observed, never replaced) or a chained error handler. Errors in Blizzard's
+-- own code are kept too, as warnings under "Client": AuroUI hides and moves
+-- Blizzard's frames, so it can cause one that names no Auro file. Other
+-- addons' errors are left to them. Nothing is uploaded.
 -- Errors and warnings also keep what was going on: a context line (layout,
 -- profile, combat, instance, group) and a trail of the last steps AuroUI took
 -- (engine events, module switches, messages), so a report explains itself.
 local addonName, engine = ...
 local unpack = unpack or table.unpack
 local Log = { schema = 1, maxEntries = 500, maxBytes = 262144, entries = {}, bytes = 0, session = 0,
-    maxTrail = 20, maxPerModule = 40, trail = {}, once = {}, distinct = {} }
+    maxTrail = 20, maxPerModule = 40, maxClient = 20, trail = {}, once = {}, distinct = {} }
 engine.Log = Log
 
 local levels = { error = true, warn = true, action = true, debug = true }
@@ -103,7 +106,7 @@ function Log:Write(level, module, event, message, stack)
             return false
         end
         entry.context = text(self:Context(), extras.context)
-        if level == "error" and #self.trail > 0 then
+        if (level == "error" or module == "Client" or module == "Player") and #self.trail > 0 then
             entry.trail = text(table.concat(self.trail, "\n"), extras.trail)
         end
     end
@@ -168,15 +171,40 @@ function Log:Forward(err)
     if not ok then error(failure, 0) end
 end
 
--- Records an error from an Auro file, or one Blizzard raised while running on
--- an Auro module's taint.
+-- Whether an error names another addon, in its message or its stack.
+local function namesOther(value)
+    if type(value) ~= "string" then return false end
+    for addon in value:gmatch("[Aa]dd[Oo]ns[\\/]([^\\/%s]+)[\\/]") do
+        if not addon:find("^Blizzard_") and not addon:find("^Auro%u") then return true end
+    end
+    return false
+end
+
+-- An error in Blizzard's code or a secure snippet that names no addon. Whether
+-- AuroUI caused it is for the reader to judge: context and trail help.
+function Log:CaptureClient(message, stack)
+    if namesOther(message) or namesOther(stack) then return end
+    self.clientSeen = self.clientSeen or {}
+    if not self.clientSeen[message] then
+        if (self.clientCount or 0) >= self.maxClient then return end
+        self.clientSeen[message], self.clientCount = true, (self.clientCount or 0) + 1
+    end
+    self:Write("warn", "Client", "lua.error", message, stack)
+end
+
+-- Records an error from an Auro file, one Blizzard raised while running on
+-- an Auro module's taint, or one in Blizzard's own code.
 function Log:Capture(err, stack)
     if engine.IsSecret(err) or err == self.forwarding or self.capturing then return end
     local message = text(err, 768)
     local module = self:Source(message)
-    if not module then return end
     self.capturing = true
-    self:Error(module, "lua.error", message, type(stack) == "string" and stack or self:Trace())
+    stack = type(stack) == "string" and not engine.IsSecret(stack) and stack or self:Trace()
+    if module then
+        self:Error(module, "lua.error", message, stack)
+    else
+        self:CaptureClient(message, stack)
+    end
     self.capturing = nil
 end
 

@@ -71,6 +71,7 @@ Some suites guard the repository itself:
 | `runtime.lua` | Every module starts alone and together, turns on and off in and out of combat, follows profile switches and leaks no globals |
 | `lint.lua` | Every file compiles; no stray globals; restricted values only through `AuroEngine.IsSecret`; no Blizzard templates in the engine; TODOs carry an issue; no predecessor names |
 | `docs.lua` | The commands, file names and `AuroEngine` names quoted in the docs exist in the code, the [Status](Docs/Status.md) table matches the in-game checklist, and the changelog's versions match the TOCs, README and Status |
+| `client-api.lua` | Every game event, `C_` function and frame method in the code exists on the real Forever client (`dev/client-api.txt`, from Blizzard's own code). The mocked client accepts any method name, so this catches misspelled and retail-only ones. `dev/tools/client-api.lua` says how to refresh the list after a client patch |
 | `eol.lua` | No file mixes line endings, and every file uses your checkout's ending |
 | `release.lua` | Every TOC carries the same version, every bundled library matches its pin in `dev/libs.pin`, and release notes come from the changelog |
 | `platform.lua` | Among others: `AuroEngine/ProbeAPIs.lua` lists the client APIs the code calls (regenerate with `lua dev/tools/api-usage.lua write`) |
@@ -78,6 +79,19 @@ Some suites guard the repository itself:
 **Editing docs can fail the tests.** `docs.lua` reads `README.md`,
 `CONTRIBUTING.md`, `CHANGELOG.md` and the guides in `Docs/`. Every `/auro` command, file
 name and `AuroEngine` name you quote in backticks must exist in the code.
+
+## Reading a player's report
+
+`lua dev/tools/report.lua code.txt` reads a report code. On your own computer
+nothing needs copying: log out or `/reload`, then point it at the saved file.
+
+```
+lua dev/tools/report.lua --saved "WTF/Account/NAME/SavedVariables/AuroEngine.lua"
+```
+
+It lists the player's `/auro bug` notes first, then what is failing now, what
+failed before, and the errors. When a bug got past the tests and the
+self-checks, add the check that would have caught it along with the fix.
 
 ## Making a change
 

@@ -473,6 +473,9 @@ handle = engine:RegisterModule(addonName, {
         if rawget(_G, "C_DamageMeter") then add("pass", "The client's meter data is available.")
         else add("warn", "The client has no meter data (C_DamageMeter), so the window stays empty.") end
         if meter.hidden then add("warn", "The meter window is hidden.") end
+        if meter.frame:IsShown() and (meter.listSize or 0) > 0 and meter.rows[1] and not meter.rows[1]:IsShown() then
+            add("fail", "The meter has data but shows no bars.")
+        end
     end,
     setup = function(saved)
         repair(saved)
