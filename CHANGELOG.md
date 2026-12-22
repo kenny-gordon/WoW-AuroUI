@@ -76,6 +76,10 @@ come from this file.
 
 ### Changed
 
+- **Unit Frames**: in the default layout the player and target frames sit a
+  little higher, their tops level with the chat window and the top row of
+  the action bars. The pet, focus and target of target frames move up with
+  them. Frames you moved yourself stay where you put them.
 - **Minimap**: the zone name, coordinates and the icons (tracking,
   calendar, addon menu, addon buttons) sit on a thin dark **Header strip**
   above the map, so quest pins no longer cover them. **Header strip
