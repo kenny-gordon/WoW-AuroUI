@@ -60,8 +60,9 @@ combat.
 follows the talent group, because on Forever both groups can report the same
 specialization.
 
-**Sharing a profile.** `/auro export` shows the active profile as one line
-starting `!AURO1!`. `/auro import` adds a pasted line as a new profile. Imports
+**Sharing a profile.** `/auro export` shows the active profile as a code
+starting `!AURO1!`, already selected: press Ctrl+C. `/auro import` adds a
+pasted code as a new profile. Imports
 are read as data only (no code runs) and never overwrite an existing profile.
 
 **Playing on two computers.** Your settings and your Alts records are kept
@@ -159,7 +160,7 @@ your choice.
 - `/auro report` builds a bug report to copy: what was happening, each
   module's self-checks, missing client features and this session's
   problems. Character and profile names are left out.
-- `/auro report code` gives the same in one line of text to paste to a
+- `/auro report code` gives the same as a code to paste to a
   developer: your client build, which modules are on, your AuroUI
   settings, the names of other addons you have loaded, AuroUI's recent
   problems, and the self-checks AuroUI made while you played (each module

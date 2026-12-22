@@ -320,10 +320,18 @@ end
 
 -- Text to copy or paste ------------------------------------------------------------------
 
+-- A code is one long word, which the client's text box can't break into lines
+-- and may not draw at all, so it is shown in short lines. Whatever reads a
+-- code back ignores the line breaks (ProfileShare.lua).
+local CODE_LINE = ("."):rep(48)
+-- The box's width less its padding, the scroll bar and a gap.
+local SHARE_TEXT_WIDTH = 496
+
 local share
 
 local function createShare()
-    local frame = UI.Window("AuroEngineShare", 560, 360, "", "DIALOG")
+    -- Above the settings window, whose buttons open it.
+    local frame = UI.Window("AuroEngineShare", 560, 360, "", "FULLSCREEN_DIALOG")
     frame.note = UI.Text(frame, "", "body", "muted")
     frame.note:SetPoint("TOPLEFT", 16, -42)
     frame.note:SetPoint("RIGHT", -16, 0)
@@ -338,8 +346,9 @@ local function createShare()
     text:SetMultiLine(true)
     text:SetAutoFocus(false)
     text:SetMaxLetters(0)
+    -- A fixed width and no other anchor: the height follows the text.
     text:SetPoint("TOPLEFT")
-    text:SetPoint("RIGHT", scroll.content, "RIGHT")
+    text:SetWidth(SHARE_TEXT_WIDTH)
     engine.Media:SetFont(text, "body")
     Skin:Text(text, "text")
     text:SetScript("OnEscapePressed", function() frame:Hide() end)
@@ -357,6 +366,10 @@ local function createShare()
         if frame.UpdateImport then frame:UpdateImport() end
     end)
     text:SetScript("OnSizeChanged", grow)
+    -- Clicking back into an export selects it all again, ready to copy.
+    text:SetScript("OnEditFocusGained", function(self)
+        if frame.readOnly then self:HighlightText() end
+    end)
     box:EnableMouse(true)
     box:SetScript("OnMouseDown", function() text:SetFocus() end)
     frame.text, frame.scroll = text, scroll
@@ -379,7 +392,8 @@ local function createShare()
 end
 
 -- Shows text to copy (mode "export") or a box to paste into (mode "import").
--- options: title, note, text (export), onImport(text, name) -> ok, message
+-- options: title, note, text (export), code (the text is a code: show it in
+-- short lines and say how long it is), onImport(text, name) -> ok, message
 -- (import; the window stays open with the message when it fails), noName
 -- (import without the Name box).
 function UI.ShowShare(mode, options)
@@ -392,8 +406,14 @@ function UI.ShowShare(mode, options)
     share.nameLabel:SetShown(import and not options.noName)
     share.name:SetShown(import and not options.noName)
     share.name:SetText("")
-    share.readOnly = not import and (options.text or "") or nil
-    share.text:SetText(import and "" or options.text or "")
+    local text = not import and options.text or ""
+    if options.code and not import then
+        Skin:Text(share.status, "muted")
+        share.status:SetText(#text .. " characters, all selected")
+        text = text:gsub(CODE_LINE, "%0\n")
+    end
+    share.readOnly = not import and text or nil
+    share.text:SetText(text)
     if import then
         share.action:SetText("Import")
         share.action.onClick = function()
@@ -412,7 +432,14 @@ function UI.ShowShare(mode, options)
     end
     share:UpdateImport()
     share:Show()
+    share:Raise()
+    share.scroll:Scroll(0)
     share.text:SetFocus()
     if not import then share.text:HighlightText() end
     return share
+end
+
+-- Says in the same window why there is nothing to copy.
+function UI.ShowShareProblem(title, problem)
+    return UI.ShowShare("export", { title = title, note = "There is nothing to copy.", text = problem })
 end

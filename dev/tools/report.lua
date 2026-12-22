@@ -33,8 +33,16 @@ assert(loadfile("AuroEngine/ProfileShare.lua"))("AuroEngine", engine)
 local Share = engine.ProfileShare
 local PREFIX = assert(io.open("AuroEngine/Report.lua")):read("*a"):match('PREFIX = "([^"]+)"')
 
--- Accept the code inside other text (a chat message, a code block).
-local code = text:match("(" .. PREFIX:gsub("%p", "%%%0") .. "[%w%!%(%)]+)")
+-- Accept the code inside other text (a chat message, a code block). The game
+-- shows it in lines of 48 characters (CODE_LINE in AuroEngine/Dialogs.lua), so
+-- it goes on for as long as the lines are full.
+local _, stop, code = text:find("(" .. PREFIX:gsub("%p", "%%%0") .. "[%w%!%(%)]+)")
+local line = code
+while line and #line == 48 do
+    local _, last, more = text:find("^%s+([%w%(%)]+)", stop + 1)
+    if more then code, stop = code .. more, last end
+    line = more
+end
 if not code then
     io.stderr:write("No AuroUI report code (starting " .. PREFIX .. ") found.\n")
     os.exit(1)

@@ -852,6 +852,14 @@ assert(select(2, Share.Read(profileText)):find("profile string"), "a profile str
 local ok, message = Share.Import(exported)
 assert(ok and message:find("already up to date"), "importing this computer's own string changes nothing")
 command("export")
+local share = env.AuroEngineShare
+assert(share:IsShown() and share.text:GetText():gsub("%s", "") == Share.Export(alts.data), "the window shows the string")
+assert(Share.Import(share.text:GetText()), "and what it shows imports")
+local realExport = Share.Export
+Share.Export = function() return nil, "It broke." end
+command("export")
+Share.Export = realExport
+assert(share:IsShown() and share.text:GetText() == "It broke.", "a failed export says why in the window")
 command("import")
 
 -- Off --------------------------------------------------------------------------------------------
