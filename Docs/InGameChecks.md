@@ -1011,14 +1011,20 @@ on from its page under Interface, or `/auro chat enable`.
 - [ ] Item, quest and player links, raid icons and colored text look exactly
   as without AuroChat. A Battle.net whisper shows its name.
 - [ ] Trade chat: the same message from the same player within 30 seconds
-  shows once. Your own repeats always show.
+  shows once, and with a keyword and Sound on a highlight, sounds once.
+  Your own repeats always show and never sound.
 - [ ] `/auro chat copy`: the shown window's lines as plain text; type in
   the search to keep matching lines.
 - [ ] The copy button (two sheets, beside the chat menu button) and
   **Copy chat** in a chat tab's right-click menu open the same box for that
   window. Select the text, Ctrl+C, then paste it anywhere with Ctrl+V.
 - [ ] `/reload`, then log out and in: the main window's last lines come
-  back once, followed by "-- end of chat history --".
+  back once, followed by "-- end of chat history --", above this login's
+  own messages.
+- [ ] Set Lines to copy to 1000 and chat for a while: scrolling up and Copy
+  chat go back further than 128 lines.
+- [ ] Open enough whisper tabs that Blizzard's arrow shows at the end of the
+  tab row: the chat buttons sit right of the arrow.
 - [ ] Chat buttons On mouseover: the menu button shows only while the mouse
   is over the main chat; Hidden: the menu, channel and voice buttons go;
   Always: they stay. The menu button and the scroll-to-bottom arrow are
@@ -1039,7 +1045,7 @@ on from its page under Interface, or `/auro chat enable`.
   **Number only** shows `[2. ]`; **Blizzard's** brings the full names back. Guild
   and party lines are unchanged.
 - [ ] Alt-click a player's name in chat (CHT-12): they get a group invite.
-  A plain click still opens a whisper. Turn **Alt-click a name to invite**
+  A plain click still opens a whisper, a right-click Blizzard's menu. Turn **Alt-click a name to invite**
   off: Alt-click does no more than Blizzard's click.
 - [ ] Taint: after a session with AuroChat on (combat, a dungeon, whispers,
   a new whisper tab, Edit Mode), send a message in every chat type; no
@@ -1714,7 +1720,7 @@ New files (`AuroEngine\Readability.lua`): restart the client once.
   a marker bar; search `set`: only those items stay lit. Change a set: the
   markers follow without reopening the bags.
 - [ ] AuroChat: **Keep what you typed** on: type a few lines, `/reload`,
-  press Up in the edit box: the lines come back (up to 50). Off: they don't.
+  press Up in the edit box: the lines come back (up to 32). Off: they don't.
 - [ ] AuroPlates: **Cast target name** on: a mob casting at you shows your
   name under its cast bar; off hides it. No errors in instances.
 - [ ] Shaman: **Place Blizzard's totem bar** on: the totem bar sits in the

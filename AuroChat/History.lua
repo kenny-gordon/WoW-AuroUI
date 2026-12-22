@@ -57,8 +57,14 @@ function chat:SaveHistory()
     store.char.history = saved
 end
 
+-- A player link ends in the line's ID, which the client counts anew each
+-- session: kept, a right-click on an old name could report another player's line.
+local function withoutLineIDs(text)
+    return (text:gsub("|H(player:[^:|]+):[^|]*|h", "|H%1|h"))
+end
+
 -- Once per session, at login or a reload: the saved lines back into the
--- main window. Turned on mid-session, AuroChat skips it: old lines would
+-- main window, above what it already shows (a login's first messages). Turned on mid-session, AuroChat skips it: old lines would
 -- land under the live ones.
 local replayed = false
 function chat:ReplayHistory(atLogin)
@@ -68,16 +74,20 @@ function chat:ReplayHistory(atLogin)
     local history = self.store.char.history
     local frame = chat.Named("ChatFrame1")
     if type(history) ~= "table" or #history == 0 or not frame then return end
-    local count = 0
+    local lines = {}
     for _, line in ipairs(history) do
         if type(line) == "table" and isString(line.text) and keepable(line.text) then
-            frame:AddMessage(line.text, SafeNumber(line.r, 1), SafeNumber(line.g, 1), SafeNumber(line.b, 1))
-            count = count + 1
+            lines[#lines + 1] = { withoutLineIDs(line.text), SafeNumber(line.r, 1), SafeNumber(line.g, 1),
+                SafeNumber(line.b, 1) }
         end
     end
-    if count > 0 then
-        local muted = Skin:GetColors(addonName).muted
-        frame:AddMessage(chat.HISTORY_MARKER, muted[1], muted[2], muted[3])
+    if #lines == 0 then return end
+    local muted = Skin:GetColors(addonName).muted
+    lines[#lines + 1] = { chat.HISTORY_MARKER, muted[1], muted[2], muted[3] }
+    -- BackFillMessage adds above the oldest line, so the newest goes first.
+    for i = #lines, 1, -1 do
+        local line = lines[i]
+        frame:BackFillMessage(line[1], line[2], line[3], line[4])
     end
 end
 
@@ -90,8 +100,9 @@ end
 
 -- Typed history (CHT-11): what you sent from the edit boxes comes back to
 -- the Up arrow after a reload or the next login. Blizzard adds every sent
--- line with the edit box's AddHistoryLine; a post-hook keeps a copy.
-chat.TYPED_LIMIT = 50
+-- line with the edit box's AddHistoryLine; a post-hook keeps a copy. Its edit
+-- boxes remember 32 lines.
+chat.TYPED_LIMIT = 32
 local restoring = false
 
 local function keepTyped(_, text)
@@ -104,11 +115,13 @@ local function keepTyped(_, text)
     while #typed > chat.TYPED_LIMIT do table.remove(typed, 1) end
 end
 
+-- Every dressed window's edit box, whisper windows opened later included.
+function chat.WatchTyped(edit)
+    chat.Hook(edit, "AddHistoryLine", "typedHistory", keepTyped)
+end
+
 local typedRestored = false
 function chat:RestoreTyped(atLogin)
-    for _, frame in ipairs(chat.ChatFrames()) do
-        chat.Hook(chat.EditBox(frame), "AddHistoryLine", "typedHistory", keepTyped)
-    end
     if typedRestored or not (self.active and self.db.typedHistory and self.store) then return end
     typedRestored = true
     if not atLogin then return end
