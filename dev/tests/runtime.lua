@@ -287,7 +287,7 @@ if mode == "both" then
     combat = true
     assert(not Readability:Apply("comfortable"), "a preset applied in combat")
     combat = false
-    assert(Readability:Apply("comfortable") == listed and engine:GetOption("AuroBars", "buttonSize") == 36)
+    assert(Readability:Apply("comfortable") == listed and engine:GetOption("AuroBars", "buttonSize") == 40)
     assert(not Readability:Apply("huge"))
     -- /auro report checks every listed size against the module's settings.
     local checked, problems = Readability:Check()

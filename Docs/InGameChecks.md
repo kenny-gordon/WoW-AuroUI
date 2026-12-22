@@ -144,7 +144,8 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 - [ ] Player, target, focus, pet, target of target and focus target frames
   show (player and target 260 x 60): player and target either side of the action
-  bars, their top edges level with the chat window and the top bar row; pet
+  bars, their top edges level with the chat window and the top bar row, the
+  chat window's bottom level with the bottom bar row; pet
   above the player. Above the target: focus on the right, target of target
   and focus target on the left, no frame or aura icon over another.
   Blizzard's frames are gone; no error appears.

@@ -786,7 +786,7 @@ local Layout = engine.Layout
 local column1 = frame1.buttonFrame
 local function at(x, y) return frame1.points[1][1] == "BOTTOMLEFT" and frame1.points[1][2] == UIParent
     and frame1.points[1][3] == "BOTTOMLEFT" and frame1.points[1][4] == x and frame1.points[1][5] == y end
-assert(at(8, 60) and frame1.width == 380 and frame1.height == 80, "Aurochs: 8, 60 at 380 x 80")
+assert(at(8, 48) and frame1.width == 380 and frame1.height == 92, "Aurochs: 8, 48 at 380 x 92")
 assert(frame1.clamped == false and frame1.clampInsets[1] == 0 and frame1.clampInsets[4] == 0, "unclamped")
 assert(column1.points[1][1] == "TOPLEFT" and column1.points[1][2] == chat.panels[frame1]
     and column1.points[1][3] == "TOPRIGHT" and column1.points[2][3] == "BOTTOMRIGHT", "the column off the panel")
@@ -819,24 +819,24 @@ menuButton:ClearAllPoints()
 menuButton:SetPoint("BOTTOM", frame1.buttonFrame, "BOTTOM", 0, 6)
 runTimers()
 assert(rowAt(menuButton, deafenButton, 2), "a button put back in the row")
--- AuroPanel's strip lifts it to 104.
+-- AuroPanel's strip lifts it to 92.
 Layout:SetInset("Panel", "BOTTOM", 44)
 runTimers()
-assert(at(8, 104), "the panel's inset")
+assert(at(8, 92), "the panel's inset")
 Layout:SetInset("Panel", "BOTTOM", nil)
 runTimers()
 -- The mover.
 local chatEntry = Layout:GetEntry("AuroChat:window")
 assert(chatEntry and chatEntry.spec.isActive(), "the chat window is on the layout editor")
 local chatWidth, chatHeight = chatEntry.spec.size()
-assert(chatWidth == 380 and chatHeight == 80)
+assert(chatWidth == 380 and chatHeight == 92)
 chat.db.position.x = 100
 chatEntry.spec.apply()
 runTimers()
-assert(at(100, 60), "a drag places the window")
+assert(at(100, 48), "a drag places the window")
 assert(Layout:Reset("AuroChat"))
 runTimers()
-assert(chat.db.position.x == 8 and at(8, 60), "reset")
+assert(chat.db.position.x == 8 and at(8, 48), "reset")
 -- Blizzard Classic and Modern: Blizzard's first chat window's corner and height,
 -- with Blizzard's button column and its buttons shown; Aurochs brings back its own.
 for _, name in ipairs({ "classic", "modern" }) do
@@ -855,8 +855,8 @@ for _, name in ipairs({ "classic", "modern" }) do
 end
 assert(Layout:ApplyLayout("aurochs"))
 runTimers()
-assert(chat.db.position.x == 8 and at(8, 60))
-assert(chat.db.width == 380 and chat.db.height == 80 and frame1.width == 380, "Aurochs' size")
+assert(chat.db.position.x == 8 and at(8, 48))
+assert(chat.db.width == 380 and chat.db.height == 92 and frame1.width == 380, "Aurochs' size")
 assert(column1.points[1][2] == chat.panels[frame1] and rowAt(menuButton, deafenButton, 2), "the Aurochs tab row")
 assert(engine.ModuleHandle.IsTicking(chat.handle, "buttons"), "mouseover again")
 -- Blizzard re-anchors, resizes and clamps it (Edit Mode's layout, its chat code): put back next frame.
@@ -867,7 +867,7 @@ frame1:SetClampedToScreen(true)
 column1:ClearAllPoints()
 column1:SetPoint("TOPRIGHT", frame1, "TOPLEFT", -2, 0)
 runTimers()
-assert(at(8, 60) and frame1.width == 380 and frame1.clamped == false, "put back")
+assert(at(8, 48) and frame1.width == 380 and frame1.clamped == false, "put back")
 assert(column1.points[1][2] == chat.panels[frame1], "the column put back")
 -- Blizzard's resize handle sets the size.
 frame1.width, frame1.height = 500, 150
@@ -879,8 +879,8 @@ env.FCF_SavePositionAndDimensions(frame1)
 runTimers()
 assert(chat.db.width == 500 and frame1.width == 500, "Blizzard's resize is undone, not saved")
 set("width", 380)
-set("height", 80)
-assert(frame1.width == 380 and frame1.height == 80, "the size settings")
+set("height", 92)
+assert(frame1.width == 380 and frame1.height == 92, "the size settings")
 -- Edit Mode gets Blizzard's newest position, size, clamp and column.
 engine.EditMode:Set(true)
 runTimers()
@@ -893,7 +893,7 @@ env.FCF_SavePositionAndDimensions(frame1)
 assert(chat.db.width == 380, "Edit Mode's saves are its own")
 engine.EditMode:Set(false)
 runTimers()
-assert(at(8, 60) and frame1.width == 380 and frame1.clamped == false and column1.points[1][2] == chat.panels[frame1],
+assert(at(8, 48) and frame1.width == 380 and frame1.clamped == false and column1.points[1][2] == chat.panels[frame1],
     "placed again after Edit Mode")
 assert(rowAt(quickButton, tab2, 4) and rowAt(menuButton, deafenButton, 2), "the buttons back in the tab row")
 -- Placement handed back to Blizzard and Edit Mode.
@@ -906,9 +906,10 @@ frame1:SetSize(450, 140)
 runTimers()
 assert(frame1.width == 450, "Blizzard's to size")
 set("managePosition", true)
-assert(at(8, 60) and frame1.width == 380, "placed again")
+assert(at(8, 48) and frame1.width == 380, "placed again")
 command("reset")
 assert(hasOutput("chat window position and size reset"))
+assert(chat.db.height == 92 and frame1.height == 92, "the slider step holds the default height")
 noWrites("position")
 
 -- The chat shortcut menu in the AuroUI look -------------------------------------------------------

@@ -17,17 +17,17 @@ local SafeNumber = engine.SafeNumber
 local Try = chat.Try
 local unpack = unpack or table.unpack
 
--- Aurochs: the chat, measured in game at 1080p, is 380 x 80 at 8, 104
--- on screen. y is above AuroPanel's strip, which the engine adds as the
+-- Aurochs: 380 x 92 at 8, 48. With its padding (4) and edit box area (32) the
+-- panel runs from 12 to 144, as the three action bar rows. y is above AuroPanel's strip, which the engine adds as the
 -- bottom inset (44), as for the action bars.
-chat.DEFAULT_POSITION = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 8, y = 60 }
+chat.DEFAULT_POSITION = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = 8, y = 48 }
 chat.SIZE_LIMITS = { width = { 200, 1000, true }, height = { 60, 600, true } }
 -- Each layout's window size: Aurochs as above; Blizzard Classic and Modern take
 -- the height of Blizzard's first chat window in their Edit Mode layouts
 -- (measured at 1080p). Blizzard's 430 width runs under bar 2 and Modern's
 -- player frame, unseen as its chat has no background; AuroUI's window has one,
 -- so it ends short of bar 2 (x 360).
-chat.LAYOUT_SIZES = { aurochs = { 380, 80 }, classic = { 300, 120 }, modern = { 300, 170 } }
+chat.LAYOUT_SIZES = { aurochs = { 380, 92 }, classic = { 300, 120 }, modern = { 300, 170 } }
 
 -- Blizzard Classic and Modern leave the chat buttons where Blizzard draws
 -- them: shown, in the button column left of the window.

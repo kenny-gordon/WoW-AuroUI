@@ -283,10 +283,11 @@ assert(env.AuroBarsBar1 == bar1 and bar1.template == "SecureHandlerStateTemplate
 assert(one:GetParent() == bar1 and env.ActionButton12:GetParent() == bar1)
 assert(env.MainActionBarButtonContainer1.mouse == false, "the empty slot left behind takes no clicks")
 assert(engine.Cleaner:IsHidden("MainActionBar") and engine.Cleaner:IsHidden("PetActionBar"))
--- The grid: 36 px buttons (Blizzard's 45 scaled), 4 apart, left to right.
-assert(near(one.scale, 0.8) and point(one)[1] == "TOPLEFT" and point(one)[2] == bar1)
-assert(near(point(two)[4], 40 / 0.8) and near(point(two)[5], 0))
-assert(bar1.width == 12 * 36 + 11 * 4 and bar1.height == 36)
+-- The grid: 40 px buttons (Blizzard's 45 scaled), 4 apart, left to right.
+local SCALE = 40 / 45
+assert(near(one.scale, SCALE) and point(one)[1] == "TOPLEFT" and point(one)[2] == bar1)
+assert(near(point(two)[4], 44 / SCALE) and near(point(two)[5], 0))
+assert(bar1.width == 12 * 40 + 11 * 4 and bar1.height == 40)
 -- Fixed pages for bars 2 to 8 on AuroBars' bar frames, which the buttons read
 -- as their parent ("useparent-actionpage"); bar 1 pages through its driver.
 -- The buttons themselves get no page: setting one runs Blizzard's
@@ -344,16 +345,16 @@ assert(one.attributes["auro-page"] == nil)
 
 -- The Aurochs layout: bars 1 to 3 stacked at the bottom, then bar 6, stance and pet.
 local function at(key) return (bars.db.bars[key] or bars.db[key]).position end
-assert(at("1").point == "BOTTOM" and at("1").y == 24 and point(bar1)[1] == "BOTTOM" and point(bar1)[5] == 24)
-assert(at("2").y == 24 + 42 and at("3").y == 24 + 84 and at("6").y == 24 + 126)
-assert(at("stance").y == 24 + 168 and at("pet").y == 24 + 168 + 36, "pet and stance are 30 high")
-assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30), "the stack top for AuroFrames")
+assert(at("1").point == "BOTTOM" and at("1").y == 12 and point(bar1)[1] == "BOTTOM" and point(bar1)[5] == 12)
+assert(at("2").y == 12 + 46 and at("3").y == 12 + 92 and at("6").y == 12 + 138)
+assert(at("stance").y == 12 + 184 and at("pet").y == 12 + 184 + 36, "pet and stance are 30 high")
+assert(near(engine.Layout:GetBottomStack(), 12 + 184 + 36 + 30), "the stack top for AuroFrames")
 -- Bars 4 and 5: columns at the right edge.
-assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -44 and at("4").y == 22, "22 above the middle")
-assert(header("4").width == 36 and header("4").height == 12 * 36 + 11 * 4)
-assert(point(env.MultiBarRightButton2)[1] == "TOPLEFT" and near(point(env.MultiBarRightButton2)[5], -40 / 0.8))
+assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -48 and at("4").y == 22, "22 above the middle")
+assert(header("4").width == 40 and header("4").height == 12 * 40 + 11 * 4)
+assert(point(env.MultiBarRightButton2)[1] == "TOPLEFT" and near(point(env.MultiBarRightButton2)[5], -44 / SCALE))
 -- The vehicle exit beside bar 1, on the left.
-assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(476 / 2 + 4 + 18)))
+assert(leave:GetParent() == header("vehicle") and near(at("vehicle").x, -(524 / 2 + 4 + 18)))
 -- Stance: three forms take room.
 assert(header("stance").width == 3 * 30 + 2 * 4)
 
@@ -421,12 +422,12 @@ for _, name in ipairs({ "classic", "modern" }) do
 end
 assert(engine.Layout:ApplyLayout("aurochs"))
 assert(bars:SkinMode() == "flat" and bars:SkinInfo(one).mode == "flat" and one.NormalTexture.alpha == 0)
-assert(header("1").width == 12 * 36 + 11 * 4 and header("4").width == 36, "the flat shape comes back")
+assert(header("1").width == 12 * 40 + 11 * 4 and header("4").width == 40, "the flat shape comes back")
 assert(not isOff(settingOf("bars.1.size")) and not isOff(settingOf("buttonSize")))
-assert(at("1").point == "BOTTOM" and at("1").relPoint == nil and at("1").y == 24 and point(bar1)[5] == 24)
-assert(at("2").y == 24 + 42 and at("4").x == -4 and at("micro").point == "BOTTOMRIGHT")
+assert(at("1").point == "BOTTOM" and at("1").relPoint == nil and at("1").y == 12 and point(bar1)[5] == 12)
+assert(at("2").y == 12 + 46 and at("4").x == -4 and at("micro").point == "BOTTOMRIGHT")
 assert(not bars.db.bars["1"].moved and not bars.db.micro.moved)
-assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30))
+assert(near(engine.Layout:GetBottomStack(), 12 + 184 + 36 + 30))
 
 -- Visibility drivers.
 assert(bar1.drivers.visibility == "[petbattle]hide;show")
@@ -453,32 +454,32 @@ state.forms = 0
 for _, frame in ipairs(created) do
     if frame.events.UPDATE_SHAPESHIFT_FORMS and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, "UPDATE_SHAPESHIFT_FORMS") end
 end
-assert(header("stance").drivers.visibility == "hide" and at("pet").y == 24 + 168, "pet drops into the stance slot")
+assert(header("stance").drivers.visibility == "hide" and at("pet").y == 12 + 184, "pet drops into the stance slot")
 state.forms = 3
 bars:ApplyNow()
 
 -- Per-bar layout.
 set("bars.1.buttons", 6)
-assert(env.ActionButton7:GetParent() ~= bar1 and not env.ActionButton7:IsVisible() and bar1.width == 6 * 36 + 5 * 4)
+assert(env.ActionButton7:GetParent() ~= bar1 and not env.ActionButton7:IsVisible() and bar1.width == 6 * 40 + 5 * 4)
 set("bars.1.rows", 2)
-assert(bar1.width == 3 * 36 + 2 * 4 and bar1.height == 2 * 36 + 4)
-assert(point(env.ActionButton4)[1] == "TOPLEFT" and near(point(env.ActionButton4)[5], -40 / 0.8), "second row")
+assert(bar1.width == 3 * 40 + 2 * 4 and bar1.height == 2 * 40 + 4)
+assert(point(env.ActionButton4)[1] == "TOPLEFT" and near(point(env.ActionButton4)[5], -44 / SCALE), "second row")
 set("bars.1.growV", "UP")
-assert(point(env.ActionButton4)[1] == "BOTTOMLEFT" and near(point(env.ActionButton4)[5], 40 / 0.8))
+assert(point(env.ActionButton4)[1] == "BOTTOMLEFT" and near(point(env.ActionButton4)[5], 44 / SCALE))
 set("bars.1.growV", "DOWN")
 set("bars.1.rows", 1)
 set("bars.1.buttons", 12)
 assert(env.ActionButton7:GetParent() == bar1)
 -- Shared size: every bar left at 0 follows, and the stack follows the sizes.
-set("buttonSize", 40)
-assert(near(one.scale, 40 / 45) and at("2").y == 24 + 46 and at("3").y == 24 + 92)
+set("buttonSize", 44)
+assert(near(one.scale, 44 / 45) and at("2").y == 12 + 50 and at("3").y == 12 + 100)
 set("bars.2.size", 30)
-assert(at("3").y == 24 + 40 + 6 + 30 + 6)
+assert(at("3").y == 12 + 44 + 6 + 30 + 6)
 set("bars.2.size", 0)
 set("bars.3.scale", 1.5)
-assert(header("3").height == 60)
+assert(header("3").height == 66)
 set("bars.3.scale", 1)
-set("buttonSize", 36)
+set("buttonSize", 40)
 
 -- A bar moved in the layout editor stays put; the others close the gap.
 assert(engine.Layout:SetUnlocked(true))
@@ -487,17 +488,17 @@ assert(entry and entry.spec.label == "Bar 2" and entry.spec.isActive())
 assert(engine.Layout:SetOffset(entry, "x", 30))
 assert(engine.Layout:SetUnlocked(false))
 assert(bars.db.bars["2"].moved and at("2").x == 30)
-assert(at("3").y == 24 + 42, "bar 3 takes bar 2's row")
+assert(at("3").y == 12 + 46, "bar 3 takes bar 2's row")
+set("buttonSize", 44)
+assert(at("2").x == 30 and at("2").y == 58, "a moved bar keeps its spot")
 set("buttonSize", 40)
-assert(at("2").x == 30 and at("2").y == 66, "a moved bar keeps its spot")
-set("buttonSize", 36)
 assert(engine.Layout:Reset("AuroBars"))
-assert(not bars.db.bars["2"].moved and at("2").x == 0 and at("2").y == 66 and at("3").y == 108)
+assert(not bars.db.bars["2"].moved and at("2").x == 0 and at("2").y == 58 and at("3").y == 104)
 -- A turned-off bar leaves the stack and goes back to Blizzard (parked).
 set("bars.3.enabled", false)
 local bottomRight = env.MultiBarBottomRightButton1
 assert(bottomRight:GetParent() == env.MultiBarBottomRightButtonContainer1)
-assert(at("6").y == 24 + 84 and not engine.Layout:GetEntry("AuroBars:bar3").spec.isActive())
+assert(at("6").y == 12 + 92 and not engine.Layout:GetEntry("AuroBars:bar3").spec.isActive())
 set("bars.3.enabled", true)
 assert(bottomRight:GetParent() == header("3") and header("3").attributes.actionpage == 5)
 -- Bars the client lacks are not offered.
@@ -509,14 +510,14 @@ two:ClearAllPoints()
 two:SetPoint("CENTER", env.MainActionBarButtonContainer2, "CENTER", 0, 0)
 assert(point(two)[2] ~= bar1)
 regen()
-assert(point(two)[2] == bar1 and near(point(two)[4], 50))
+assert(point(two)[2] == bar1 and near(point(two)[4], 44 / SCALE))
 
 -- Changes in combat wait.
 state.combat = true
 set("bars.1.buttons", 4)
-assert(bar1.width == 476, "waits for combat to end")
+assert(bar1.width == 524, "waits for combat to end")
 regen()
-assert(bar1.width == 4 * 36 + 3 * 4)
+assert(bar1.width == 4 * 40 + 3 * 4)
 set("bars.1.buttons", 12)
 
 -- Short hotkeys on Blizzard's buttons.
@@ -547,10 +548,10 @@ assert(icon.mask == nil and icon.texCoord and icon.points[1][1] == "TOPLEFT", "n
 assert(one.highlightTexture.colorTexture and one.checkedTexture.colorTexture and one.cooldown.allPoints == icon)
 assert(point(hotkey)[1] == "TOPRIGHT" and hotkey.justify == "RIGHT")
 assert(not bars:IsSkinned(leave), "the vehicle exit keeps Blizzard's look")
--- Text sizes are UI units: the button is scaled to 0.8, so the font is 11 / 0.8.
-assert(hotkey.font and near(hotkey.font[2], 11 / 0.8) and near(one.Count.font[2], 12 / 0.8))
+-- Text sizes are UI units: the button is scaled to 40 / 45, so the font is 11 / that.
+assert(hotkey.font and near(hotkey.font[2], 11 / SCALE) and near(one.Count.font[2], 12 / SCALE))
 set("hotkeySize", 14)
-assert(near(hotkey.font[2], 14 / 0.8))
+assert(near(hotkey.font[2], 14 / SCALE))
 set("hotkeySize", 11)
 -- Pet and stance buttons share the skin.
 assert(bars:IsSkinned(env.PetActionButton1) and bars:IsSkinned(env.StanceButton1))
@@ -694,7 +695,7 @@ set("skin", "blizzard")
 assert(bars:SkinInfo(one).mode == "blizzard" and one.NormalTexture.alpha == 1 and icon.mask == one.IconMask)
 assert(one.highlightTexture.atlas == "UI-HUD-ActionBar-IconFrame-highlightTexture" and one.checkedTexture.blend == "ADD")
 assert(point(one.cooldown)[1] == "CENTER" and point(hotkey)[1] == "TOPRIGHT" and near(point(hotkey)[4], -4))
-assert(near(hotkey.font[2], 11 / 0.8))
+assert(near(hotkey.font[2], 11 / SCALE))
 one.Border:Show()
 assert(one.Border.alpha == 1, "Blizzard's own green ring")
 one.Border:Hide()
@@ -808,9 +809,9 @@ assert(#shownStatus == 2 and shownStatus[1] == "xp" and shownStatus[2] == "reput
 for _, kind in ipairs(shownStatus) do
     assert(#bars.StatusRows()[kind].bar.points == 2, kind .. "'s fill has a size")
 end
-assert(status:IsShown() and status.width == 476 and status.height == 10 + 2 + 10, "bar 1's width, two rows")
-assert(at("status").y == 24 + 168 + 36 + 30 + 6, "above the pet bar")
-assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30 + 6 + 22), "AuroFrames sits above them")
+assert(status:IsShown() and status.width == 524 and status.height == 10 + 2 + 10, "bar 1's width, two rows")
+assert(at("status").y == 12 + 184 + 36 + 30 + 6, "above the pet bar")
+assert(near(engine.Layout:GetBottomStack(), 12 + 184 + 36 + 30 + 6 + 22), "AuroFrames sits above them")
 assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"))
 -- The containers stay on the manager: Blizzard calls GetParent():CheckForLayoutChange() on them.
 assert(env.MainStatusTrackingBarContainer:GetParent() == env.StatusTrackingBarManager, "containers are not parked")
@@ -835,7 +836,7 @@ set("status.text", "hover")
 set("status.enabled", false)
 assert(not status:IsShown() and engine.Cleaner:IsHidden("StatusTrackingBarManager"))
 assert(env.MainStatusTrackingBarContainer:GetParent() == env.StatusTrackingBarManager, "still on the manager")
-assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30))
+assert(near(engine.Layout:GetBottomStack(), 12 + 184 + 36 + 30))
 set("status.enabled", true)
 -- Watching the faction last gained.
 set("status.autoWatch", true)
@@ -859,7 +860,7 @@ set("status.autoWatch", true)
 engine.Layout:Publish("AuroPanel", "panelProgress", true)
 regen()
 assert(not status:IsShown() and #bars:VisibleStatus() == 0, "the panel shows them")
-assert(near(engine.Layout:GetBottomStack(), 24 + 168 + 36 + 30), "no room taken above the bars")
+assert(near(engine.Layout:GetBottomStack(), 12 + 184 + 36 + 30), "no room taken above the bars")
 assert(engine.Cleaner:IsHidden("StatusTrackingBarManager"), "Blizzard's stay hidden")
 fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Darnassus increased by 250.")
 assert(state.watched == "Stormwind", "the panel follows reputation, not AuroBars")
@@ -872,7 +873,7 @@ engine.Layout:Publish("AuroPanel", "panelProgress", nil)
 assert(not statusToggle.disabled())
 set("status.autoWatch", false)
 regen()
-assert(status:IsShown() and at("status").y == 24 + 168 + 36 + 30 + 6, "back in the stack")
+assert(status:IsShown() and at("status").y == 12 + 184 + 36 + 30 + 6, "back in the stack")
 
 -- The micro menu and bag bar: in AuroBars' holders at the Aurochs corner, movable. The
 -- bag bar at 0.6 at the bottom right, the micro menu 13 above it. Placement is
@@ -994,7 +995,7 @@ assert(microContainer.width == 300 and microContainer.height == 40 and bagsBar.w
 assert(engine.Layout:ApplyLayout("modern"))assert(engine.Layout:ApplyLayout("aurochs"))
 assert(bagsBar.scale == 0.6 and not status:IsShown(), "Aurochs: the saved scale, status bars off again")
 set("status.enabled", true)
-assert(status:IsShown() and xpRow.bar:IsShown() and status.width == 476)
+assert(status:IsShown() and xpRow.bar:IsShown() and status.width == 524)
 
 -- The totem bar (BAR-15): no totem slots, Blizzard keeps it and the editor has no mover.
 local totemHolder = env.AuroBarsTotemBar
@@ -1251,7 +1252,7 @@ saved.buttonSize, saved.bars["1"].rows, saved.bars["2"].show, saved.bars["4"].po
 saved.bars.pet = nil
 saved.skin, saved.rangeTint, saved.desaturate, saved.bars["1"].emptyAlpha = "shiny", 3, "yes", -5
 local fixed = bars:Repair(saved)
-assert(saved.buttonSize == 36 and saved.bars["1"].rows == 1 and saved.bars["2"].show == "always")
+assert(saved.buttonSize == 40 and saved.bars["1"].rows == 1 and saved.bars["2"].show == "always")
 assert(saved.bars["4"].position.point == "RIGHT" and saved.bars.pet.size == 30)
 assert(saved.skin == "flat" and saved.rangeTint == "icon" and saved.desaturate == true and saved.bars["1"].emptyAlpha == 35)
 assert(#fixed == 9)

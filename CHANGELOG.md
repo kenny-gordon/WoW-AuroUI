@@ -76,6 +76,10 @@ come from this file.
 
 ### Changed
 
+- **Action Bars, Chat**: in the default layout the action buttons are 40
+  (were 36). The bars' top edge stays level with the chat window and the unit
+  frames; they grow down and to the sides, and the chat window reaches down
+  to the same line. Sizes you picked yourself stay.
 - **Unit Frames**: in the default layout the player and target frames sit a
   little higher, their tops level with the chat window and the top row of
   the action bars. The pet frame moves up with them. Above the target, the

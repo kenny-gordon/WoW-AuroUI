@@ -47,7 +47,7 @@ local function bar(overrides)
         enabled = true, buttons = 12, rows = 1, size = 0, padding = 4, scale = 1, growH = "RIGHT", growV = "DOWN",
         show = "always", showCondition = "", hideVehicle = false, flyout = "UP", moved = false, emptyAlpha = -1,
         fade = "never", fadeAlpha = 0, fadeCondition = "", alpha = 100,
-        position = { point = "BOTTOM", x = 0, y = 24 },
+        position = { point = "BOTTOM", x = 0, y = 12 },
     }
     for key, value in pairs(overrides or {}) do cfg[key] = value end
     return cfg
@@ -69,7 +69,7 @@ local defaults = {
         classColor = false,
         autoWatch = false, width = 0, height = 10, spacing = 2, text = "hover", format = "both",
         fade = "never", fadeAlpha = 0, fadeCondition = "", moved = false,
-        position = { point = "BOTTOM", x = 0, y = 24 },
+        position = { point = "BOTTOM", x = 0, y = 12 },
     },
     -- Blizzard's micro menu and bag bar (Menus.lua), in Blizzard's corner.
     -- Looks (BAR-09): game icons and flat bag squares in even rows
@@ -83,16 +83,18 @@ local defaults = {
         moved = false, position = { point = "BOTTOMRIGHT", x = -2, y = 22 } },
     -- The shaman totem bar (BAR-15), in the bottom stack above the pet bar.
     totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
-        moved = false, position = { point = "BOTTOM", x = 0, y = 24 } },
+        moved = false, position = { point = "BOTTOM", x = 0, y = 12 } },
     menuMatch = false, menuSize = 28, menuSpacing = 2,
-    -- The default layout.
-    buttonSize = 36, barSpacing = 4, rowSpacing = 6, bottomOffset = 24,
+    -- The default layout: three rows from 12 to 144 above the bottom panel, the
+    -- top level with the chat panel and the player and target frames, the
+    -- bottom level with the chat panel (Dock.lua in AuroChat, Frame.lua in AuroFrames).
+    buttonSize = 40, barSpacing = 4, rowSpacing = 6, bottomOffset = 12,
     bars = {
         -- Bar 1's empty buttons fainter than the rest.
         ["1"] = bar({ emptyAlpha = 35, pagePossess = true, pageArrows = true, pageStance = true,
             pageAlt = 0, pageCtrl = 0, pageShift = 0, pageCustom = "" }), ["2"] = bar(), ["3"] = bar(),
         ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 22 } }),
-        ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -44, y = 22 } }),
+        ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -48, y = 22 } }),
         ["6"] = bar({ enabled = false }), ["7"] = bar({ enabled = false }), ["8"] = bar({ enabled = false }),
         pet = bar({ size = 30 }), stance = bar({ size = 30 }), vehicle = bar({ size = 36 }),
     },
@@ -643,8 +645,8 @@ handle = engine:RegisterModule(addonName, {
     settings = settings,
     readability = {
         compact = { buttonSize = 32, hotkeySize = 10, countSize = 11 },
-        comfortable = { buttonSize = 36, hotkeySize = 11, countSize = 12 },
-        summary = { compact = "buttons 32, hotkeys 10", comfortable = "buttons 36, hotkeys 11" },
+        comfortable = { buttonSize = 40, hotkeySize = 11, countSize = 12 },
+        summary = { compact = "buttons 32, hotkeys 10", comfortable = "buttons 40, hotkeys 11" },
     },
     about = "Blizzard's own buttons on AuroUI's bars: Blizzard's actions, paging, keybindings and press "
         .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
