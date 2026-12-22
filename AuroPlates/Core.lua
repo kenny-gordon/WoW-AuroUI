@@ -145,26 +145,27 @@ local function setCVar(name, value)
 end
 plates.SetCVar = setCVar
 
--- Blizzard's aggro flare is one bit of nameplateThreatDisplay.
-local THREAT_DISPLAY = "nameplateThreatDisplay"
-local function flareBit()
-    local values = Enum and Enum.NamePlateThreatDisplay
-    return type(values) == "table" and type(values.Progressive) == "number" and values.Progressive or 1
+-- Some of Blizzard's options are one bit of a setting; its place is in one of
+-- the client's enums.
+local function enumBit(enum, key, fallback)
+    local values = Enum and Enum[enum]
+    return type(values) == "table" and type(values[key]) == "number" and values[key] or fallback
 end
 
-local function flareShown()
+-- nil when the client has no such setting.
+local function cvarBit(name, bit)
     local get = cvarApi("GetCVarBitfield")
     if not get then return nil end
-    local ok, value = pcall(get, THREAT_DISPLAY, flareBit())
-    if not ok or engine.IsSecret(value) then return nil end
+    local ok, value = pcall(get, name, bit)
+    if not ok or value == nil or engine.IsSecret(value) then return nil end
     return value == true
 end
 
-local function setFlare(shown)
+local function setCVarBit(name, bit, on)
     local set = cvarApi("SetCVarBitfield")
     if not set then return end
     if InCombatLockdown() then return say("Blizzard locks nameplate settings during combat; nothing changed.") end
-    pcall(set, THREAT_DISPLAY, flareBit(), shown and true or false)
+    pcall(set, name, bit, on and true or false)
 end
 
 -- Commands --------------------------------------------------------------------------------------
@@ -304,6 +305,13 @@ local function cvarToggle(name, label, description, on, offValue)
         set = function(value)
             if on then setCVar(name, value and on or offValue) else setCVar(name, value and 1 or 0) end
         end }
+end
+
+local function cvarBitToggle(name, bit, label, description)
+    return { type = "toggle", label = label, description = description,
+        hidden = function() return cvarBit(name, bit) == nil end, disabled = inCombat, disabledReason = COMBAT,
+        whenOff = true, get = function() return cvarBit(name, bit) == true end,
+        set = function(value) setCVarBit(name, bit, value) end }
 end
 
 local function cvarRange(name, label, min, max, step, fallback, description)
@@ -470,12 +478,16 @@ for _, entry in ipairs({
     { type = "note", label = "Blizzard settings note", text = "Blizzard's own nameplate options, saved by the "
         .. "game rather than your AuroUI profile. They can be changed while AuroPlates is off." },
     cvarToggle("nameplateShowEnemies", "Show enemy plates", "Plates for enemies you can attack."),
-    cvarToggle("nameplateShowFriends", "Show friendly plates", "Plates for friendly players and NPCs."),
+    cvarToggle("nameplateShowFriendlyPlayers", "Show friendly player plates", "Plates for friendly players."),
+    cvarToggle("nameplateShowFriendlyNpcs", "Show friendly NPC plates", "Plates for friendly NPCs."),
     cvarToggle("nameplateShowEnemyMinions", "Show enemy minions", "Plates for enemy pets, guardians and totems."),
     cvarToggle("nameplateShowEnemyMinus", "Show minor enemies", "Plates for weak enemies Blizzard marks as minor."),
-    cvarToggle("nameplateShowFriendlyMinions", "Show friendly minions",
+    cvarToggle("nameplateShowFriendlyPlayerMinions", "Show friendly minions",
         "Plates for friendly pets, guardians and totems."),
-    cvarToggle("nameplateMotion", "Stack overlapping plates", "Off lets plates overlap where they are."),
+    cvarBitToggle("nameplateStackingTypes", enumBit("NamePlateStackType", "Enemy", 1), "Stack enemy plates",
+        "Moves enemies' plates apart instead of letting them overlap."),
+    cvarBitToggle("nameplateStackingTypes", enumBit("NamePlateStackType", "Friendly", 2), "Stack friendly plates",
+        "Moves friendly plates apart instead of letting them overlap."),
     cvarRange("nameplateOverlapV", "Stacked plate spacing", 0.5, 2, 0.1, 1.1,
         "The gap between stacked plates, relative to their height. Blizzard's default is 1.1."),
     cvarRange("nameplateMaxDistance", "Plate distance", 10, 60, 1, 41,
@@ -484,22 +496,12 @@ for _, entry in ipairs({
         "Blizzard shrinks far plates to 80%; off keeps them full size. Borders stay one pixel either way.", 0.8, 1),
     cvarRange("nameplateOccludedAlphaMult", "Opacity behind walls", 0, 1, 0.05, 0.4,
         "Fades plates of units you cannot see. Blizzard's default is 0.4."),
-    -- PLT-13: a negative inset lets plates leave the top of the screen; Blizzard's margins hold them.
-    { type = "toggle", label = "Keep plates on screen",
-      description = "Holds plates of units above the screen at its top edge instead of letting them leave it. "
-          .. "On uses Blizzard's default margins.",
-      hidden = cvarMissing("nameplateOtherTopInset"), disabled = inCombat, disabledReason = COMBAT, whenOff = true,
-      get = function() return (cvarNumber("nameplateOtherTopInset") or -1) >= 0 end,
-      set = function(value)
-          if not setCVar("nameplateOtherTopInset", value and 0.08 or -1) then return end
-          if cvarNumber("nameplateLargeTopInset") then setCVar("nameplateLargeTopInset", value and 0.1 or -1) end
-      end },
-    { type = "toggle", label = "Blizzard's aggro flare",
-      description = "The animated flare Blizzard draws above an enemy's plate when your threat changes. "
-          .. "It is Blizzard's threat display setting.",
-      hidden = function() return flareShown() == nil end, disabled = inCombat, disabledReason = COMBAT,
-      whenOff = true,
-      get = function() return flareShown() == true end, set = setFlare },
+    -- PLT-13
+    cvarToggle("nameplateShowOffscreen", "Keep plates on screen",
+        "Holds plates at the edge of the screen instead of letting them leave it. Blizzard's off-screen option."),
+    cvarBitToggle("nameplateThreatDisplay", enumBit("NamePlateThreatDisplay", "Progressive", 1),
+        "Blizzard's aggro flare", "The animated flare Blizzard draws above an enemy's plate when your threat changes. "
+            .. "It is Blizzard's threat display setting."),
 }) do settings[#settings + 1] = entry end
 
 -- Module ----------------------------------------------------------------------------------------

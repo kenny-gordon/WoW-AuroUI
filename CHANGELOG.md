@@ -92,6 +92,10 @@ come from this file.
 - LibAuro 0.2.0-dev is embedded: smaller addon messages and a GROUP route.
   Peers need this version to read the smaller messages.
 
+- Nameplates: Blizzard's options on the page follow Forever's own: friendly
+  players and friendly NPCs are separate, and so are stacking enemy and
+  friendly plates.
+
 ### Removed
 
 - Action Bars' **Place: Along AuroPanel**. The Info Panel shows its own
@@ -103,6 +107,18 @@ come from this file.
 
 - Progress bars: the reputation and honor bars showed no fill (only the
   experience bar did), on the Info Panel and above the action bars.
+- Nameplates: showing friendly plates and minions, stacking plates and **Keep
+  plates on screen** were missing from the page on Forever.
+- Alts: items in the bank's seventh, eighth and ninth tabs were not counted.
+- Meter: **Open Blizzard's recap** was missing for deaths on Forever.
+- Info Panel: the Menu readout lists every button Blizzard's menu has
+  (Professions, Legacy and Housing were missing) and none it lacks.
+- Bars: the Legacy and Housing buttons have game icons in the micro menu, in
+  Blizzard's order, instead of a question mark at the end.
+- Fishing: swapping gear says when an item isn't in your bags. It used to
+  count it as put on.
+- Settings: greyed-out settings name the setting to turn on as the page does,
+  and every Navigation and Fishing setting has a description.
 - Bags: opening the bank no longer shows "AuroBags has been blocked
   from an action only available to the Blizzard UI". The bags window now
   opens a moment after Blizzard's bank instead of during it, so the bank's

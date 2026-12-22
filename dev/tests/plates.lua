@@ -153,11 +153,12 @@ env.GetUnitTotalModifiedMaxHealthPercent = function() return 0 end
 env.RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 1, b = 1 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 env.FACTION_BAR_COLORS = { [2] = { r = 1, g = 0.1, b = 0.1 }, [4] = { r = 1, g = 1, b = 0 },
     [5] = { r = 0.1, g = 1, b = 0.1 } }
-env.Enum = { NamePlateThreatDisplay = { None = 0, Progressive = 1, Flash = 2, HealthBarColor = 3 } }
+env.Enum = { NamePlateThreatDisplay = { None = 0, Progressive = 1, Flash = 2, HealthBarColor = 3 },
+    NamePlateStackType = { None = 0, Enemy = 1, Friendly = 2 } }
 env.C_CVar = {
     GetCVar = function(name) return state.cvars[name] end,
     SetCVar = function(name, value) state.cvars[name] = value end,
-    GetCVarBitfield = function(name, index) return state.bitfield[name .. ":" .. index] == true end,
+    GetCVarBitfield = function(name, index) return state.bitfield[name .. ":" .. index] end,
     SetCVarBitfield = function(name, index, value) state.bitfield[name .. ":" .. index] = value end,
 }
 state.cvars.nameplateShowEnemies = "1"
@@ -952,19 +953,37 @@ assert(setting("Shrink distant plates").get() == true, "0.8 shrinks")
 setting("Shrink distant plates").set(false)
 assert(state.cvars.nameplateMinScale == "1")
 assert(setting("Stacked plate spacing").get() == 1.1)
-assert(setting("Stack overlapping plates").hidden(), "settings this client lacks are hidden")
+assert(setting("Stack enemy plates").hidden() and setting("Show friendly player plates").hidden(),
+    "settings this client lacks are hidden")
+-- Forever's names: friendly players and NPCs apart, stacking as two bits of one setting.
+for name, label in pairs({ nameplateShowFriendlyPlayers = "Show friendly player plates",
+    nameplateShowFriendlyNpcs = "Show friendly NPC plates",
+    nameplateShowFriendlyPlayerMinions = "Show friendly minions" }) do
+    state.cvars[name] = "0"
+    local entry = setting(label)
+    assert(not entry.hidden() and entry.get() == false, label)
+    entry.set(true)
+    assert(state.cvars[name] == "1" and entry.get(), label)
+end
+state.bitfield["nameplateStackingTypes:1"], state.bitfield["nameplateStackingTypes:2"] = true, false
+local stackEnemy, stackFriendly = setting("Stack enemy plates"), setting("Stack friendly plates")
+assert(not stackEnemy.hidden() and stackEnemy.get() and not stackFriendly.get())
+stackFriendly.set(true)
+stackEnemy.set(false)
+assert(state.bitfield["nameplateStackingTypes:1"] == false and state.bitfield["nameplateStackingTypes:2"] == true,
+    "each kind stacks on its own")
 assert(setting("Blizzard's aggro flare").get() == true)
 setting("Blizzard's aggro flare").set(false)
 assert(state.bitfield["nameplateThreatDisplay:1"] == false, "the flare is a bit of the threat display setting")
--- PLT-13: Keep plates on screen is the top insets, Blizzard's margins or none.
-assert(setting("Keep plates on screen").hidden(), "hidden when the client lacks the inset")
-state.cvars.nameplateOtherTopInset, state.cvars.nameplateLargeTopInset = "-1", "-1"
+-- PLT-13: Keep plates on screen is Blizzard's off-screen option.
+assert(setting("Keep plates on screen").hidden(), "hidden when the client lacks it")
+state.cvars.nameplateShowOffscreen = "0"
 local onScreen = setting("Keep plates on screen")
 assert(not onScreen.hidden() and onScreen.get() == false)
 onScreen.set(true)
-assert(state.cvars.nameplateOtherTopInset == "0.08" and state.cvars.nameplateLargeTopInset == "0.1" and onScreen.get())
+assert(state.cvars.nameplateShowOffscreen == "1" and onScreen.get())
 onScreen.set(false)
-assert(state.cvars.nameplateOtherTopInset == "-1" and state.cvars.nameplateLargeTopInset == "-1")
+assert(state.cvars.nameplateShowOffscreen == "0")
 state.combat = true
 assert(enemies.disabled(), "Blizzard locks them in combat")
 enemies.set(true)

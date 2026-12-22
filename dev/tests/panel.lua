@@ -199,6 +199,12 @@ local tracker = guarded("ObjectiveTrackerFrame")
 tracker:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -80, -300)
 local character = guarded("CharacterMicroButton", "Button")
 rawset(character, "Click", function() state.micro = state.micro + 1 end)
+guarded("ProfessionMicroButton", "Button")
+guarded("LegacyMicroButton", "Button")
+guarded("HousingMicroButton", "Button"):Hide()
+guarded("MainMenuMicroButton", "Button")
+-- Blizzard makes this one but never adds it to Forever's menu.
+rawset(guarded("AchievementMicroButton", "Button"), "GetParent", function() return nil end)
 local compartment = guarded("AddonCompartmentFrame", "DropdownButton")
 rawset(compartment, "registeredAddons", {
     { text = "|cff00ff00Bagger|r", icon = 133633, func = function(_, input) state.launched[#state.launched + 1] =
@@ -520,6 +526,10 @@ click("menu")
 local menu = panel.menu
 assert(menu and not menu.hidden and menu.kind == "micro")
 assert(menu.rows[1].text:GetText() == "Character")
+local micros = {}
+for _, entry in ipairs(panel.MicroEntries()) do micros[#micros + 1] = entry.text end
+assert(table.concat(micros, ",") == "Character,Professions,Legacy,Game Menu",
+    "the buttons Blizzard's menu shows, in its order: " .. table.concat(micros, ","))
 menu.rows[1].scripts.OnClick(menu.rows[1], "LeftButton")
 assert(state.micro == 1 and menu.hidden, "the row clicks Blizzard's button and closes the menu")
 state.combat = true

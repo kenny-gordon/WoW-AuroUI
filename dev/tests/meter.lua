@@ -184,7 +184,7 @@ env.C_DeathRecap = {
 -- A restricted event errors when read, like the client's.
 state.lockedEvent = setmetatable({}, { __index = function() error("read a restricted recap event") end })
 state.locked[state.lockedEvent] = true
-env.DeathRecapFrame_OpenRecap = function(id) state.recapOpened = id end
+env.OpenDeathRecapUI = function(id) state.recapOpened = id end
 
 local created = client.install(env)
 local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub

@@ -403,12 +403,14 @@ function Data.CollectBags(char)
 end
 
 -- The bank and its bags, or the tabs of the newer tabbed bank.
+-- Forever's character bank has nine tabs (containers 6 to 14); the account's follow them.
+local CHARACTER_BANK_TABS = 9
 local function bankContainers()
     local list = {}
     local enum = global("Enum")
     local tab = type(enum) == "table" and type(enum.BagIndex) == "table" and enum.BagIndex.CharacterBankTab_1
     if type(tab) == "number" then
-        for i = 0, 5 do list[#list + 1] = tab + i end
+        for i = 0, CHARACTER_BANK_TABS - 1 do list[#list + 1] = tab + i end
         return list
     end
     list[1] = tonumber(global("BANK_CONTAINER")) or -1

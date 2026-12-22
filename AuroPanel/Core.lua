@@ -160,7 +160,7 @@ local settings = {
           .. "stays put. Waits for combat to end." }),
     setting({ type = "range", key = "edgePadding", label = "Gap beside the bar", min = LIMITS.edgePadding[1],
       max = LIMITS.edgePadding[2], step = 1, description = "Extra room between the panel and the frames moved clear of it.",
-      disabled = stripOff("reserveSpace"), disabledReason = "Turn on Reserve space first." }),
+      disabled = stripOff("reserveSpace"), disabledReason = "Turn on Reserve space for the bar first." }),
     setting({ type = "toggle", key = "menusInPanel", label = "Micro menu and bags in the panel",
       description = "In the Aurochs layout, the Menu and Bags readouts take the place of Action Bars' micro menu "
           .. "and bag bar, which step aside. Blizzard Classic and Modern keep Blizzard's own." }),
@@ -179,7 +179,7 @@ for _, spec in ipairs(panel.readouts) do
         end
         entry.disabled = spec.requested
         entry.disabledReason = spec.requestedReason or function()
-            return "Shown because AuroMaps' Addon menu button is set to In AuroPanel."
+            return "Shown because AuroMaps' Addon menu button is set to In the Info Panel."
         end
     end
     settings[#settings + 1] = entry

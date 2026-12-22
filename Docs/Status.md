@@ -32,14 +32,14 @@ build from `/auro probe` beside a tick.
 | --- | --- | --- |
 | AuroEngine and suite-wide | 12 of 186 | Unconfirmed |
 | AuroFrames | 4 of 117 | Unconfirmed |
-| AuroBars | 2 of 47 | Unconfirmed |
+| AuroBars | 2 of 48 | Unconfirmed |
 | AuroTips | 3 of 14 | Unconfirmed |
 | AuroClick | 16 of 16 | Confirmed |
 | AuroMaps | 20 of 23 | New header strip checks pending |
 | AuroPanel | 1 of 19 | Unconfirmed |
 | AuroChat | 1 of 21 | Unconfirmed |
 | AuroBags | 1 of 27 | Unconfirmed |
-| AuroPlates | 1 of 24 | Unconfirmed |
+| AuroPlates | 1 of 25 | Unconfirmed |
 | AuroMeter | 0 of 13 | Unconfirmed |
 | AuroAlts | 1 of 16 | Unconfirmed |
 | AuroGuild | 0 of 14 | Unconfirmed |

@@ -689,9 +689,11 @@ state.offline = nil
 player.scripts.OnEvent(player, "UNIT_CONNECTION", "player")
 set("fader.alpha", 50)
 assert(player.alpha == 0.5)
+set("fader.focus", false)
+assert(player.alpha == 0.5 and focus.alpha == 1, "only the player fades")
 set("fader.enabled", false)
 assert(player.alpha == 1 and focus.alpha == 1)
-set("fader.focus", false)
+assert(not engine:SetOption("AuroFrames", "fader.focus", true), "greyed out while nothing fades")
 state.exists.target, state.health.player = nil, nil
 
 -- Movers: anchored positions are saved from their own anchor.

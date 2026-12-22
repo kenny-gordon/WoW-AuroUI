@@ -381,6 +381,12 @@ assert(char.bank[2592] == 40, "a failed bank container keeps the record")
 state.failSize = nil
 fire("PLAYERBANKSLOTS_CHANGED")
 assert(char.bank[2592] == 30, "updated while open")
+-- All nine of Forever's character tabs (6 to 14), not the account's after them.
+state.bags[14], state.bags[15] = { 28, { [1] = { 2771, 7 } } }, { 28, { [1] = { 2996, 5 } } }
+fire("PLAYERBANKSLOTS_CHANGED")
+assert(char.bank[2771] == 7 and char.bank[2996] == nil, "the last character tab counts, the account's bank does not")
+state.bags[14], state.bags[15] = nil, nil
+fire("PLAYERBANKSLOTS_CHANGED")
 fire("BANKFRAME_CLOSED")
 state.bags[6] = { 28, {} }
 fire("PLAYERBANKSLOTS_CHANGED")
