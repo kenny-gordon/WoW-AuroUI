@@ -14,7 +14,7 @@
 -- are Blizzard's own strings, and AuroChat never rewrites Blizzard's globals.
 --
 -- Alt-click invite: an Alt-click on a player's name in chat invites them.
--- It listens through EventRegistry's "SetItemRef" with web links (Text.lua),
+-- It listens through EventRegistry's "ChatFrame.OnHyperlinkClick" (Text.lua),
 -- so nothing of Blizzard's is hooked. Blizzard's own click still runs too, so
 -- its whisper box opens as well; Escape closes it.
 local _, chat = ...
@@ -80,8 +80,9 @@ function chat.LinkedPlayer(link)
 end
 
 -- Invites the player in link when Alt is held. Returns true when it did.
-function chat.AltInvite(link)
-    if not (chat.active and chat.db and chat.db.altInvite) then return false end
+-- A right-click is for Blizzard's menu.
+function chat.AltInvite(link, button)
+    if not (chat.active and chat.db and chat.db.altInvite) or button == "RightButton" then return false end
     local alt = rawget(_G, "IsAltKeyDown")
     if type(alt) ~= "function" then return false end
     local held = alt()

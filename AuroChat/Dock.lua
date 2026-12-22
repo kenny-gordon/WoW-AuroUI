@@ -176,11 +176,15 @@ local function shown(region)
     return ok and value == true
 end
 
--- The rightmost shown tab on the main window's tab row.
+-- The rightmost shown tab on the main window's tab row. With more tabs than
+-- fit, Blizzard scrolls them, hidden ones and all, and shows an arrow at the
+-- row's end: the buttons follow that.
 local function lastTab()
     local first = chat.Tab(mainFrame())
     local top = shown(first) and number(first, "GetTop")
     if not top then return nil end
+    local overflow = chat.Child(rawget(_G, "GENERAL_CHAT_DOCK"), "overflowButton")
+    if overflow and shown(overflow) then return overflow end
     local best, right = first, number(first, "GetRight", 0)
     for _, frame in ipairs(chat.ChatFrames()) do
         local tab = chat.IsDocked(frame) and chat.Tab(frame) or nil

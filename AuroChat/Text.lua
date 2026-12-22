@@ -33,6 +33,8 @@ local function keywords()
     local db = chat.db
     local name = db.highlightName and UnitName and UnitName("player") or nil
     if not isString(name) then name = "" end
+    -- With a surname the client may give the full name; people write the first one.
+    local first = name:match("^([^%s-]+)[%s-]")
     local extra = isString(db.keywords) and db.keywords or ""
     if cache and cache.name == name and cache.extra == extra then return cache.words end
     local words, seen = {}, {}
@@ -44,6 +46,7 @@ local function keywords()
         end
     end
     add(name)
+    if first then add(first) end
     for word in extra:gmatch("[^,]+") do add(word) end
     cache = { name = name, extra = extra, words = words }
     return words
@@ -241,12 +244,29 @@ chat.MESSAGE_EVENTS = {
     "CHAT_MSG_BN_WHISPER", "CHAT_MSG_BN_WHISPER_INFORM", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
     "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING", "CHAT_MSG_INSTANCE_CHAT",
     "CHAT_MSG_INSTANCE_CHAT_LEADER", "CHAT_MSG_GUILD", "CHAT_MSG_OFFICER", "CHAT_MSG_CHANNEL",
-    "CHAT_MSG_COMMUNITIES_CHANNEL",
+    "CHAT_MSG_COMMUNITIES_CHANNEL", "CHAT_MSG_GUILD_DISCORD",
 }
 chat.REPEAT_EVENTS = { "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL" }
 
 local function isCombatLog(frame)
     return frame ~= nil and (frame == rawget(_G, "COMBATLOG") or frame == rawget(_G, "ChatFrame2"))
+end
+
+-- The player's own line: by the sender's GUID (the event's twelfth value), else
+-- by name. The GUID comes first because a name may carry a surname or a realm.
+-- nil when it cannot be told.
+local function isSelf(author, guid)
+    if IsSecret(guid) or IsSecret(author) then return nil end
+    local mine = type(UnitGUID) == "function" and UnitGUID("player") or nil
+    if isString(mine) and isString(guid) and guid ~= "" then return guid == mine end
+    local name = UnitName and UnitName("player")
+    if IsSecret(name) then return nil end
+    if type(name) ~= "string" or type(author) ~= "string" then return false end
+    local base, realm = author:match("^([^-]+)%-?(.*)$")
+    if base ~= name then return false end
+    local home = type(GetNormalizedRealmName) == "function" and GetNormalizedRealmName() or nil
+    if IsSecret(home) then return nil end
+    return realm == "" or home == nil or realm == home
 end
 
 -- Blizzard runs filters once per chat window that shows the line: the sound
@@ -263,7 +283,7 @@ local function sound(lineID)
 end
 
 -- false keeps the message; the changed text follows when there is one.
-function chat.MessageFilter(frame, _, message, ...)
+function chat.MessageFilter(frame, event, message, ...)
     if not chat.active or not isString(message) or isCombatLog(frame) then return false end
     -- Battle.net name tokens are session-specific: leave those lines alone.
     if message:find("|K", 1, true) then return false end
@@ -273,7 +293,10 @@ function chat.MessageFilter(frame, _, message, ...)
         return false
     end
     -- ... starts at the author: the line ID is the event's eleventh argument.
-    if hit then sound(SafeNumber((select(10, ...)))) end
+    -- What you wrote yourself makes no sound.
+    if hit and not event:find("_INFORM$") and isSelf((...), (select(11, ...))) == false then
+        sound(SafeNumber((select(10, ...))))
+    end
     if result == message or not isString(result) then return false end
     return false, result, ...
 end
@@ -285,23 +308,13 @@ end
 
 local lastSeen, decisions, pruneAt = {}, {}, 0
 
-local function isSelf(author)
-    local name = UnitName and UnitName("player")
-    if IsSecret(name) then return nil end
-    if type(name) ~= "string" then return false end
-    local base, realm = author:match("^([^-]+)%-?(.*)$")
-    if base ~= name then return false end
-    local mine = type(GetNormalizedRealmName) == "function" and GetNormalizedRealmName() or nil
-    if IsSecret(mine) then return nil end
-    return realm == "" or mine == nil or realm == mine
-end
-
 function chat.RepeatFilter(_, event, message, author, ...)
     local db = chat.db
     if not (chat.active and db.repeatFilter) then return false end
     if not isString(message) or not isString(author) then return false end
     local lineID = select(9, ...)
     if IsSecret(lineID) then return false end
+    if lineID == 0 then lineID = nil end
     local channel = event
     if event == "CHAT_MSG_CHANNEL" then
         local name = select(7, ...)
@@ -309,7 +322,7 @@ function chat.RepeatFilter(_, event, message, author, ...)
         channel = name or event
     end
     if lineID ~= nil and decisions[lineID] ~= nil then return decisions[lineID] end
-    if isSelf(author) ~= false then return false end
+    if isSelf(author, (select(10, ...))) ~= false then return false end
     local window, now = db.repeatSeconds, GetTime()
     if now >= pruneAt then
         pruneAt = now + 60
@@ -320,7 +333,8 @@ function chat.RepeatFilter(_, event, message, author, ...)
     end
     local key = tostring(channel) .. "\31" .. author:lower() .. "\31" .. message:lower():gsub("%s+", " ")
     local previous = lastSeen[key]
-    local hide = previous ~= nil and now - previous < window
+    -- Without a line ID, the same moment is the same line in another window.
+    local hide = previous ~= nil and now - previous < window and (lineID ~= nil or now > previous)
     -- A hidden repeat does not extend the window: a slow repeater shows once per window.
     if not hide then lastSeen[key] = now end
     if lineID ~= nil then decisions[lineID] = hide end
@@ -347,23 +361,26 @@ function chat:SetFilters(on)
     local add, remove = filterAPI()
     if not add or registered == on then return add ~= nil end
     local change = on and add or remove
-    for _, event in ipairs(chat.MESSAGE_EVENTS) do change(event, chat.MessageFilter) end
+    -- Repeats first: Blizzard stops at the filter that hides a line, so a hidden one plays no sound.
     for _, event in ipairs(chat.REPEAT_EVENTS) do change(event, chat.RepeatFilter) end
+    for _, event in ipairs(chat.MESSAGE_EVENTS) do change(event, chat.MessageFilter) end
     change("CHAT_MSG_CHANNEL", chat.ChannelFilter)
     registered = on
     if not on then chat.ResetRepeats() end
     return true
 end
 
--- Link clicks: EventRegistry passes every link; AuroChat's open the copy box,
--- and an Alt-click on a player's name invites them (Channels.lua).
+-- Link clicks. Forever raises "SetItemRef" for addon links only: AuroChat's
+-- open the copy box. "ChatFrame.OnHyperlinkClick" comes for every link in a chat
+-- window: an Alt-click on a player's name invites them (Channels.lua).
 local registry = rawget(_G, "EventRegistry")
 if type(registry) == "table" and type(registry.RegisterCallback) == "function" then
     registry:RegisterCallback("SetItemRef", function(_, link)
         if chat.active and isString(link) and link:sub(1, #chat.URL_LINK) == chat.URL_LINK then
             chat:ShowCopy("Copy link (Ctrl+C)", link:sub(#chat.URL_LINK + 1), false)
-        elseif chat.AltInvite then
-            chat.AltInvite(link)
         end
+    end, chat)
+    registry:RegisterCallback("ChatFrame.OnHyperlinkClick", function(_, _, link, _, button)
+        chat.AltInvite(link, button)
     end, chat)
 end

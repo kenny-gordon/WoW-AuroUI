@@ -61,8 +61,10 @@ BugSack still matters.
   somewhere.
 - With **Keep chat history** on (the default), say something, `/reload`,
   then log out and in: each time the last lines come back once, then
-  "-- end of chat history --".
-- Tick in: M11 (channel names, Alt-click, copy button, history).
+  "-- end of chat history --", above this login's own messages.
+- Press Enter, then the Up arrow: the last line you sent comes back.
+- Tick in: M11 (channel names, Alt-click, copy button, history) and the check
+  for **Keep what you typed**.
 
 ### Step 3. Bars and auras in combat (10 minutes)
 

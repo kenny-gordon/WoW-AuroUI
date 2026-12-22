@@ -120,6 +120,22 @@ come from this file.
   happy, content and unhappy icons.
 - Guild: hovering an item on the Contents tab no longer raises an error, and
   shows which tabs hold it.
+- Chat: Alt-click on a name never sent an invite. The game tells addons about
+  name clicks another way than AuroChat listened for.
+- Chat: your own repeated messages could be hidden from you if your character
+  has a surname, and your name was only highlighted when written in full.
+- Chat: the highlight sound no longer plays for messages the repeat filter
+  hides, or for your own.
+- Chat: **Lines to copy** and **History lines** did nothing above 128, the
+  number of lines Blizzard's windows keep. The windows now keep as many as
+  you set.
+- Chat: the saved history comes back above the login messages instead of
+  under them, and right-clicking a name in it can no longer pick up another
+  player's line.
+- Chat: **Keep what you typed** works with the plain Up arrow (Blizzard wants
+  Alt held), in new whisper tabs, and right after you turn AuroChat on.
+- Chat: with more tabs than fit, the chat buttons no longer move off to a
+  hidden tab. Messages from a guild's Discord get links and highlights too.
 - Profile, Alts and report codes: the copy window could open with no code to
   see. The code is now in short lines and already selected, the window opens
   above the settings, and if a code can't be made it says why.

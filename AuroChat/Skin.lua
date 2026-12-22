@@ -192,6 +192,23 @@ local function placeEdit(frame, edit, on, pad, right)
     end
 end
 
+-- Blizzard's edit boxes take the arrow keys only with Alt held. Keep what you
+-- typed promises the plain Up arrow, so they answer to it while that is on.
+local arrows = setmetatable({}, { __mode = "k" })
+local function applyArrows(edit, plain)
+    if plain then
+        if arrows[edit] == nil then
+            local ok, altOnly = Try(edit, "GetAltArrowKeyMode")
+            if not ok then return end
+            arrows[edit] = altOnly == true
+        end
+        Try(edit, "SetAltArrowKeyMode", false)
+    elseif arrows[edit] ~= nil then
+        Try(edit, "SetAltArrowKeyMode", arrows[edit])
+        arrows[edit] = nil
+    end
+end
+
 local function applyEdit(frame, on, pad, right)
     local edit = chat.EditBox(frame)
     if not edit then return end
@@ -200,6 +217,8 @@ local function applyEdit(frame, on, pad, right)
     for _, key in ipairs(EDIT_FOCUS_ART) do ClearArt(Region(edit, key), flat) end
     if flat then editPlate(edit) end
     paintEdit(edit)
+    applyArrows(edit, on and chat.db.typedHistory)
+    if on then chat.WatchTyped(edit) end
     placeEdit(frame, edit, on, pad or 0, right or 0)
 end
 
@@ -323,6 +342,29 @@ local function applyFade(frame, on)
     end
 end
 
+-- A window keeps 128 lines of its own accord: room for as many as the copy box
+-- and the history are set to. The combat log keeps Blizzard's own limit.
+local maxLines = setmetatable({}, { __mode = "k" })
+local function applyMaxLines(frame, on)
+    if frame == rawget(_G, "COMBATLOG") or frame == chat.Named("ChatFrame2") then return end
+    if on then
+        if maxLines[frame] == nil then
+            local ok, count = Try(frame, "GetMaxLines")
+            maxLines[frame] = ok and SafeNumber(count) or nil
+        end
+        if not maxLines[frame] then return end
+        local wanted = math.max(maxLines[frame], chat.db.copyLines)
+        if chat.db.history and frame == chat.Named("ChatFrame1") then
+            -- One more for the line that ends the history.
+            wanted = math.max(wanted, chat.db.historyLines + 1)
+        end
+        Try(frame, "SetMaxLines", wanted)
+    elseif maxLines[frame] then
+        Try(frame, "SetMaxLines", maxLines[frame])
+        maxLines[frame] = nil
+    end
+end
+
 local function onWheel(frame, delta)
     if not (chat.db.shiftScroll and type(IsShiftKeyDown) == "function" and IsShiftKeyDown()) then return end
     if delta > 0 then Try(frame, "ScrollToTop") else Try(frame, "ScrollToBottom") end
@@ -340,6 +382,7 @@ function chat:SkinFrame(frame)
     applyScroll(frame, on)
     applyFont(frame, on)
     applyFade(frame, on)
+    applyMaxLines(frame, on)
     chat.HookScript(frame, "OnMouseWheel", "wheel", onWheel)
 end
 
