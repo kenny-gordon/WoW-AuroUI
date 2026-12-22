@@ -519,7 +519,19 @@ engine:SelectOptionsPage("Example")
 frame:Hide()
 engine:ToggleOptionsHome()
 assert(frame:IsShown() and frame.overview:IsShown() and not frame.page:IsShown() and frame.crumb.text == "Overview")
-assert(frame.landingLogo.texture == engine.Theme.WORDMARK and frame.landingText.text:find("aurochs", 1, true))
+assert(frame.landingLogo.texture == engine.Theme.WORDMARK and frame.landingWhy.text:find("aurochs", 1, true))
+assert(frame.landingWhyTitle.text == "Why Auro?" and frame.landingWhy.text:find("Tauren", 1, true))
+do -- A short window shrinks the wordmark, never below its least; a tall one has it full size.
+    local real = frame.splash.GetHeight
+    local function logoAt(height)
+        frame.splash.GetHeight = function() return height end
+        frame.fitSplash()
+        return frame.landingLogo.height
+    end
+    assert(logoAt(1000) == 128 and logoAt(1) == 64)
+    frame.splash.GetHeight = real
+    frame.fitSplash()
+end
 engine:ToggleOptionsHome()
 assert(not frame:IsShown(), "it closes an open window")
 print("AuroEngine: options window, navigation, settings rows, footer and profile controls passed")
