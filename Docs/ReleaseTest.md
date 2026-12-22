@@ -53,6 +53,8 @@ BugSack still matters.
 ### Step 2. Chat (10 minutes)
 
 - Trade and General lines read `[2. T]` and `[1. G]`.
+- Lines from other players keep arriving in every channel you have joined,
+  and a line you send in General shows up.
 - Alt-click a player's name: they get an invite. A plain click whispers.
 - The copy button beside the chat menu button, and **Copy chat** in a chat
   tab's right-click menu, open that window's lines. Ctrl+C, then paste them
