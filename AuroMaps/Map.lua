@@ -89,17 +89,14 @@ local function setBlob(name, value)
     maps.settingBlob = nil
 end
 
--- Zeroes the named blob values (recording Blizzard's) or gives them back.
+-- Zeroes the named blob values or gives them back. The client has setters for
+-- these but no getters, so what comes back is full strength (1), or the value
+-- Blizzard last set while they were zeroed. A reload gives the client's own.
 local function applyBlobs(names, zero)
-    local map = maps.Map()
     for _, name in ipairs(names) do
         if zero then
-            if native.rings[name] == nil then
-                local ok, value = Try(map, "Get" .. name)
-                value = ok and engine.SafeNumber(value) or nil
-                if value then native.rings[name] = value end
-            end
-            if native.rings[name] ~= nil then setBlob(name, 0) end
+            if native.rings[name] == nil then native.rings[name] = 1 end
+            setBlob(name, 0)
         elseif native.rings[name] ~= nil then
             setBlob(name, native.rings[name])
             native.rings[name] = nil

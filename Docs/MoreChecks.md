@@ -892,7 +892,10 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   follows again.
 - [x] Custom map size 220: the map grows, the mover matches, and it keeps
   the size after a loading screen and a cutscene.
-- [x] Quest areas off: the shaded areas go; markers stay.
+- [ ] Quest areas off: the shaded areas go; markers stay. On again: they
+  come back (check again: the setting was fixed on 2026-12-23).
+- [ ] Stand in a quest area with the square map: no pale round ring, and the
+  area is still shaded.
 - [x] `/auro maps disable`: Blizzard's round minimap, compass, zoom
   buttons, zone button, tracking, calendar, clock, mail, day/night badge,
   compartment and every collected button come back without a reload, at
