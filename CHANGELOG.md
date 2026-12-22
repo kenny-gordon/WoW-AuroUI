@@ -23,7 +23,7 @@ come from this file.
     after login, after combat and when your group or zone changes, and the
     results are kept between sessions.
   - `/auro report code` packs those results, your client build, modules,
-    settings and AuroUI's recent problems into one line to paste to a
+    settings and AuroUI's recent problems into a code to paste to a
     developer; `dev/tools/report.lua` reads it.
 - **Navigation**
   - The arrow points to your corpse after you release.
@@ -136,6 +136,9 @@ come from this file.
   Alt held), in new whisper tabs, and right after you turn AuroChat on.
 - Chat: with more tabs than fit, the chat buttons no longer move off to a
   hidden tab. Messages from a guild's Discord get links and highlights too.
+- Profile, Alts and report codes: the copy window could open with no code to
+  see. The code is now in short lines and already selected, the window opens
+  above the settings, and if a code can't be made it says why.
 - Chat: **Keep chat history** never saved anything. The lines are now saved
   as you leave the world, before the game clears the settings' defaults at
   logout.

@@ -114,7 +114,7 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
   AuroEngine v...", version answers on (or the notice turned off) with the
   message types, and "Readability presets: every size of 5 module(s) is a
   valid setting."
-- [ ] `/auro report code` opens a copy window with one line starting
+- [ ] `/auro report code` opens a copy window with a code in short lines, starting
   `!AURORPT1!`. Pasted to a developer, it decodes
   (`lua dev/tools/report.lua`) with your client build, every module and a
   list of self-checks, and no character or profile name.
@@ -187,7 +187,8 @@ New libraries and textures: **restart the game client**.
   the suite appearance") until **Appearance source** is Custom; then a palette
   change there restyles only AuroFrames. **Reset custom appearance** returns it
   to the suite.
-- [ ] Profiles page: **Export this profile** shows one line; Ctrl+C, then on
+- [ ] Profiles page: **Export this profile** opens a window above the
+  settings with a code in short lines, all selected; Ctrl+C, then on
   another character **Import a profile string**, paste, Import: a new profile
   appears and nothing existing changes. A damaged paste is refused.
 - [ ] `/auro export` and `/auro import` open the same windows.
@@ -1297,12 +1298,12 @@ on from its page under Interface, or `/auro alts enable`.
 
 ### Another computer (ALT-09)
 
-- [ ] `/auro alts export` shows one line starting `!AURO1!`; Ctrl+C copies
+- [ ] `/auro alts export` shows a code in short lines starting `!AURO1!`; Ctrl+C copies
   it. Alts settings, **Export characters**, shows the same.
 - [ ] On the other computer, `/auro alts import`, paste, **Import**: it says
   how many characters were added and updated, and they show in the window
-  and item tooltips. Importing the same line again adds nothing.
-- [ ] Pasting a profile string, or a cut-off line, says what is wrong and
+  and item tooltips. Importing the same code again adds nothing.
+- [ ] Pasting a profile string, or a cut-off code, says what is wrong and
   changes nothing.
 
 ## M17: AuroFishing

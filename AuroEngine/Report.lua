@@ -401,10 +401,11 @@ function Report:Show()
     local text, problem = self:Build()
     if not text then
         print("AuroUI: " .. problem)
+        engine.UI.ShowShareProblem("AuroUI report code", problem)
         return nil, problem
     end
     return engine.UI.ShowShare("export", { title = "AuroUI report code",
         note = "Ctrl+C copies it. It holds your client build, AuroUI's settings, self-checks, other addons' names"
             .. " and AuroUI's recent errors. Nothing is uploaded.",
-        text = text })
+        text = text, code = true })
 end

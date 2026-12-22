@@ -123,7 +123,7 @@ BugSack still matters.
 - On a character with a transmute or Mooncloth on cooldown, open the
   profession, then `/auro alts cooldowns`: it is listed.
 - **Show in combat** off: item tooltips are short in combat.
-- `/auro alts export`, copy the line, then on your other computer
+- `/auro alts export`, copy the code (Ctrl+C), then on your other computer
   `/auro alts import`: it says how many characters were added, and they
   show in the window. Importing it again adds nothing.
 - At a guild bank, click each tab, then look at the **Contents** tab.
@@ -136,7 +136,7 @@ BugSack still matters.
 
 ### Step 9. Send the results (2 minutes)
 
-- `/auro report code`: copy the line and send it with your notes, the probe
+- `/auro report code`: copy the code and send it with your notes, the probe
   text and anything BugSack caught.
 
 ## Part 2: With a friend
