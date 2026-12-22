@@ -1,5 +1,5 @@
 -- AuroMaps map: the square mask (kept after Blizzard resets it), quest area
--- shading, HybridMinimap, GetMinimapShape, the 1px border, a custom size,
+-- shading and the square quest area ring, HybridMinimap, GetMinimapShape, the 1px border, a custom size,
 -- the compass art, auto zoom-out, and the position on a layout mover.
 --
 -- Rules: Blizzard's frames get their own API
@@ -8,6 +8,7 @@
 -- AuroMaps is off.
 local _, maps = ...
 local engine = AuroEngine
+local unpack = unpack or table.unpack
 
 local SQUARE_MASK = "Interface\\Buttons\\WHITE8X8"
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
@@ -262,6 +263,71 @@ function maps:ApplyBorder(db)
     border:SetShown(show)
 end
 
+-- Quest area ring -------------------------------------------------------------------------------
+
+-- Blizzard's ring around the map while you stand in a quest's area is round
+-- and can't be reshaped, so the square map draws its own: a pale band just
+-- inside the edge, under the pins.
+local RING_WIDTH, RING_ALPHA = 5, 0.35
+
+local function call(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn, ...)
+    if ok and not engine.IsSecret(value) then return value end
+end
+
+-- Whether the player stands in the area of any quest in the log.
+function maps.InQuestArea()
+    local log = C_QuestLog
+    if type(log) ~= "table" or type(C_Minimap) ~= "table" then return false end
+    for index = 1, engine.SafeNumber(call(log.GetNumQuestLogEntries), 0) do
+        local info = call(C_QuestLog.GetInfo, index)
+        local id = type(info) == "table" and engine.CanAccessTable(info) and not info.isHeader
+            and engine.SafeNumber(info.questID)
+        if id and call(C_Minimap.IsInsideQuestBlob, id) == true then return true end
+    end
+    return false
+end
+
+function maps:ApplyQuestRing(db)
+    local map = maps.Map()
+    if not map then return end
+    local show = self.active and self.squared and db.questRing and maps.InQuestArea() or false
+    local ring = self.questRing
+    if not ring and not show then return end
+    if not ring then
+        ring = CreateFrame("Frame", nil, map)
+        self.handle:SetAppearanceOwner(ring)
+        ring:SetAllPoints(map)
+        ring.edges = {}
+        for index = 1, 4 do
+            ring.edges[index] = engine.Skin:Texture(ring:CreateTexture(nil, "ARTWORK"), "text", RING_ALPHA)
+        end
+        local top, bottom, left, right = unpack(ring.edges)
+        top:SetPoint("TOPLEFT")
+        top:SetPoint("TOPRIGHT")
+        bottom:SetPoint("BOTTOMLEFT")
+        bottom:SetPoint("BOTTOMRIGHT")
+        -- The sides stop at the top and bottom bands: overlaps would show brighter.
+        left:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
+        left:SetPoint("BOTTOMLEFT", bottom, "TOPLEFT")
+        right:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT")
+        right:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
+        self.questRing = ring
+    end
+    local width = engine.Pixel:Px(RING_WIDTH, map)
+    ring.edges[1]:SetHeight(width)
+    ring.edges[2]:SetHeight(width)
+    ring.edges[3]:SetWidth(width)
+    ring.edges[4]:SetWidth(width)
+    ring:SetShown(show)
+end
+
+-- Quest events come in bursts: look once they settle.
+function maps:QueueQuestRing()
+    self.handle:Coalesce("questRing", function() maps:ApplyQuestRing(maps.db) end, 0.2)
+end
+
 -- Auto zoom-out ---------------------------------------------------------------------------------
 
 function maps:ScheduleZoomOut()
@@ -419,6 +485,7 @@ function maps:InstallMapHooks()
             if maps.active then
                 maps:ApplySize(maps.db)
                 maps:ApplyBorder(maps.db)
+                maps:ApplyQuestRing(maps.db)
                 maps:AlignOtherButtons()
             end
         end, 0)
@@ -432,6 +499,7 @@ function maps:ApplyMap(db)
     self:ApplyShape(db)
     self:ApplySize(db)
     self:ApplyBorder(db)
+    self:ApplyQuestRing(db)
     if self.active and db.hideZoom then
         self.handle:HideBlizzard("minimapZoom")
     else

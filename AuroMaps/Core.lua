@@ -35,7 +35,7 @@ local defaults = {
     -- The map.
     managePosition = true, position = copyPosition(maps.DEFAULT_POSITION),
     square = true, border = true, customSize = false, size = 180,
-    hideZoom = true, hideArt = true, questAreas = true, autoZoom = 10,
+    hideZoom = true, hideArt = true, questAreas = true, questRing = true, autoZoom = 10,
     -- The header strip above (or below) the map holds the zone text, coordinates and icons.
     headerStrip = true, headerSide = "top", buttonsOnHover = false,
     -- Text.
@@ -177,6 +177,10 @@ local settings = {
       description = "After you zoom in, the map zooms back out on its own after this long. 0 keeps the zoom." }),
     setting({ type = "toggle", key = "questAreas", label = "Shade quest areas",
       description = "Blizzard's shaded areas around quest and bonus objective targets. Off leaves only the markers." }),
+    setting({ type = "toggle", key = "questRing", label = "Quest area ring",
+      description = "A pale square ring just inside the map's edge while you stand in a quest's area. The round map "
+          .. "has Blizzard's own.",
+      disabled = function() return not db.square end, disabledReason = "Turn on Square map first." }),
     -- Blizzard's own setting (a character CVar), usable while AuroMaps is off.
     { type = "toggle", label = "Rotate the map", whenOff = true,
       description = "Blizzard's setting: the map turns with you and north moves around the edge; off keeps north up.",
@@ -328,8 +332,12 @@ handle = engine:RegisterModule(addonName, {
         for _, event in ipairs({ "PLAYER_DIFFICULTY_CHANGED", "UPDATE_INSTANCE_INFO", "GROUP_ROSTER_UPDATE" }) do
             handle:RegisterEvent(event, whenActive(updateDifficulty))
         end
+        for _, event in ipairs({ "PLAYER_INSIDE_QUEST_BLOB_STATE_CHANGED", "QUEST_LOG_UPDATE" }) do
+            handle:RegisterEvent(event, whenActive(function() maps:QueueQuestRing() end))
+        end
         handle:RegisterEvent("PLAYER_ENTERING_WORLD", whenActive(function()
             maps:UpdateZone()
+            maps:QueueQuestRing()
             maps:UpdateDifficulty()
             maps:ScheduleCoords()
             -- Loading screens and cutscenes can reset the size (SexyMap #366).
