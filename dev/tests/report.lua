@@ -78,5 +78,36 @@ assert(status == 1 and damaged:find("stderr:", 1, true), damaged)
 local missing
 missing, status = decode("!AURO1!00000000!abc")
 assert(status == 1 and missing:find("No AuroUI report code", 1, true))
+
+-- The same report from the game's saved variables, with nothing pasted.
+local function savedFile(snapshot)
+    return 'AuroEngineDB = { ["profiles"] = { ["Default"] = { ["layout"] = { ["grid"] = true } } },'
+        .. ' ["namespaces"] = { ["AuroBags"] = { ["profiles"] = { ["Default"] = { ["scale"] = 1.1 } } } } }\n'
+        .. 'AuroEngineLog = { ["schema"] = 1, ["session"] = 7, ["client"] = "1.60.1 / 71542", ' .. snapshot
+        .. ' ["checks"] = { ["AuroEngine:log.kept"] = { m = "AuroEngine", p = 2, w = 0, f = 0, first = 1, last = 2, s = 7, l = "p" },'
+        .. ' ["AuroChat:line.shown CHANNEL"] = { m = "AuroChat", p = 1, w = 0, f = 2, first = 1, last = 2, s = 7, l = "p", d = "lines missing" },'
+        .. ' ["AuroBags:running"] = { m = "AuroBags", p = 1, w = 0, f = 2, first = 1, last = 2, s = 7, l = "f", d = "not running" } },'
+        .. ' ["entries"] = { { level = "action", module = "AuroEngine", event = "session.start", message = "x", stack = "",'
+        .. ' client = "c", first = 1, last = 2, session = 7, count = 3 },'
+        .. ' { level = "warn", module = "Player", event = "bug.note", message = "#1 my bags are empty", stack = "",'
+        .. ' client = "c", first = 1, last = 2, session = 7, count = 1, context = "in combat", trail = "a: b" } } }\n'
+end
+text, exited = decode(savedFile('["snapshot"] = { version = "0.2.0-dev", profile = "shared Default",'
+    .. ' client = { version = "1.60.1", build = "71542", interface = 16001 },'
+    .. ' modules = { { name = "AuroBags", status = "ready", enabled = true, active = false } } },'), "--saved")
+assert(not exited, text)
+assert(text:find("AuroUI 0.2.0-dev", 1, true) and text:find("ON IN SETTINGS, NOT RUNNING", 1, true))
+assert(text:find("#1 my bags are empty\n  While: in combat", 1, true), text)
+assert(select(2, text:gsub("my bags are empty", "")) == 1, "the note is listed once")
+assert(text:find("AuroEngine / session.start", 1, true) and text:find("engine, AuroBags", 1, true))
+-- Failing now, then failed before, then fine.
+local now, before, fine = text:find("AuroBags:running", 1, true), text:find("AuroChat:line.shown", 1, true),
+    text:find("AuroEngine:log.kept", 1, true)
+assert(now < before and before < fine and text:find("(passed the last time)  <- lines missing", 1, true))
+-- A log from before snapshots, and a file without one.
+text, exited = decode(savedFile(""), "--saved")
+assert(not exited and text:find("my bags are empty", 1, true), text)
+text, exited = decode("SomethingElse = 1", "--saved")
+assert(exited == 1 and text:find("No AuroUI log", 1, true), text)
 os.remove(path)
 print("AuroUI: report code decoder passed")

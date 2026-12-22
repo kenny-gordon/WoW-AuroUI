@@ -183,6 +183,43 @@ end
 assert(errorsKept >= 3)
 Log.maxEntries = 500
 
+-- One in Blizzard's code or a secure snippet names no addon and is kept as a
+-- warning; one another addon had a part in is left out. At most 20 a session.
+count = #Log.entries
+state.handler("Invalid frame handle")
+local clientError = Log.entries[#Log.entries]
+assert(#Log.entries == count + 1 and clientError.module == "Client" and clientError.level == "warn"
+    and clientError.message == "Invalid frame handle" and clientError.context)
+state.handler("Interface/AddOns/Blizzard_ActionBar/StatusTrackingManager.lua:228: attempt to call a nil value")
+assert(#Log.entries == count + 2)
+local plainStack = env.debugstack
+env.debugstack = function() return "[Interface/AddOns/OtherAddon/Hooks.lua]:4: in function 'x'" end
+state.handler("Interface/AddOns/Blizzard_ActionBar/Other.lua:1: set off by OtherAddon")
+env.debugstack = plainStack
+assert(#Log.entries == count + 2, "another addon's stack")
+for i = 1, 30 do state.handler("snippet error " .. i) end
+assert(#Log.entries == count + 20, "at most 20 client errors a session")
+state.handler("Invalid frame handle")
+assert(#Log.entries == count + 20 and Log.entries[#Log.entries].count == 2, "a known one is still counted")
+
+-- /auro bug: the player's words, what was going on, and a screenshot. The
+-- words stay out of the self-check that says the command ran.
+local screenshots = 0
+env.Screenshot = function() screenshots = screenshots + 1 end
+env.SlashCmdList.AUROENGINE("bug  Trade chat is empty |cffff0000now|r ")
+local note = Log.entries[#Log.entries]
+for _, entry in ipairs(Log.entries) do if entry.event == "bug.note" then note = entry end end
+assert(note.module == "Player" and note.message == "#1 Trade chat is empty now" and note.context, note.message)
+assert(screenshots == 0 and state.said("noted, with a screenshot"))
+state.advance(1)
+assert(screenshots == 1)
+for key in pairs(engine.Checks:Store()) do assert(not key:lower():find("trade", 1, true), key) end
+env.SlashCmdList.AUROENGINE("bug")
+assert(screenshots == 1 and state.last():find("use /auro bug", 1, true))
+env.Screenshot = nil
+env.SlashCmdList.AUROENGINE("bug again")
+assert(state.last():find("noted. It is saved", 1, true), state.last())
+
 -- Blocked actions are logged and reported once per action.
 state.fire("ADDON_ACTION_BLOCKED", "AuroFrames", "UnitFrame:Show()")
 state.fire("ADDON_ACTION_BLOCKED", "AuroFrames", "UnitFrame:Show()")

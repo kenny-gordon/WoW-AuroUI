@@ -578,6 +578,8 @@ handle = engine:RegisterModule(addonName, {
         local n = 0
         for _ in pairs(plates.overlays or {}) do n = n + 1 end
         add("pass", string.format("%d nameplates are styled.", n))
+        local missing = plates:CountMissing()
+        if missing > 0 then add("fail", string.format("%d nameplates on screen were missed.", missing)) end
     end,
     setup = function(saved)
         repair(saved)

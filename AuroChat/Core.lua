@@ -2,7 +2,8 @@
 -- Blizzard.lua has the access to Blizzard's chat frames, Text.lua the
 -- message filters, links and keywords, Skin.lua the look, Buttons.lua the
 -- chat buttons, History.lua the history and copy box, Dock.lua the main
--- window's place and size, and Menu.lua the chat shortcut menu's look.
+-- window's place and size, Menu.lua the chat shortcut menu's look, and
+-- Check.lua the self-check that lines still arrive.
 local addonName, chat = ...
 local engine = AuroEngine
 _G.AuroChat = chat
@@ -440,9 +441,14 @@ handle = engine:RegisterModule(addonName, {
         end))
         -- Before a logout or reload too, while the settings still have their defaults.
         handle:RegisterEvent("PLAYER_LEAVING_WORLD", whenActive(function() chat:SaveHistory() end))
+        chat:WatchShown()
         chat:Apply(true)
     end,
-    onDisable = function() chat:Apply(false) end,
+    onDisable = function()
+        -- Nothing is saved while off, so nothing is owed at the next login.
+        chat.store.char.historyDue = nil
+        chat:Apply(false)
+    end,
     onProfile = function(saved)
         repair(saved)
         db = saved

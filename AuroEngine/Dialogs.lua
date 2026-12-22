@@ -391,6 +391,18 @@ local function createShare()
     return frame
 end
 
+-- A moment after an export opens: the text is there and has room to be seen.
+-- A window with nothing to copy raises no error, so this is what notices.
+local function checkShown(expected)
+    if not (share:IsShown() and share.readOnly == expected) then return end
+    local width = engine.SafeNumber(share.text:GetWidth(), 0)
+    local height = engine.SafeNumber(share.text:GetHeight(), 0)
+    local got = #(share.text:GetText() or "")
+    engine:Verify("AuroEngine", "share.shown",
+        expected ~= "" and got == #expected and width >= 50 and height >= 5 and share.text:IsVisible() == true,
+        string.format("The copy window holds %d of %d characters in a box %d by %d.", got, #expected, width, height))
+end
+
 -- Shows text to copy (mode "export") or a box to paste into (mode "import").
 -- options: title, note, text (export), code (the text is a code: show it in
 -- short lines and say how long it is), onImport(text, name) -> ok, message
@@ -435,7 +447,12 @@ function UI.ShowShare(mode, options)
     share:Raise()
     share.scroll:Scroll(0)
     share.text:SetFocus()
-    if not import then share.text:HighlightText() end
+    if not import then
+        share.text:HighlightText()
+        if engine.Verify and C_Timer and C_Timer.After then
+            C_Timer.After(0.1, function() engine:Protect("AuroEngine", "share.check", checkShown, text) end)
+        end
+    end
     return share
 end
 

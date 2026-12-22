@@ -62,6 +62,15 @@ end
 -- land under the live ones.
 local replayed = false
 function chat:ReplayHistory(atLogin)
+    -- historyDue: the last session kept a history, so some must be here now.
+    if not replayed and atLogin and self.active and self.store then
+        local char = self.store.char
+        if self.db.history and char.historyDue then
+            engine:Verify(addonName, "history.kept", type(char.history) == "table" and #char.history > 0,
+                "Chat history was on last session but nothing was saved.")
+        end
+        char.historyDue = self.db.history and true or nil
+    end
     if replayed or not (self.active and self.db.history and self.store) then return end
     replayed = true
     if not atLogin then return end
@@ -83,7 +92,7 @@ end
 
 function chat:ClearHistory()
     if self.store then
-        self.store.char.history = {}
+        self.store.char.history, self.store.char.historyDue = {}, nil
         self.store.char.typed = {}
     end
 end

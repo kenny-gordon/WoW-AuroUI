@@ -121,6 +121,9 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
 - [ ] Play a few minutes, fight something and `/reload`: a new code has more
   self-checks, with the place (solo, party, world) beside them.
   `/auro report clear` empties the list.
+- [ ] `/auro bug` and a few words says "noted, with a screenshot", and a new
+  picture is in the game's Screenshots folder. After `/reload`,
+  `/auro logs warnings` still shows your words.
 - [ ] With AuroBars on, a second bar addon that takes the micro menu or bag
   bar makes the Bars line warn "... was taken back by Blizzard or another
   addon." instead of failing silently.

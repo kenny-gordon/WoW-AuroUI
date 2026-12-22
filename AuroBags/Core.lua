@@ -430,6 +430,10 @@ handle = engine:RegisterModule(addonName, {
     selfTest = function(add)
         if bags.window then add("pass", "The bag window is built.")
         else add("fail", "The bag window was not built.") end
+        if bags.active and bags.window and bags.window:IsShown() and bags.activeTab == "all"
+            and #(bags.window.slots or {}) == 0 then
+            add("fail", "The bag window is open but shows no slots.")
+        end
     end,
     controls = {
         { label = function() return "Open bags" end, action = function() if active() then toggle() end end },

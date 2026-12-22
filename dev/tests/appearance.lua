@@ -326,6 +326,21 @@ assert(share:IsShown() and shown:gsub("%s", "") == exported and not share.name:I
 -- In short lines: the client may not draw one very long word.
 for line in shown:gmatch("[^\n]+") do assert(#line <= 48, line) end
 assert(share.status:GetText() == #exported .. " characters, all selected")
+-- A moment later the window checks itself: the text is there and has room.
+-- With no room (what players saw as "no code"), that is a failure on record.
+local function runShareCheck()
+    local due = state.timers
+    state.timers = {}
+    for _, fn in ipairs(due) do fn() end
+    return engine.Checks:Store()["AuroEngine:share.shown"]
+end
+assert(runShareCheck().p == 1 and runShareCheck().f == 0)
+local textWidth = share.text.width
+share.text.width = 0
+engine:ShowProfileExport()
+local unseen = runShareCheck()
+assert(unseen.f == 1 and unseen.l == "f" and unseen.d:find("in a box 0 by", 1, true), unseen.d)
+share.text.width = textWidth
 assert(engine:ReadProfileString(shown), "the shown lines import as they are")
 share.action:Click()
 assert(not share:IsShown())

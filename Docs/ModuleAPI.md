@@ -129,7 +129,9 @@ change) `MediaChanged` (the font choice changed, or another addon registered med
 - `AuroEngine.Log` keeps errors, warnings and actions in the `AuroEngineLog`
   saved variable: at most 500 entries or 256 KiB, routine entries pruned
   first, and at most 40 new problems per module per session. Errors from
-  AuroUI files are caught through BugGrabber when it is installed.
+  AuroUI files are caught through BugGrabber when it is installed. Errors in
+  Blizzard's code that name no other addon are kept as warnings under
+  "Client", because AuroUI may have set them off.
 - `selfTest = function(add) ... end` adds the module's own checks to
   `/auro report`. Call `add("pass"|"warn"|"fail", message)` for each check, for example
   AuroBars noticing that another addon took its micro menu back. The
@@ -143,6 +145,10 @@ change) `MediaChanged` (the font choice changed, or another addon registered med
   `"warn"`; `detail` says what went wrong. `AuroEngine:Seen(module, id)` is
   the same with a pass. Keep `id` the same between versions:
   `dev/tools/report-checks.lua` maps ids to lines in the in-game checklist.
+  A failure also goes in the log, once a session. Prefer checks of what the
+  player gets over checks that something was built: AuroChat looks for a
+  message in the chat window after it arrives (`AuroChat/Check.lua`), because
+  its worst bugs raised no error.
 - Every addon's TOC carries the same `## Version`; a mismatch is reported
   once at login. Only release builds (a plain `x.y.z` version, see
   `engine.RELEASE_VERSION`) ask the guild and group for their version.

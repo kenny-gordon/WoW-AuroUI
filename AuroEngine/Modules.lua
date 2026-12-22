@@ -4,7 +4,7 @@ engine.modules = {}
 local order = {}
 local commands = {}
 local shortcuts = {}
-local reserved = { allow = true, blizzard = true, controls = true, cpu = true, db = true, debug = true, disable = true, enable = true, export = true, grid = true,
+local reserved = { allow = true, blizzard = true, bug = true, controls = true, cpu = true, db = true, debug = true, disable = true, enable = true, export = true, grid = true,
     help = true, import = true, layout = true, lock = true, logs = true, minimap = true, modules = true, options = true,
     positions = true, probe = true, profile = true, report = true, reset = true, unlock = true, version = true, welcome = true }
 local reservedNames = { AuroEngine = true, Overview = true, Profiles = true, Layout = true, Appearance = true }

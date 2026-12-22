@@ -25,6 +25,12 @@ come from this file.
   - `/auro report code` packs those results, your client build, modules,
     settings and AuroUI's recent problems into a code to paste to a
     developer; `dev/tools/report.lua` reads it.
+  - `/auro bug <what is wrong>` notes a problem as you see it, with what was
+    going on and a screenshot.
+  - The checks also notice things that fail without an error: chat lines
+    that never show, chat history that was not kept, a copy window with
+    nothing to see, nameplates that were missed. Errors in Blizzard's own
+    code that name no addon are kept in AuroUI's log too.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.
