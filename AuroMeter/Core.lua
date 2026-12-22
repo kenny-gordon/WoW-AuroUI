@@ -1,6 +1,6 @@
 -- AuroMeter: settings, repair, visibility, events, commands and module
 -- registration (/auro meter). Data.lua reads the client, Window.lua draws
--- the meter (and the optional second window), Breakdown.lua the spell panel,
+-- the meter (and the optional second window), Menu.lua its menu, Breakdown.lua the spell panel,
 -- Report.lua posts to chat.
 local addonName, meter = ...
 local engine = AuroEngine
@@ -208,6 +208,7 @@ local function toggleWindow()
         say("shown when its Show setting allows.")
     end
 end
+meter.ToggleWindow = toggleWindow
 
 local function reset()
     local meterApi = rawget(_G, "C_DamageMeter")
@@ -258,6 +259,7 @@ local function setUnlocked(on)
     say(on and "unlocked: drag the header to move the meter and the corner to resize it, then /auro meter lock."
         or "locked.")
 end
+meter.Unlock = setUnlocked
 
 local function resetPosition()
     db.position = copy(engine.Layout:ResolveDefault(positions))
@@ -272,6 +274,7 @@ local function secondCommand()
     if not ok then return say(problem) end
     say(db.second and "second window on." or "second window off.")
 end
+meter.ToggleSecond = secondCommand
 
 local function onCommand(rest)
     local command, argument = rest:match("^(%S*)%s*(.-)%s*$")

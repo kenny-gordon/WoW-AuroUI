@@ -71,6 +71,8 @@ come from this file.
   `/auro alts export` and `/auro alts import`.
 - **Nameplates**: give a kind of mob its own color and size
   (`/auro plates unit`).
+- **Meter**: a menu button at the left of the header, with the display, the
+  segment and past fights, report, second window, unlock, reset and settings.
 - **Progress bars**: the experience tooltip says how many quests are ready
   to hand in, not only their experience.
 

@@ -249,7 +249,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Data", "Window", "Breakdown", "Report", "Core" }) do
+for _, file in ipairs({ "Data", "Menu", "Window", "Breakdown", "Report", "Core" }) do
     load("AuroMeter/" .. file .. ".lua", "AuroMeter", meter)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -872,6 +872,88 @@ second.rows[1].scripts.OnMouseUp(second.rows[1], "LeftButton")
 set("second", false)
 assert(not second.frame:IsShown() and not meter.breakdown:IsShown(), "off: hidden, its breakdown closed")
 assert(meter.frame:IsShown() and meter.title.text == "Damage done", "the meter carries on")
+
+-- The header's menu ------------------------------------------------------------------------------------------
+
+local function menuNode(text, get, run)
+    local node = { text = text, get = get, run = run, items = {} }
+    local function add(_, ...)
+        local child = menuNode(...)
+        node.items[#node.items + 1] = child
+        return child
+    end
+    node.CreateTitle, node.CreateButton = add, function(_, label, fn) return add(nil, label, nil, fn) end
+    node.CreateRadio, node.CreateCheckbox = add, add
+    node.CreateDivider = function() end
+    node.SetScrollMode = function(_, height) node.scroll = height end
+    return node
+end
+local function openMenu(window)
+    local root = menuNode()
+    env.MenuUtil = { CreateContextMenu = function(owner, generator)
+        assert(owner == window.menuButton, "the menu belongs to its button")
+        generator(owner, root)
+    end }
+    window.menuButton.scripts.OnClick(window.menuButton, "LeftButton")
+    return root
+end
+local function item(node, text)
+    for _, child in ipairs(node.items) do
+        if child.text == text then return child end
+    end
+end
+set("second", true)
+meter:SetMode("damage")
+meter:SetSegment("current")
+second:SetMode("healing")
+state.historyList = list
+local root = openMenu(meter)
+local displays, segments = item(root, "Display"), item(root, "Segment")
+assert(#displays.items == #meter:AvailableModes(), "every display")
+assert(item(displays, "Damage done").get() and not item(displays, "Deaths").get(), "the shown display is marked")
+item(displays, "Deaths").run()
+assert(meter.db.mode == "deaths" and second:Mode().id == "healing", "the menu changes its own window")
+assert(item(displays, "Deaths").get(), "and marks the new one")
+assert(item(segments, "Current").get() and segments.scroll, "the segment is marked; a long list scrolls")
+item(segments, "Hogger  0:40").run()
+assert(meter.history.id == 7 and item(segments, "Hogger  0:40").get() and not item(segments, "Current").get(),
+    "a past fight")
+assert(item(segments, "Fight 8  0:12"), "a fight without a name")
+item(segments, "Overall").run()
+assert(not meter.history and meter.db.segment == "overall")
+meter:SetSegment("current")
+item(displays, "Threat").run()
+assert(not item(openMenu(meter), "Segment"), "threat has no segments")
+item(displays, "Damage done").run()
+state.output = {}
+item(openMenu(second), "Report").run()
+assert(hasOutput("AuroMeter: Healing done"), "the second window's menu reports its display")
+item(root, "Unlock to move and resize").run()
+assert(meter.unlocked and item(root, "Unlock to move and resize").get(), "unlock")
+item(root, "Unlock to move and resize").run()
+assert(not meter.unlocked, "and lock")
+item(root, "Second window").run()
+assert(db.second == false and not item(root, "Second window").get(), "the second window off")
+item(root, "Hide meter").run()
+assert(not meter.frame:IsShown(), "hide")
+command("toggle")
+local resets, realConfirm, accept = state.resets, engine.UI.Confirm, nil
+engine.UI.Confirm = function(_, _, _, onAccept) accept = onAccept end
+item(root, "Reset meter data").run()
+assert(accept and state.resets == resets, "reset asks first")
+accept()
+runTimers()
+assert(state.resets == resets + 1, "then resets")
+engine.UI.Confirm = realConfirm
+local opened, realSelect, realToggle = nil, engine.SelectOptionsPage, engine.ToggleOptions
+engine.SelectOptionsPage = function(_, name) opened = name end
+engine.ToggleOptions = function(_, open) assert(open == true) end
+item(root, "Settings").run()
+assert(opened == "AuroMeter", "settings")
+opened, env.MenuUtil = nil, nil
+meter.menuButton.scripts.OnClick(meter.menuButton, "LeftButton")
+assert(opened == "AuroMeter", "without the client's menus: settings")
+engine.SelectOptionsPage, engine.ToggleOptions = realSelect, realToggle
 
 -- Off -------------------------------------------------------------------------------------------------------
 
