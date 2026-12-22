@@ -157,6 +157,9 @@ Minimap.width, Minimap.height = 198, 198
 Minimap.rect = { 1706, 830, 198, 198 }
 Minimap.mask = "ui-hud-minimap-frame-generic-mask"
 Minimap.zoom = 0
+local apiFile = assert(io.open("dev/client-api.txt", "rb"))
+local clientAPI = apiFile:read("*a")
+apiFile:close()
 Minimap.blobs = { QuestBlobRingScalar = 1, QuestBlobRingAlpha = 0.6, TaskBlobRingScalar = 1, ArchBlobRingScalar = 1,
     QuestBlobInsideAlpha = 0.3, QuestBlobOutsideAlpha = 0.6 }
 rawset(Minimap, "SetMaskTexture", function(self, texture) self.mask = texture end)
@@ -165,7 +168,10 @@ rawset(Minimap, "SetZoom", function(self, zoom) self.zoom = zoom end)
 for _, name in ipairs({ "ArchBlobRingScalar", "ArchBlobRingAlpha", "QuestBlobRingScalar", "QuestBlobRingAlpha",
     "TaskBlobRingScalar", "TaskBlobRingAlpha", "QuestBlobInsideAlpha", "QuestBlobOutsideAlpha",
     "TaskBlobInsideAlpha", "TaskBlobOutsideAlpha" }) do
-    rawset(Minimap, "Get" .. name, function(self) return self.blobs[name] end)
+    -- Forever can set these but not read them back.
+    assert(clientAPI:find("%f[%w]Set" .. name .. "%f[%W]"), "Set" .. name .. " is not on Forever")
+    assert(not clientAPI:find("%f[%w]Get" .. name .. "%f[%W]"), "Get" .. name .. " is on Forever: let AuroMaps read it")
+    rawset(Minimap, "Get" .. name, function() error("Get" .. name .. " is not on Forever") end)
     rawset(Minimap, "Set" .. name, function(self, value) self.blobs[name] = value end)
 end
 for _, key in ipairs({ "ZoomIn", "ZoomOut", "ZoomHitArea" }) do
@@ -341,7 +347,10 @@ assert(Minimap.mask == "Interface\\Buttons\\WHITE8X8", "square mask")
 assert(env.GetMinimapShape() == "SQUARE")
 assert(state.radius == 1, "LibDBIcon re-places its buttons for the new shape")
 -- Round rings go; quest areas stay (their setting is on).
-assert(Minimap.blobs.QuestBlobRingScalar == 0 and Minimap.blobs.ArchBlobRingScalar == 0)
+for _, kind in ipairs({ "Quest", "Task", "Arch" }) do
+    assert(Minimap.blobs[kind .. "BlobRingScalar"] == 0 and Minimap.blobs[kind .. "BlobRingAlpha"] == 0,
+        kind .. " ring hidden on a square map")
+end
 assert(Minimap.blobs.QuestBlobInsideAlpha == 0.3, "quest areas are shaded by default")
 -- Blizzard sets a ring again: zero it, remember the new value.
 Minimap:SetQuestBlobRingScalar(0.8)
@@ -477,7 +486,7 @@ assert(Minimap.mask == "Interface\\Buttons\\WHITE8X8" and env.GetMinimapShape() 
 set("questAreas", false)
 assert(Minimap.blobs.QuestBlobInsideAlpha == 0 and Minimap.blobs.QuestBlobOutsideAlpha == 0)
 set("questAreas", true)
-assert(Minimap.blobs.QuestBlobInsideAlpha == 0.3 and Minimap.blobs.QuestBlobOutsideAlpha == 0.6)
+assert(Minimap.blobs.QuestBlobInsideAlpha == 1 and Minimap.blobs.QuestBlobOutsideAlpha == 1, "areas back")
 set("hideZoom", false)
 assert(Minimap.ZoomIn.parent == Minimap, "zoom buttons back")
 set("hideZoom", true)
@@ -808,7 +817,7 @@ assert(not maps.active)
 assert(Minimap.mask == "ui-hud-minimap-frame-generic-mask", "Blizzard's mask")
 assert(env.GetMinimapShape == nil, "GetMinimapShape removed")
 assert(compass.alpha == 1 and underlay.alpha == 0.5, "compass art alphas back")
-assert(Minimap.blobs.QuestBlobRingScalar == 0.8 and Minimap.blobs.ArchBlobRingScalar == 1, "rings back")
+assert(Minimap.blobs.QuestBlobRingScalar == 1 and Minimap.blobs.ArchBlobRingScalar == 1, "rings back")
 assert(Minimap.ZoomIn.parent == Minimap and diel.parent == container)
 for _, frame in ipairs({ zone, tracking, calendar, clock, compartment }) do
     assert(frame.alpha == 1 and frame.mouse == true and not frame.hidden, "faded frames back")

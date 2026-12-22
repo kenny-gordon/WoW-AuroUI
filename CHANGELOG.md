@@ -120,6 +120,8 @@ come from this file.
 
 ### Fixed
 
+- Minimap: the pale round ring around quest areas no longer shows on the
+  square map, and turning **Shade quest areas** off now works.
 - Info Panel: opening a window from the panel (Menu, Durability, Guild and
   the others) no longer breaks the action bars in the next fight, with
   frozen cooldowns, errors and blocked buttons until a reload. The
