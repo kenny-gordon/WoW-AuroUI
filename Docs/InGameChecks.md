@@ -375,9 +375,9 @@ is hidden with its class resources (combo points, runes, holy power) and the
 target frame with its auras; set a frame's type to **Both** to keep them.
 
 - [ ] Player, target, focus, pet, target of target and focus target frames
-  show (player and target 260 x 60): player and target either side of the screen
-  centre just above the action bars, pet and target of target under them,
-  focus above the target. Blizzard's frames are gone; no error appears.
+  show (player and target 260 x 60): player and target either side of the action
+  bars, their top edges level with the chat window and the top bar row; pet
+  above the player, target of target and focus above the target. Blizzard's frames are gone; no error appears.
 - [ ] The names use Blizzard's font with its soft shadow, not an outline.
   **Text style** switches to Inter with shadow, Inter outlined and Follow
   Appearance live.
