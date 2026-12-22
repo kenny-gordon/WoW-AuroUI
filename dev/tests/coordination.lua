@@ -293,7 +293,8 @@ engine.Log.persistent, env.AuroEngineLog = true, { entries = {} }
 env.SlashCmdList.AUROENGINE("probe")
 local share = env.AuroEngineShare
 assert(share and share:IsShown() and share.title:GetText() == "AuroUI probe")
-local report = share.text:GetText()
+assert(share.text == share.lines.edit and share.box:IsShown() and not share.line:IsShown(), "lines get the large box")
+local report = table.concat(share.lines.parts)
 local function reported(text) return report:find(text, 1, true) ~= nil end
 assert(reported("Client 1.16.1 build 60001, interface 16001"))
 assert(reported("[yes] hooksecurefunc") and reported("[ no] C_DamageMeter"))

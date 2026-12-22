@@ -69,7 +69,7 @@ assert(text:find("Questie", 1, true) and text:find("engine, AuroBags", 1, true))
 assert(not text:find("scale = 1.1", 1, true))
 assert(decode(code, "--settings"):find("scale = 1.1", 1, true))
 
--- The game shows the code in lines of 48 characters.
+-- Some 0.2.0-dev builds showed the code in lines of 48 characters.
 local lines = code:gsub(("."):rep(48), "%0\r\n")
 assert(lines ~= code and select(2, decode("Here:\n" .. lines .. "\nthat's it")) == nil, "a code in lines decodes")
 

@@ -600,10 +600,12 @@ end
 -- area.content is the child to fill; set its height, then call area:Update().
 
 local SCROLLBAR_WIDTH = 6
-function UI.ScrollArea(parent)
+-- child: a frame to scroll instead of a new one, such as a multi-line edit box
+-- (which sets its own height); it always leaves room for the bar.
+function UI.ScrollArea(parent, child)
     local area = CreateFrame("ScrollFrame", nil, parent)
-    local content = CreateFrame("Frame", nil, area)
-    content:SetSize(1, 1)
+    local content = child or CreateFrame("Frame", nil, area)
+    if not child then content:SetSize(1, 1) end
     area:SetScrollChild(content)
     area.content = content
     local bar = CreateFrame("Slider", nil, area)
@@ -632,7 +634,7 @@ function UI.ScrollArea(parent)
     end)
     -- The content is as wide as the area, less the bar when it shows.
     function area:Width()
-        return math.max(1, (self:GetWidth() or 1) - (bar:IsShown() and SCROLLBAR_WIDTH + 6 or 0))
+        return math.max(1, (self:GetWidth() or 1) - ((child or bar:IsShown()) and SCROLLBAR_WIDTH + 6 or 0))
     end
     function area:GetRange()
         return math.max(0, (content:GetHeight() or 0) - (self:GetHeight() or 0))
@@ -654,4 +656,92 @@ function UI.ScrollArea(parent)
     end
     area:SetScript("OnSizeChanged", function(self) self:Update() end)
     return area
+end
+
+-- The client doesn't draw a multi-line edit box that holds a lot of text (tens
+-- of thousands of characters), though the text is there. So longer text is
+-- shown in parts of about this many characters.
+UI.COPY_PART = 4000
+
+-- Splits text at line ends into parts that the client draws.
+local function splitText(text)
+    local parts, from = {}, 1
+    while #text - from + 1 > UI.COPY_PART do
+        local stop = from + UI.COPY_PART - 1
+        local line = text:sub(from, stop):match(".*()\n")
+        if line then stop = from + line - 1 end
+        -- Never inside a UTF-8 character.
+        while not line and stop > from and (text:byte(stop + 1) or 0) >= 128 and text:byte(stop + 1) < 192 do
+            stop = stop - 1
+        end
+        parts[#parts + 1] = text:sub(from, stop)
+        from = stop + 1
+    end
+    parts[#parts + 1] = text:sub(from)
+    return parts
+end
+
+-- Lines of text to read and copy: scrolls, and turns pages when the text is
+-- long. Typing puts the text back. panel.edit is the edit box.
+function UI.CopyText(parent, size)
+    local panel = CreateFrame("Frame", nil, parent)
+    local edit = CreateFrame("EditBox", nil, panel)
+    edit:SetMultiLine(true)
+    edit:SetAutoFocus(false)
+    edit:SetMaxLetters(0)
+    -- The font object brings Blizzard's text alignment; Media then sets the font.
+    if ChatFontNormal then edit:SetFontObject(ChatFontNormal) end
+    Media:SetFont(edit, size or "body")
+    Skin:Text(edit, "text")
+    -- The edit box itself is the scroll child: its height follows its text.
+    local area = UI.ScrollArea(panel, edit)
+    area:SetPoint("TOPLEFT")
+    area:SetPoint("BOTTOMRIGHT")
+    panel.edit, panel.area, panel.parts, panel.part = edit, area, { "" }, 1
+
+    local function refresh()
+        area:Update()
+        if panel.toEnd then area:Scroll(area:GetRange()) end
+    end
+    edit:SetScript("OnTextChanged", function(self, typed)
+        local text = panel.parts[panel.part]
+        if typed and self:GetText() ~= text then self:SetText(text) end
+        refresh()
+    end)
+    edit:SetScript("OnSizeChanged", refresh)
+    panel:EnableMouse(true)
+    panel:SetScript("OnMouseDown", function() edit:SetFocus() end)
+
+    panel.previous = UI.Button(panel, "Previous", 90, 22, function() panel:ShowPart(panel.part - 1) end)
+    panel.previous:SetPoint("BOTTOMLEFT")
+    panel.next = UI.Button(panel, "Next", 90, 22, function() panel:ShowPart(panel.part + 1) end)
+    panel.next:SetPoint("LEFT", panel.previous, "RIGHT", 6, 0)
+    panel.label = UI.Text(panel, "", "body", "muted")
+    panel.label:SetPoint("LEFT", panel.next, "RIGHT", 10, 0)
+
+    function panel:ShowPart(part)
+        self.part = math.max(1, math.min(#self.parts, part))
+        local paged = #self.parts > 1
+        area:SetPoint("BOTTOMRIGHT", 0, paged and 28 or 0)
+        self.previous:SetShown(paged)
+        self.next:SetShown(paged)
+        self.label:SetShown(paged)
+        self.previous:SetEnabled(self.part > 1)
+        self.next:SetEnabled(self.part < #self.parts)
+        self.label:SetText("Part " .. self.part .. " of " .. #self.parts .. ". Copy each part in turn.")
+        edit:SetText(self.parts[self.part])
+        area:Scroll(0)
+        refresh()
+        if self.selects then self:Select() end
+    end
+    -- toEnd: open at the end of the text (chat), not its start.
+    function panel:SetText(text, toEnd)
+        self.parts, self.toEnd = splitText(text or ""), toEnd and true or nil
+        self:ShowPart(toEnd and #self.parts or 1)
+    end
+    function panel:Select()
+        edit:SetFocus()
+        edit:HighlightText()
+    end
+    return panel
 end

@@ -868,6 +868,27 @@ command("export")
 Share.Export = realExport
 assert(share:IsShown() and share.text:GetText() == "It broke.", "a failed export says why in the window")
 command("import")
+-- The compact form carries everything but what the client can look up.
+local before = { chars = { ["A - R"] = { lastSeen = 5, bags = { [2589] = 20, [2592] = 1 }, bank = {}, mail = {},
+    equipped = {}, professions = { Tailoring = { skill = 5, recipes = {
+        [2963] = { recipeID = 2963, name = "Bolt; of Cloth", itemID = 2996, icon = 7, reagents = { { itemID = 2589, count = 2 } } },
+        [7418] = { recipeID = 7418, name = "Enchant Bracer", icon = 9 },
+        Named = { recipeID = "Named", name = "Named" } } } } } },
+    items = { [2589] = { "Linen Cloth", 1 } }, craftableBy = {}, recipeInfo = {}, hidden = {} }
+local after = assert(Share.Read(Share.Export(before)))
+local a = after.chars["A - R"]
+assert(a.bags[2589] == 20 and a.bags[2592] == 1 and next(a.bank) == nil and a.lastSeen == 5)
+local recipes = a.professions.Tailoring.recipes
+assert(recipes[2963].name == "Bolt; of Cloth" and recipes[2963].itemID == 2996 and recipes[2963].icon)
+assert(recipes[2963].reagents[1].itemID == 2589 and recipes[2963].reagents[1].count == 2)
+assert(recipes[7418].icon == 9 and recipes[7418].itemID == nil and recipes[7418].reagents == nil)
+assert(recipes.Named.name == "Named" and a.professions.Tailoring.known == nil)
+assert(after.craftableBy[2996]["A - R"] == "Tailoring" and before.chars["A - R"].bags[2589] == 20, "the records are untouched")
+-- Strings made before the compact form still import.
+local codec = engine.ProfileShare
+local old = assert(Share.Read(codec.Encode(codec.Serialize({ kind = "alts", format = 1, chars = before.chars,
+    items = before.items }))))
+assert(old.chars["A - R"].bags[2589] == 20 and old.items[2589][1] == "Linen Cloth")
 
 -- Off --------------------------------------------------------------------------------------------
 
