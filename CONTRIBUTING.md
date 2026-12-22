@@ -8,6 +8,10 @@ rules that keep AuroUI tidy. For how a module talks to the engine, see
 
 - **No new modules or engine features before 1.0.** Work goes into making the
   existing modules solid: bug fixes, in-game checks, tests and clearer code.
+- **Checks before features.** A module gets new features only once its
+  lines in [Docs/InGameChecks.md](Docs/InGameChecks.md) are ticked. Until
+  then it gets fixes. The extras (Navigation, Alts, Guild, Fishing, Meter)
+  get new features only after 1.0. See [Docs/Status.md](Docs/Status.md).
 - **The engine only grows.** Engine API 1 is frozen. Add to it, but never
   change or remove what is there.
 - **Every change keeps the tests green.** CI runs them on every pull request.
@@ -99,9 +103,13 @@ self-checks, add the check that would have caught it along with the fix.
    want to change and why.
 2. Keep a pull request to one subject. Match the style of the file you edit.
 3. Add or update a test for the behaviour you changed.
-4. If players can see the change, add a line to that module's list in
-   [Docs/InGameChecks.md](Docs/InGameChecks.md), so it gets checked in game,
-   and a plain line to the top section of [CHANGELOG.md](CHANGELOG.md).
+4. If players can see the change, add a check to that module's section in
+   [Docs/MoreChecks.md](Docs/MoreChecks.md), so it gets checked in game,
+   and a plain line to the top section of [CHANGELOG.md](CHANGELOG.md). A
+   check goes into [Docs/InGameChecks.md](Docs/InGameChecks.md), the
+   essential list, only when a player would notice at once if it broke.
+   Keep that list near 150 core checks: when one goes in, see if another
+   can come out.
 5. Run the tests before you push.
 
 Ticking an in-game check means you saw it work on a live Forever client.
