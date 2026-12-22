@@ -744,6 +744,44 @@ assert(Progress:Reputation() == nil, "no watched faction")
 state.watched = "Darnassus"
 local rep = Progress:Reputation()
 assert(rep.name == "Darnassus" and rep.current == 1500 and rep.max == 6000 and rep.standing == "Friendly")
+-- Renown, friendships and rewards past the top keep their progress elsewhere.
+do
+    local api = env.C_Reputation
+    local renown = { renownLevel = 4, renownReputationEarned = 700, renownLevelThreshold = 2500 }
+    local maxed, paragon = false, nil
+    env.RENOWN_LEVEL_LABEL = "Renown %d"
+    api.IsMajorFaction = function(id) return id == 69 end
+    env.C_MajorFactions = { GetMajorFactionData = function() return renown end,
+        HasMaximumRenown = function() return maxed end }
+    rep = Progress:Reputation()
+    assert(rep.current == 700 and rep.max == 2500 and rep.standing == "Renown 4" and rep.color[3] == 0.9, "renown")
+    maxed = true
+    rep = Progress:Reputation()
+    assert(rep.current == 1 and rep.max == 1, "top renown: a full bar")
+    api.IsFactionParagonForCurrentPlayer = function() return paragon ~= nil end
+    api.GetFactionParagonInfo = function() return paragon[1], 10000, 5, paragon[2] end
+    paragon = { 23000, false }
+    rep = Progress:Reputation()
+    assert(rep.current == 3000 and rep.max == 10000 and rep.standing == "Renown 4", "past the top")
+    paragon = { 23000, true }
+    assert(Progress:Reputation().current == 10000, "a reward waits: full")
+    paragon = { secret, false }
+    assert(Progress:Reputation().max == 1, "an unreadable reward falls back to renown")
+    paragon = nil
+    api.IsMajorFaction = nil
+    local friend = { friendshipFactionID = 8, standing = 5200, reactionThreshold = 4200, nextThreshold = 8400,
+        reaction = "Buddy" }
+    env.C_GossipInfo = { GetFriendshipReputation = function() return friend end }
+    rep = Progress:Reputation()
+    assert(rep.current == 1000 and rep.max == 4200 and rep.standing == "Buddy", "a friendship")
+    friend.nextThreshold = nil
+    assert(Progress:Reputation().max == 1, "best friends: a full bar")
+    friend.friendshipFactionID = 0
+    rep = Progress:Reputation()
+    assert(rep.current == 1500 and rep.max == 6000 and rep.standing == "Friendly", "an ordinary faction")
+    api.IsFactionParagonForCurrentPlayer, api.GetFactionParagonInfo = nil, nil
+    env.C_MajorFactions, env.C_GossipInfo, env.RENOWN_LEVEL_LABEL = nil, nil, nil
+end
 assert(Progress:Honor() and Progress:Honor().level == 3)
 assert(Progress:FactionFromMessage("Reputation with Stormwind increased by 1,250.") == "Stormwind")
 assert(Progress:FactionFromMessage(secret) == nil and Progress:FactionFromMessage("You died.") == nil)

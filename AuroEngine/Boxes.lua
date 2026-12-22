@@ -409,13 +409,15 @@ Boxes.selected = 1
 function Boxes:BuildSettings()
     local function current() return Boxes:Get(Boxes.selected) end
     local function field(name) return function() local box = current(); return box and box[name] end end
+    -- These change which movers show, their size or their label.
+    local moves = { enabled = true, fit = true, layouts = true, width = true, height = true, name = true }
     local function store(name)
         return function(value)
             local box = current()
             if not box then return end
             box[name] = value
             Boxes:Apply(Boxes.selected)
-            if name == "width" or name == "height" then engine.Layout:Refresh() end
+            if moves[name] then engine.Layout:Refresh() end
         end
     end
     local function off() local box = current(); return not (box and box.enabled) end

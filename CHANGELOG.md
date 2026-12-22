@@ -113,6 +113,10 @@ come from this file.
 
 - Progress bars: the reputation and honor bars showed no fill (only the
   experience bar did), on the Info Panel and above the action bars.
+- Progress bars: a faction with renown levels, a friendship or rewards past
+  the top standing shows its own progress and level, as Blizzard's bar does.
+- Boxes: turning a box on, fitting it round frames or naming it while frames
+  are unlocked updates its mover at once.
 - Nameplates: showing friendly plates and minions, stacking plates and **Keep
   plates on screen** were missing from the page on Forever.
 - Alts: items in the bank's seventh, eighth and ninth tabs were not counted.
