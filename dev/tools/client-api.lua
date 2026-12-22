@@ -138,7 +138,7 @@ local function check(sources)
             local known = list[kind][name] or (kind ~= "event" and list.lua[name]) or KNOWN[name]
             if not known then
                 problems[#problems + 1] = names[name] .. " uses the " .. (kind == "api" and "client function" or kind)
-                    .. " " .. name .. ", which Forever does not have"
+                    .. " " .. name .. ", which is not in " .. LIST
             end
         end
     end

@@ -71,6 +71,7 @@ end
 env.UnitName = function() return "Me" end
 env.GetNormalizedRealmName = function() return "Realm" end
 env.UnitClass = function() return "Mage", "MAGE" end
+env.UnitGUID = function() return state.guid end
 env.IsShiftKeyDown = function() return state.shift end
 env.C_AddOns = { IsAddOnLoaded = function() return false end }
 env.SOUNDKIT = { TELL_MESSAGE = 3081, RAID_WARNING = 8959, READY_CHECK = 8960 }
@@ -179,6 +180,12 @@ local function chatWindow(id, docked)
     rawset(frame, "AddMessage", function(self, text, r, g, b)
         table.insert(self.messages, { text, r, g, b })
     end)
+    rawset(frame, "BackFillMessage", function(self, text, r, g, b)
+        if #self.messages < self.maxLines then table.insert(self.messages, 1, { text, r, g, b }) end
+    end)
+    rawset(frame, "maxLines", 128)
+    rawset(frame, "GetMaxLines", function(self) return self.maxLines end)
+    rawset(frame, "SetMaxLines", function(self, count) rawset(self, "maxLines", count) end)
     rawset(frame, "GetNumMessages", function(self) return #self.messages end)
     rawset(frame, "GetMessageInfo", function(self, i) return unpack(self.messages[i] or {}) end)
     rawset(frame, "SetFading", function(self, value) self.fading = value end)
@@ -206,6 +213,10 @@ local function chatWindow(id, docked)
     rawset(frame, "editBox", edit)
     rawset(edit, "typedLines", {})
     rawset(edit, "AddHistoryLine", function(self, text) local lines = self.typedLines; lines[#lines + 1] = text end)
+    -- Forever's ignoreArrows="true".
+    rawset(edit, "altArrows", true)
+    rawset(edit, "GetAltArrowKeyMode", function(self) return self.altArrows end)
+    rawset(edit, "SetAltArrowKeyMode", function(self, value) rawset(self, "altArrows", value) end)
     edit.height = 32
     edit:SetFont("Fonts\\ARIALN.TTF", 14, "")
     edit:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -5, -2)
@@ -341,15 +352,23 @@ end
 -- Runs a message through the filters as Blizzard does: true hides it, else
 -- the (maybe changed) text.
 local lineID = 0
-local function deliver(event, message, author, frame, extra)
+local function deliver(event, message, author, frame, extra, guid)
     lineID = lineID + 1
-    local args = { message, author or "Someone-Realm", "", "", "", "", 0, 0, extra or "", 0, lineID }
+    local args = { message, author or "Someone-Realm", "", "", "", "", 0, 0, extra or "", 0, lineID, guid or "" }
     for _, filter in ipairs(state.filters[event] or {}) do
-        local result = { filter(frame or frame1, event, unpack(args, 1, 11)) }
+        local result = { filter(frame or frame1, event, unpack(args, 1, 12)) }
         if result[1] then return true end
-        if result[2] ~= nil then args = { unpack(result, 2, 12) } end
+        if result[2] ~= nil then args = { unpack(result, 2, 13) } end
     end
     return args[1]
+end
+-- A click on a link in a chat window, as Forever's OnHyperlinkClick and
+-- SetItemRef do it: every link raises the first event, addon links the second.
+local function click(link, button)
+    state.callbacks["ChatFrame.OnHyperlinkClick"].fn(nil, frame1, link, "text", button or "LeftButton")
+    if type(link) == "string" and link:find("^addon:") then
+        state.callbacks.SetItemRef.fn(nil, link, "text", button or "LeftButton", frame1)
+    end
 end
 local function command(text) env.SlashCmdList.AUROENGINE("chat " .. text) end
 -- A numbered channel's line; returns the channel string Blizzard would show.
@@ -512,18 +531,35 @@ local warnings = engine.Log:Count("warn")
 assert(deliver("CHAT_MSG_SAY", "raid failing") == "raid failing")
 assert(engine.Log:Count("warn") == warnings + 1, "reported")
 chat.Transform = transform
+-- What I wrote makes no sound, whichever way the client says it is mine.
+state.now = state.now + 5
+deliver("CHAT_MSG_GUILD", "raid from me", "Me-Realm")
+state.guid = "Player-1-ME"
+deliver("CHAT_MSG_GUILD", "raid from me", "Me Surname", nil, nil, "Player-1-ME")
+deliver("CHAT_MSG_WHISPER_INFORM", "raid to Bob", "Bob-Realm", nil, nil, "Player-1-BOB")
+assert(#state.sounds == 2, "no sound for my own lines")
+-- A hidden repeat makes none either.
+deliver("CHAT_MSG_CHANNEL", "WTS raid", "Loud-Realm", nil, "Trade")
+assert(#state.sounds == 3)
+state.now = state.now + 5
+assert(deliver("CHAT_MSG_CHANNEL", "WTS raid", "Loud-Realm", nil, "Trade") == true)
+assert(#state.sounds == 3, "a hidden repeat plays nothing")
 set("keywordSound", false)
 set("keywords", "")
+-- A name with a surname: the first name alone stands out too.
+env.UnitName = function() return "Me Surname" end
+assert(deliver("CHAT_MSG_PARTY", "hi me") == "hi |cff" .. accent .. "me|r")
+env.UnitName = function() return "Me" end
 
 -- CHT-03: link clicks open the copy box.
-state.callbacks.SetItemRef.fn(nil, "addon:AuroChat:url:https://example.com/a")
+click("addon:AuroChat:url:https://example.com/a")
 local box = env.AuroChatCopy
 assert(box and not box.hidden and box.edit.text == "https://example.com/a" and box.edit.highlighted, "copy the link")
 assert(box.search.hidden, "no search for a single link")
 box.edit:SetText("typed over")
 assert(box.edit.text == "https://example.com/a", "the box is for copying")
 box:Hide()
-state.callbacks.SetItemRef.fn(nil, "item:1234")
+click("item:1234")
 assert(box.hidden, "other links are Blizzard's")
 
 -- CHT-11: short channel names; CHT-12: Alt-click invite ------------------------------------------
@@ -541,16 +577,17 @@ set("shortChannels", "short")
 state.alt, state.invited = false, {}
 env.IsAltKeyDown = function() return state.alt end
 env.C_PartyInfo = { InviteUnit = function(name) state.invited[#state.invited + 1] = name end }
-state.callbacks.SetItemRef.fn(nil, "player:Bob-Realm:12:WHISPER")
+click("player:Bob-Realm:12:WHISPER")
 assert(#state.invited == 0, "a plain click is Blizzard's")
 state.alt = true
-state.callbacks.SetItemRef.fn(nil, "player:Bob-Realm:12:WHISPER")
+click("player:Bob-Realm:12:WHISPER")
 assert(state.invited[1] == "Bob-Realm", "Alt-click invites")
-state.callbacks.SetItemRef.fn(nil, "item:1234")
-state.callbacks.SetItemRef.fn(nil, secret)
+click("item:1234")
+click(secret)
+click("player:Bob-Realm:12:WHISPER", "RightButton")
 assert(#state.invited == 1, "only player links")
 set("altInvite", false)
-state.callbacks.SetItemRef.fn(nil, "player:Bob-Realm:12:WHISPER")
+click("player:Bob-Realm:12:WHISPER")
 assert(#state.invited == 1, "off")
 set("altInvite", true)
 env.C_PartyInfo = { InviteUnit = function() error("blocked") end }
@@ -565,6 +602,8 @@ assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Spam-Realm", nil, "General") ==
 assert(deliver("CHAT_MSG_CHANNEL", "WTS stuff", "Other-Realm", nil, "Trade") == "WTS stuff", "per sender")
 assert(deliver("CHAT_MSG_SAY", "hello", "Me-Realm") == "hello")
 assert(deliver("CHAT_MSG_SAY", "hello", "Me-Realm") == "hello", "my own messages always show")
+assert(deliver("CHAT_MSG_SAY", "hello", "Me Surname", nil, nil, "Player-1-ME") == "hello")
+assert(deliver("CHAT_MSG_SAY", "hello", "Me Surname", nil, nil, "Player-1-ME") == "hello", "nor with a surname")
 assert(deliver("CHAT_MSG_GUILD", "same", "Spam-Realm") == "same")
 assert(deliver("CHAT_MSG_GUILD", "same", "Spam-Realm") == "same", "guild chat is not filtered")
 state.now = state.now + 31
@@ -593,6 +632,8 @@ for i = 1, 5 do frame1:AddMessage("line " .. i, 0.5, 0.5, 0.5) end
 set("historyLines", 10)
 fire("PLAYER_LEAVING_WORLD")
 local history = chat.store.char.history
+assert(frame1.maxLines == 200 and frame3.maxLines == 200 and frame2.maxLines == 128,
+    "room for the lines to copy, but not in the combat log")
 assert(#history == 7, "the main window's lines, without Battle.net tokens: " .. #history)
 assert(history[1].text == "Before AuroChat" and history[7].text == "line 5" and history[7].r == 0.5)
 set("historyLines", 10)
@@ -602,21 +643,26 @@ fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 10 and chat.store.char.history[10].text == "more 12", "the last lines only")
 -- The next login.
 frame1.messages = {}
+frame1:AddMessage("Message of the day")
+chat.store.char.history[1].text = "|Hplayer:Bob-Realm:77:SAY:|h[Bob]|h says: more 3"
 chat.store.char.typed = { "/say old" }
+chat.store.char.historyDue = true
 fire("PLAYER_ENTERING_WORLD", true, false)
 assert(env.ChatFrame1EditBox.typedLines[1] == "/say old" and env.ChatFrame2EditBox.typedLines[1] == "/say old",
     "typed lines back in every edit box")
 assert(#chat.store.char.typed == 1, "restoring does not count as typing")
-assert(#frame1.messages == 11 and frame1.messages[1][1] == "more 3", "history added back")
+assert(#frame1.messages == 12 and frame1.messages[1][1] == "|Hplayer:Bob-Realm|h[Bob]|h says: more 3",
+    "history added back, without last session's line IDs")
+assert(frame1.messages[12][1] == "Message of the day", "above this login's own lines")
 assert(frame1.messages[11][1] == chat.HISTORY_MARKER, "then the marker")
 fire("PLAYER_ENTERING_WORLD", false, false)
-assert(#frame1.messages == 11, "once per session")
--- The self-check: the first login owed nothing; one after a session that kept
--- a history must find it (CHT-07 once saved nothing, with no error).
-assert(chat.store.char.historyDue == true)
-assert(not engine.Checks:Store()["AuroChat:history.kept"], "the first login owes nothing")
+assert(#frame1.messages == 12, "once per session")
+-- The self-check: the last session owed a history, and it was there (it once
+-- saved nothing, with no error).
+assert(chat.store.char.historyDue == true and engine.Checks:Store()["AuroChat:history.kept"].p == 1)
 -- CHT-11: sent lines kept for the Up arrow.
 local typedBox = env.ChatFrame1EditBox
+assert(typedBox.altArrows == false, "the plain Up arrow works")
 typedBox:AddHistoryLine("/say hello")
 typedBox:AddHistoryLine("/say hello")
 typedBox:AddHistoryLine("|Kq9|k secret")
@@ -627,6 +673,7 @@ for i = 1, chat.TYPED_LIMIT + 5 do typedBox:AddHistoryLine("/say " .. i) end
 assert(#chat.store.char.typed == chat.TYPED_LIMIT and chat.store.char.typed[1] == "/say 6", "the newest lines only")
 set("typedHistory", false)
 assert(#chat.store.char.typed == 0, "turning it off forgets the lines")
+assert(typedBox.altArrows == true, "and gives Blizzard's arrow keys back")
 typedBox:AddHistoryLine("/say off")
 assert(#chat.store.char.typed == 0, "nothing kept while off")
 set("typedHistory", true)
@@ -730,6 +777,8 @@ local frame4 = chatWindow(4, 1)
 table.insert(env.CHAT_FRAMES, "ChatFrame4")
 runTimers()
 assert(env.ChatFrame4Background.texture == nil and chat.panels[frame4], "a new window is dressed")
+frame4.editBox:AddHistoryLine("/say from the new window")
+assert(chat.store.char.typed[#chat.store.char.typed] == "/say from the new window", "what is typed there is kept")
 
 -- CHT-01: the main window's place (review decision 1, reversed) -----------------------------------
 
@@ -755,6 +804,14 @@ rawset(env.ChatFrame2Tab, "right", 250)
 chat:RefreshTabs()
 assert(rowAt(quickButton, env.ChatFrame1Tab, 4), "the row follows the last tab")
 rawset(env.ChatFrame2Tab, "right", 400)
+chat:RefreshTabs()
+assert(rowAt(quickButton, tab2, 4))
+-- More tabs than fit: the row follows Blizzard's overflow arrow, not a tab scrolled out of sight.
+local overflow = guarded("Button", nil, UIParent, "dock.overflowButton")
+env.GENERAL_CHAT_DOCK.overflowButton = overflow
+chat:RefreshTabs()
+assert(rowAt(quickButton, overflow, 4), "after the overflow arrow")
+overflow:Hide()
 chat:RefreshTabs()
 assert(rowAt(quickButton, tab2, 4))
 -- Blizzard anchors one again: put back next frame, its anchors kept to give back.
@@ -956,6 +1013,7 @@ assert(env.CombatLogQuickButtonFrame_CustomTexture.texture == "quick:strip")
 assert(tab1.Left.texture == "tab:Left" and plate1.hidden, "tabs given back")
 assert(env.ChatFrame1EditBoxMid.texture == "edit:Mid" and edit1.focusMid.texture == "edit:focusMid")
 assert(chat.editPlates[edit1].hidden)
+assert(edit1.altArrows == true and frame1.maxLines == 128, "the arrow keys and line limit given back")
 assert(edit1.points[1][1] == "TOPLEFT" and edit1.points[1][4] == -5 and edit1.points[1][5] == -2,
     "the edit box goes back to Blizzard's place")
 assert(edit1.font[1] == "Fonts\\ARIALN.TTF" and edit1.header.font[1] == "Fonts\\ARIALN.TTF")
@@ -981,7 +1039,7 @@ state.shift = false
 chat.store.char.history = {}
 fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 0, "no history while off")
-state.callbacks.SetItemRef.fn(nil, "addon:AuroChat:url:https://example.com")
+click("addon:AuroChat:url:https://example.com")
 assert(box.hidden, "links inert while off")
 noWrites("off again")
 assert(#state.errors == 0, state.errors[1])

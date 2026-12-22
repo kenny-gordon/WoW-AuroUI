@@ -313,6 +313,7 @@ local settings = {
           .. " sent lines after a reload or the next login, for this character.",
       apply = function()
           if not db.typedHistory and chat.store then chat.store.char.typed = {} end
+          refresh()
       end }),
     { type = "button", label = "Clear history", confirm = true,
       description = "Forgets the saved lines and what you typed; the chat on screen stays.",

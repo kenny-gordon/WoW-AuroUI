@@ -25,7 +25,8 @@ end
 
 local count, client
 problems, count, client = tool.check()
-assert(#problems == 0, "not on Forever (dev/tools/client-api.lua says how to refresh the list):\n"
+assert(#problems == 0, "misspelled, not on Forever, or defined in Blizzard's own Lua. In the last case refresh the list\n"
+    .. "with two commands (top of dev/tools/client-api.lua); a new file of ours needs git add first:\n"
     .. table.concat(problems, "\n"))
 assert(count > 300, "only " .. count .. " names were checked")
 print("AuroUI: " .. count .. " events, client functions and methods exist on Forever " .. client)
