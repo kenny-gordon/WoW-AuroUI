@@ -143,9 +143,10 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 ### M5a: Solo unit frames
 
 - [ ] Player, target, focus, pet, target of target and focus target frames
-  show (player and target 260 x 60): player and target either side of the screen
-  centre just above the action bars, pet and target of target under them,
-  focus above the target. Blizzard's frames are gone; no error appears.
+  show (player and target 260 x 60): player and target either side of the action
+  bars, their top edges level with the chat window and the top bar row; pet
+  above the player, target of target and focus above the target. Blizzard's
+  frames are gone; no error appears.
 - [ ] Health text shows missing health (for example -1.2k) and nothing at
   full health, in and out of combat. Try each **Health text** choice, and
   Custom with `[cur] / [max] ([perc]%)`, on a target in combat: numbers

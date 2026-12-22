@@ -7,7 +7,9 @@ local UnitFrame = engine.UnitFrame
 
 -- The Aurochs layout:
 -- player and target 260 x 60 beside the action bars, 42 from their sides, with
--- their aura rows below; the pet above the player and the target of target
+-- their aura rows below. Their iron edge (3 outside the frame) tops out level
+-- with the chat panel and the top of the three default bar rows (144): 81 + 60 + 3.
+-- The pet above the player and the target of target
 -- above the target, on their outer edges; the focus above the target and its
 -- own target beside it. Positions are measured from the screen bottom, so they
 -- move clear of a bottom panel. Portraits and markers sit on the outer side, as
@@ -15,22 +17,22 @@ local UnitFrame = engine.UnitFrame
 -- into the room the layout leaves; no frame moves for them.
 frames.units = {
     { unit = "player", name = "Player", width = 260, height = 60, powerHeight = 10, marker = "LEFT", portrait = "LEFT",
-      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -280, y = 68 } },
+      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -280, y = 81 } },
     { unit = "target", name = "Target", width = 260, height = 60, powerHeight = 10, marker = "RIGHT", portrait = "RIGHT",
       cast = true,
-      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 70 } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 81 } },
     { unit = "focus", name = "Focus", width = 141, height = 44, powerHeight = 7, marker = "RIGHT", portrait = "RIGHT",
       cast = true,
-      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 219.5 } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 280, y = 232.5 } },
     { unit = "pet", name = "Pet", width = 115, height = 37, powerHeight = 6, textSize = 10, marker = "LEFT",
       portrait = "LEFT",
-      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -540, y = 183 } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = -540, y = 196 } },
     { unit = "targettarget", name = "TargetTarget", label = "Target of target", width = 115, height = 37,
       powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
-      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = 540, y = 182.5 } },
+      position = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = 540, y = 195.5 } },
     { unit = "focustarget", name = "FocusTarget", label = "Focus target", width = 115, height = 37,
       powerHeight = 6, textSize = 10, marker = "RIGHT", portrait = "RIGHT",
-      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 425, y = 228 } },
+      position = { point = "BOTTOMLEFT", relPoint = "BOTTOM", x = 425, y = 241 } },
 }
 local byUnit = {}
 for _, info in ipairs(frames.units) do

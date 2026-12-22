@@ -218,12 +218,12 @@ assert(env.TargetFrameToT:GetParent() == hidden and env.FocusFrameToT:GetParent(
 -- them be; the pet and target of target above them on their outer edges.
 local function point(frame) return frame.points[1] end
 assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[2] == env.UIParent and point(player)[3] == "BOTTOM")
-assert(point(player)[4] == -280 and point(player)[5] == 68)
-assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 280 and point(target)[5] == 70)
-assert(point(pet)[1] == "BOTTOMLEFT" and point(pet)[4] == -540 and point(pet)[5] == 183)
+assert(point(player)[4] == -280 and point(player)[5] == 81)
+assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 280 and point(target)[5] == 81)
+assert(point(pet)[1] == "BOTTOMLEFT" and point(pet)[4] == -540 and point(pet)[5] == 196)
 assert(point(tot)[1] == "BOTTOMRIGHT" and point(tot)[4] == 540 and point(focusTarget)[4] == 425)
 engine.Layout:SetBottomStack("Test", 200)
-assert(point(player)[5] == 68 and point(target)[5] == 70, "beside the stack, not on it")
+assert(point(player)[5] == 81 and point(target)[5] == 81, "beside the stack, not on it")
 engine.Layout:SetBottomStack("Test", nil)
 
 -- Blizzard Classic and Modern: the unit frames take Blizzard's spots at the
@@ -284,7 +284,7 @@ assert(widthSetting.disabled() == true and widthSetting.disabledReason():find("A
 assert(profile().units.player.width == 260)
 assert(settingFor("units.player.healthFormat").disabled == nil, "text formats stay the player's")
 assert(engine.Layout:ApplyLayout("aurochs"))
-assert(point(player)[4] == -280 and point(player)[5] == 68 and point(target)[4] == 280 and point(pet)[4] == -540)
+assert(point(player)[4] == -280 and point(player)[5] == 81 and point(target)[4] == 280 and point(pet)[4] == -540)
 -- Aurochs restores the player's sizes.
 assert(not widthSetting.disabled())
 assert(player.width == 260 and player.height == 60 and focus.width == 141 and pet.width == 115 and tot.height == 37)
@@ -705,7 +705,7 @@ for _, frame in ipairs(created) do
 end
 local mover = movers.player
 assert(mover and not mover.hidden and mover.width == 220 and mover.height == 60)
-assert(point(mover)[1] == "BOTTOMRIGHT" and point(mover)[5] == 68)
+assert(point(mover)[1] == "BOTTOMRIGHT" and point(mover)[5] == 81)
 mover.scripts.OnDragStart(mover)
 mover.centerX, mover.centerY = 300, 250
 mover.scripts.OnDragStop(mover)
@@ -718,7 +718,7 @@ assert(positions.player.y == 30 and point(player)[5] == 30)
 local ok, failure = engine.Layout:SetOffset(engine.Layout:GetEntry("AuroFrames:player"), "y", 700)
 assert(not ok and failure:find("Enter a number from %-30 to 570"), failure)
 env.SlashCmdList.AUROENGINE("frames reset")
-assert(positions.player.x == -280 and positions.player.y == 68 and point(player)[5] == 68)
+assert(positions.player.x == -280 and positions.player.y == 81 and point(player)[5] == 81)
 set("units.focus.display", "blizzard")
 assert(movers.focus.hidden, "no mover for a Blizzard frame")
 set("units.focus.display", "auro")
