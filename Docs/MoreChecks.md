@@ -894,8 +894,9 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   the size after a loading screen and a cutscene.
 - [ ] Quest areas off: the shaded areas go; markers stay. On again: they
   come back (check again: the setting was fixed on 2026-12-23).
-- [ ] Stand in a quest area with the square map: no pale round ring, and the
-  area is still shaded.
+- [ ] Walk into a quest's area with the square map: a pale square ring shows
+  just inside the map's edge, under the pins, and goes when you leave. No
+  round ring, and the area is still shaded. **Quest area ring** off: no ring.
 - [x] `/auro maps disable`: Blizzard's round minimap, compass, zoom
   buttons, zone button, tracking, calendar, clock, mail, day/night badge,
   compartment and every collected button come back without a reload, at

@@ -55,6 +55,12 @@ env.hooksecurefunc = function(object, method, hook)
         return unpack(result)
     end)
 end
+state.quests, state.inside = {}, {}
+env.C_QuestLog = {
+    GetNumQuestLogEntries = function() return #state.quests end,
+    GetInfo = function(index) return state.quests[index] end,
+}
+env.C_Minimap = { IsInsideQuestBlob = function(id) return state.inside[id] == true end }
 env.UnitClass = function() return "Mage", "MAGE" end
 env.UnitName = function(unit) return unit == "party1" and "Pal" or "Me" end
 env.UnitIsUnit = function(a, b) return a == b end
@@ -355,6 +361,35 @@ assert(Minimap.blobs.QuestBlobInsideAlpha == 0.3, "quest areas are shaded by def
 -- Blizzard sets a ring again: zero it, remember the new value.
 Minimap:SetQuestBlobRingScalar(0.8)
 assert(Minimap.blobs.QuestBlobRingScalar == 0 and maps.native.rings.QuestBlobRingScalar == 0.8)
+-- The square ring shows while the player stands in a quest's area.
+assert(not maps.questRing, "no ring outside quest areas")
+state.quests = { { isHeader = true, questID = 0 }, { questID = 11 }, { questID = 12 } }
+state.inside[12] = true
+fire("PLAYER_INSIDE_QUEST_BLOB_STATE_CHANGED", 12, true)
+runTimers()
+assert(maps.questRing and not maps.questRing.hidden and maps.questRing.parent == Minimap, "in a quest area")
+set("questRing", false)
+assert(maps.questRing.hidden, "ring setting off")
+set("questRing", true)
+assert(not maps.questRing.hidden)
+set("square", false)
+assert(maps.questRing.hidden, "the round map has Blizzard's ring")
+set("square", true)
+assert(not maps.questRing.hidden)
+-- The quest leaves the log without the area event.
+state.quests[3] = nil
+fire("QUEST_LOG_UPDATE")
+runTimers()
+assert(maps.questRing.hidden, "quest gone, ring gone")
+state.quests[3], state.inside[12] = { questID = 12 }, nil
+fire("PLAYER_INSIDE_QUEST_BLOB_STATE_CHANGED", 12, false)
+runTimers()
+assert(maps.questRing.hidden, "left the area")
+state.inside[12] = true
+fire("PLAYER_ENTERING_WORLD")
+runTimers()
+assert(not maps.questRing.hidden, "logged in inside an area")
+Minimap:SetQuestBlobRingScalar(0.8)
 -- Compass art and the border.
 assert(compass.alpha == 0 and underlay.alpha == 0, "compass art is alpha 0")
 assert(maps.border and not maps.border.hidden, "the 1px border")
@@ -836,6 +871,7 @@ assert(cluster.clamped == true, "clamping back")
 assert(Layout:GetShared("minimapLeft") == nil)
 assert(mailPoint()[2] == indicator, "mail back")
 assert(bagButton.parent == Minimap and late.parent == Minimap and newButton.parent == Minimap, "buttons back")
+assert(maps.questRing.hidden, "the ring goes with AuroMaps")
 assert(maps.zone.hidden and maps.border.hidden and maps.toggle.hidden)
 noWrites("off")
 assert(engine:SetModuleEnabled("AuroMaps", true))

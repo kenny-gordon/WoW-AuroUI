@@ -24,7 +24,8 @@ engine.UsedAPIs = {
         "C_Timer.After",
     },
     AuroMaps = {
-        "C_AddOns.IsAddOnLoaded", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_PvP.GetZonePVPInfo",
+        "C_AddOns.IsAddOnLoaded", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition",
+        "C_Minimap.IsInsideQuestBlob", "C_PvP.GetZonePVPInfo", "C_QuestLog.GetInfo",
     },
     AuroPanel = {
         "C_Container.GetContainerNumFreeSlots", "C_Container.GetContainerNumSlots",
