@@ -4,6 +4,8 @@
 --   * it writes no globals except the saved variables and slash names it owns;
 --   * module code reads restricted values through AuroEngine.IsSecret, never
 --     issecretvalue or AuroClient directly, so one helper decides for all;
+--   * only UI.CopyText (AuroEngine/Widgets.lua) makes a multi-line edit box: the
+--     client leaves one with a lot of text blank, so it splits long text;
 --   * a TODO, FIXME or XXX names a tracked issue (#123), so notes do not pile up.
 -- Every tracked text file is also checked for names of other UI suites'
 -- addons: AuroUI stands on its own and its files name no predecessor.
@@ -521,6 +523,10 @@ for _, addon in ipairs(ADDONS) do
                     problems[#problems + 1] = path .. ":" .. number .. " has a " .. marker
                         .. " without a tracked issue (#123)"
                 end
+            end
+            if code:find("SetMultiLine(true)", 1, true) and not path:find("AuroEngine[\\/]Widgets%.lua$") then
+                problems[#problems + 1] = path .. ":" .. number
+                    .. " makes a multi-line edit box; use AuroEngine.UI.CopyText, which splits long text"
             end
             if addon ~= "AuroEngine"
                 and (code:find("issecretvalue", 1, true) or code:find("AuroClient", 1, true)) then

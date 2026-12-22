@@ -381,16 +381,21 @@ local function createShare()
     return frame
 end
 
--- A moment after an export opens: the text is there and has room to be seen.
--- A window with nothing to copy raises no error, so this is what notices.
-local function checkShown(text, expected)
+-- A moment after an export opens: the box holds the whole text, has room for it
+-- and isn't one the client is known to leave blank. The client can't tell an
+-- addon whether text was drawn, so a pass does not prove the player saw it.
+local function checkFilled(text, expected)
     if not (share:IsShown() and share.text == text and share.expected == expected) then return end
     local width = engine.SafeNumber(text:GetWidth(), 0)
     local height = engine.SafeNumber(text:GetHeight(), 0)
     local got = #(text:GetText() or "")
-    engine:Verify("AuroEngine", "share.shown",
-        expected ~= "" and got == #expected and width >= 50 and height >= 5 and text:IsVisible() == true,
-        string.format("The copy window holds %d of %d characters in a box %d by %d.", got, #expected, width, height))
+    local tooLong = text ~= share.line and #expected > UI.COPY_PART
+    -- The check's old name claimed more than it proved; its passes go.
+    if engine.Checks then engine.Checks:Store()["AuroEngine:share.shown"] = nil end
+    engine:Verify("AuroEngine", "share.filled",
+        expected ~= "" and got == #expected and width >= 50 and height >= 5 and text:IsVisible() == true and not tooLong,
+        string.format("The copy window holds %d of %d characters in a box %d by %d%s.", got, #expected, width, height,
+            tooLong and ", more than the client draws in a multi-line box" or ""))
 end
 
 -- Shows text to copy (mode "export") or a box to paste into (mode "import").
@@ -449,7 +454,7 @@ function UI.ShowShare(mode, options)
         share.expected = large and share.lines.parts[1] or text
         if engine.Verify and C_Timer and C_Timer.After then
             local box, expected = share.text, share.expected
-            C_Timer.After(0.1, function() engine:Protect("AuroEngine", "share.check", checkShown, box, expected) end)
+            C_Timer.After(0.1, function() engine:Protect("AuroEngine", "share.check", checkFilled, box, expected) end)
         end
     end
     return share

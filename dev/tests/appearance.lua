@@ -339,20 +339,31 @@ share.line.text = "typed over"
 share.line:GetScript("OnTextChanged")(share.line, true)
 assert(share.line:GetText() == exported, "typing puts the code back")
 -- A moment later the window checks itself: the text is there and has room.
--- With no room (what players saw as "no code"), that is a failure on record.
+-- Passes under the check's old name, which claimed the text was seen, go.
+engine.Checks:Store()["AuroEngine:share.shown"] = { p = 3, f = 0 }
 local function runShareCheck()
     local due = state.timers
     state.timers = {}
     for _, fn in ipairs(due) do fn() end
-    return engine.Checks:Store()["AuroEngine:share.shown"]
+    return engine.Checks:Store()["AuroEngine:share.filled"]
 end
 assert(runShareCheck().p == 1 and runShareCheck().f == 0)
+assert(engine.Checks:Store()["AuroEngine:share.shown"] == nil)
 local textWidth = share.text.width
 share.text.width = 0
 engine:ShowProfileExport()
 local unseen = runShareCheck()
 assert(unseen.f == 1 and unseen.l == "f" and unseen.d:find("in a box 0 by", 1, true), unseen.d)
 share.text.width = textWidth
+-- A multi-line box holding more than the client draws is a failure, though
+-- the text is there.
+local part = engine.UI.COPY_PART
+engine.UI.COPY_PART = 1e6
+engine.UI.ShowShare("export", { text = ("a line\n"):rep(2000) })
+engine.UI.COPY_PART = part
+unseen = runShareCheck()
+assert(unseen.f == 2 and unseen.d:find("more than the client draws", 1, true), unseen.d)
+engine:ShowProfileExport()
 assert(engine:ReadProfileString(shown), "the shown lines import as they are")
 share.action:Click()
 assert(not share:IsShown())
