@@ -1713,7 +1713,7 @@ Take a 1920x1080 screenshot of Blizzard's Modern (AuroUI off) and one of
   `/auro layout aurochs` puts the panel back on the bottom with its progress bar.
 - [ ] Chat: the window is at x 35 to 335, y 760 to 960 (300 x 170; Classic
   300 x 120), clear of bar 2, the stance row and Modern's player frame. The voice and chat menu buttons are shown in Blizzard's column
-  at x about 15. Aurochs puts the window back at 380 x 80 with the buttons in
+  at x about 15. Aurochs puts the window back at 380 x 92 with the buttons in
   the tab row.
 - [ ] Meter: AuroMeter is at the top left (x 5 to 385, y 5 down) in Modern.
   In Classic it sits at the left edge under the party, clear of the player

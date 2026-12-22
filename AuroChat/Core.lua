@@ -30,7 +30,7 @@ local CHOICES = { buttons = chat.BUTTON_MODES, fontFlags = FONT_FLAGS, shortChan
 
 local defaults = {
     -- The main window's place and size (Aurochs).
-    managePosition = true, position = copyPosition(chat.DEFAULT_POSITION), width = 380, height = 80,
+    managePosition = true, position = copyPosition(chat.DEFAULT_POSITION), width = 380, height = 92,
     -- The look.
     backgroundAlpha = 0.6, padding = 4, flatTabs = true, flatEditBox = true, editBoxTop = false,
     editBoxArea = true, sharedFont = true, fontFlags = "", buttons = "mouseover", tabFontSize = 11,
@@ -337,7 +337,7 @@ local settings = {
       max = LIMITS.width[2], step = 10, description = "The main chat window's width. Blizzard's resize handle "
           .. "sets it too." }, "managePosition", "Turn on Place the chat window first."),
     needsEntry({ type = "range", key = "height", label = "Chat window height", min = LIMITS.height[1],
-      max = LIMITS.height[2], step = 10, description = "The main chat window's height, without the tabs and "
+      max = LIMITS.height[2], step = 2, description = "The main chat window's height, without the tabs and "
           .. "the edit box." }, "managePosition", "Turn on Place the chat window first."),
     { type = "button", label = "Reset position and size", confirm = true,
       description = "The main chat window goes back to its default place and size. Also /auro chat reset.",

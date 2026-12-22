@@ -6,7 +6,7 @@ local engine = AuroEngine
 local UnitFrame = engine.UnitFrame
 
 -- The Aurochs layout:
--- player and target 260 x 60 beside the action bars, 42 from their sides, with
+-- player and target 260 x 60 beside the action bars, 18 from their sides, with
 -- their aura rows below. Their iron edge (3 outside the frame) tops out level
 -- with the chat panel and the top of the three default bar rows (144): 81 + 60 + 3.
 -- The pet above the player's outer edge. Above the target, two columns: the
