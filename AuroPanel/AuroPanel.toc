@@ -9,6 +9,7 @@
 
 Readouts.lua
 Menus.lua
+Alerts.lua
 Feeds.lua
 Strips.lua
 Bar.lua

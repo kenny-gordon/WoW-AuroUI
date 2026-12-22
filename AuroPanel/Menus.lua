@@ -97,6 +97,14 @@ local function inMicroMenu(button)
     return button:GetParent() ~= nil and button:IsShown() == true
 end
 
+function panel.IsMicroButton(frame)
+    if type(frame) ~= "table" then return false end
+    for _, info in ipairs(MICRO) do
+        if rawget(_G, info[1]) == frame then return true end
+    end
+    return false
+end
+
 local function microIcon(button)
     for _, key in ipairs({ "Icon", "icon", "iconTexture" }) do
         local region = rawget(button, key)
@@ -112,7 +120,8 @@ function panel.MicroEntries()
     for _, info in ipairs(MICRO) do
         local button = rawget(_G, info[1])
         if inMicroMenu(button) then
-            list[#list + 1] = { text = info[2], name = info[2], micro = button, icon = microIcon(button) }
+            list[#list + 1] = { text = info[2], name = info[2], micro = button, icon = microIcon(button),
+                              alert = panel.AlertFor(button) }
         end
     end
     return list
@@ -224,7 +233,7 @@ local function layout()
         local button, entry = row(i), entries[i]
         button.entry = entry
         button.text:SetText(entry and entry.text or EMPTY[menu.kind])
-        Skin:Text(button.text, entry and "text" or "muted")
+        Skin:Text(button.text, entry and (entry.alert and "warning" or "text") or "muted")
         button.icon:SetTexture(nil)
         if entry and type(entry.atlas) == "string" and entry.atlas ~= "" and button.icon.SetAtlas then
             pcall(button.icon.SetAtlas, button.icon, entry.atlas)
@@ -273,6 +282,11 @@ function panel:RefreshAddons()
     if menu and menu:IsShown() and menu.kind == "addons" then layout() end
 end
 
+function panel:RefreshMicroMenu()
+    self:Refresh("menu")
+    if menu and menu:IsShown() and menu.kind == "micro" then layout() end
+end
+
 -- Readouts --------------------------------------------------------------------------------------
 
 local function addonsTooltip(add)
@@ -293,8 +307,22 @@ table.insert(panel.readouts, {
     rightClick = function(widget) panel:ToggleMenu("addons", widget) end,
 })
 
+-- "Open", or the window Blizzard has a reminder about (Alerts.lua).
+local function menuValue()
+    for _, entry in ipairs(panel.MicroEntries()) do
+        if entry.alert then return entry.text, panel.YELLOW end
+    end
+    return "Open"
+end
+
+local function menuTooltip(add)
+    local alerts = panel.Alerts()
+    if #alerts == 0 then add("Nothing needs your attention.", nil, panel.GREY) end
+    for _, alert in ipairs(alerts) do add(alert.text, nil, panel.YELLOW) end
+end
+
 table.insert(panel.readouts, {
-    id = "menu", label = "Menu", get = function() return "Open" end,
+    id = "menu", label = "Menu", get = menuValue, tooltip = menuTooltip,
     -- "Micro menu and bags in the panel" (Aurochs) turns this readout on.
     requested = function() return panel:MenusInPanel() end,
     requestedReason = function() return "Shown because Micro menu and bags in the panel is on." end,

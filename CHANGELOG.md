@@ -127,6 +127,10 @@ come from this file.
   frozen cooldowns, errors and blocked buttons until a reload. The
   minimap's zone text and calendar icon, and Quick Keybind, open safely too.
   `/auro bars bind` now shows the page with the Keybinds button to click.
+- Info Panel: Blizzard's reminders for a menu button ("You have unspent
+  Talent points.") no longer float over nothing while the panel holds the
+  micro menu. The Menu readout names the window in yellow instead, its tooltip gives
+  the reminder and the window's row is colored.
 - Progress bars: the reputation and honor bars showed no fill (only the
   experience bar did), on the Info Panel and above the action bars.
 - Progress bars: a faction with renown levels, a friendship or rewards past

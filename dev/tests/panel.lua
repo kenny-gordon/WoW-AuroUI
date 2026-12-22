@@ -253,7 +253,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Readouts", "Menus", "Feeds", "Strips", "Bar", "Core" }) do
+for _, file in ipairs({ "Readouts", "Menus", "Alerts", "Feeds", "Strips", "Bar", "Core" }) do
     load("AuroPanel/" .. file .. ".lua", "AuroPanel", panel)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -610,6 +610,55 @@ set("menusInPanel", false)
 assert(not shown("menu"))
 noWrites("menu")
 set("menusInPanel", true)
+
+-- Blizzard's popups at a hidden micro button move to the Menu readout.
+local talents = guarded("TalentMicroButton", "Button")
+local active = {}
+rawset(env, "HelpTip", { framePool = { EnumerateActive = function() return pairs(active) end } })
+local function mouse(frame) rawset(frame, "EnableMouse", function(self, on) rawset(self, "mouse", on) end) end
+local function popup(region, words)
+    local tip = client.widget("Frame", nil, UIParent)
+    tip.CloseButton, tip.OkayButton = client.widget("Button", nil, tip), false
+    mouse(tip)
+    mouse(tip.CloseButton)
+    tip.info, tip.relativeRegion = { text = words }, region
+    tip:SetScript("OnHide", function(self) self.info = nil; active[self] = nil end)
+    return tip
+end
+env.HelpTip.Show = function(_, tip) active[tip] = true end
+panel:HookAlerts()
+local tipOne, other = popup(talents, "You have unspent Talent points."), popup(UIParent, "Something else.")
+env.HelpTip:Show(other)
+env.HelpTip:Show(tipOne)
+assert(tipOne.alpha ~= 0 and text("menu") == "Menu: Open", "left alone while its button is in sight")
+talents:Hide()
+assert(tipOne.alpha == 0 and tipOne.mouse == false and tipOne.CloseButton.mouse == false, "no popup over nothing")
+assert(tipOne.info and not tipOne.hidden, "still open for Blizzard")
+assert(other.alpha ~= 0, "other popups are not touched")
+-- The button itself stays shown: Action Bars hides the frame around it.
+rawset(talents, "hidden", false)
+local holder = client.widget("Frame", nil, UIParent)
+holder:Hide()
+talents:SetParent(holder)
+panel:ScanAlerts()
+panel:RefreshMicroMenu()
+assert(tipOne.alpha == 0 and text("menu") == "Menu: Talents", text("menu"))
+click("menu")
+local talentRow
+for _, row in ipairs(menu.rows) do
+    if not row.hidden and row.text:GetText() == "Talents" then talentRow = row end
+end
+assert(talentRow and talentRow.entry.alert == "You have unspent Talent points.")
+click("menu")
+set("menusInPanel", false)
+assert(tipOne.alpha == 1 and tipOne.mouse == true, "the popup comes back with the micro menu")
+set("menusInPanel", true)
+assert(tipOne.alpha == 0 and text("menu") == "Menu: Talents")
+tipOne:Hide()
+assert(tipOne.alpha == 1 and tipOne.CloseButton.mouse == true, "given back for its next use")
+assert(text("menu") == "Menu: Open" and #panel.Alerts() == 0)
+rawset(talents, "GetParent", function() return nil end)
+noWrites("alerts")
 
 -- Feeds: a LibDataBroker data source and launcher.
 local ldb = env.LibStub("LibDataBroker-1.1")
