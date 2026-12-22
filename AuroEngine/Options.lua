@@ -449,6 +449,7 @@ local function overviewGroups(modules)
 end
 
 local function refreshOverview()
+    window.fitSplash()
     local ready = engine.ace ~= nil
     window.profile:SetText(ready and ("Profile: " .. engine.profileName) or "Settings unavailable")
     local pending = ready and engine.pendingProfile
@@ -588,13 +589,44 @@ local function restorePosition(frame)
     end
 end
 
--- The splash's wordmark height, and its lines under the welcome.
-local LANDING_LOGO = 128
+-- The splash's wordmark: its height and the gap above it, each with the least
+-- a short window shrinks it to.
+local LANDING_LOGO, LANDING_LOGO_MIN = 128, 64
+local LANDING_TOP, LANDING_TOP_MIN = 36, 8
+-- Everything under the wordmark but the text itself: the gaps, the buttons, and the profile and pending lines.
+local LANDING_REST = 14 + 10 + 19 + 4 + 22 + 24 + 14 + 14 + 6 + 14
 local LANDING_TEXT = "A set of modules that each restyle one part of the interface. Choose the ones you want, "
-    .. "or pick a page on the left.\nWhy Auro? AuroUI is named for the aurochs, the great wild ox in its art."
+    .. "or pick a page on the left."
+local LANDING_WHY = "AuroUI takes its name and crest from the aurochs (Bos primigenius), the massive, untamed wild ox "
+    .. "that stood for ages as the primal ancestor of modern cattle.\n\n"
+    .. "For us, it's also a tribute to the Tauren - Azeroth's purest, most steadfast souls, rooted in tradition, "
+    .. "endurance, and harmony rather than fleeting spectacle. Like the great beast on our shield, AuroUI strips "
+    .. "away bloated clutter to give you a clean, unyielding foundation you can set once and carry for life."
 
--- The splash: AuroUI's wordmark, a welcome, what AuroUI is and where its
--- name comes from, then the way on (modules, all on, profiles), centred.
+local function landingText(splash, text, role)
+    local label = UI.Text(splash, text, "body", role)
+    label:SetWidth(460)
+    label:SetJustifyH("CENTER")
+    label:SetWordWrap(true)
+    label:SetSpacing(4)
+    return label
+end
+
+-- Gives the wordmark the room the text leaves, so the buttons and the profile
+-- line stay above the footer in a short window.
+local function fitSplash(frame)
+    local room = frame.splash:GetHeight() - LANDING_REST
+    for _, label in ipairs({ frame.landingTitle, frame.landingText, frame.landingWhyTitle, frame.landingWhy }) do
+        room = room - label:GetStringHeight()
+    end
+    local top = math.max(LANDING_TOP_MIN, math.min(LANDING_TOP, room - LANDING_LOGO))
+    local height = math.max(LANDING_LOGO_MIN, math.min(LANDING_LOGO, room - top))
+    frame.landingLogo:SetSize(height * engine.Theme.WORDMARK_WIDTH / 128, height)
+    frame.landingLogo:SetPoint("TOP", 0, -top)
+end
+
+-- The splash: AuroUI's wordmark, a welcome, what AuroUI is, "Why Auro?" (the
+-- story of the name), then the way on (modules, all on, profiles), centred.
 local function createSplash(frame, overview)
     local splash = CreateFrame("Frame", nil, overview)
     splash:SetAllPoints(overview)
@@ -602,17 +634,15 @@ local function createSplash(frame, overview)
     frame.landingLogo = splash:CreateTexture(nil, "ARTWORK")
     frame.landingLogo:SetTexture(Theme.WORDMARK)
     frame.landingLogo:SetTexCoord(0, Theme.WORDMARK_WIDTH / 512, 0, 1)
-    frame.landingLogo:SetSize(LANDING_LOGO * Theme.WORDMARK_WIDTH / 128, LANDING_LOGO)
-    frame.landingLogo:SetPoint("TOP", 0, -36)
     local title = UI.Text(splash, "Welcome", "title", "accent")
     title:SetPoint("TOP", frame.landingLogo, "BOTTOM", 0, -14)
     frame.landingTitle = title
-    frame.landingText = UI.Text(splash, LANDING_TEXT, "body")
+    frame.landingText = landingText(splash, LANDING_TEXT)
     frame.landingText:SetPoint("TOP", title, "BOTTOM", 0, -10)
-    frame.landingText:SetWidth(460)
-    frame.landingText:SetJustifyH("CENTER")
-    frame.landingText:SetWordWrap(true)
-    frame.landingText:SetSpacing(4)
+    frame.landingWhyTitle = landingText(splash, "Why Auro?", "accent")
+    frame.landingWhyTitle:SetPoint("TOP", frame.landingText, "BOTTOM", 0, -19)
+    frame.landingWhy = landingText(splash, LANDING_WHY)
+    frame.landingWhy:SetPoint("TOP", frame.landingWhyTitle, "BOTTOM", 0, -4)
     -- The way on: the module list, the whole suite on in one click, and the
     -- Profiles page (new, copy, delete, share).
     frame.allOn = UI.Button(splash, "Turn all on", 120, 24, function()
@@ -620,7 +650,7 @@ local function createSplash(frame, overview)
         engine:SetOptionsStatus(changed == 0 and "Every module is already on."
             or ("Turned on " .. changed .. " module(s)."))
     end)
-    frame.allOn:SetPoint("TOP", frame.landingText, "BOTTOM", 0, -22)
+    frame.allOn:SetPoint("TOP", frame.landingWhy, "BOTTOM", 0, -22)
     frame.chooseModules = UI.Button(splash, "Choose modules", 130, 24, function() engine:ShowModuleList() end)
     frame.chooseModules:SetPoint("RIGHT", frame.allOn, "LEFT", -8, 0)
     frame.manageProfiles = UI.Button(splash, "Manage profiles", 130, 24, function()
@@ -633,6 +663,9 @@ local function createSplash(frame, overview)
     frame.pending = UI.Text(splash, "", "body", "muted")
     frame.pending:SetPoint("TOP", frame.profile, "BOTTOM", 0, -6)
     frame.splash = splash
+    frame.fitSplash = function() fitSplash(frame) end
+    splash:SetScript("OnSizeChanged", frame.fitSplash)
+    frame.fitSplash()
 end
 
 -- The module list, its own page under Overview.

@@ -212,9 +212,11 @@ New libraries and textures: **restart the game client**.
 
 - [ ] `/auro` and the minimap button open on the Overview, AuroUI's splash,
   even if another page was open last time: the AuroUI wordmark large and
-  centred (no dark box round it), "Welcome", a line on the name, and
-  Choose modules, Turn all on and Manage profiles with the profile under
+  centred (no dark box round it), "Welcome", a gold "Why Auro?" over the
+  story of the name, and Choose modules, Turn all on and Manage profiles with the profile under
   them. Choose modules and Setup > Modules open the module list.
+  With the window at its smallest the wordmark shrinks and the profile line
+  stays above the footer.
 - [ ] The gold square bull badge shows on the minimap button, in the addon
   compartment, the addon list and the settings title bar, sharp and with no
   magenta fringe; the welcome window shows the framed bull portrait.
