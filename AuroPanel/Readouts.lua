@@ -3,7 +3,8 @@
 --
 -- A readout: id, label, desc, get() -> text[, color], tooltip(add),
 -- events, periodic (refreshed once a second), supported(), hint,
--- click(widget, button), rightClick, onEnter, bare (no label).
+-- click(widget, button), rightClick, onEnter, bare (no label), opens
+-- (Blizzard's button to click per mouse button, for its windows: Opener.lua).
 -- A readout that fails shows "Unavailable" and reports once (Bar.lua).
 local _, panel = ...
 local engine = AuroEngine
@@ -44,29 +45,6 @@ local function has(...)
     return true
 end
 panel.Has = has
-
--- A click that opens one of Blizzard's windows: the first toggle that exists.
--- Not in combat: an addon opening Blizzard's panels then can taint their
--- layout. ElvUI's data texts refuse the same windows; the
--- player's own key bindings still open them.
-local function toggle(...)
-    local names = { ... }
-    return function()
-        if InCombatLockdown() then return say("open that window after combat, or use its key binding.") end
-        for _, entry in ipairs(names) do
-            local name, arg = entry, nil
-            if type(entry) == "table" then name, arg = entry[1], entry[2] end
-            local fn = _G[name]
-            if type(fn) == "function" then
-                local ok, failure = pcall(fn, arg)
-                if ok then return end
-                return say(name .. " failed: " .. SafeString(failure, "restricted error"))
-            end
-        end
-        say("that window is not available on this client.")
-    end
-end
-panel.Toggle = toggle
 
 -- A bag module's own toggle when one is on (AuroBags publishes bagToggle),
 -- else Blizzard's.
@@ -501,7 +479,8 @@ panel.readouts = {
     { id = "location", label = "Zone", get = location, tooltip = locationTooltip,
       events = { "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" },
       supported = function() return has("GetMinimapZoneText") or has("GetZoneText") end,
-      desc = "The zone, colored by PvP status.", hint = "Click: world map", click = toggle("ToggleWorldMap") },
+      desc = "The zone, colored by PvP status.", hint = "Click: world map",
+      opens = { LeftButton = "MinimapCluster.ZoneTextButton" } },
     { id = "xp", label = "XP", get = experience, tooltip = experienceTooltip,
       events = { "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION" },
       supported = function() return has("UnitXP", "UnitXPMax") end,
@@ -509,12 +488,13 @@ panel.readouts = {
     { id = "friends", label = "Friends", get = friends, tooltip = friendsTooltip,
       events = { "FRIENDLIST_UPDATE", "BN_FRIEND_ACCOUNT_ONLINE", "BN_FRIEND_ACCOUNT_OFFLINE", "BN_FRIEND_INFO_CHANGED" },
       supported = function() return has("C_FriendList.GetNumOnlineFriends", "C_FriendList.GetNumFriends") end,
-      desc = "Friends online.", hint = "Click: friends list", click = toggle({ "ToggleFriendsFrame", 1 }) },
+      desc = "Friends online.", hint = "Click: friends list",
+      opens = { LeftButton = "QuickJoinToastButton" } },
     { id = "guild", label = "Guild", get = guild, tooltip = guildTooltip, onEnter = requestGuild,
       events = { "GUILD_ROSTER_UPDATE", "GUILD_MOTD", "PLAYER_GUILD_UPDATE" },
       supported = function() return has("IsInGuild", "GetNumGuildMembers", "GetGuildRosterInfo") end,
       desc = "Guild members online.", hint = "Click: guild window",
-      click = toggle("ToggleGuildFrame", { "ToggleFriendsFrame", 3 }) },
+      opens = { LeftButton = "GuildMicroButton" } },
     { id = "gold", label = "Gold", get = money, tooltip = moneyTooltip, events = { "PLAYER_MONEY" },
       supported = function() return has("GetMoney") end,
       desc = "Money on this character, this session's change and your other characters' gold." },
@@ -528,12 +508,12 @@ panel.readouts = {
       events = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" },
       supported = function() return has("GetInventoryItemDurability") end,
       desc = "The lowest durability among equipped items.", hint = "Click: character window",
-      click = toggle({ "ToggleCharacter", "PaperDollFrame" }) },
+      opens = { LeftButton = "CharacterMicroButton" } },
     { id = "ammo", label = "Ammo", get = ammo, tooltip = ammoTooltip,
       events = { "UNIT_INVENTORY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED" },
       supported = function() return has("GetInventoryItemCount") and (playerClass() == "HUNTER" or ammoEquipped()) end,
       desc = "Arrows or bullets in the ammo slot. For hunters, or whenever ammo is equipped.",
-      hint = "Click: character window", click = toggle({ "ToggleCharacter", "PaperDollFrame" }) },
+      hint = "Click: character window", opens = { LeftButton = "CharacterMicroButton" } },
     { id = "shards", label = "Soul shards", get = shards,
       tooltip = function(add) add("Soul shards in bags", tostring(shardCount())) end, events = { "BAG_UPDATE_DELAYED" },
       supported = function() return playerClass() == "WARLOCK" and has("C_Item.GetItemCount") end,
@@ -543,5 +523,5 @@ panel.readouts = {
       desc = "Frame rate and world latency.", hint = "Click: free addon memory", click = collect },
     { id = "clock", label = "Time", get = clock, tooltip = clockTooltip, periodic = true,
       desc = "Local or realm time.", hint = "Click: calendar. Right-click: stopwatch and alarm",
-      click = toggle("ToggleCalendar"), rightClick = toggle("TimeManager_Toggle", "ToggleTimeManager") },
+      opens = { LeftButton = "GameTimeFrame", RightButton = "TimeManagerClockButton" } },
 }

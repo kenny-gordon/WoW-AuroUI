@@ -1,7 +1,7 @@
 -- AuroPanel: settings, repair, commands and module registration (/auro panel).
 -- Readouts.lua has the readouts, Menus.lua the Addons and Menu readouts,
--- Feeds.lua other addons' data feeds, Strips.lua the progress bars and
--- Bar.lua the panel itself.
+-- Opener.lua the secure click that opens Blizzard's windows, Feeds.lua other
+-- addons' data feeds, Strips.lua the progress bars and Bar.lua the panel itself.
 local addonName, panel = ...
 local engine = AuroEngine
 _G.AuroPanel = panel

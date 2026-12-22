@@ -959,6 +959,10 @@ on from its page under Interface, or `/auro panel enable`.
   the same order (Professions, Legacy and Housing included when Blizzard
   shows them). Clicking a row opens that Blizzard window; in combat it says
   to wait.
+- [ ] After a `/reload`, open and close Character, Professions and Spellbook
+  from the panel's Menu, and the character window from Durability. Then
+  fight, changing form or stance: cooldowns run on the bars, and `/auro logs`
+  has no `taint.blocked` or "tainted by 'AuroPanel'" entry.
 - [ ] AuroMaps' Addon menu button set to In the Info Panel: the panel's Addons
   readout comes on by itself, AuroMaps' button goes, and the menu lists
   every addon with a compartment entry or launcher once; clicking an entry

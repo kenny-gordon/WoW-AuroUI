@@ -111,6 +111,9 @@ come from this file.
 
 ### Fixed
 
+- Info Panel: opening a window from the panel (Menu, Durability, Guild and
+  the others) no longer breaks the action bars in the next fight, with
+  frozen cooldowns, errors and blocked buttons until a reload.
 - Progress bars: the reputation and honor bars showed no fill (only the
   experience bar did), on the Info Panel and above the action bars.
 - Progress bars: a faction with renown levels, a friendship or rewards past
