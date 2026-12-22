@@ -366,9 +366,9 @@ is hidden with its class resources (combo points, runes, holy power) and the
 target frame with its auras; set a frame's type to **Both** to keep them.
 
 - [ ] Player, target, focus, pet, target of target and focus target frames
-  show (player and target 260 x 60): player and target either side of the screen
-  centre just above the action bars, pet and target of target under them,
-  focus above the target. Blizzard's frames are gone; no error appears.
+  show (player and target 260 x 60): player and target either side of the action
+  bars, pet above the player, focus, target of target and focus target
+  above the target. Blizzard's frames are gone; no error appears.
 - [ ] The names use Blizzard's font with its soft shadow, not an outline.
   **Text style** switches to Inter with shadow, Inter outlined and Follow
   Appearance live.
@@ -485,12 +485,11 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   Hover one: its tooltip shows.
 - [ ] Pull a mob and keep the target in combat: the rows keep updating and
   their timers keep sweeping, with no error.
-- [ ] The pet sits below the player's auras and the target of target below
-  the target's; the focus and its target sit higher, clear of the target's
-  cast bar. Nothing overlaps.
+- [ ] The pet sits above the player. Above the target, clear of its cast
+  bar: the focus on the right, the target of target on the left with the
+  focus target above it. Nothing overlaps, aura rows included.
 - [ ] Change **Buff icons**, **Debuff icons** and **Aura icon size** on the
-  target: the rows change and the target of target moves to fit. Move the
-  pet in `/auro unlock`, then change the player's icon size: the pet stays.
+  target: the rows change and the frames around it stay where they are.
 - [ ] Get a magic, curse, disease or poison debuff (or target a friend with
   one): the frame has a border in its color, in combat too. An enemy's
   frame has none.

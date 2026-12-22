@@ -209,7 +209,7 @@ assert(player.template == "SecureUnitButtonTemplate" and player.watched and not 
 assert(player.attributes.unit == "player" and player.attributes["*type1"] == "target"
     and player.attributes["*type2"] == "togglemenu")
 assert(player.width == 260 and player.height == 60 and target.width == 260 and target.height == 60)
-assert(focus.width == 141 and focus.height == 44 and pet.width == 115 and tot.height == 37)
+assert(focus.width == 135 and focus.height == 44 and pet.width == 115 and tot.height == 37)
 for name in pairs(blizzard) do assert(env[name]:GetParent() == hidden, name .. " parked") end
 assert(env.TargetFrameToT:GetParent() == hidden and env.FocusFrameToT:GetParent() == hidden)
 
@@ -221,7 +221,7 @@ assert(point(player)[1] == "BOTTOMRIGHT" and point(player)[2] == env.UIParent an
 assert(point(player)[4] == -280 and point(player)[5] == 81)
 assert(point(target)[1] == "BOTTOMLEFT" and point(target)[4] == 280 and point(target)[5] == 81)
 assert(point(pet)[1] == "BOTTOMLEFT" and point(pet)[4] == -540 and point(pet)[5] == 196)
-assert(point(tot)[1] == "BOTTOMRIGHT" and point(tot)[4] == 540 and point(focusTarget)[4] == 425)
+assert(point(tot)[1] == "BOTTOMRIGHT" and point(tot)[4] == 395 and point(focusTarget)[4] == 280)
 engine.Layout:SetBottomStack("Test", 200)
 assert(point(player)[5] == 81 and point(target)[5] == 81, "beside the stack, not on it")
 engine.Layout:SetBottomStack("Test", nil)
@@ -240,6 +240,30 @@ end
 local function apart(a, b) return a[3] <= b[1] or b[3] <= a[1] or a[4] <= b[2] or b[4] <= a[2] end
 local unitFrames = { player = player, target = target, focus = focus, pet = pet, targettarget = tot,
     focustarget = focusTarget }
+
+-- Aurochs, everything a frame draws at its defaults: the iron edge (3 round
+-- it), the aura rows under it (and the focus's detail row), a cast bar above
+-- the target and focus, and the bull's head right of an elite's portrait.
+do
+    local EDGE, drawn = 3, {}
+    for unit, frame in pairs(unitFrames) do
+        local cfg = frames.db.units[unit]
+        local box = rect(frames.db.positions[unit], frame.width, frame.height)
+        local columns = math.floor((cfg.width + 1) / (cfg.auraSize + 1))
+        local rows = math.ceil((cfg.buffCount + cfg.debuffCount) / columns)
+        local head = 0
+        if unit == "target" or unit == "focus" then
+            local art = engine.Theme.HORNS.gold
+            head = (art.width - art.right) * select(2, engine.Theme:HornPieces("gold", frame.height))
+        end
+        drawn[unit] = { box[1] - EDGE, box[2] - EDGE - 1 - rows * (cfg.auraSize + 1) - (unit == "focus" and 13 or 0),
+            box[3] + math.max(EDGE, head), box[4] + (head > 0 and 2 + frames.db.castHeight or 0) + EDGE }
+    end
+    for one, a in pairs(drawn) do
+        for other, b in pairs(drawn) do assert(one == other or apart(a, b), "aurochs: " .. one .. " on " .. other) end
+    end
+end
+
 for _, name in ipairs({ "classic", "modern" }) do
     assert(engine.Layout:ApplyLayout(name))
     local positions = frames.db.positions
@@ -287,7 +311,7 @@ assert(engine.Layout:ApplyLayout("aurochs"))
 assert(point(player)[4] == -280 and point(player)[5] == 81 and point(target)[4] == 280 and point(pet)[4] == -540)
 -- Aurochs restores the player's sizes.
 assert(not widthSetting.disabled())
-assert(player.width == 260 and player.height == 60 and focus.width == 141 and pet.width == 115 and tot.height == 37)
+assert(player.width == 260 and player.height == 60 and focus.width == 135 and pet.width == 115 and tot.height == 37)
 assert(player.power.points[1][1] == "BOTTOMLEFT" and player.power.height == 10)
 -- Text: Blizzard's font with its soft shadow, no outline (the user's M5 choice).
 assert(player.nameText.font[1] == env.STANDARD_TEXT_FONT and player.nameText.font[2] == 11

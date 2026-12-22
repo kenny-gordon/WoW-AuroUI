@@ -211,9 +211,9 @@ end
 -- The version of the default positions. Saved settings keep only what differs
 -- from the defaults, so a position saved under older defaults would mix its
 -- saved fields with the new ones. Raise this when a release changes a default's
--- anchor or moves it far: every module's frames, moved ones too, then go to the
--- new defaults once per profile, the first time the module registers them. A
--- small nudge needs no raise: frames nobody moved follow it anyway. 2: Aurochs (L2);
+-- anchor point: every module's frames, moved ones too, then go to the new
+-- defaults once per profile, the first time the module registers them. New
+-- offsets alone need no raise: frames nobody moved follow them anyway. 2: Aurochs (L2);
 -- 3: the focus and its target no longer lift for aura rows.
 Layout.DEFAULTS_VERSION = 3
 local migrating = {} -- owner -> true while its entries move to new defaults this session
