@@ -411,6 +411,11 @@ end
 function Probe:Run()
     local lines = self:Build()
     local text = table.concat(lines, "\n")
+    -- The last probe is kept with the diagnostics log (not the settings), so
+    -- it can be read from the saved variables after /reload too.
+    if engine.Log.persistent and type(AuroEngineLog) == "table" then
+        AuroEngineLog.probe = { at = time(), text = text:sub(1, 65536) }
+    end
     engine.UI.ShowShare("export", { title = "AuroUI probe", note = "Ctrl+C copies it.", text = text })
     return lines
 end
