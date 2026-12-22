@@ -297,17 +297,8 @@ local function copy(value, depth)
     return result
 end
 
--- This profile's changed settings, engine and modules (AceDB keeps only
--- values that differ from the defaults).
-local function settings()
-    local saved, name = engine.db, engine.profileName
-    local data = { engine = copy(saved.profiles and saved.profiles[name] or {}), modules = {} }
-    for module, namespace in pairs(saved.namespaces or {}) do
-        local profile = type(namespace) == "table" and type(namespace.profiles) == "table" and namespace.profiles[name]
-        if type(profile) == "table" and next(profile) ~= nil then data.modules[module] = copy(profile) end
-    end
-    return data
-end
+-- This profile's changed settings, engine and modules.
+local function settings() return engine.ProfileShare.Collect(engine.profileName) end
 
 -- Other addons that are loaded: names only.
 local function otherAddons()

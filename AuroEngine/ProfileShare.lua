@@ -190,18 +190,39 @@ local function uniqueName(base)
     end
 end
 
--- The engine's and each module's saved values for one profile. AceDB keeps
--- only changed values on disk, so this is what the player changed (plus
--- values a module wrote this session).
-local function collect(name)
-    local saved = engine.db
-    local data = { engine = copyTable(saved.profiles and saved.profiles[name] or {}), modules = {} }
-    for module, namespace in pairs(saved.namespaces or {}) do
-        local profile = type(namespace) == "table" and type(namespace.profiles) == "table" and namespace.profiles[name]
-        if type(profile) == "table" and next(profile) ~= nil then data.modules[module] = copyTable(profile) end
+-- Takes out of a copied profile what equals the defaults, in place. AceDB fills
+-- the defaults into the profile in use and removes them only at logout.
+local function dropDefaults(data, defaults)
+    for key, default in pairs(type(defaults) == "table" and defaults or {}) do
+        local value = data[key]
+        if type(value) == "table" and type(default) == "table" then
+            dropDefaults(value, default)
+            if next(value) == nil then data[key] = nil end
+        elseif value ~= nil and value == default then
+            data[key] = nil
+        end
     end
     return data
 end
+
+-- The engine's and each module's saved values for one profile: what the
+-- player changed (plus values a module wrote).
+local function collect(name)
+    local saved = engine.db
+    local ace = engine.ace
+    local data = { engine = dropDefaults(copyTable(saved.profiles and saved.profiles[name] or {}),
+        ace and ace.defaults and ace.defaults.profile), modules = {} }
+    for module, namespace in pairs(saved.namespaces or {}) do
+        local profile = type(namespace) == "table" and type(namespace.profiles) == "table" and namespace.profiles[name]
+        if type(profile) == "table" then
+            local store = ace and ace:GetNamespace(module, true)
+            local changed = dropDefaults(copyTable(profile), store and store.defaults and store.defaults.profile)
+            if next(changed) ~= nil then data.modules[module] = changed end
+        end
+    end
+    return data
+end
+Share.Collect = collect
 
 -- Exports a profile (the active one by default) as a profile string.
 function engine:ExportProfile(name)

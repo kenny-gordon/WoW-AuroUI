@@ -167,9 +167,14 @@ come from this file.
   Alt held), in new whisper tabs, and right after you turn AuroChat on.
 - Chat: with more tabs than fit, the chat buttons no longer move off to a
   hidden tab. Messages from a guild's Discord get links and highlights too.
-- Profile, Alts and report codes: the copy window could open with no code to
-  see. The code is now in short lines and already selected, the window opens
-  above the settings, and if a code can't be made it says why.
+- Profile, Alts and report codes: the copy window opened with no code to
+  see. Codes now have a small window with a one-line box, already selected,
+  above the settings. If a code can't be made, it says why.
+- The bug report, `/auro probe`, `/auro logs` and Copy chat windows could be
+  blank too. Long text is now shown in parts, with Previous and Next.
+- Alts codes are less than half as long: item names, which the other
+  computer's game knows, are left out. Codes made before still import.
+  Profile codes hold only the settings you changed.
 - Chat: **Keep chat history** never saved anything. The lines are now saved
   as you leave the world, before the game clears the settings' defaults at
   logout.

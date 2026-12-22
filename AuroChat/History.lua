@@ -171,13 +171,6 @@ end
 
 local window
 
-local function fit()
-    local edit, area = window.edit, window.area
-    edit:SetWidth(area:Width())
-    area.content:SetHeight(math.max(edit:GetHeight() or 1, area:GetHeight() or 1))
-    area:Update()
-end
-
 local function ensureWindow()
     if window then return window end
     window = UI.Window("AuroChatCopy", 560, 420, "Copy chat")
@@ -187,25 +180,12 @@ local function ensureWindow()
     window.search:HookScript("OnTextChanged", function(self, typed)
         if typed and window.source then chat:CopyChat(window.source, self:GetText()) end
     end)
-    window.area = UI.ScrollArea(window)
-    window.area:SetPoint("TOPLEFT", 16, -40)
-    window.area:SetPoint("BOTTOMRIGHT", -12, 12)
-    local edit = CreateFrame("EditBox", nil, window.area.content)
-    edit:SetMultiLine(true)
-    edit:SetAutoFocus(false)
-    edit:SetMaxLetters(0)
-    edit:SetPoint("TOPLEFT")
-    engine.Media:SetFont(edit, "label")
-    Skin:Text(edit, "text")
-    edit:SetScript("OnEscapePressed", function() window:Hide() end)
-    -- The box is for copying: typing puts the text back.
-    edit:SetScript("OnTextChanged", function(self, typed)
-        if typed and window.text and self:GetText() ~= window.text then self:SetText(window.text) end
-        fit()
-    end)
-    window.edit = edit
-    window.area:HookScript("OnSizeChanged", fit)
-    window:HookScript("OnHide", function() window.source, window.text = nil, nil end)
+    window.lines = UI.CopyText(window, "label")
+    window.lines:SetPoint("TOPLEFT", 16, -40)
+    window.lines:SetPoint("BOTTOMRIGHT", -12, 12)
+    window.edit = window.lines.edit
+    window.edit:SetScript("OnEscapePressed", function() window:Hide() end)
+    window:HookScript("OnHide", function() window.source = nil end)
     return window
 end
 
@@ -217,15 +197,10 @@ function chat:ShowCopy(title, text, multiLine, typing)
     window.title:SetText(title)
     window.search:SetShown(multiLine and true or false)
     if not multiLine then window.source = nil end
-    window.text = text
-    window.edit:SetText(text)
     window:Show()
-    fit()
-    window.area:Scroll(multiLine and window.area:GetRange() or 0)
-    if not typing then
-        window.edit:SetFocus()
-        window.edit:HighlightText()
-    end
+    window.lines.selects = not typing
+    window.lines:SetText(text, multiLine)
+    window.lines.selects = true
 end
 
 -- A window's lines as plain text; query keeps lines that contain it.

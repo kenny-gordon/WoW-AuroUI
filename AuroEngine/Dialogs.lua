@@ -320,44 +320,28 @@ end
 
 -- Text to copy or paste ------------------------------------------------------------------
 
--- A code is one long word, which the client's text box can't break into lines
--- and may not draw at all, so it is shown in short lines. Whatever reads a
--- code back ignores the line breaks (ProfileShare.lua).
-local CODE_LINE = ("."):rep(48)
--- The box's width less its padding, the scroll bar and a gap.
-local SHARE_TEXT_WIDTH = 496
+-- Codes, links and pasting use a small window with a one-line box: the client
+-- draws only the part in view, so any length works, and Ctrl+C still copies
+-- all of it. Reports, which are lines to read, get a larger window
+-- (UI.CopyText).
+local SMALL_WIDTH, SMALL_HEIGHT = 400, 150
+local LARGE_WIDTH, LARGE_HEIGHT = 560, 360
 
 local share
 
 local function createShare()
     -- Above the settings window, whose buttons open it.
-    local frame = UI.Window("AuroEngineShare", 560, 360, "", "FULLSCREEN_DIALOG")
+    local frame = UI.Window("AuroEngineShare", SMALL_WIDTH, SMALL_HEIGHT, "", "FULLSCREEN_DIALOG")
     frame.note = UI.Text(frame, "", "body", "muted")
-    frame.note:SetPoint("TOPLEFT", 16, -42)
-    frame.note:SetPoint("RIGHT", -16, 0)
-    local box = CreateFrame("Frame", nil, frame)
-    box:SetPoint("TOPLEFT", 16, -62)
-    box:SetPoint("BOTTOMRIGHT", -16, 56)
-    Skin:Flat(box, "panel", "border")
-    local scroll = UI.ScrollArea(box)
-    scroll:SetPoint("TOPLEFT", 8, -8)
-    scroll:SetPoint("BOTTOMRIGHT", -4, 8)
-    local text = CreateFrame("EditBox", nil, scroll.content)
-    text:SetMultiLine(true)
-    text:SetAutoFocus(false)
-    text:SetMaxLetters(0)
-    -- A fixed width and no other anchor: the height follows the text.
-    text:SetPoint("TOPLEFT")
-    text:SetWidth(SHARE_TEXT_WIDTH)
-    engine.Media:SetFont(text, "body")
-    Skin:Text(text, "text")
-    text:SetScript("OnEscapePressed", function() frame:Hide() end)
-    local function grow(self)
-        scroll.content:SetHeight(math.max(1, self:GetHeight() or 0))
-        scroll:Update()
-    end
-    text:SetScript("OnTextChanged", function(self, typed)
-        grow(self)
+    frame.note:SetPoint("TOPLEFT", 16, -40)
+    frame.note:SetPoint("TOPRIGHT", -16, -40)
+    frame.note:SetWordWrap(true)
+
+    frame.line = UI.EditBox(frame, SMALL_WIDTH - 32, 24)
+    frame.line:SetMaxLetters(0)
+    frame.line:SetPoint("TOPLEFT", 16, -80)
+    frame.line:SetScript("OnEscapePressed", function() frame:Hide() end)
+    frame.line:HookScript("OnTextChanged", function(self, typed)
         -- An export stays exactly as exported: typing restores it.
         if typed and frame.readOnly and self:GetText() ~= frame.readOnly then
             self:SetText(frame.readOnly)
@@ -365,26 +349,32 @@ local function createShare()
         end
         if frame.UpdateImport then frame:UpdateImport() end
     end)
-    text:SetScript("OnSizeChanged", grow)
     -- Clicking back into an export selects it all again, ready to copy.
-    text:SetScript("OnEditFocusGained", function(self)
+    frame.line:HookScript("OnEditFocusGained", function(self)
         if frame.readOnly then self:HighlightText() end
     end)
-    box:EnableMouse(true)
-    box:SetScript("OnMouseDown", function() text:SetFocus() end)
-    frame.text, frame.scroll = text, scroll
+
+    local box = CreateFrame("Frame", nil, frame)
+    box:SetPoint("TOPLEFT", 16, -72)
+    box:SetPoint("BOTTOMRIGHT", -16, 50)
+    Skin:Flat(box, "panel", "border")
+    frame.box, frame.lines = box, UI.CopyText(box)
+    frame.lines.selects = true
+    frame.lines:SetPoint("TOPLEFT", 8, -8)
+    frame.lines:SetPoint("BOTTOMRIGHT", -4, 8)
+    frame.lines.edit:SetScript("OnEscapePressed", function() frame:Hide() end)
 
     frame.nameLabel = UI.Text(frame, "Name", "label")
-    frame.nameLabel:SetPoint("BOTTOMLEFT", 16, 21)
+    frame.nameLabel:SetPoint("TOPLEFT", 16, -117)
     frame.name = UI.EditBox(frame, 180, 22, "Profile name")
     frame.name:SetMaxLetters(50)
     frame.name:SetPoint("LEFT", frame.nameLabel, "RIGHT", 8, 0)
+    frame.action = UI.Button(frame, "Import", 90, 24)
+    frame.action:SetPoint("BOTTOMRIGHT", -16, 14)
     frame.status = UI.Text(frame, "", "body", "muted")
-    frame.status:SetPoint("LEFT", frame.name, "RIGHT", 10, 0)
-    frame.action = UI.Button(frame, "Import", 120, 24)
-    frame.action:SetPoint("BOTTOMRIGHT", -16, 16)
+    frame.status:SetPoint("BOTTOMLEFT", 16, 14)
     frame.status:SetPoint("RIGHT", frame.action, "LEFT", -10, 0)
-    frame.status:SetWordWrap(false)
+    frame.status:SetWordWrap(true)
     function frame:UpdateImport()
         if self.mode == "import" then self.action:SetEnabled(self.text:GetText():match("%S") ~= nil) end
     end
@@ -393,21 +383,21 @@ end
 
 -- A moment after an export opens: the text is there and has room to be seen.
 -- A window with nothing to copy raises no error, so this is what notices.
-local function checkShown(expected)
-    if not (share:IsShown() and share.readOnly == expected) then return end
-    local width = engine.SafeNumber(share.text:GetWidth(), 0)
-    local height = engine.SafeNumber(share.text:GetHeight(), 0)
-    local got = #(share.text:GetText() or "")
+local function checkShown(text, expected)
+    if not (share:IsShown() and share.text == text and share.expected == expected) then return end
+    local width = engine.SafeNumber(text:GetWidth(), 0)
+    local height = engine.SafeNumber(text:GetHeight(), 0)
+    local got = #(text:GetText() or "")
     engine:Verify("AuroEngine", "share.shown",
-        expected ~= "" and got == #expected and width >= 50 and height >= 5 and share.text:IsVisible() == true,
+        expected ~= "" and got == #expected and width >= 50 and height >= 5 and text:IsVisible() == true,
         string.format("The copy window holds %d of %d characters in a box %d by %d.", got, #expected, width, height))
 end
 
 -- Shows text to copy (mode "export") or a box to paste into (mode "import").
--- options: title, note, text (export), code (the text is a code: show it in
--- short lines and say how long it is), onImport(text, name) -> ok, message
--- (import; the window stays open with the message when it fails), noName
--- (import without the Name box).
+-- options: title, note, text (export), code (the text is a code: say how long
+-- it is), onImport(text, name) -> ok, message (import; the window stays open
+-- with the message when it fails), noName (import without the Name box).
+-- One line of text gets a small window; several get a larger one.
 function UI.ShowShare(mode, options)
     share = share or createShare()
     share.mode = mode
@@ -415,42 +405,51 @@ function UI.ShowShare(mode, options)
     share.note:SetText(options.note or "")
     share.status:SetText("")
     local import = mode == "import"
-    share.nameLabel:SetShown(import and not options.noName)
-    share.name:SetShown(import and not options.noName)
-    share.name:SetText("")
     local text = not import and options.text or ""
-    if options.code and not import then
-        Skin:Text(share.status, "muted")
-        share.status:SetText(#text .. " characters, all selected")
-        text = text:gsub(CODE_LINE, "%0\n")
-    end
-    share.readOnly = not import and text or nil
-    share.text:SetText(text)
+    local large = text:find("\n", 1, true) ~= nil
+    local named = import and not options.noName
+    share:SetSize(large and LARGE_WIDTH or SMALL_WIDTH,
+        large and LARGE_HEIGHT or SMALL_HEIGHT + (named and 32 or 0))
+    share.nameLabel:SetShown(named)
+    share.name:SetShown(named)
+    share.name:SetText("")
+    share.box:SetShown(large)
+    share.line:SetShown(not large)
+    share.text = large and share.lines.edit or share.line
+    share.readOnly = not import and not large and text or nil
     if import then
         share.action:SetText("Import")
         share.action.onClick = function()
             local ok, message = options.onImport(share.text:GetText(), share.name:GetText())
             Skin:Text(share.status, ok and "accent" or "muted")
             share.status:SetText(message or "")
-            if ok then
-                share.readOnly = nil
-                share.text:SetText("")
-            end
+            if ok then share.text:SetText("") end
         end
     else
+        Skin:Text(share.status, "muted")
+        if options.code then share.status:SetText(#text .. " characters, all selected.") end
         share.action:SetText("Done")
         share.action.onClick = function() share:Hide() end
         share.action:SetEnabled(true)
     end
-    share:UpdateImport()
+    -- Shown first, then filled: a box lays its text out at its real size.
     share:Show()
     share:Raise()
-    share.scroll:Scroll(0)
-    share.text:SetFocus()
+    if large then
+        share.lines:SetText(text)
+    else
+        share.lines:SetText("")
+        share.line:SetText(text)
+        share.line:SetCursorPosition(0)
+        share.line:SetFocus()
+        if not import then share.line:HighlightText() end
+    end
+    share:UpdateImport()
     if not import then
-        share.text:HighlightText()
+        share.expected = large and share.lines.parts[1] or text
         if engine.Verify and C_Timer and C_Timer.After then
-            C_Timer.After(0.1, function() engine:Protect("AuroEngine", "share.check", checkShown, text) end)
+            local box, expected = share.text, share.expected
+            C_Timer.After(0.1, function() engine:Protect("AuroEngine", "share.check", checkShown, box, expected) end)
         end
     end
     return share

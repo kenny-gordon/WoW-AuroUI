@@ -198,6 +198,26 @@ assert(logs.filter == nil and logs.text:GetText():find("A warning", 1, true))
 logs.clear:Click(); logs.clear:Click()
 assert(#engine.Log.entries == 0)
 
+-- A long text is shown in parts, cut at line ends: the client leaves a
+-- multi-line box with too much text blank.
+local copied = UI.CopyText(env.UIParent)
+copied:SetText("short")
+assert(copied.edit:GetText() == "short" and not copied.next:IsShown())
+assert(copied.area.scrollChild == copied.edit, "the edit box scrolls itself")
+local long = ("one line of a long report\n"):rep(400)
+copied:SetText(long)
+assert(#copied.parts == 3 and table.concat(copied.parts) == long and copied.next:IsShown())
+for i, part in ipairs(copied.parts) do
+    assert(#part <= UI.COPY_PART and (i == #copied.parts or part:sub(-1) == "\n"))
+end
+copied.next:Click()
+assert(copied.part == 2 and copied.edit:GetText() == copied.parts[2] and copied.previous:IsEnabled())
+copied:SetText(long, true)
+assert(copied.part == 3 and not copied.next:IsEnabled(), "chat opens at its end")
+copied:SetText(("\195\169"):rep(UI.COPY_PART))
+assert(table.concat(copied.parts) == ("\195\169"):rep(UI.COPY_PART))
+for _, part in ipairs(copied.parts) do assert(part:byte(1) == 195, "never inside a character") end
+
 -- The control gallery opens and closes, all flat controls.
 local gallery = engine:ShowControls()
 assert(gallery:IsShown() and gallery == env.AuroEngineGallery)

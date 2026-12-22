@@ -291,6 +291,11 @@ assert(engine.db.namespaces.Example.profiles[imported].title == "Shared")
 assert(engine.profileName == "Default")
 assert(engine:ImportProfile(exported, "Raid") == "Raid")
 assert(not engine:ImportProfile(exported, "Raid") and not engine:ImportProfile(exported, "Bad|Name"))
+-- AceDB fills defaults into the profile in use; they are not exported.
+assert(engine:SetOption("Example", "title", "Hello"))
+local _, plain = engine:ReadProfileString(engine:ExportProfile())
+assert((plain.modules.Example or {}).title == nil, "no defaults in the string")
+assert(engine:SetOption("Example", "title", "Shared"))
 -- Damage the middle of the payload: the last characters can be padding bits.
 local middle = math.floor(#exported * 3 / 4)
 local damaged = exported:sub(1, middle - 1) .. (exported:sub(middle, middle) == "A" and "B" or "A")
@@ -319,13 +324,20 @@ local round = Share.Deserialize(Share.Serialize({ a = { 1, "two", true }, b = fa
 assert(round.a[2] == "two" and round.a[3] == true and round.b == false and round[3] == 1.5)
 
 -- The share window: export shows the string; import adds a profile.
+client.methods.HighlightText = function(self) self.highlighted = true end
+client.methods.SetMaxLetters = function(self, value) self.maxLetters = value end
 engine:ShowProfileExport()
 local share = env.AuroEngineShare
 local shown = share.text:GetText()
 assert(share:IsShown() and shown:gsub("%s", "") == exported and not share.name:IsShown())
--- In short lines: the client may not draw one very long word.
-for line in shown:gmatch("[^\n]+") do assert(#line <= 48, line) end
-assert(share.status:GetText() == #exported .. " characters, all selected")
+-- In a one-line box, whole: the client doesn't draw a long text in a
+-- multi-line one.
+assert(shown == exported and share.text == share.line and share.line.maxLetters == 0 and not share.box:IsShown())
+assert(share.line.highlighted and share:GetHeight() < 200, "a small window, the code selected")
+assert(share.status:GetText() == #exported .. " characters, all selected.")
+share.line.text = "typed over"
+share.line:GetScript("OnTextChanged")(share.line, true)
+assert(share.line:GetText() == exported, "typing puts the code back")
 -- A moment later the window checks itself: the text is there and has room.
 -- With no room (what players saw as "no code"), that is a failure on record.
 local function runShareCheck()

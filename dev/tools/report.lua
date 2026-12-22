@@ -43,7 +43,7 @@ local function fromCode()
     local PREFIX = assert(io.open("AuroEngine/Report.lua")):read("*a"):match('PREFIX = "([^"]+)"')
 
     -- Accept the code inside other text (a chat message, a code block). The game
-    -- shows it in lines of 48 characters (CODE_LINE in AuroEngine/Dialogs.lua), so
+    -- shows it in lines of 48 characters in some 0.2.0-dev builds, so
     -- it goes on for as long as the lines are full.
     local _, stop, code = text:find("(" .. PREFIX:gsub("%p", "%%%0") .. "[%w%!%(%)]+)")
     local line = code

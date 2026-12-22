@@ -295,7 +295,7 @@ shows the default and is kept; it applies when the addon registers it.
 
 `UI.ColorSwatch` and `UI.OpenColorPicker` (AuroUI's own
 picker), `UI.Confirm` (flat yes/no dialog), `UI.ShowShare` (copy or paste
-text) and `UI.Window`. Settings also take `color` ({ r, g, b }) and `text`
+text), `UI.CopyText` (lines to read and copy, in parts when long) and `UI.Window`. Settings also take `color` ({ r, g, b }) and `text`
 (`maxLetters`, `validate(text)`) entries.
 
 ## Frame positions

@@ -50,27 +50,11 @@ local function create()
     box:SetPoint("TOPLEFT", 16, -78)
     box:SetPoint("BOTTOMRIGHT", -16, 16)
     Skin:Flat(box, "panel", "border")
-    local scroll = UI.ScrollArea(box)
-    scroll:SetPoint("TOPLEFT", 8, -8)
-    scroll:SetPoint("BOTTOMRIGHT", -4, 8)
-    local text = CreateFrame("EditBox", nil, scroll.content)
-    text:SetMultiLine(true)
-    text:SetAutoFocus(false)
-    text:SetPoint("TOPLEFT")
-    text:SetPoint("RIGHT", scroll.content, "RIGHT")
-    engine.Media:SetFont(text, "body")
-    Skin:Text(text, "text")
-    text:SetScript("OnEscapePressed", function() frame:Hide() end)
-    -- The content grows with the text, so the scroll bar knows its range.
-    text:SetScript("OnTextChanged", function(self)
-        scroll.content:SetHeight(math.max(1, (self:GetHeight() or 0)))
-        scroll:Update()
-    end)
-    text:SetScript("OnSizeChanged", function(self)
-        scroll.content:SetHeight(math.max(1, (self:GetHeight() or 0)))
-        scroll:Update()
-    end)
-    frame.scroll, frame.text = scroll, text
+    frame.lines = UI.CopyText(box)
+    frame.lines:SetPoint("TOPLEFT", 8, -8)
+    frame.lines:SetPoint("BOTTOMRIGHT", -4, 8)
+    frame.text = frame.lines.edit
+    frame.text:SetScript("OnEscapePressed", function() frame:Hide() end)
     frame:Hide()
     engine.Pixel:RegisterWindow(frame)
     UISpecialFrames[#UISpecialFrames + 1] = "AuroEngineLogWindow"
@@ -82,8 +66,7 @@ function engine:ShowLogs(filter)
     window = window or create()
     window.filter = filter
     for _, button in ipairs(window.buttons) do button:Refresh() end
-    window.text:SetText(self.Log:Report(filter))
-    window.scroll:Scroll(0)
     window:Show()
+    window.lines:SetText(self.Log:Report(filter))
     return window
 end

@@ -325,6 +325,8 @@ local function remember(itemID, quality, fallbackName)
     end
 end
 
+Data.Remember = remember
+
 -- Fills in names that were still loading when an item was first recorded.
 function Data.BackfillItem(data, itemID)
     if not pendingItems[itemID] then return false end
