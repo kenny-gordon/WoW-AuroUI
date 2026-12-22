@@ -15,6 +15,9 @@ and the fixes. You can stop after any step and go on later.
   `/console scriptErrors 1`). Restart the client, not just `/reload`.
 - `/auro enable all` turns every module on. Then `/auro report clear`, so
   the self-checks start fresh for this build.
+- Before you start, type `/auro report code`: a small window shows a code in
+  a one-line box, and Ctrl+C copies it. If it is blank, say so before you
+  play on, because every result is sent that way.
 - Each step says which section of InGameChecks.md to tick. Tick a line only
   when you saw all of it work, with the client build after the tick.
 - If something fails, type `/auro bug` and what you saw, such as
@@ -31,8 +34,8 @@ while you play, and one `/auro report code` at the end of each part holds:
 - your `/auro bug` notes, and whether chat lines and chat history arrive;
 - whether FarstriderLib and FarstriderLib Data are installed and on.
 
-It can't see how things look. So the steps below are the parts that need your eyes, and
-BugSack still matters.
+It can't see how things look. So the steps below are the parts that need
+your eyes, and BugSack still matters.
 
 ## Part 1: Solo
 
@@ -72,7 +75,11 @@ BugSack still matters.
 
 ### Step 3. Bars and auras in combat (10 minutes)
 
-- On a training dummy, press Shift+2, then Shift+1: bar 1 changes page and
+- `/reload`. From the Info Panel's Menu readout, open and close Character,
+  Professions and Spellbook, and open the character window from Durability.
+  Then fight a training dummy: cooldowns run on the bars, every button
+  works, and `/auro logs` has no `taint.blocked` entry.
+- On the dummy, press Shift+2, then Shift+1: bar 1 changes page and
   back. If you have forms, stances or stealth, change those in combat too.
 - Put a damage over time on the dummy and let it run down: near the end its
   icon under the target frame gets a thin accent edge.
@@ -80,7 +87,8 @@ BugSack still matters.
   text. If you are in a dungeon later, do the same there in combat. Send
   both with your results: they decide how your own heals can be shown.
 - On a hunter with a pet out: the pet frame shows its happiness icon.
-- Tick in: M7 (bar 1 paging), M5b (pet happiness). The refresh highlight
+- Tick in: M7 (bar 1 paging), M10 (windows from the panel, then a fight),
+  M5b (pet happiness). The refresh highlight
   is ticked in step 11.
 
 ### Step 4. Navigation (15 minutes)
@@ -139,7 +147,8 @@ BugSack still matters.
 - **Show in combat** off: item tooltips are short in combat.
 - `/auro alts export`, copy the code (Ctrl+C), then on your other computer
   `/auro alts import`: it says how many characters were added, and they
-  show in the window. Importing it again adds nothing.
+  show in the window. Importing it again adds nothing. Both computers need
+  this build.
 - At a guild bank, click each tab, then look at the **Contents** tab.
   `/auro guild contents` says when each tab was seen.
 - `/auro guild export`: paste the text into a spreadsheet; the columns
