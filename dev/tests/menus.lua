@@ -7,6 +7,7 @@
 --     layout, Visibility, Blizzard settings, Advanced.
 --   * Appearance and Reset are the engine's: a module never declares them.
 --   * No vague or retired names, and no name used twice.
+--   * A greyed-out setting names the setting to turn on by its label.
 -- Headers built from a variable are not seen here; keep section names literal.
 local ADDONS = { "AuroAlts", "AuroBags", "AuroBars", "AuroChat", "AuroClick", "AuroFrames", "AuroMaps", "AuroMeter",
     "AuroPanel", "AuroPlates", "AuroTips", "AuroFishing", "AuroGuild", "AuroNavigation" }
@@ -85,5 +86,27 @@ for _, addon in ipairs(ADDONS) do
         for _, text in ipairs(problems) do failures[#failures + 1] = text end
     end
 end
+-- A greyed-out setting says what to turn on: "Turn on X first." must name a
+-- label of the same page (or two, joined by "or" or "and"), so the player can find it.
+local function labels(source)
+    local found = {}
+    for label in source:gmatch('label = "([^"]+)"') do found[label] = true end
+    -- Labels given to a file's own helpers: toggle("key", "Label", ...).
+    for label in source:gmatch('[%w_]+%("[%w_%.]+", "([^"]+)"') do found[label] = true end
+    return found
+end
+for _, addon in ipairs(ADDONS) do
+    local source = assert(read(addon .. "/Core.lua"))
+    local known = labels(source)
+    for reason in source:gmatch('"Turn on ([^"]-) first%."') do
+        -- "a name-only option", "one of the fade options above": described, not named.
+        if not (known[reason] or reason:find("^%l")) then
+            local first, second = reason:match("^(.-) or (.+)$")
+            if not first then first, second = reason:match("^(.-) and (.+)$") end
+            local named = first and known[first] and (known[second] or known[(first:gsub("%S+$", second))])
+            if not named then failures[#failures + 1] = addon .. ": no setting is called " .. reason end
+        end
+    end
+end
 assert(#failures == 0, "\n" .. table.concat(failures, "\n"))
-print("AuroUI menus: section names and order passed (" .. checked .. " of " .. #ADDONS .. " modules checked)")
+print("AuroUI menus: section names, order and reasons passed (" .. checked .. " of " .. #ADDONS .. " modules checked)")

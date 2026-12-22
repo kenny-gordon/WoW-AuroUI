@@ -566,7 +566,7 @@ for _, info in ipairs(everyFrame) do
     frameSetting({ type = "range", key = "minTextSize", label = "Smallest text", min = LIMITS.minTextSize[1],
         max = LIMITS.minTextSize[2], step = 1, advanced = true,
         description = "Fitted text never goes below this; a health bar too short for it hides the text.",
-        disabled = function() return not db.units[unit].fitText end, disabledReason = "Turn on Fit text first." })
+        disabled = function() return not db.units[unit].fitText end, disabledReason = "Turn on Fit text to the frame first." })
     frameSetting({ type = "range", key = "nameLength", label = "Name length", min = 0, max = 40, step = 1,
         description = "Letters of the name to show; 0 shows the whole name.",
         format = function(value) return value == 0 and "Whole name" or tostring(value) end })
@@ -628,7 +628,7 @@ for _, entry in ipairs({
     { type = "range", key = "castHeight", label = "Their height", min = EXTRA_LIMITS.castHeight[1],
       max = EXTRA_LIMITS.castHeight[2], step = 1,
       description = "The height of the target, focus and boss cast bars.", apply = refresh, safe = true,
-      disabled = function() return not db.showCastBars end, disabledReason = "Turn on the cast bars first." },
+      disabled = function() return not db.showCastBars end, disabledReason = "Turn on Cast bars on the target and focus first." },
     { type = "select", key = "castBar.display", label = "Player cast bar", choices = frames.displays,
       description = "AuroUI's bar above the action bars, Blizzard's, both, or none. Move it from the Layout page.",
       apply = refresh, safe = true },
@@ -765,9 +765,13 @@ for _, entry in ipairs({
       apply = refresh, safe = true },
     { type = "range", key = "fader.alpha", label = "Faded opacity", min = 0, max = 100, step = 5,
       format = function(value) return value .. "%" end, apply = refresh, safe = true,
-      description = "How visible faded frames stay." },
+      description = "How visible faded frames stay.",
+      disabled = function() return not (db.fader.enabled or db.fader.groups) end,
+      disabledReason = "Turn on one of the fade options above first." },
     { type = "toggle", key = "fader.focus", label = "Fade the focus frame too",
-      description = "The focus frame fades with the player by the same rules.", apply = refresh, safe = true },
+      description = "The focus frame fades with the player by the same rules.", apply = refresh, safe = true,
+      disabled = function() return not db.fader.enabled end,
+      disabledReason = "Turn on Fade player and pet out of combat first." },
 }) do settings[#settings + 1] = entry end
 
 -- The buff boxes follow AuroMaps' map (see PlayerAuras.lua).

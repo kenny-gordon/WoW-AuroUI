@@ -953,9 +953,11 @@ on from its page under Interface, or `/auro panel enable`.
 - [ ] Durability under 50%: yellow; under 25%: red. Bags with few free
   general-purpose slots: yellow, then red; a quiver's free slots do not
   count.
-- [ ] Turn on Menu: clicking a row opens that Blizzard window; in combat it
-  says to wait.
-- [ ] AuroMaps' Addon menu button set to In AuroPanel: the panel's Addons
+- [ ] Turn on Menu: the list has the same buttons as Blizzard's micro menu, in
+  the same order (Professions, Legacy and Housing included when Blizzard
+  shows them). Clicking a row opens that Blizzard window; in combat it says
+  to wait.
+- [ ] AuroMaps' Addon menu button set to In the Info Panel: the panel's Addons
   readout comes on by itself, AuroMaps' button goes, and the menu lists
   every addon with a compartment entry or launcher once; clicking an entry
   works like Blizzard's menu. The AuroMaps clock hides while the panel
@@ -1182,8 +1184,11 @@ on from its page under Interface, or `/auro plates enable`.
 - [ ] Blizzard's nameplate settings on the page change the game's own (check
   Interface options); they are locked in combat. Blizzard's aggro flare
   off: no flare above enemies' plates.
+- [ ] Friendly plates: Show friendly player plates, Show friendly NPC plates
+  and Show friendly minions each show and hide their own kind. Stack enemy
+  plates on: plates of a pack move apart; off, they overlap.
 - [ ] Keep plates on screen (PLT-13): on, a flying or tall enemy's plate
-  stops at the top edge of the screen; off, it leaves the screen.
+  stops at the edge of the screen; off, it leaves the screen.
 - [x] (build 71542) `/auro plates disable` (out of combat): Blizzard's plates come back
   whole, at once, without a reload.
 - [ ] Taint: after a session with AuroPlates on (combat, a dungeon, a
@@ -1269,7 +1274,8 @@ on from its page under Interface, or `/auro alts enable`.
   window with this character listed, its gold, level, zone and bags.
 - [ ] Open the bank, the mailbox and each profession window once, then
   look at Inventory and Professions: bank and mail items, recipes with
-  "Can make" counts. Close and reopen the bank: nothing is lost.
+  "Can make" counts. Close and reopen the bank: nothing is lost. With more
+  than six bank tabs, items in the last ones are listed too.
 - [ ] Log in on a second character with AuroAlts on. Mail it something from
   the first: the alt's Inventory shows the items in mail at once.
 - [ ] Hover an item both characters hold: per-character counts and where.
@@ -1339,7 +1345,8 @@ this repo's `AuroFishing` folder, then restart the client. It starts off:
 - [ ] Wear your pole and fishing clothes, `/auro fishing gear save`: it says
   how many items. Change into your usual gear (weapon too), then
   `/auro fishing gear`: the fishing gear goes on. Again: your usual gear
-  and weapon come back. In combat it refuses and nothing moves.
+  and weapon come back. In combat it refuses and nothing moves. With one
+  piece left in the bank, it says 1 could not be found in your bags.
 - [ ] **Louder splashes** on: cast, and the effects volume goes up while
   music and ambience go quiet (check the game's Sound settings). About 20
   seconds after the last cast, or as soon as combat starts, your own levels
@@ -1572,6 +1579,9 @@ every module is turned on and off.
   new mail in the store, and so on).
 - [ ] Change portrait (equip a helm or shapeshift): the portrait button
   follows.
+- [ ] Legacy and Housing, when Blizzard shows them, have their own icons (a
+  rune and a key) in Blizzard's order. No button shows a question mark
+  except Help.
 - [ ] No micro button shows Blizzard's icon over the game icon (Professions,
   spellbook, talents, quest log), after opening and closing their windows,
   levelling or a /reload.

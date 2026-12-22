@@ -5,7 +5,7 @@ This page covers only what is new since the last release (see
 goes out. It is rewritten for each release. For everything else, use
 [TestSession.md](TestSession.md) and [InGameChecks.md](InGameChecks.md).
 
-Part 1 is solo, about 90 minutes. Part 2 needs one friend in a party,
+Part 1 is solo, about 95 minutes. Part 2 needs one friend in a party,
 about 35 minutes. Steps 1 to 3 matter most: they cover what is on by default
 and the fixes. You can stop after any step and go on later.
 
@@ -106,12 +106,20 @@ BugSack still matters.
   who has never used the bank, who also gets the free first tab.
 - Tick in: M12 (sections, upgrades and other characters; opening the bank).
 
-### Step 6. Nameplates (5 minutes)
+### Step 6. Nameplates and menus (10 minutes)
 
 - Target a mob, `/auro plates unit color red` and `/auro plates unit size
   1.3`: every copy of that mob turns red and grows.
 - `/auro plates unit list` names it; `/auro plates unit clear` puts it back.
-- Tick in: M13 (chosen mobs).
+- Nameplates page, Blizzard settings: **Show friendly NPC plates** shows
+  plates on townspeople, **Stack enemy plates** moves a pack's plates apart,
+  and **Keep plates on screen** holds a tall enemy's plate at the edge.
+- The micro menu has no question mark icon, and the Info Panel's Menu readout
+  lists the same buttons as the micro menu.
+- After a death, in the meter's Deaths display, click it, then **Open
+  Blizzard's recap**: the game's own window opens.
+- Tick in: M13 (chosen mobs, friendly plates, on screen), M10 (Menu),
+  M14 (recap), M (Legacy and Housing icons).
 
 ### Step 7. Fishing (10 minutes)
 

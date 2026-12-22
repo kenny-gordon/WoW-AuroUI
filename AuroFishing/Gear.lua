@@ -47,8 +47,18 @@ local function wornNow()
     return worn
 end
 
+-- Whether you carry an item, worn or in the bags; true when the client can't say.
+local function carried(id)
+    local count = api("GetItemCount")
+    if not count then return true end
+    local ok, value = pcall(count, id)
+    value = ok and SafeNumber(value) or nil
+    return value == nil or value > 0
+end
+
 -- Equips each item of set that is not already worn. Returns how many were put
--- on and how many could not be (not in the bags).
+-- on and how many could not be. The game says nothing about an item that isn't
+-- in the bags, so that is looked up first.
 local function equip(set)
     local put = api("EquipItemByName")
     local changed, missing = 0, 0
@@ -56,7 +66,7 @@ local function equip(set)
     for _, slot in ipairs(fishing.GEAR_SLOTS) do
         local link = set[slot]
         if type(link) == "string" and itemID(wornLink(slot)) ~= itemID(link) then
-            local ok = pcall(put, link, slot)
+            local ok = carried(itemID(link)) and pcall(put, link, slot)
             if ok then changed = changed + 1 else missing = missing + 1 end
         end
     end

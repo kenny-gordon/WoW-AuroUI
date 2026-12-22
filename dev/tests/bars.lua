@@ -910,6 +910,9 @@ do
     assert(menuSize == bar1Size and menuGap == bar1Pad, "and its spacing")
 end
 set("menuMatch", false)
+for _, name in ipairs({ "LegacyMicroButton", "HousingMicroButton", "ProfessionMicroButton" }) do
+    assert(bars.MICRO_ICONS[name], name .. ", on Forever's menu, has a game icon")
+end
 local microIcon = bars.menus.micro.icons[microButton]
 assert(microIcon and microIcon:IsShown() and microButton.Background.alpha == 0 and microButton.FlashBorder.alpha ~= 0)
 -- Blizzard's updates show its own icon again: a faded texture set back to full, or

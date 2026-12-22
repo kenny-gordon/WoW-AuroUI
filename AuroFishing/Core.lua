@@ -164,14 +164,17 @@ local settings = {
         .. "levels come back " .. fishing.SOUND_RESTORE .. " seconds after the last cast, or when combat starts." },
     { type = "range", key = "splashVolume", label = "Effects volume while fishing", min = VOLUME[1], max = VOLUME[2],
       step = 0.05, format = function(value) return math.floor(value * 100 + 0.5) .. "%" end,
+      description = "How loud sound effects are while you fish.",
       disabled = splashOff, disabledReason = "Turn on Louder splashes first." },
     { type = "toggle", key = "quietOthers", label = "Mute music and ambience while fishing",
+      description = "They come back with your own sound levels.",
       disabled = splashOff, disabledReason = "Turn on Louder splashes first." },
     { type = "header", label = "Catch log" },
     { type = "toggle", key = "catchLog", label = "Keep a catch log",
       description = "Counts what you catch in each zone, for all your characters. /auro fishing log shows "
         .. "this zone; log all lists every zone." },
-    { type = "button", label = "Clear the catch log", confirm = true, action = function()
+    { type = "button", label = "Clear the catch log", confirm = true,
+      description = "Forgets every catch, for all your characters.", action = function()
         fishing:ClearLog()
         handle:Say("catch log cleared.")
     end },

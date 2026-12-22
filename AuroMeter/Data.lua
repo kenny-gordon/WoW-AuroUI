@@ -441,13 +441,14 @@ function meter:ReadDeathRecap(recapID)
     return hits, maxHealth, restricted
 end
 
--- Blizzard's own recap window, which can show what addons cannot read.
+-- Blizzard's own recap window, which can show what addons cannot read. The
+-- opener is always there; it loads the window when first used.
 function meter.CanOpenNativeRecap()
-    return type(rawget(_G, "DeathRecapFrame_OpenRecap")) == "function"
+    return type(rawget(_G, "OpenDeathRecapUI")) == "function"
 end
 
 function meter.OpenNativeRecap(recapID)
-    local open = rawget(_G, "DeathRecapFrame_OpenRecap")
+    local open = rawget(_G, "OpenDeathRecapUI")
     if type(open) ~= "function" or not recapID then return false end
     return (pcall(open, recapID))
 end
