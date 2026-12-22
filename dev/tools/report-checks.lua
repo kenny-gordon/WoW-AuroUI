@@ -15,7 +15,7 @@ return {
       line = "Starting a fight (attack a training dummy) while dragging drops the mover",
       note = "Combat closed the editor and refused /auro unlock; the chat line is not proven." },
     { section = "M2b", needs = { "AuroEngine:share.shown" },
-      line = "`/auro report code` opens a copy window with a code in short lines, starting",
+      line = "`/auro report code` opens a small window with a code in a one-line box, starting",
       note = "A copy window opened with all its text and room to show it; that the paste works is proven by reading this." },
     { section = "M11", needs = { "AuroChat:history.kept" },
       line = "`/reload`, then log out and in: the main window's last lines come",
