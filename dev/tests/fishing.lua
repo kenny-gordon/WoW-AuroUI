@@ -64,7 +64,13 @@ env.C_Item = {
         if not item then return nil end
         return id, "", "", "", 1, item[1], item[2]
     end,
-    GetItemCount = function(id) return state.counts[id] or 0 end,
+    GetItemCount = function(id)
+        if state.bagItems[id] then return 1 end
+        for _, link in pairs(state.worn) do
+            if tonumber(link:match("item:(%d+)")) == id then return 1 end
+        end
+        return state.counts[id] or 0
+    end,
 }
 env.C_Spell = { GetSpellName = function(id) return id == 7620 and "Fishing" or nil end }
 env.GetProfessions = function() return 1, 2, 3, 4, 5 end
@@ -99,7 +105,7 @@ local function equipped(slot) return state.worn[slot] and tonumber(state.worn[sl
 env.EquipItemByName = function(link, slot)
     assert(not state.combat, "no equipping in combat")
     local id = tonumber(link:match("item:(%d+)"))
-    if not state.bagItems[id] then error("not in the bags") end
+    if not state.bagItems[id] then return end -- silent, as the game is
     local old = state.worn[slot]
     state.worn[slot], state.bagItems[id] = link, nil
     if old then state.bagItems[tonumber(old:match("item:(%d+)"))] = old end
@@ -363,7 +369,7 @@ assert(equipped(16) == 25 and equipped(1) == 200 and not fishing:WearingGear())
 -- Shoulders stay on (the slot was empty before); a missing item is said.
 state.bagItems[6256] = nil
 command("gear")
-assert(said("could not be found in your bags"))
+assert(said("1 could not be found in your bags"), state.output[#state.output])
 command("gear")
 state.combat = true
 assert(fishing:SwapGear() == "Gear can't be changed in combat.")

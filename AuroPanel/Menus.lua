@@ -79,14 +79,23 @@ end
 
 -- The Menu list ---------------------------------------------------------------------------------
 
+-- Forever's micro menu, in its order.
 local MICRO = {
-    { "CharacterMicroButton", "Character" }, { "SpellbookMicroButton", "Spellbook" },
-    { "TalentMicroButton", "Talents" }, { "AchievementMicroButton", "Achievements" },
-    { "QuestLogMicroButton", "Quest Log" }, { "GuildMicroButton", "Guild" },
+    { "CharacterMicroButton", "Character" }, { "ProfessionMicroButton", "Professions" },
+    { "SpellbookMicroButton", "Spellbook" }, { "TalentMicroButton", "Talents" },
+    { "LegacyMicroButton", "Legacy" }, { "QuestLogMicroButton", "Quest Log" },
+    { "HousingMicroButton", "Housing" }, { "GuildMicroButton", "Guild" },
     { "LFDMicroButton", "Group Finder" }, { "CollectionsMicroButton", "Collections" },
-    { "EJMicroButton", "Adventure Guide" }, { "StoreMicroButton", "Shop" },
-    { "MainMenuMicroButton", "Game Menu" }, { "HelpMicroButton", "Help" },
+    { "EJMicroButton", "Adventure Guide" }, { "HelpMicroButton", "Help" },
+    { "StoreMicroButton", "Shop" }, { "MainMenuMicroButton", "Game Menu" },
 }
+
+-- Blizzard makes every button, then gives the micro menu only those the realm
+-- has turned on: one without a parent, or hidden, is not in the menu.
+local function inMicroMenu(button)
+    if type(button) ~= "table" or (button.IsForbidden and button:IsForbidden()) then return false end
+    return button:GetParent() ~= nil and button:IsShown() == true
+end
 
 local function microIcon(button)
     for _, key in ipairs({ "Icon", "icon", "iconTexture" }) do
@@ -102,7 +111,7 @@ function panel.MicroEntries()
     local list = {}
     for _, info in ipairs(MICRO) do
         local button = rawget(_G, info[1])
-        if type(button) == "table" and not (button.IsForbidden and button:IsForbidden()) then
+        if inMicroMenu(button) then
             list[#list + 1] = { text = info[2], name = info[2], micro = button, icon = microIcon(button) }
         end
     end
@@ -287,7 +296,7 @@ table.insert(panel.readouts, {
     desc = "The addon menu (Blizzard's AddOns button) and addon launchers, in one list.",
     hint = "Click: addon menu",
     supported = function() return compartment() ~= nil or panel.broker ~= nil end,
-    -- AuroMaps' "Addon menu button: In AuroPanel" turns this readout on.
+    -- AuroMaps' "Addon menu button: In the Info Panel" turns this readout on.
     requested = function() return engine.Layout:GetShared("minimapAddons") == "panel" end,
     click = function(widget) panel:ToggleMenu("addons", widget) end,
     rightClick = function(widget) panel:ToggleMenu("addons", widget) end,

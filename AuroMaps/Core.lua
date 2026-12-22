@@ -17,7 +17,7 @@ local CLOCK_MODES = {
 }
 local ADDON_BUTTON = {
     { value = "show", label = "On the minimap" }, { value = "hide", label = "Hidden" },
-    { value = "panel", label = "In AuroPanel" },
+    { value = "panel", label = "In the Info Panel" },
 }
 local PRECISION = {
     { value = 0, label = "None (45, 62)" }, { value = 1, label = "One (45.3, 62.1)" },
@@ -115,7 +115,7 @@ local function say(text) print("AuroMaps: " .. text) end
 local function collect()
     if not maps.active then return say("turn AuroMaps on first.") end
     if maps.yieldTo then return say(maps.yieldTo .. " collects the addon buttons; AuroMaps leaves them to it.") end
-    if not db.collectButtons then return say("turn on Collect addon buttons first.") end
+    if not db.collectButtons then return say("turn on Gather buttons in a drawer first.") end
     local added = maps:CollectButtons()
     say(added == 1 and "collected 1 new button." or ("collected " .. added .. " new buttons."))
 end
@@ -207,7 +207,8 @@ local settings = {
       description = "Automatic hides the clock while AuroPanel shows the time." }),
     setting({ type = "select", key = "addonButton", label = "Addon menu button", choices = ADDON_BUTTON,
       description = "Blizzard's addon menu button, flat on the right of the header strip. Hidden: AuroUI stays on "
-          .. "its minimap button or in the drawer. In the Info Panel: it stays on the map for now." }),
+          .. "its minimap button or in the drawer. In the Info Panel: its list opens from the panel's Addons "
+          .. "readout; the button stays on the map while the panel is off." }),
     { type = "header", label = "Addon buttons" },
     setting({ type = "toggle", key = "collectButtons", label = "Gather buttons in a drawer",
       disabled = function() return collectorNote() ~= nil end,
@@ -216,13 +217,13 @@ local settings = {
           .. "this off puts them back on the map." }),
     setting({ type = "toggle", key = "collectOther", label = "Also gather other buttons",
       disabled = function() return not db.collectButtons end,
-      disabledReason = "Turn on Collect addon buttons first.",
+      disabledReason = "Turn on Gather buttons in a drawer first.",
       description = "Buttons that do not use LibDBIcon, found by name and size. Map pins from quest, gathering and "
           .. "waypoint addons are skipped." }),
     setting({ type = "toggle", key = "flatButtons", label = "Flat square button icons",
       description = "Collected buttons lose their round border and line up as flat squares.",
       disabled = function() return not db.collectButtons end,
-      disabledReason = "Turn on Collect addon buttons first." }),
+      disabledReason = "Turn on Gather buttons in a drawer first." }),
     setting({ type = "toggle", key = "alignOther", label = "Align other buttons to the edge",
       description = "Addon buttons left on the map, placed for a round map, move out to the square map's edge. "
           .. "Turning this off puts them back where their addon placed them.",
@@ -230,11 +231,11 @@ local settings = {
     setting({ type = "range", key = "drawerColumns", label = "Drawer columns", min = LIMITS.drawerColumns[1],
       max = LIMITS.drawerColumns[2], step = 1, advanced = true,
       disabled = function() return not db.collectButtons end,
-      disabledReason = "Turn on Collect addon buttons first." }),
+      disabledReason = "Turn on Gather buttons in a drawer first." }),
     { type = "button", label = "Collect new buttons",
       description = "Gathers buttons addons made after login.", action = collect,
       disabled = function() return not db.collectButtons or collectorNote() ~= nil end,
-      disabledReason = "Turn on Collect addon buttons first." },
+      disabledReason = "Turn on Gather buttons in a drawer first." },
     { type = "header", label = "Text" },
     setting({ type = "toggle", key = "zoneText", label = "Zone text",
       description = "On the header strip (or inside the map's top edge), colored by PvP status. Click it to open "

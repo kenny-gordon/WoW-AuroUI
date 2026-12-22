@@ -184,9 +184,10 @@ local MICRO_PARTS = { "Background", "PushedBackground", "Shadow", "PushedShadow"
 -- Blizzard's order; buttons not listed follow in their own order.
 local MICRO_BUTTONS = {
     "CharacterMicroButton", "ProfessionMicroButton", "PlayerSpellsMicroButton", "SpellbookMicroButton",
-    "TalentMicroButton", "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton", "GuildMicroButton",
-    "WorldMapMicroButton", "PVPMicroButton", "LFGMicroButton", "LFDMicroButton", "CollectionsMicroButton",
-    "EJMicroButton", "StoreMicroButton", "MainMenuMicroButton", "HelpMicroButton",
+    "TalentMicroButton", "AchievementMicroButton", "LegacyMicroButton", "QuestLogMicroButton", "HousingMicroButton",
+    "SocialsMicroButton", "GuildMicroButton", "WorldMapMicroButton", "PVPMicroButton", "LFGMicroButton",
+    "LFDMicroButton", "CollectionsMicroButton", "EJMicroButton", "HelpMicroButton", "StoreMicroButton",
+    "MainMenuMicroButton",
 }
 -- Game icons: the character sheet shows your portrait, PvP your faction.
 local MICRO_ICONS = {
@@ -196,6 +197,8 @@ local MICRO_ICONS = {
     SpellbookMicroButton = "Interface\\Icons\\INV_Misc_Book_09",
     TalentMicroButton = "Interface\\Icons\\Ability_Marksmanship",
     AchievementMicroButton = "Interface\\Icons\\INV_Shield_06",
+    LegacyMicroButton = "Interface\\Icons\\INV_Misc_Rune_01",
+    HousingMicroButton = "Interface\\Icons\\INV_Misc_Key_03",
     QuestLogMicroButton = "Interface\\Icons\\INV_Misc_Note_01",
     SocialsMicroButton = "Interface\\Icons\\INV_Misc_GroupLooking",
     GuildMicroButton = "Interface\\Icons\\INV_Shirt_GuildTabard_01",
