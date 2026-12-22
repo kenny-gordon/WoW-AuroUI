@@ -3,7 +3,8 @@
 This page covers only what is new since the last release (see
 [CHANGELOG.md](../CHANGELOG.md)), so a release is checked in game before it
 goes out. It is rewritten for each release. For everything else, use
-[TestSession.md](TestSession.md) and [InGameChecks.md](InGameChecks.md).
+[TestSession.md](TestSession.md), [InGameChecks.md](InGameChecks.md) and
+[MoreChecks.md](MoreChecks.md).
 
 Part 1 is solo, about 95 minutes. Part 2 needs one friend in a party,
 about 35 minutes. Steps 1 to 3 matter most: they cover what is on by default
@@ -18,7 +19,8 @@ and the fixes. You can stop after any step and go on later.
 - Before you start, type `/auro report code`: a small window shows a code in
   a one-line box, and Ctrl+C copies it. If it is blank, say so before you
   play on, because every result is sent that way.
-- Each step says which section of InGameChecks.md to tick. Tick a line only
+- Each step says which section to tick: InGameChecks.md if the line is
+  there (same section names), otherwise MoreChecks.md. Tick a line only
   when you saw all of it work, with the client build after the tick.
 - If something fails, type `/auro bug` and what you saw, such as
   `/auro bug step 2, trade lines are missing`, and carry on. It saves your

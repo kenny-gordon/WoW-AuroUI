@@ -67,7 +67,9 @@ Most module commands also work on their own as `/a<command>`, for example
 - [Player guide](Docs/UserGuide.md): settings, profiles, layouts, appearance,
   bug reports, privacy and compatibility notes.
 - [Status](Docs/Status.md): what is confirmed in game and what is not.
-- [In-game checks](Docs/InGameChecks.md): what to test in game, module by module.
+- [In-game checks](Docs/InGameChecks.md): the essential checks that count
+  toward 1.0, module by module. [More checks](Docs/MoreChecks.md) has every
+  detailed one.
 - [Test session](Docs/TestSession.md): the most important checks, in one
   sitting.
 - [Release test](Docs/ReleaseTest.md): what is new since the last release, to
