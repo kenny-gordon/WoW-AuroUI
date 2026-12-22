@@ -330,6 +330,7 @@ function panel:Layout()
     self:ApplyInset()
     self:PublishShared()
     self:Schedule()
+    self:ScanAlerts()
     self:Refresh()
 end
 
@@ -377,6 +378,7 @@ function panel:Apply(shown)
         self:TrackGold()
         self:HookCompartment()
         self:HookBroker()
+        self:HookAlerts()
     else
         self:HideFeedWindow()
     end

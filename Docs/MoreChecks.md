@@ -957,6 +957,11 @@ on from its page under Interface, or `/auro panel enable`.
   the same order (Professions, Legacy and Housing included when Blizzard
   shows them). Clicking a row opens that Blizzard window; in combat it says
   to wait.
+- [ ] With unspent talent points and the micro menu in the panel: no popup
+  floats at the lower right; Menu reads Talents in yellow, its tooltip says
+  why, and Talents is colored in the list. Spend the points: Menu reads Open.
+  Turn **Micro menu and bags in the panel** off with points left: the popup
+  points at Blizzard's Talents button again.
 - [ ] After a `/reload`, open and close Character, Professions and Spellbook
   from the panel's Menu, and the character window from Durability. Then
   fight, changing form or stance: cooldowns run on the bars, and `/auro logs`
