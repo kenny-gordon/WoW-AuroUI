@@ -8,6 +8,7 @@
 ## IconTexture: Interface\Icons\Ability_Warrior_BattleShout
 
 Data.lua
+Menu.lua
 Window.lua
 Breakdown.lua
 Report.lua

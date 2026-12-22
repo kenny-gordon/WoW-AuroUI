@@ -1241,6 +1241,10 @@ on from its page under Combat, or `/auro meter enable`.
 - [ ] Click, right-click and wheel the header: every display in turn,
   Deaths and Enemy damage taken included. Click the segment: Current,
   Overall, then your past fights by name; right-click goes back.
+- [ ] Click the menu button at the left of the header: a menu opens with
+  Display, Segment (past fights too), Report, Second window, Unlock, Hide,
+  Reset (asks first) and Settings, and each one works, in combat too. The
+  second window's button changes only that window's display and segment.
 - [ ] Hover a bar out of combat: rank, value, per second, share and the
   top spells. Click it: the breakdown panel beside the meter; the same bar
   again closes it.

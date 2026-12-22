@@ -1,6 +1,7 @@
 -- The meter window (MTR-01 to MTR-05): a header that switches the display
 -- (click, right-click or wheel; shift-click reports) and the segment (the
--- label on its right), over class-colored bars. Hover a bar for its top
+-- label on its right), with a menu button on its left (Menu.lua), over
+-- class-colored bars. Hover a bar for its top
 -- spells, click it for all of them (Breakdown.lua); the wheel scrolls.
 -- Unlocked, the header drags the window and a grip resizes it.
 --
@@ -502,8 +503,9 @@ function meter:CreateWindow()
     UI.Tooltip(segment, "Segment", segmentHelp(window))
     self.segment = segment
 
+    self.menuButton = self:CreateMenuButton(header, HEADER)
     self.title = UI.Text(header, "", meter.db.fontSize, "accent")
-    self.title:SetPoint("LEFT", header, "LEFT", PAD, 0)
+    self.title:SetPoint("LEFT", self.menuButton, "RIGHT", 0, 0)
     self.title:SetPoint("RIGHT", segment, "LEFT", -PAD, 0)
     self.title:SetWordWrap(false)
 
@@ -540,6 +542,7 @@ meter.second = {
 }
 for _, name in ipairs({ "Setting", "Mode", "SegmentLabel", "ReadMeter", "ReadBreakdown", "Read", "Layout",
     "VisibleEntries", "UpdateRow", "Refresh", "Tick", "Scroll", "FillTooltip", "SetMode", "CycleMode", "SetSegment",
-    "SetHistory", "StepSegment", "PlaceWindow", "SavePosition", "CreateWindow" }) do
+    "SetHistory", "StepSegment", "PlaceWindow", "SavePosition", "CreateWindow",
+    "OpenMenu", "CreateMenuButton" }) do
     meter.second[name] = meter[name]
 end
