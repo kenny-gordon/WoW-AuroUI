@@ -69,6 +69,10 @@ assert(text:find("Questie", 1, true) and text:find("engine, AuroBags", 1, true))
 assert(not text:find("scale = 1.1", 1, true))
 assert(decode(code, "--settings"):find("scale = 1.1", 1, true))
 
+-- The game shows the code in lines of 48 characters.
+local lines = code:gsub(("."):rep(48), "%0\r\n")
+assert(lines ~= code and select(2, decode("Here:\n" .. lines .. "\nthat's it")) == nil, "a code in lines decodes")
+
 local damaged, status = decode(code:sub(1, 30) .. (code:sub(31, 31) == "a" and "b" or "a") .. code:sub(32))
 assert(status == 1 and damaged:find("stderr:", 1, true), damaged)
 local missing

@@ -127,12 +127,13 @@ function Share.ShowExport()
     local text, problem = Share.Export(alts.data)
     if not text then
         alts.Say(problem)
+        engine.UI.ShowShareProblem("Export characters", problem)
         return nil, problem
     end
     return engine.UI.ShowShare("export", { title = "Export characters",
         note = "Press Ctrl+C to copy, then paste it into AuroAlts on your other computer (/auro alts import), "
             .. "or save it in a text file as a backup.",
-        text = text })
+        text = text, code = true })
 end
 
 function Share.ShowImport()

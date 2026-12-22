@@ -321,7 +321,12 @@ assert(round.a[2] == "two" and round.a[3] == true and round.b == false and round
 -- The share window: export shows the string; import adds a profile.
 engine:ShowProfileExport()
 local share = env.AuroEngineShare
-assert(share:IsShown() and share.text:GetText() == exported and not share.name:IsShown())
+local shown = share.text:GetText()
+assert(share:IsShown() and shown:gsub("%s", "") == exported and not share.name:IsShown())
+-- In short lines: the client may not draw one very long word.
+for line in shown:gmatch("[^\n]+") do assert(#line <= 48, line) end
+assert(share.status:GetText() == #exported .. " characters, all selected")
+assert(engine:ReadProfileString(shown), "the shown lines import as they are")
 share.action:Click()
 assert(not share:IsShown())
 env.SlashCmdList.AUROENGINE("import")

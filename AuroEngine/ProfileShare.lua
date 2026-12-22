@@ -1,5 +1,5 @@
 -- Profile strings: a whole profile (the engine's settings and every module's)
--- becomes one line of text to paste into chat, a forum or Discord, and is
+-- becomes a code to paste into chat, a forum or Discord, and is
 -- imported back as a new profile. The
 -- serializer is data only (no loadstring), with bounded depth, size and value
 -- count, and only plain values. AuroUI adds LibDeflate compression.
@@ -282,11 +282,12 @@ function engine:ShowProfileExport(name)
     local text, problem = self:ExportProfile(name)
     if not text then
         print("AuroUI: " .. problem)
+        self.UI.ShowShareProblem("Export profile", problem)
         return nil, problem
     end
     return self.UI.ShowShare("export", { title = "Export profile: " .. (name or self.profileName),
         note = "Press Ctrl+C to copy, then paste it anywhere. Importing it never changes an existing profile.",
-        text = text })
+        text = text, code = true })
 end
 
 function engine:ShowProfileImport()
