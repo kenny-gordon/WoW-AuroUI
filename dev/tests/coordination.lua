@@ -287,6 +287,9 @@ assert(rows[1].name == "Planner", "heaviest CPU first")
 
 -- /auro probe -------------------------------------------------------------------
 state.output = {}
+-- A saved log, as in game (this harness does not start the log).
+local wasPersistent = engine.Log.persistent
+engine.Log.persistent, env.AuroEngineLog = true, { entries = {} }
 env.SlashCmdList.AUROENGINE("probe")
 local share = env.AuroEngineShare
 assert(share and share:IsShown() and share.title:GetText() == "AuroUI probe")
@@ -306,7 +309,10 @@ assert(reported("capability raidFrames: Builder") and reported("Grid: ready, on"
 assert(reported("== Click casting ==") and reported("ClickCastHeader: none"), "the click casting area (M8)")
 assert(reported("== Minimap ==") and reported("[ no] MinimapCluster.ZoneTextButton"), "the minimap area (M9)")
 assert(said("probe done"))
-assert(engine.ace.global.probe == nil, "the probe is shown, not saved")
+assert(engine.ace.global.probe == nil, "the probe is not kept in the settings")
+assert(engine.Log.persistent and (env.AuroEngineLog.probe and env.AuroEngineLog.probe.text == report),
+    "the last probe is kept with the saved log")
+engine.Log.persistent, env.AuroEngineLog = wasPersistent, nil
 -- In combat the templates are skipped (creating frames could be blocked).
 state.combat = true
 local lines = engine.Probe:Build()
