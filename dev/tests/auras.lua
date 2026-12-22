@@ -351,7 +351,7 @@ UnitFrame:UpdateDetails(player)
 assert(row.points[1][5] == -14 - rim)
 
 -- Aura rows hang into the room the layout leaves: no frame moves for them.
-assert(positions().focus.y == 232.5 and positions().focustarget.y == 241)
+assert(positions().focus.y == 250 and positions().focustarget.y == 257)
 assert(positions().pet.y == 196 and positions().targettarget.y == 195.5)
 
 -- Buttons: painted once; debuffs show their type; the sweep is made and shown;
@@ -424,7 +424,7 @@ assert(not target.auraRow.hidden and target.auraRow.height == 19 and positions()
 
 -- Bigger focus rows leave the frames around it where they are.
 set("units.focus.auraSize", 30)
-assert(positions().focus.y == 232.5 and positions().focustarget.y == 241)
+assert(positions().focus.y == 250 and positions().focustarget.y == 257)
 set("units.focus.auraSize", 18)
 set("units.player.auraSize", 18)
 
@@ -467,7 +467,7 @@ state.combat = true
 set("units.focus.auraSize", 24)
 assert(focus.auraRow.height == 57)
 afterCombat()
-assert(focus.auraRow.height == 100 and positions().focustarget.y == 241)
+assert(focus.auraRow.height == 100 and positions().focustarget.y == 257)
 set("units.focus.auraSize", 18)
 assert(#state.errors == 0, tostring(state.errors[1]))
 
@@ -476,7 +476,7 @@ env, state, engine = newClient({ containers = false })
 assert(engine:SetModuleEnabled("AuroFrames", true))
 assert(not env.AuroFramesBuffs and env.BuffFrame:GetParent() == env.UIParent)
 assert(not engine.Layout:GetEntry("AuroFrames:buffs").spec.isActive(), "no mover for a box that cannot show")
-assert(not env.AuroFramesPlayer.auraRow and env.AuroEngineDB.namespaces.AuroFrames.profiles.Default.positions.focus.y == 232.5,
+assert(not env.AuroFramesPlayer.auraRow and env.AuroEngineDB.namespaces.AuroFrames.profiles.Default.positions.focus.y == 250,
     "no rows, no room")
 
 -- A client that refuses the aura groups keeps it too, and says so once.
