@@ -1,4 +1,4 @@
--- Opens Blizzard's windows from the panel without running their code as ours.
+-- Opens Blizzard's windows from AuroUI without running their code as ours.
 --
 -- An addon that calls ToggleCharacter, or :Click() on a micro button, runs
 -- Blizzard's window code as addon code, in or out of combat. What that code
@@ -6,17 +6,18 @@
 -- every action bar, the character window moves the frames round them. In the
 -- next fight the client then blocks those bars and their cooldowns.
 --
--- So one secure button lies over whatever the pointer is on (a readout or a
--- menu row) and clicks Blizzard's own button for the player. It stands at
--- screen coordinates and is never anchored to the panel or its menu: that
--- would lock them in combat. It is away while in combat.
-local _, panel = ...
+-- So one secure button lies over whatever the pointer is on (an Info Panel
+-- readout, the minimap's zone text) and clicks Blizzard's own button for the
+-- player. It stands at screen coordinates and is never anchored to what it
+-- covers: that would lock the frame in combat. It is away while in combat.
+local _, engine = ...
 
 local Opener = {}
-panel.Opener = Opener
+engine.Opener = Opener
 
 local MOUSE = { LeftButton = "1", RightButton = "2" }
 local button
+local watched = setmetatable({}, { __mode = "k" })
 
 -- Blizzard's button behind a frame or a dotted global name, or nil.
 local function resolve(target)
@@ -45,10 +46,13 @@ end
 
 local function ensure()
     if button then return end
-    button = CreateFrame("Button", "AuroPanelOpener", UIParent, "SecureActionButtonTemplate")
+    button = CreateFrame("Button", "AuroEngineOpener", UIParent, "SecureActionButtonTemplate")
     button:Hide()
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:SetAttribute("useOnKeyDown", false)
+    button:SetScript("OnEnter", function()
+        if Opener.entered then Opener.entered() end
+    end)
     button:SetScript("OnLeave", function() Opener:Disarm(true) end)
     button:SetScript("PostClick", function()
         if Opener.clicked then Opener.clicked() end
@@ -61,8 +65,10 @@ end
 
 -- Lays the button over region. targets: Blizzard's button per mouse button
 -- (LeftButton, RightButton; right does the same as left when not given).
--- left() runs when the pointer leaves, clicked() after a click.
-function Opener:Arm(region, targets, left, clicked)
+-- left() runs when the pointer leaves or region hides, clicked() after a
+-- click. A region whose own leave script cannot ask Covers passes entered(),
+-- which puts its hover look back once the button is under the pointer.
+function Opener:Arm(region, targets, left, clicked, entered)
     if InCombatLockdown() then return false end
     ensure()
     self:Disarm()
@@ -72,7 +78,13 @@ function Opener:Arm(region, targets, left, clicked)
         button:SetAttribute("*type" .. suffix, "click")
         button:SetAttribute("*clickbutton" .. suffix, targets[mouse] and resolve(targets[mouse]) or main)
     end
-    self.region, self.left, self.clicked = region, left, clicked
+    if not watched[region] then
+        watched[region] = true
+        region:HookScript("OnHide", function(hidden)
+            if Opener:Covers(hidden) then Opener:Disarm(true) end
+        end)
+    end
+    self.region, self.left, self.clicked, self.entered = region, left, clicked, entered
     button:Show()
     return true
 end
@@ -86,18 +98,18 @@ end
 function Opener:Disarm(gone)
     if not self.region then return end
     local left = self.left
-    self.region, self.left, self.clicked = nil, nil, nil
+    self.region, self.left, self.clicked, self.entered = nil, nil, nil, nil
     if not InCombatLockdown() then button:Hide() end
     if gone and left then left() end
 end
 
--- After the panel moved its readouts.
+-- After the covered region moved.
 function Opener:Follow()
     if self.region and not InCombatLockdown() and not place(self.region) then self:Disarm() end
 end
 
--- A click that reached the readout or row itself: the button was not there.
-function Opener.Refuse()
-    if InCombatLockdown() then return panel.Say("open that window after combat, or use its key binding.") end
-    panel.Say("that window could not be opened from here. Use its key binding.")
+-- A click that reached the region itself: the button was not there.
+function Opener.Refuse(say)
+    if InCombatLockdown() then return say("open that window after combat, or use its key binding.") end
+    say("that window could not be opened from here. Use its key binding.")
 end

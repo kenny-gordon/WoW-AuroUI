@@ -1183,8 +1183,13 @@ state.combat = true
 env.SlashCmdList.AUROENGINE("bars bind")
 assert(not env.QuickKeybindFrame:IsShown() and state.output[#state.output]:find("after combat"))
 regen()
+-- The command shows the page; only the secure button opens the mode.
 env.SlashCmdList.AUROENGINE("bars bind")
-assert(env.QuickKeybindFrame:IsShown())
+assert(not env.QuickKeybindFrame:IsShown() and state.output[#state.output]:find("click Keybinds"))
+local keybinds = engine.modules.AuroBars.options.controls[1].opens()
+assert(keybinds == env.AuroBarsKeybind and keybinds.template == "SecureHandlerClickTemplate")
+assert(keybinds:GetFrameRef("keybind") == env.QuickKeybindFrame)
+assert(keybinds:GetAttribute("_onclick"):find('GetFrameRef("keybind"):Show', 1, true))
 
 -- /auro report: the self-test finds bars that lost Blizzard's buttons.
 local function selfTest()

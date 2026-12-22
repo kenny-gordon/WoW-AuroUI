@@ -39,6 +39,7 @@ Theme.lua
 Widgets.lua
 List.lua
 Dialogs.lua
+Opener.lua
 AppearanceOptions.lua
 BlizzardFonts.lua
 Readability.lua

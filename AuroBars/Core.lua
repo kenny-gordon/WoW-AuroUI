@@ -250,9 +250,15 @@ local function resetPositions()
     if handle:Report(engine.Layout:Reset(addonName)) then print("AuroBars: positions reset.") end
 end
 
+-- A command cannot open Quick Keybind safely, only a click can: it shows the
+-- page with the button.
 local function openKeybind()
-    local ok, failure = bars:OpenKeybind()
-    if not ok then print("AuroBars: " .. failure) end
+    if InCombatLockdown() then return print("AuroBars: Quick Keybind opens after combat.") end
+    if not handle:IsEnabled() then return print("AuroBars: turn AuroBars on first.") end
+    if not bars.KeybindButton() then return print("AuroBars: this client has no Quick Keybind mode.") end
+    engine:ToggleOptions(true)
+    engine:SelectOptionsPage(addonName)
+    print("AuroBars: click Keybinds at the top of the Action Bars page.")
 end
 
 local function onCommand(rest)
@@ -644,6 +650,9 @@ handle = engine:RegisterModule(addonName, {
         .. "and hold casting, with AuroUI's layout. Turning this off gives Blizzard's bars back.",
     controls = {
         { label = function() return "Keybinds" end, action = openKeybind,
+          opens = function() return bars.KeybindButton() end,
+          -- The settings window steps aside (a restore bar brings it back).
+          opened = function() engine:MinimiseOptions() end,
           description = "Blizzard's Quick Keybind mode: hover a button and press a key. Also /auro bars bind." },
     },
     selfTest = function(add) bars:SelfTest(add) end,

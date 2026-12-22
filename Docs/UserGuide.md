@@ -251,4 +251,5 @@ and `/auro frames values` hides or shows every number.
 **AuroBars** puts Blizzard's own action buttons on AuroUI's bars, so your
 actions, paging and key bindings stay Blizzard's. It adds per-bar opacity and
 fading, the micro menu, bag bar, totem bar and XP, reputation and honor bars.
-`/auro bars bind` opens Blizzard's Quick Keybind mode.
+The **Keybinds** button on its settings page (`/auro bars bind`) opens
+Blizzard's Quick Keybind mode.

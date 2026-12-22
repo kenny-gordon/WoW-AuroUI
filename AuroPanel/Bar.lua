@@ -166,20 +166,19 @@ local function createWidget(spec)
     widget:SetScript("OnEnter", function(self)
         panel.hovered = spec
         if spec.enter then panel:Run(spec, "enter", spec.enter, self) else panel:ShowTooltip(self, spec) end
-        if spec.opens then panel.Opener:Arm(self, spec.opens, left) end
+        if spec.opens then engine.Opener:Arm(self, spec.opens, left) end
     end)
     widget:SetScript("OnLeave", function(self)
-        if panel.Opener:Covers(self) then return end
+        if engine.Opener:Covers(self) then return end
         if panel.hovered == spec then panel.hovered = nil end
         if spec.leave then panel:Run(spec, "leave", spec.leave, self) end
         if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
     end)
     widget:SetScript("OnHide", function(self)
-        if panel.Opener:Covers(self) then panel.Opener:Disarm() end
         if panel.hovered == spec then self:GetScript("OnLeave")(self) end
     end)
     widget:SetScript("OnClick", function(self, button)
-        if spec.opens then return panel.Opener.Refuse() end
+        if spec.opens then return engine.Opener.Refuse(panel.Say) end
         local action = button == "RightButton" and spec.rightClick or spec.click
         if action then panel:Run(spec, "click", action, self, button) end
     end)
@@ -243,7 +242,7 @@ function panel:LayoutReadouts()
         widget:SetWidth(width)
         offset = offset + width
     end
-    self.Opener:Follow()
+    engine.Opener:Follow()
 end
 
 -- Space and shared values -----------------------------------------------------------------------
@@ -352,7 +351,7 @@ function panel:EnsureFrame()
     frame:Hide()
     Skin:Flat(frame, "window", "border")
     frame:SetScript("OnHide", function()
-        panel.Opener:Disarm()
+        engine.Opener:Disarm()
         if panel.hovered then
             local widget = panel.widgets[panel.hovered.id]
             if widget then widget:GetScript("OnLeave")(widget) end

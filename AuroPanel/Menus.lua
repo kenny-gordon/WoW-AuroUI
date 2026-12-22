@@ -130,7 +130,7 @@ local function rowEnter(row)
     local entry = row.entry
     if not entry then return end
     if entry.micro then
-        panel.Opener:Arm(row, { LeftButton = entry.micro }, function() rowLeave(row) end, function() menu:Hide() end)
+        engine.Opener:Arm(row, { LeftButton = entry.micro }, function() rowLeave(row) end, function() menu:Hide() end)
     elseif entry.data then
         call(entry.data.funcOnEnter, row)
     elseif entry.obj then
@@ -147,7 +147,7 @@ local function rowEnter(row)
 end
 
 function rowLeave(row)
-    if panel.Opener:Covers(row) then return end
+    if engine.Opener:Covers(row) then return end
     row.highlight:Hide()
     local entry = row.entry
     if entry and entry.data then call(entry.data.funcOnLeave, row) end
@@ -181,7 +181,7 @@ local function row(index)
         if not entry then return end
         rowLeave(self)
         menu:Hide()
-        if entry.micro then panel.Opener.Refuse() else panel.LaunchAddon(entry, self, mouse) end
+        if entry.micro then engine.Opener.Refuse(panel.Say) else panel.LaunchAddon(entry, self, mouse) end
     end)
     menu.rows[index] = button
     return button
@@ -202,7 +202,7 @@ local function ensureMenu()
     menu:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
     menu:SetScript("OnHide", function(self)
         self:UnregisterAllEvents()
-        if self.kind == "micro" then panel.Opener:Disarm(true) end
+        if self.kind == "micro" then engine.Opener:Disarm(true) end
         self.owner, self.kind = nil, nil
     end)
     menu:SetScript("OnEvent", function(self)

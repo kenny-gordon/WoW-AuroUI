@@ -376,6 +376,19 @@ function engine:CreateModuleOptions(parent)
             if type(text) == "function" then text = text() end
             return text
         end)
+        -- An action that opens one of Blizzard's windows (Opener.lua).
+        control:HookScript("OnEnter", function()
+            local current = option()
+            local target = current and current.opens and current.opens()
+            if not target then return end
+            engine.Opener:Arm(control, { LeftButton = target }, function()
+                engine.Skin:Flat(control, "control", "border")
+                control:HideHint()
+            end, current.opened, function()
+                engine.Skin:Flat(control, "hover", "accent")
+                control:ShowHint()
+            end)
+        end)
         control:Hide()
         page.controls[slot] = control
         previous = control
