@@ -1,9 +1,9 @@
 # In-game test session
 
-[InGameChecks.md](InGameChecks.md) has over 400 checks, sorted by the build
-step that added them. This page picks the ones that matter most and puts
-them in an order you can play through in one sitting, about two hours,
-solo, on one character.
+[InGameChecks.md](InGameChecks.md) has the essential checks, about 180, and
+[MoreChecks.md](MoreChecks.md) every detailed one. This page picks the ones
+that matter most and puts them in an order you can play through in one
+sitting, about two hours, solo, on one character.
 
 It starts with AuroEngine, because every module depends on it, then the
 modules that are on screen all the time (unit frames, bars, tooltips, chat,
@@ -13,7 +13,9 @@ the smaller modules come in later sessions.
 ## How to run it
 
 - Go through the steps in order. Each one says what to do, what you should
-  see, and which section of InGameChecks.md to tick.
+  see, and which section to tick. InGameChecks.md uses the same section
+  names (M1, M5a and so on) under each module; a line that isn't there is
+  in MoreChecks.md.
 - Tick a line there only when you saw it work. A step often tries only
   part of a line; leave the line open until every part of it has been
   seen. Put the client build from `/auro probe` after the tick.
@@ -222,7 +224,7 @@ Unit Frames is already on from step 5.
 ## Later sessions
 
 These need other players, a second spec or a special place, so they are
-left out of the first pass. Each has its own section in InGameChecks.md.
+left out of the first pass. Each has its own section in MoreChecks.md.
 
 1. **Groups**: party, raid, main tanks, bosses and raid tools (M5e, M5f),
    and AuroMeter's threat display. Needs a party or raid.

@@ -8,7 +8,7 @@
 --   * CHANGELOG.md's top section is the TOCs' version, and the README and
 --     Status page name its latest dated release.
 local DOCS = { "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "Docs/UserGuide.md", "Docs/ModuleAPI.md",
-    "Docs/Status.md", "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/TestSession.md", "Docs/ReleaseTest.md",
+    "Docs/Status.md", "Docs/Licenses.md", "Docs/InGameChecks.md", "Docs/MoreChecks.md", "Docs/TestSession.md", "Docs/ReleaseTest.md",
     "Docs/Brand.md" }
 local ADDONS = { "AuroEngine", "AuroFrames", "AuroBars", "AuroTips", "AuroClick", "AuroMaps", "AuroPanel",
     "AuroChat", "AuroBags", "AuroPlates", "AuroMeter", "AuroAlts", "AuroFishing", "AuroGuild", "AuroNavigation" }
@@ -151,20 +151,24 @@ for _, doc in ipairs(DOCS) do
 end
 
 -- The Status page's table: ticked and total checks per module, counted from
--- InGameChecks.md's sections (M5* and F are AuroFrames, and so on).
-local SECTION_MODULE = { M6 = "AuroTips", M7 = "AuroBars", M = "AuroBars", M2 = "AuroBars", M8 = "AuroClick",
-    M9 = "AuroMaps", M10 = "AuroPanel", M11 = "AuroChat", M12 = "AuroBags", M13 = "AuroPlates", M14 = "AuroMeter",
-    M15 = "AuroAlts", M16 = "AuroGuild", M17 = "AuroFishing", M19 = "AuroNavigation", F = "AuroFrames" }
-local ticked, total, section = {}, {}, "AuroEngine and suite-wide"
+-- InGameChecks.md, where each module has its own "## AuroX" section.
+-- MoreChecks.md doesn't count.
+local ticked, total, section = {}, {}, nil
 for line in (read("Docs/InGameChecks.md") .. "\n"):gmatch("([^\n]*)\n") do
-    local id = line:match("^## ([%w]+)")
-    if id then
-        section = SECTION_MODULE[id] or (id:match("^M5") and "AuroFrames") or "AuroEngine and suite-wide"
+    local name = line:match("^## (Auro%a+)")
+    if name then
+        section = name == "AuroEngine" and "AuroEngine and suite-wide" or name
+    elseif line:match("^## ") then
+        problems[#problems + 1] = "Docs/InGameChecks.md: a ## section should name a module: " .. line
     end
     local box = line:match("^%s*%- %[([ xX])%]")
     if box then
-        total[section] = (total[section] or 0) + 1
-        if box ~= " " then ticked[section] = (ticked[section] or 0) + 1 end
+        if not section then
+            problems[#problems + 1] = "Docs/InGameChecks.md: a check before the first module section"
+        else
+            total[section] = (total[section] or 0) + 1
+            if box ~= " " then ticked[section] = (ticked[section] or 0) + 1 end
+        end
     end
 end
 local status = read("Docs/Status.md")
