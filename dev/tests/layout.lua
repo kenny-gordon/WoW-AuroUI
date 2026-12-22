@@ -558,6 +558,17 @@ do
     fireAll("PLAYER_REGEN_ENABLED")
     assert(not frame:IsShown())
     byLabel["Show box"].set("always")
+    -- While unlocked, each change reaches the mover at once.
+    do
+        local refresh, calls = Layout.Refresh, 0
+        Layout.Refresh = function(...) calls = calls + 1; return refresh(...) end
+        for i, step in ipairs({ { "Box name", "Bars" }, { "Fit around", "bottom" }, { "Fit around", "none" },
+            { "Show this box", false }, { "Show this box", true } }) do
+            byLabel[step[1]].set(step[2])
+            assert(calls == i, step[1] .. " refreshes the movers")
+        end
+        Layout.Refresh = refresh
+    end
     -- Only in one kind of layout.
     byLabel["Show in layouts"].set("blizzard")
     assert(not frame:IsShown() and not Boxes.entries[2].spec.isActive())

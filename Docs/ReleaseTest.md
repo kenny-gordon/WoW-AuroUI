@@ -48,7 +48,8 @@ BugSack still matters.
   map. **Header strip position** Below the map moves it under. **Show
   buttons on mouseover** hides the icons until you point at the map.
 - With the Info Panel on, the experience bar runs along the panel and none
-  shows above the action bars. Watch a faction: its bar has a colored fill.
+  shows above the action bars. Watch a faction: its bar has a colored fill
+  and shows the same level and numbers as the reputation window.
   Turn the Info Panel off: the bars come back above the action bars.
 - Tick in: M3b (Aurochs theme), M9 (header strip, position, mouseover),
   M10 (who controls the progress bars).

@@ -774,6 +774,8 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   levels you: a short flash.
 - [ ] **Follow your latest reputation**: kill a mob of
   another faction; the reputation bar switches to it.
+- [ ] Watch a faction with renown levels or a friendship: the bar and its
+  tooltip show the same level and numbers as the reputation window.
 - [ ] Turn off **Show progress bars**: nothing of AuroBars' shows, and Blizzard's
   bars stay hidden (they would sit over bar 1 at the bottom centre).
 - [ ] Blizzard's micro menu and bag bar sit in the bottom right corner and
@@ -1644,6 +1646,8 @@ Needs a client restart (a new engine file).
 - [ ] **Unlock frames**: the box has a mover labelled "Boxes: Box 1"; drag it
   behind the action bars, resize it with **Box width** and **Box height** so
   it frames them. Name it: the mover label follows.
+- [ ] With frames unlocked, change **Show this box**, **Fit around** and **Box
+  name**: the mover comes, goes and is renamed at once.
 - [ ] **Box color** Accent, then Custom color with a color of your choice;
   **Box opacity** changes how see-through it is; **Box border** off removes
   the edge.
