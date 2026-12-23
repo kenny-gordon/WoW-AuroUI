@@ -53,6 +53,9 @@ come from this file.
   short buffs", on any frame). Your own buffs and debuffs get a thin accent
   edge once recasting them keeps the time left ("Refresh highlight"), on
   unit frames and on nameplates with "Only your debuffs".
+  Your own heals over time show as incoming healing on every frame by
+  default ("Your heals over time"), in combat too: where the game hides
+  auras, AuroUI times them from your own casts.
 - **Probe**: `/auro probe` notes your last casts and reports what the game
   tells addons about your heals and damage over time, in and out of combat.
 - **Fishing**: swap into your fishing gear and back (`/auro fishing gear`),

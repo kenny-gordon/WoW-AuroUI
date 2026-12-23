@@ -501,14 +501,16 @@ target frame with its auras; set a frame's type to **Both** to keep them.
   icon gets a thin accent edge near the end, when recasting keeps the time
   left, in combat too. Same for your heals over time on raid cells and your
   debuffs on AuroUI nameplate rows. Turn **Refresh highlight** off: no edge.
-- [ ] FRM-15b (English client): turn on **Your heals over time** on the
-  player frame and cast a heal over time on yourself: a lighter strip after
-  incoming heals shows what it will still heal, shrinking with each tick.
-  Turn on **Your damage over time** on the target and put a damage over time
-  on an enemy: a strip along the bottom of the health bar shows what it will
-  still do. Both disappear when the effect ends, and show nothing in combat
-  if the game restricts the aura. Nothing in BugSack; `/auro cpu` shows no
-  jump with raid frames on.
+- [ ] FRM-15b (English client): **Your heals over time** is on by default.
+  Cast a heal over time on yourself: a lighter strip after incoming heals
+  shows what it will still heal, shrinking with each tick. Do it again in
+  combat, on yourself, on a party member you target and on one you don't
+  (mouseover or click cast): the strip shows on the right frame and shrinks.
+  Recast before it ends: the strip grows by the new cast plus a little carried
+  over. Turn on **Your damage over time** on the target and put a damage over
+  time on an enemy, in and out of combat: a strip along the bottom of the
+  health bar shows what it will still do. Both disappear when the effect
+  ends. Nothing in BugSack; `/auro cpu` shows no jump with raid frames on.
 
 ### Class resources
 

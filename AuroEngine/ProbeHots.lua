@@ -92,8 +92,8 @@ local function hotNames(unit)
     for index = 1, 40 do
         local ok, aura = pcall(get, unit, index, "HELPFUL|PLAYER|RAID_IN_COMBAT")
         if not ok then return "error" end
+        if not isSecret(aura) and aura == nil then break end
         if isSecret(aura) or not engine.CanAccessTable(aura) then return "restricted" end
-        if aura == nil then break end
         names[#names + 1] = shown(aura.name)
     end
     return #names > 0 and table.concat(names, ", ") or "none"

@@ -1,11 +1,18 @@
 -- HoT and DoT estimates (FRM-15b), a part of the engine builder: the healing
 -- your own heals over time will still do on a unit, after its incoming heals,
 -- and the damage your own damage over time will still do, over the health
--- bar. Both are off by default. The client gives no such amounts, so they
--- are estimated from the spell's English description, read once per spell
--- id and cached. A restricted aura, spell id or time is skipped, never
--- compared or calculated; without readable auras nothing is shown. Repaints
--- are throttled to one every half second, plus aura and unit changes.
+-- bar. Heals are on by default, damage off. The client gives no such amounts,
+-- so they are estimated from the spell's English description, read once per
+-- spell id and cached.
+--
+-- Where the unit's auras can be read, they are the truth. Where the game
+-- restricts them (in combat), the cast ledger takes over: the client never
+-- hides your own casts, so each heal or damage over time you cast is noted
+-- with its spell, its target and the time, and timed from there. The ledger
+-- cannot see a dispel or a miss; it carries over up to 30 % of the time left
+-- on a recast, as the game does. A restricted value is skipped, never
+-- compared or calculated. Repaints are throttled to one every half second,
+-- plus aura and unit changes.
 local _, engine = ...
 local UnitFrame = engine.UnitFrame
 local isSecret, SafeNumber, CanAccessTable = engine.IsSecret, engine.SafeNumber, engine.CanAccessTable
@@ -43,7 +50,15 @@ function Estimates.Parse(text)
         local amount
         for found in before:gmatch("%d[%d,]*") do amount = found end
         amount, period = amount and number(amount), tonumber(period)
-        if amount and amount > 0 and period and period > 0 then entry = { tick = amount, period = period } end
+        if amount and amount > 0 and period and period > 0 then
+            entry = { tick = amount, period = period }
+            -- "... every 3 sec for 12 sec": the effect's length, for the ledger.
+            local length = tonumber(lower:match("every%s+%d+%.?%d*%s*sec%.?%s+for%s+(%d+%.?%d*)%s*sec"))
+            if length and length >= period then
+                entry.duration = length
+                entry.ticks = math.max(1, math.floor(length / period + 0.5))
+            end
+        end
     end
     if not entry then
         local total, over = lower:match("(%d[%d,]*)%D-over%s+(%d+%.?%d*)%s*sec")
@@ -51,7 +66,7 @@ function Estimates.Parse(text)
         if total and total > 0 and over and over > 0 then
             -- Periodic effects tick every 3 seconds.
             local ticks = math.max(1, math.floor(over / 3 + 0.5))
-            entry = { tick = total / ticks, period = over / ticks, ticks = ticks }
+            entry = { tick = total / ticks, period = over / ticks, ticks = ticks, duration = over }
         end
     end
     if not entry then return nil end
@@ -94,22 +109,29 @@ local function aurasReadable()
     return type(C_UnitAuras) == "table" and type(C_UnitAuras.GetAuraDataByIndex) == "function"
 end
 
--- The unit's effects of one kind that you cast, as { entry, expires }; only readable values.
+-- The unit's effects of one kind that you cast, as { entry, expires }; only
+-- readable values. Second result: some aura was restricted, so the list is
+-- not the whole truth.
 local function scan(frame, kind)
-    local list = {}
+    local list, restricted = {}, false
     for index = 1, MAX_AURAS do
         local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, frame.unit, index, kind.filter)
-        if not ok or (not isSecret(aura) and aura == nil) then break end
+        if not ok then restricted = true; break end
+        if not isSecret(aura) and aura == nil then break end
         if CanAccessTable(aura) then
             local id, expires = aura.spellId, aura.expirationTime
             if not isSecret(id) and type(id) == "number" and not isSecret(expires) and type(expires) == "number"
                 and expires > 0 then
                 local entry = Estimates:Spell(id)
                 if entry and entry[kind.word] then list[#list + 1] = { entry = entry, expires = expires } end
+            else
+                restricted = true
             end
+        else
+            restricted = true
         end
     end
-    return list
+    return list, restricted
 end
 
 -- What the effects will still do: whole ticks left, as the client applies them.
@@ -119,12 +141,146 @@ local function amount(list, now)
         local entry, left = effect.entry, effect.expires - now
         if left > 0 and left <= MAX_LEFT then
             local ticks = math.ceil(left / entry.period - 0.001)
-            if entry.ticks then ticks = math.min(ticks, entry.ticks) end
+            local cap = effect.ticks or entry.ticks
+            if cap then ticks = math.min(ticks, cap) end
             sum = sum + entry.tick * ticks
         end
     end
     return sum
 end
+
+-- The cast ledger -------------------------------------------------------------------------
+-- ledger[key][spell id] = { entry, expires, ticks }, key a unit's GUID, or
+-- its unit token when the game restricts the GUID ("target" is dropped when
+-- the target changes). pending[cast GUID] = { id, name } between SENT and
+-- SUCCEEDED.
+local ledger, pending = {}, {}
+Estimates.ledger, Estimates.pending = ledger, pending
+local CARRY = 0.3
+-- Raid tokens before party ones: in a raid the frames use raid tokens, which
+-- matters when a GUID is restricted and the token is the key.
+local GROUP = { "player", "pet" }
+for i = 1, 40 do GROUP[#GROUP + 1] = "raid" .. i end
+for i = 1, 4 do GROUP[#GROUP + 1] = "party" .. i end
+GROUP[#GROUP + 1] = "target"
+GROUP[#GROUP + 1] = "focus"
+
+local function readable(value) return value ~= nil and not isSecret(value) end
+
+local function guidOf(unit)
+    local ok, guid = pcall(UnitGUID, unit)
+    if ok and readable(guid) and type(guid) == "string" then return guid end
+end
+
+local function exists(unit)
+    local ok, yes = pcall(UnitExists, unit)
+    return ok and yes == true
+end
+
+local function friendly(unit)
+    local ok, yes = pcall(UnitCanAssist, "player", unit)
+    return ok and readable(yes) and yes == true
+end
+
+-- The unit a cast's target name belongs to, among the group, target and focus.
+local function byName(name)
+    if not readable(name) or type(name) ~= "string" or name == "" then return nil end
+    local short = name:match("^([^%-]+)") or name
+    for _, unit in ipairs(GROUP) do
+        if exists(unit) then
+            local ok, unitName, realm = pcall(UnitName, unit)
+            if ok and readable(unitName) and (unitName == name or (unitName == short
+                and (not readable(realm) or realm == nil or realm == "" or name == unitName .. "-" .. realm))) then
+                return unit
+            end
+        end
+    end
+end
+
+-- Where a cast went, as a ledger key: heals to the named unit, else a
+-- friendly target, else you; damage to the target.
+local function recipient(cast, heals)
+    local unit = byName(cast.name)
+    if not unit then
+        if heals then
+            unit = exists("target") and friendly("target") and "target" or "player"
+        else
+            unit = exists("target") and not friendly("target") and "target" or nil
+        end
+    end
+    if not unit then return nil end
+    return guidOf(unit) or unit
+end
+
+function Estimates:Note(key, id, entry, now)
+    if not entry.duration then return end
+    local spells = ledger[key] or {}
+    ledger[key] = spells
+    local old, length = spells[id], entry.duration
+    local carry = 0
+    if old and old.expires > now then carry = math.min(old.expires - now, length * CARRY) end
+    spells[id] = { entry = entry, expires = now + length + carry,
+        ticks = math.max(1, math.floor((length + carry) / entry.period + 0.5)) }
+end
+
+-- Your casts: the client never restricts the player's own.
+function Estimates:Sent(unit, name, castGUID, id)
+    if unit ~= "player" or not readable(castGUID) or not readable(id) then return end
+    pending[castGUID] = { id = id, name = name }
+end
+
+function Estimates:Succeeded(unit, castGUID, id)
+    if unit ~= "player" or not readable(id) or type(id) ~= "number" then return end
+    local cast = readable(castGUID) and pending[castGUID] or { id = id }
+    if readable(castGUID) then pending[castGUID] = nil end
+    local entry = self:Spell(id)
+    if not entry or entry.heals == entry.damage then return end
+    local key = recipient(cast, entry.heals)
+    if not key then return end
+    self:Note(key, id, entry, GetTime())
+    for frame in pairs(self.tracked) do
+        if frame.auro.estimates then frame.auro.estimates.dirty = true end
+    end
+end
+
+-- The ledger's effects of one kind on frame's unit, as scan's list.
+local function fromLedger(frame, kind, now)
+    local list = {}
+    local key = guidOf(frame.unit) or frame.unit
+    local spells = key and ledger[key]
+    if not spells then return list end
+    local ok, dead = pcall(UnitIsDeadOrGhost, frame.unit)
+    if ok and readable(dead) and dead == true then
+        ledger[key] = nil
+        return list
+    end
+    for id, effect in pairs(spells) do
+        if effect.expires <= now then
+            spells[id] = nil
+        elseif effect.entry[kind.word] then
+            list[#list + 1] = effect
+        end
+    end
+    if next(spells) == nil then ledger[key] = nil end
+    return list
+end
+Estimates.FromLedger = fromLedger
+
+local casts = CreateFrame("Frame")
+Estimates.casts = casts
+for _, event in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED" }) do
+    if casts.RegisterUnitEvent then casts:RegisterUnitEvent(event, "player") else casts:RegisterEvent(event) end
+end
+casts:RegisterEvent("PLAYER_TARGET_CHANGED")
+casts:SetScript("OnEvent", function(_, event, ...)
+    if event == "UNIT_SPELLCAST_SENT" then
+        Estimates:Sent(...)
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        Estimates:Succeeded(...)
+    else
+        ledger.target = nil
+    end
+end)
 
 local function build(frame)
     local layer = CreateFrame("Frame", nil, frame.health)
@@ -179,16 +335,19 @@ function UnitFrame:UpdateEstimates(frame, rescan)
         self:Warn(frame, "estimates", "HoT and DoT estimates need an English client")
         return
     end
-    if not aurasReadable() then
-        hide(layer)
-        self:Warn(frame, "estimates", "HoT and DoT estimates cannot read auras")
-        return
-    end
+    local now = GetTime()
     if rescan or own.dirty then
         own.dirty = false
-        for key, kind in pairs(KINDS) do own[key] = option(frame, kind.option) and scan(frame, kind) or nil end
+        for key, kind in pairs(KINDS) do
+            local list, restricted = nil, true
+            if option(frame, kind.option) then
+                if aurasReadable() then list, restricted = scan(frame, kind) end
+                -- Restricted auras: your noted casts instead.
+                if restricted then list = fromLedger(frame, kind, now) end
+            end
+            own[key] = list
+        end
     end
-    local now = GetTime()
     local ok, maximum = pcall(UnitHealthMax, frame.unit)
     for key in pairs(KINDS) do
         local bar = layer[key]
@@ -244,7 +403,7 @@ local function clear(frame)
 end
 
 UnitFrame:AddPart({
-    defaults = { estimateHots = false, estimateDots = false },
+    defaults = { estimateHots = true, estimateDots = false },
     configure = configure,
     update = function(frame) UnitFrame:UpdateEstimates(frame, true) end,
     clear = clear,
