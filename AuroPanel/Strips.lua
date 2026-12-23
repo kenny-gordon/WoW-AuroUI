@@ -31,6 +31,18 @@ local function text(kind, data)
     return value
 end
 
+-- The numbers use the readouts' font and size, as large as the bar's height
+-- allows. A soft shadow keeps the letters clean; only a bright fill (some class
+-- and faction colors), where white would wash out, gets an outline.
+local BRIGHT = 0.35 -- white on a brighter fill has a contrast under 2.7:1
+local function styleText(strip, color)
+    local size = math.max(8, math.min(panel.db.fontSize, panel.db.stripHeight - 4))
+    local flags = Media:RelativeLuminance(color[1], color[2], color[3]) > BRIGHT and "OUTLINE" or ""
+    if strip.textSize == size and strip.textFlags == flags then return end
+    strip.textSize, strip.textFlags = size, flags
+    Media:SetFont(strip.text, size, flags)
+end
+
 local function newStrip(kind)
     local strip = { kind = kind }
     local frame = CreateFrame("Frame", nil, panel.frame)
@@ -44,7 +56,7 @@ local function newStrip(kind)
     end
     strip.bar = Media:CreateStatusBar(frame)
     strip.text = strip.bar:CreateFontString(nil, "OVERLAY")
-    Media:SetNumberFont(strip.text, Media.type.small, "OUTLINE")
+    Media:SetFont(strip.text, Media.type.small)
     strip.text:SetPoint("CENTER", frame, "CENTER", 0, 0)
     strip.flash = frame:CreateTexture(nil, "OVERLAY")
     strip.flash:SetAllPoints(frame)
@@ -65,6 +77,7 @@ local function fill(strip)
     local color = kind == "reputation" and data.color
         or kind == "xp" and Progress:XPColor(panel.db.stripClassColor) or COLORS[kind]
     strip.bar:SetStatusBarColor(color[1], color[2], color[3], 1)
+    styleText(strip, color)
     if strip.rested then
         local db = panel.db
         strip.rested:SetMinMaxValues(0, data.max)

@@ -97,6 +97,10 @@ come from this file.
 
 ### Changed
 
+- **Info Panel**: the numbers on the progress bars use the readouts' font and
+  size, with a soft shadow instead of a heavy outline, so they are easier to
+  read. **Bags** counts normal and special bags apart, as the bag window
+  does: "1/68 free +7 special".
 - **Action Bars, Chat**: in the default layout the action buttons are 40
   (were 36). The bars' top edge stays level with the chat window and the unit
   frames; they grow down and to the sides, and the chat window reaches down
