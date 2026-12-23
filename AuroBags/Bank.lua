@@ -256,6 +256,7 @@ function bags:RebuildBank()
     view.groupBreaks = bags.GroupBreaks(visual)
     view.free:SetText(string.format("%d/%d free", scan.free, scan.total))
     view.restock:SetShown(self:RestockCount() > 0)
+    for _, button in ipairs({ view.take, view.deposit, view.restock }) do bags.FitButton(button, 44) end
     layout(view)
 end
 
