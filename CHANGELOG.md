@@ -140,8 +140,10 @@ come from this file.
 - **Action Bars**: the need, greed and pass windows no longer cover the
   action bars. They show right of the target frame, and `/auro unlock` moves
   them. Turn off **Move loot rolls off the bars** for Blizzard's place.
+- **Action Bars**: in the default layout the two right-hand bars stand on
+  the same bottom line as the main bars. Bars you moved yourself stay put.
 - **Action Bars**: the small armored figure that shows damaged gear no
-  longer covers the right-hand bars. It sits below them, and `/auro unlock`
+  longer covers the right-hand bars. It sits above them, and `/auro unlock`
   moves it. Turn off **Move armor damage off the bars** for Blizzard's place.
 - Raid tools open beside the group frames instead of over them, and close
   on Escape, after a one-shot button, or after six seconds with the mouse

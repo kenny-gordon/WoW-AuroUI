@@ -394,7 +394,6 @@ end
 
 local STACK = { "1", "2", "3", "6", "7", "8", "stance", "pet", "totem", "status" }
 bars.defaults = {}    -- key -> the layout entry's defaults by layout; Aurochs' is computed in place
-bars.COLUMN_LIFT = 22
 
 local BLIZZARD = {
     ["1"] = { point = "BOTTOMRIGHT", relPoint = "BOTTOM", x = -39, y = 2 },
@@ -505,12 +504,12 @@ function bars:ComputeDefaults()
             y = y + height + db.rowSpacing
         end
     end
-    -- The columns sit 22 above the screen's middle, centred between the Aurochs
-    -- bottom panel (44) and the top.
-    local x = -4
+    -- The columns stand on the main bars' bottom edge, or on the micro menu
+    -- and bags while those hold the corner.
+    local x, corner = -4, self:CornerTop()
     for _, key in ipairs({ "4", "5" }) do
         local width = self:Footprint(key)
-        setDefault(key, "RIGHT", x, bars.COLUMN_LIFT)
+        setDefault(key, "BOTTOMRIGHT", x, corner)
         if enabled(key) and width > 0 and not self:Config(key).moved then x = x - width - db.barSpacing end
     end
     local mainWidth = enabled("1") and self:Footprint("1") or 12 * db.buttonSize + 11 * 4
