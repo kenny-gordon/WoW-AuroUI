@@ -221,7 +221,7 @@ local more = {
     { type = "header", label = "Text" },
     setting({ type = "range", key = "fontSize", label = "Font size", min = LIMITS.fontSize[1],
       max = LIMITS.fontSize[2], step = 1,
-      description = "The size of the readouts' letters." }),
+      description = "The size of the readouts' letters, and of the progress bars' where the bar is tall enough." }),
     setting({ type = "toggle", key = "labels", label = "Show labels", description = "Gold: 12g 4s, or only 12g 4s." }),
     setting({ type = "select", key = "sizing", label = "Readout widths", choices = SIZING,
       description = "Fit content gives long readouts more room; equal keeps evenly spaced columns." }),

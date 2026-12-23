@@ -470,7 +470,8 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   has no `taint.blocked` or "tainted by 'AuroPanel'" entry.
 - [ ] Turn on Progress bars > Experience: a thin bar hangs under the panel, the
   frames below move down by its height, and hovering it shows level, rested
-  and quest experience.
+  and quest experience. With Text on Always, its
+  numbers match the readouts' font and size, without a heavy outline.
 - [x] (build 71542) `/auro panel disable`: the bar goes and every moved frame returns to
   the top edge without a reload.
 - [ ] Taint: after a session with AuroPanel on (combat, Edit Mode, a

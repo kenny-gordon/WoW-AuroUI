@@ -50,6 +50,7 @@ Native.lua
 EditMode.lua
 Shared.lua
 Progress.lua
+Containers.lua
 ClickFrames.lua
 Capabilities.lua
 Performance.lua

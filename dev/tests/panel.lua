@@ -407,7 +407,7 @@ env.GetMinimapZoneText, env.GetZoneText = minimapZone, zoneText
 fire("ZONE_CHANGED")
 assert(text("location") == "Zone: Goldshire")
 assert(text("gold") == "Gold: 1g 2s 3c")
-assert(text("bags") == "Bags: 26 free / 52", text("bags"))
+assert(text("bags") == "Bags: 8/32 free +18 special", text("bags"))
 assert(text("durability") == "Durability: 40%")
 assert(text("performance") == "Performance: 60 fps / 80 ms")
 assert(text("clock") == "Time: 14:07", "local time, 24-hour")
@@ -428,7 +428,7 @@ assert(widget("durability").text:GetText():find("|cff" .. hexOf(panel.RED) .. "2
 -- Bags warn on general-purpose slots only: the quiver's free slots do not count.
 state.free = 1
 fire("BAG_UPDATE_DELAYED")
-assert(text("bags") == "Bags: 20 free / 52")
+assert(text("bags") == "Bags: 2/32 free +18 special")
 assert(widget("bags").text:GetText():find("|cff" .. hexOf(panel.RED), 1, true), "2 of 32 general slots is red")
 state.free = nil
 fire("BAG_UPDATE_DELAYED")
@@ -822,6 +822,23 @@ assert(Layout:GetShared("panelProgress") == true)
 local repStrip = panel.StripFrames().reputation
 assert(repStrip and repStrip.frame:IsShown() and #repStrip.bar.points == 2, "the reputation fill has a size")
 assert(repStrip.bar.value == 5250 and select(2, repStrip.bar:GetMinMaxValues()) == 12000, "43.8%")
+-- The bars' text: the readouts' font and size, smaller only on a thin bar; an outline only on a
+-- bright fill.
+local function repFont() return repStrip.text:GetFont() end
+local readoutFont = widget("gold").text:GetFont()
+set("stripHeight", 16)
+local font, size, flags = repFont()
+assert(font == readoutFont and size == panel.db.fontSize and flags == "", "the readouts' font and size, no outline")
+set("stripHeight", 13)
+assert(select(2, repFont()) == 9, "a thinner bar: smaller text")
+set("stripHeight", 5)
+assert(select(2, repFont()) == 8, "never under 8")
+env.FACTION_BAR_COLORS = { [6] = { r = 1, g = 0.95, b = 0.4 } }
+fire("UPDATE_FACTION")
+assert(select(3, repFont()) == "OUTLINE", "an outline on a bright fill")
+env.FACTION_BAR_COLORS = nil
+fire("UPDATE_FACTION")
+assert(select(3, repFont()) == "", "and none again on a darker one")
 set("stripReputation", false)
 env.C_Reputation = nil
 set("stripXP", false)

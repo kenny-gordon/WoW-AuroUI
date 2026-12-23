@@ -985,7 +985,8 @@ on from its page under Interface, or `/auro panel enable`.
   click work. `/reload`: it is still there.
 - [ ] Turn on Progress bars > Experience: a thin bar hangs under the panel, the
   frames below move down by its height, and hovering it shows level, rested
-  and quest experience.
+  and quest experience. With Text on Always, its
+  numbers match the readouts' font and size, without a heavy outline.
 - [ ] In combat change the bar height: the bar resizes at once; the frames
   below move when combat ends.
 - [ ] Edit Mode: the bar hides but frames stay where they are; closing

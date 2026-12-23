@@ -118,38 +118,29 @@ end
 
 -- Bags ------------------------------------------------------------------------------------------
 
-local function bagCounts()
+-- Counted as the bag window does: normal space first, special bags (reagent,
+-- herb, quiver...) apart, since they take only their own kind. The warning
+-- follows normal space: a full quiver is not a full bag.
+local function bags()
     assert(C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumFreeSlots,
         "The container API is not available.")
-    local count = SafeNumber(NUM_TOTAL_EQUIPPED_BAG_SLOTS) or SafeNumber(NUM_BAG_SLOTS) or 4
-    local list, free, total, generalFree, generalTotal = {}, 0, 0, 0, 0
-    for bag = 0, count do
-        local size = number(C_Container.GetContainerNumSlots(bag))
-        if size > 0 then
-            local open, family = C_Container.GetContainerNumFreeSlots(bag)
-            open, family = number(open), number(family or 0)
-            free, total = free + open, total + size
-            if family == 0 then generalFree, generalTotal = generalFree + open, generalTotal + size end
-            list[#list + 1] = { bag = bag, free = open, size = size, specialty = family ~= 0 }
-        end
-    end
-    return free, total, list, generalFree, generalTotal
-end
-
--- Warnings use general-purpose slots: a full quiver is not a full bag.
-local function bags()
-    local free, total, _, generalFree, generalTotal = bagCounts()
-    return string.format("%d free / %d", free, total),
-        generalTotal > 0 and threshold(generalFree / generalTotal, 0.25, 0.1, true) or nil
+    local free, total, special = engine.Containers.FreeSlots()
+    local text = string.format("%d/%d free", free, total)
+    if special > 0 then text = text .. string.format(" +%d special", special) end
+    return text, total > 0 and threshold(free / total, 0.25, 0.1, true) or nil
 end
 
 local function bagsTooltip(add)
-    local _, _, list, generalFree, generalTotal = bagCounts()
-    add("General-purpose", string.format("%d free / %d", generalFree, generalTotal))
-    for _, info in ipairs(list) do
-        local name = info.bag == 0 and "Backpack" or ("Bag " .. info.bag)
-        if info.specialty then name = name .. " (specialty)" end
-        add(name, string.format("%d / %d", info.free, info.size))
+    local Containers = engine.Containers
+    local free, total = Containers.FreeSlots()
+    add("General-purpose", string.format("%d/%d free", free, total))
+    for _, bag in ipairs(Containers.BAGS) do
+        local size, kind = Containers.SlotCount(bag), Containers.Kind(bag)
+        if size > 0 then
+            local name = bag == 0 and "Backpack" or ("Bag " .. bag)
+            if kind then name = name .. " (" .. kind.label .. ")" end
+            add(name, string.format("%d/%d free", Containers.FreeIn(bag), size))
+        end
     end
 end
 
@@ -500,7 +491,7 @@ panel.readouts = {
       desc = "Money on this character, this session's change and your other characters' gold." },
     { id = "bags", label = "Bags", get = bags, tooltip = bagsTooltip, events = { "BAG_UPDATE_DELAYED" },
       supported = function() return has("C_Container.GetContainerNumSlots") end,
-      desc = "Free bag slots. Warnings count general-purpose slots only.", hint = "Click: open bags",
+      desc = "Free slots in normal bags, then in special bags. Warnings count normal bags only.", hint = "Click: open bags",
       requested = function() return panel:MenusInPanel() end,
       requestedReason = function() return "Shown because Micro menu and bags in the panel is on." end,
       click = toggleBags },
