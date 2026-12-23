@@ -284,7 +284,8 @@ local settings = {
           .. "Search \"set\" to find them.", apply = restyle }),
     setting({ type = "toggle", key = "upgradeMarks", label = "Upgrade arrows",
       description = "A green arrow on gear with a higher item level than what you wear in that slot. Only gear "
-          .. "you can wear; it goes by item level, not stats. Search \"upgrade\" to find them." }),
+          .. "you can wear. Junk, lighter armor than you wear there and gear that only loses stats get none. "
+          .. "Search \"upgrade\" to find them." }),
     { type = "header", label = "Junk and sorting" },
     setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
       description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "

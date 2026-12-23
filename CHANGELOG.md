@@ -66,8 +66,9 @@ come from this file.
 - **Chat**: shorter channel names (`[2. T]`), and Alt-click a name to invite.
   A copy button beside the chat menu button, and **Copy chat** in a chat
   tab's right-click menu, open the window's lines as text to copy.
-- **Bags**: items in sections, green arrows on upgrades, and an Alts button
-  to look in your other characters' bags and bank.
+- **Bags**: items in sections, green arrows on upgrades (never on junk,
+  lighter armor or gear that only loses stats), and an Alts button to look
+  in your other characters' bags and bank.
 - **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
   a chat line when one is ready, and an option to keep tooltips short in
   combat. Copy your characters to another computer, or keep a backup, with

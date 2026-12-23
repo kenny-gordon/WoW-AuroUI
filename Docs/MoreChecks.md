@@ -1152,7 +1152,9 @@ on from its page under Interface, or `/auro bags enable`.
   something in combat: the slots hold still and regroup after combat.
 - [ ] Gear with a higher item level than what you wear shows a green arrow.
   Equip it: the arrow goes. Armor heavier than your class wears and a
-  one-hander while you hold a two-hander show none. Search `upgrade` keeps
+  one-hander while you hold a two-hander show none, and neither does junk
+  (grey gear, or gear you marked as junk), armor of a lighter type than the
+  piece you wear, or gear whose comparison shows only losses. Search `upgrade` keeps
   only the arrowed items.
 - [ ] With AuroAlts on and a second character recorded (bags, and its bank
   opened once), click **Alts**: that character's bags, by type, with
