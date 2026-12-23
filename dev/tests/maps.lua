@@ -747,7 +747,10 @@ assert(math.abs(header.height - STRIP) < 0.1 and maps:StripHeight() == STRIP, "a
 assert(maps.zone.points[1][2] == header and maps.shortcuts.tracking.points[1][2] == header
     and maps.toggle.points[1][2] == header and maps.difficulty.points[1][2] == header)
 -- The zone text keeps clear of the icons: two on the left, two on the right.
-assert(maps.zone.text.points[1][4] == 3 + 2 * (16 + 2) and maps.zone.text.points[2][4] == -(3 + 2 * (16 + 2)))
+-- The frame ends there too: the secure button over it would take the icons' clicks.
+assert(maps.zone.points[1][4] == 3 + 2 * (16 + 2) and maps.zone.points[2][4] == -(3 + 2 * (16 + 2)),
+    "the zone text's frame lies over the icons")
+assert(maps.zone.text.points[1][4] == 0 and maps.zone.text.points[2][4] == 0)
 -- Off: everything goes back inside the map's top edge and the mover shrinks.
 set("headerStrip", false)
 runTimers()

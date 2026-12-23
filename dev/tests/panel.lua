@@ -477,6 +477,17 @@ assert(env.AuroEngineOpener.hidden, "not in combat")
 click("location")
 assert(state.worldMap == 1 and hasOutput("after combat"))
 state.combat = false
+-- Still on the readout when combat ends: the button comes back by itself.
+fire("PLAYER_REGEN_ENABLED")
+assert(env.AuroEngineOpener.hidden, "not once the pointer went elsewhere")
+state.combat = true
+point(widget("location"))
+state.combat = false
+widget("location").mouseOver = true
+fire("PLAYER_REGEN_ENABLED")
+assert(not env.AuroEngineOpener.hidden, "back after combat")
+widget("location").mouseOver = nil
+away()
 state.output = {}
 
 hover("durability")

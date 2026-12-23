@@ -38,7 +38,9 @@ end
 
 -- Layout ----------------------------------------------------------------------------------------
 
--- The zone text stays centered and clear of the icons on both sides.
+-- The zone text stays centered and clear of the icons on both sides. The frame
+-- itself ends there, not only its text: the secure button that opens the world
+-- map covers the whole frame (Opener.lua) and would take the icons' clicks.
 function maps:PlaceZone()
     local zone = self.zone
     if not zone then return end
@@ -54,11 +56,13 @@ function maps:PlaceZone()
     local side = math.max(4, left, right)
     zone:ClearAllPoints()
     local y = self.stripShown and -2 or -3
-    zone:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, y)
-    zone:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, y)
+    zone:SetPoint("TOPLEFT", anchor, "TOPLEFT", side, y)
+    zone:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -side, y)
     zone.text:ClearAllPoints()
-    zone.text:SetPoint("LEFT", zone, "LEFT", side, 0)
-    zone.text:SetPoint("RIGHT", zone, "RIGHT", -side, 0)
+    zone.text:SetPoint("LEFT", zone, "LEFT", 0, 0)
+    zone.text:SetPoint("RIGHT", zone, "RIGHT", 0, 0)
+    -- An icon came or went while the pointer was on the zone text.
+    if engine.Opener:Covers(zone) then engine.Opener:Follow() end
     if self.difficulty then
         self.difficulty:ClearAllPoints()
         self.difficulty:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -inset)
