@@ -783,6 +783,10 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   moment; hovering it brings it back, and its keys and clicks work while
   faded. Pick up a spell: every faded bar shows. In combat or on mouseover:
   it shows as combat starts. Fade the progress bars and the micro menu too.
+- [ ] Loot rolls (new file `LootRolls.lua`: restart the client once): need,
+  greed and pass windows show between the target frame and the right-hand
+  bars, further rolls above the first, also when they start in combat. Need,
+  Greed and Pass work. `/auro unlock` moves **Loot rolls**.
 - [ ] **Free bag slots on the backpack**: the backpack shows the free slot
   count.
 - [ ] `/auro bars bind` opens the Action Bars page; its Keybinds button opens

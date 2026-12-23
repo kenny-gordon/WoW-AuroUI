@@ -2,7 +2,8 @@
 -- Bars.lua puts Blizzard's buttons on AuroBars' bars, Buttons.lua styles
 -- them and Hotkeys.lua shortens their key text. Status.lua draws the XP,
 -- reputation and honor bars, Menus.lua places the micro menu and bag bar,
--- Fade.lua fades them all. Changes to the bars wait for combat to end.
+-- LootRolls.lua the loot rolls, Fade.lua fades the bars and menus. Changes to
+-- the bars wait for combat to end.
 local addonName, bars = ...
 local engine = AuroEngine
 local db, handle
@@ -22,6 +23,7 @@ local EXTRA_SCHEMA = {
     micro = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
     bags = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
     totem = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
+    loot = { enabled = "boolean", moved = "boolean" },
 }
 local BAR_LIMITS = { buttons = { 1, 12 }, rows = { 1, 12 }, size = { 0, 64 }, padding = { 0, 20 },
     emptyAlpha = { -1, 100 }, alpha = { 0, 100 } }
@@ -84,6 +86,8 @@ local defaults = {
     -- The shaman totem bar (BAR-15), in the bottom stack above the pet bar.
     totem = { enabled = true, scale = 1, backdrop = false, fade = "never", fadeAlpha = 0, fadeCondition = "",
         moved = false, position = { point = "BOTTOM", x = 0, y = 12 } },
+    -- Blizzard's need, greed and pass windows (LootRolls.lua), right of the target frame.
+    loot = { enabled = true, moved = false, position = { point = "BOTTOMRIGHT", x = -98, y = 12 } },
     menuMatch = false, menuSize = 28, menuSpacing = 2,
     -- The default layout: three rows from 12 to 144 above the bottom panel, the
     -- top level with the chat panel and the player and target frames, the
@@ -195,7 +199,7 @@ local function repair(saved)
             if not isChoice(bars.STATUS_TEXT, cfg.text) then reset(cfg, "text", base.text, "status.text") end
             if not isChoice(bars.STATUS_FORMATS, cfg.format) then reset(cfg, "format", base.format, "status.format") end
         end
-        repairFade(cfg, base, key .. ".")
+        if base.fade then repairFade(cfg, base, key .. ".") end
         if not engine.Layout:IsValidPosition(cfg.position) then
             reset(cfg, "position", base.position, key .. ".position")
             cfg.moved = false
@@ -559,6 +563,11 @@ for _, menu in ipairs({ { "micro", "Micro menu" }, { "bags", "Bag bar" }, { "tot
             disabledReason = matchedReason, advanced = true, description = "The gap between those buttons." }
     end
 end
+
+settings[#settings + 1] = { type = "header", label = "Loot rolls" }
+settings[#settings + 1] = { type = "toggle", key = "loot.enabled", label = "Move loot rolls off the bars", apply = apply,
+    description = "The need, greed and pass windows show right of the target frame (move them with /auro unlock). "
+        .. "Off: Blizzard's place, over the action bars." }
 
 for _, entry in ipairs({
     { type = "header", label = "Text" },

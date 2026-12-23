@@ -626,6 +626,7 @@ function bars:SelfTest(add)
         end
     end
     if self.MenuSelfTest then self:MenuSelfTest(add) end
+    if self.LootSelfTest then self:LootSelfTest(add) end
     add("pass", shown .. " bar(s) on.")
 end
 

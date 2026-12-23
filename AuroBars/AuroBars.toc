@@ -13,5 +13,6 @@ Buttons.lua
 Hotkeys.lua
 Status.lua
 Menus.lua
+LootRolls.lua
 Fade.lua
 Core.lua
