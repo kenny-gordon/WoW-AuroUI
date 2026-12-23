@@ -422,6 +422,9 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   stops short of the icons. `/auro unlock`: the mover covers the map and
   the strip, and the strip stays on screen in the top-right corner. Turn it
   off: everything goes back inside the map's top edge.
+- [ ] Header strip icons after the zone text: rest the pointer on the zone
+  name, slide straight onto each icon (tracking, calendar, addon menu,
+  drawer) and click. Each opens its own window, never the world map.
 - [ ] Header strip position Below the map: the strip and everything on it
   move under the map; the map's top stays where it was. Coordinates (on
   by default, and turned on once for existing settings) show as a second

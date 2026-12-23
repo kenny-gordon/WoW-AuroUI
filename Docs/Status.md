@@ -42,7 +42,7 @@ live Forever client, with the client build from `/auro probe` beside it.
 | AuroBars | 2 of 13 | Core, unconfirmed |
 | AuroTips | 3 of 8 | Core, unconfirmed |
 | AuroClick | 16 of 18 | Core, two new checks pending |
-| AuroMaps | 15 of 18 | Core, header strip checks pending |
+| AuroMaps | 15 of 19 | Core, header strip checks pending |
 | AuroPanel | 1 of 12 | Core, unconfirmed |
 | AuroChat | 1 of 11 | Core, unconfirmed |
 | AuroBags | 1 of 12 | Core, unconfirmed |

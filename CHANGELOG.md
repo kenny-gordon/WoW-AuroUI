@@ -127,6 +127,11 @@ come from this file.
   another addon inside Blizzard's code are left out of it.
 - Minimap: the pale ring that shows while you stand in a quest area is
   square on the square map (**Quest area ring** turns it off), and turning **Shade quest areas** off now works.
+- Minimap: the tracking, calendar, addon menu and addon buttons icons
+  sometimes opened the world map or did nothing. That happened when the
+  pointer crossed the zone text on its way to them. The zone text and
+  calendar icon also work again right after a fight without moving the
+  pointer away first.
 - Info Panel: opening a window from the panel (Menu, Durability, Guild and
   the others) no longer breaks the action bars in the next fight, with
   frozen cooldowns, errors and blocked buttons until a reload. The

@@ -9,8 +9,10 @@
 -- So one secure button lies over whatever the pointer is on (an Info Panel
 -- readout, the minimap's zone text) and clicks Blizzard's own button for the
 -- player. It stands at screen coordinates and is never anchored to what it
--- covers: that would lock the frame in combat. It is away while in combat.
+-- covers: that would lock the frame in combat. It is away while in combat,
+-- and comes back afterwards if the pointer is still on the same frame.
 local _, engine = ...
+local unpack = unpack or table.unpack
 
 local Opener = {}
 engine.Opener = Opener
@@ -57,9 +59,20 @@ local function ensure()
     button:SetScript("PostClick", function()
         if Opener.clicked then Opener.clicked() end
     end)
-    -- Fires just before the lockdown, so the button can still be hidden.
+    -- Combat start fires just before the lockdown, so the button can still be hidden.
     button:RegisterEvent("PLAYER_REGEN_DISABLED")
-    button:SetScript("OnEvent", function() Opener:Disarm() end)
+    button:RegisterEvent("PLAYER_REGEN_ENABLED")
+    button:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
+            local waiting = Opener.region and Opener.armed
+            Opener:Disarm()
+            Opener.waiting = waiting or nil
+            return
+        end
+        local waiting = Opener.waiting
+        Opener.waiting = nil
+        if waiting and waiting[1]:IsVisible() and waiting[1]:IsMouseOver() then Opener:Arm(unpack(waiting, 1, 5)) end
+    end)
     Opener.button = button
 end
 
@@ -69,8 +82,12 @@ end
 -- click. A region whose own leave script cannot ask Covers passes entered(),
 -- which puts its hover look back once the button is under the pointer.
 function Opener:Arm(region, targets, left, clicked, entered)
-    if InCombatLockdown() then return false end
+    if InCombatLockdown() then
+        self.waiting = { region, targets, left, clicked, entered }
+        return false
+    end
     ensure()
+    self.waiting = nil
     self:Disarm()
     local main = resolve(targets.LeftButton)
     if not main or not place(region) then return false end
@@ -85,6 +102,7 @@ function Opener:Arm(region, targets, left, clicked, entered)
         end)
     end
     self.region, self.left, self.clicked, self.entered = region, left, clicked, entered
+    self.armed = { region, targets, left, clicked, entered }
     button:Show()
     return true
 end
@@ -98,7 +116,7 @@ end
 function Opener:Disarm(gone)
     if not self.region then return end
     local left = self.left
-    self.region, self.left, self.clicked, self.entered = nil, nil, nil, nil
+    self.region, self.left, self.clicked, self.entered, self.armed = nil, nil, nil, nil, nil
     if not InCombatLockdown() then button:Hide() end
     if gone and left then left() end
 end
