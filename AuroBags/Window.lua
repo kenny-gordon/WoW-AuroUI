@@ -511,8 +511,9 @@ function bags:CreateWindow()
     window.others = UI.Button(window, "Alts", 40, 20, function() bags:ToggleOthers() end)
     window.others:SetPoint("RIGHT", window.view, "LEFT", -Px(GAP), 0)
     UI.Tooltip(window.others, "Other characters", function()
-        if not bags.OtherCharacters() then return "Turn on AuroAlts to see your other characters' bags and bank." end
-        return "What your other characters held in their bags and bank when last seen. Also /auro bags alts."
+        if not bags.OtherCharacters() then return "Turn on AuroAlts to see your other characters' things." end
+        return "What your other characters hold in bags, bank and mail or wear, with one search over all of them. "
+            .. "Also /auro bags alts."
     end)
 
     -- Sells junk at a merchant; with an item on the cursor it is a drop

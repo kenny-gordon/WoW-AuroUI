@@ -84,8 +84,11 @@ come from this file.
 - **Bags**: when the window changes size, its top edge stays put and it grows
   downward.
 - **Bags**: green arrows on upgrades (never on junk,
-  lighter armor or gear that only loses stats), and an Alts button to look
-  in your other characters' bags and bank.
+  lighter armor or gear that only loses stats).
+- **Bags**: an **Alts** button shows what your other characters hold in bags,
+  bank and mail or wear, all together or one at a time. One search covers all
+  of them and counts each one's matches, and hovering an item lists who has
+  it. **Open in Alts** continues in AuroAlts' own window.
 - **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
   a chat line when one is ready, and an option to keep tooltips short in
   combat. Copy your characters to another computer, or keep a backup, with

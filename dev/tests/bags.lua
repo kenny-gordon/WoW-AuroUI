@@ -911,8 +911,35 @@ local alts = {
       bags = { [400] = 40, [200] = 3, [100] = 1 }, bank = { [600] = 12 } },
     { key = "Bank-Realm", name = "Bank", class = "MAGE", level = 1, seen = 1700000000, bags = {}, bank = {} },
 }
+local opened
 local function meta(itemID) return ITEMS[itemID].name, "icon" .. itemID, QUALITY[itemID] end
-engine.Layout:Publish("AuroAlts", "altInventories", function() return alts, meta end)
+engine.Layout:Publish("AuroAlts", "altInventories", function() return alts, meta, function(...) opened = { ... } end end)
+local function people()
+    local list = {}
+    for _, row in ipairs(others.people.items) do list[#list + 1] = row.name .. " " .. row.detail end
+    return table.concat(list, ",")
+end
+assert(others.count == 4 and people() == "All characters 2,Alt 20,Bank 1", "starts on everyone, everywhere: " .. people())
+alts[2].mail = { [400] = 5 }
+bags:RefreshOthers()
+for _, item in ipairs(bags.OtherItems()) do assert(item.itemID ~= 400 or item.count == 45, "added up over characters") end
+others.search:SetText("linen")
+others.search.scripts.OnTextChanged(others.search)
+assert(others.count == 1 and people() == "All characters 45,Alt 40,Bank 5", "each one's matches: " .. people())
+others.open:Click()
+assert(opened[1] == "ALL" and opened[2] == "linen" and opened[3] == "all", "on to AuroAlts")
+others.search:SetText("no such thing")
+others.search.scripts.OnTextChanged(others.search)
+assert(others.count == 0 and others.people.items[2].dim and others.note.text:find("Nothing matches", 1, true))
+others.search:SetText("")
+others.search.scripts.OnTextChanged(others.search)
+alts[2].mail = nil
+others.people.items[3].onClick()
+assert(others.count == 0 and others.note.text:find("bank and mail not recorded yet", 1, true), others.note.text)
+others.people.items[2].onClick()
+bags.othersView.source = "bags"
+bags:RefreshOthers()
+assert(others.slots[1].fullAltCounts, "asks AuroAlts' tooltip for every character")
 assert(others.count == 3 and others.note.text:find("3 kinds of item", 1, true), "read from AuroAlts")
 local items = bags.OtherItems()
 assert(items[1].itemID == 100 and items[2].itemID == 200 and items[3].itemID == 400 and items[3].count == 40,
@@ -941,10 +968,10 @@ set("group", "bag")
 assert(otherLabels() == "Equipment,Consumables,Trade goods", "no bags there: by kind")
 set("group", "none")
 assert(not others.groupBreaks and others.slots[1]:GetWidth() == window().slots[1]:GetWidth(), "the bags' slot size")
--- A long name widens the picker.
+-- A long name widens the list, up to a limit.
 alts[1].name = ("Immigration"):rep(4)
 bags:RefreshOthers()
-assert(others.character:GetWidth() >= #alts[1].name * 6 and others:GetWidth() > others.character:GetWidth())
+assert(others.people.frame:GetWidth() == 220 and others:GetWidth() > 220)
 alts[1].name = "Alt"
 bags:RefreshOthers()
 others.search:SetText("linen")
@@ -959,6 +986,14 @@ bags.othersView.source = "bags"
 command("alts bank")
 assert(bags.othersView.key == "Bank-Realm" and others.count == 0, "by name")
 bags.othersView.key = "Alt-Realm"
+-- Rounding alone never shows the scroll bar.
+others.area:SetHeight(100)
+others.grid:SetHeight(100.4)
+others.area:Update()
+assert(not others.area.bar:IsShown(), "it fits")
+others.grid:SetHeight(140)
+others.area:Update()
+assert(others.area.bar:IsShown(), "it scrolls")
 engine.Layout:Publish("AuroAlts", "altInventories", nil)
 assert(others.note.text:find("Turn on AuroAlts", 1, true), "AuroAlts turned off")
 others:Hide()

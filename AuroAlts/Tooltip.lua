@@ -29,8 +29,16 @@ local function shiftDown()
     return type(check) == "function" and rawequal(Data.Call(check), true)
 end
 
-local function detailed(amount)
-    if shiftDown() then return true end
+-- A window about your characters' items (AuroAlts' own, or AuroBags' Other
+-- characters) marks its rows fullAltCounts: there the tooltip lists every
+-- character, whatever the settings say.
+local function wantsAll(tooltip)
+    local owner = tooltip.GetOwner and Data.Call(tooltip.GetOwner, tooltip)
+    return not engine.IsSecret(owner) and type(owner) == "table" and rawequal(rawget(owner, "fullAltCounts"), true)
+end
+
+local function detailed(amount, state)
+    if state.all or shiftDown() then return true end
     local mode = alts.db and alts.db.tooltipDetail or "auto"
     if mode == "full" then return true end
     if mode == "compact" then return false end
@@ -46,7 +54,7 @@ end
 local function addOwners(tooltip, owners, total, state)
     if #owners == 0 then return end
     space(tooltip, state)
-    if not detailed(#owners) then
+    if not detailed(#owners, state) then
         tooltip:AddDoubleLine("Your characters", Data.Grouped(total) .. "  " .. MUTED .. "(" .. #owners
             .. " characters)|r", 0.7, 0.75, 0.85, 1, 0.82, 0)
         state.compact = true
@@ -108,7 +116,7 @@ local function addLearners(tooltip, itemID, lines, state)
         tooltip:AddLine(MUTED .. "No character has " .. info.profession .. ".|r", 1, 1, 1)
         return
     end
-    if not detailed(#learners) then
+    if not detailed(#learners, state) then
         local can, other = {}, 0
         for _, learner in ipairs(learners) do
             if learner.status == "learn" then
@@ -139,13 +147,13 @@ end
 function Tooltip.AddLines(tooltip, itemID, lines)
     if not alts.active or not alts.data or not supported(tooltip) then return false end
     if engine.IsSecret(itemID) or type(itemID) ~= "number" then return false end
-    if alts.db and alts.db.tooltipInCombat == false and rawequal(Data.Call(rawget(_G, "InCombatLockdown")), true) then
+    local state = { all = wantsAll(tooltip) }
+    if not state.all and alts.db and alts.db.tooltipInCombat == false and rawequal(Data.Call(rawget(_G, "InCombatLockdown")), true) then
         return false
     end
-    local state = {}
     if option("tooltipLearners") then addLearners(tooltip, itemID, lines, state) end
-    local owners, total, crafters = Data.ItemOwners(alts.data, itemID)
-    if option("tooltipCounts") then addOwners(tooltip, owners, total, state) end
+    local owners, total, crafters = Data.ItemOwners(alts.data, itemID, state.all)
+    if state.all or option("tooltipCounts") then addOwners(tooltip, owners, total, state) end
     if option("tooltipCrafters") then addCrafters(tooltip, crafters, state) end
     if state.compact then tooltip:AddLine(MUTED .. "Hold Shift for details.|r", 1, 1, 1) end
     return true

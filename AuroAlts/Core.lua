@@ -476,21 +476,33 @@ local function apply(on)
     showLauncher()
 end
 
+local function counts(items)
+    local result = {}
+    for itemID, value in pairs(items or {}) do result[itemID] = Data.Count(value) end
+    return result
+end
+
+local function openInventory(key, text, where)
+    if alts.active then Window.ShowInventory(key, text, where) end
+end
+
 -- Other modules' read-only view of the account's characters: the characters
 -- not hidden, other than the one played, each with name, class, level, when
--- it was seen and its bags and bank as itemID -> count; plus an item lookup
--- (name, icon, quality).
+-- it was seen and its bags, bank, worn gear and mail as itemID -> count; an
+-- item lookup (name, icon, quality); and a function that opens AuroAlts'
+-- Inventory tab on a character, a search and a place.
 function alts.Inventories()
     local data, current = alts.data, alts.CurrentKey()
     local list = {}
     for key, char in pairs(data and data.chars or {}) do
         if key ~= current and not Data.IsHidden(data, key) then
             list[#list + 1] = { key = key, name = Data.ShortName(key), class = char.class, level = char.level,
-                seen = char.lastSeen, bankSeen = char.bankSeen, bags = char.bags or {}, bank = char.bank or {} }
+                seen = char.lastSeen, bankSeen = char.bankSeen, mailSeen = char.mailSeen, bags = counts(char.bags), bank = counts(char.bank),
+                equipped = counts(char.equipped), mail = counts(char.mail) }
         end
     end
     table.sort(list, function(a, b) return a.key < b.key end)
-    return list, Data.ItemMeta
+    return list, Data.ItemMeta, openInventory
 end
 
 handle = engine:RegisterModule(addonName, {

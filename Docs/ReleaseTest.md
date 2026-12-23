@@ -112,7 +112,8 @@ your eyes, and BugSack still matters.
   bag on the bag bar, choose Consumables and sort: they move into that bag.
 - A piece of gear better than what you wear has a green arrow. Search
   `upgrade` keeps only those.
-- With a second character recorded, click **Alts**: their bags show.
+- With a second character recorded, click **Alts**: what they
+  hold shows, and a search counts each one's matches.
   `/auro bags alts <name>` opens on that character.
 - Open the bank: no "blocked from an action" message. Best on a character
   who has never used the bank, who also gets the free first tab.

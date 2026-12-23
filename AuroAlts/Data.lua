@@ -1361,10 +1361,11 @@ function Data.Roster(data, filter, sort, current)
 end
 
 -- Who holds an item and where, and who can craft it, for item tooltips.
-function Data.ItemOwners(data, itemID)
+-- everyone: also characters the tooltip settings leave out (never hidden ones).
+function Data.ItemOwners(data, itemID, everyone)
     local owners, total = {}, 0
     for key, char in pairs(data.chars) do
-        if Data.Include(data, key, char, true) then
+        if Data.Include(data, key, char, not everyone) then
             local owner = { key = key, class = char.class, total = 0 }
             for _, where in ipairs(Data.LOCATIONS) do
                 owner[where] = count(char[where][itemID])
