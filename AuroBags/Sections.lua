@@ -9,8 +9,10 @@
 -- Upgrade marks: a green arrow on gear with a higher item level than what you
 -- wear in that slot (the lower of two rings, trinkets or one-handers). Only
 -- gear you can wear counts: your level is high enough, armor is your class's
--- type or lighter, and a weapon matches the kind you hold in that hand.
--- It goes by item level alone, not stats.
+-- type or lighter, a weapon matches the kind you hold in that hand, and it is
+-- not junk. Armor lighter than the piece you wear, or gear that only loses
+-- stats against it, gets no arrow either. Beyond that it goes by item level;
+-- it doesn't weigh one stat against another.
 local _, bags = ...
 local engine = AuroEngine
 local SafeNumber, SafeString, IsSecret = engine.SafeNumber, engine.SafeString, engine.IsSecret
@@ -117,7 +119,7 @@ end
 local worn = {}
 function bags.ForgetWorn() worn = {} end
 
--- The item worn in slot: { level, class, subclass }, false when empty, nil when unreadable.
+-- The item worn in slot: { link, level, class, subclass, equipLoc }, false when empty, nil when unreadable.
 local function wornIn(slot)
     local cached = worn[slot]
     if cached ~= nil then return cached end
@@ -134,7 +136,7 @@ local function wornIn(slot)
     local level = bags.ItemLevel(info)
     local class = bags.ItemClass(info)
     if not level or not class then return nil end
-    worn[slot] = { level = level, class = class.class, subclass = class.subclass, equipLoc = class.equipLoc }
+    worn[slot] = { link = link, level = level, class = class.class, subclass = class.subclass, equipLoc = class.equipLoc }
     return worn[slot]
 end
 
@@ -149,10 +151,16 @@ local function levelAllows(info)
     return level >= minLevel
 end
 
-local function armorAllows(class)
+-- 1 cloth, 2 leather, 3 mail, 4 plate; nil for anything else, cloaks included.
+local function armorType(class)
     if class.class ~= ARMOR_CLASS or class.equipLoc == CLOAK or class.subclass < 1 or class.subclass > 4 then
-        return true
+        return nil
     end
+    return class.subclass
+end
+
+local function armorAllows(class)
+    if not armorType(class) then return true end
     local token = playerClass()
     local limits = token and bags.ARMOR[token]
     if not limits then return false end
@@ -160,15 +168,45 @@ local function armorAllows(class)
     return class.subclass <= limits[level >= 40 and 2 or 1]
 end
 
+local function lighterArmor(class, item)
+    local new, old = armorType(class), armorType(item)
+    return new ~= nil and old ~= nil and new < old
+end
+
+-- An item's stats (armor and weapon damage included), or nil when unreadable or
+-- when it lists none: its worth may be in an effect.
+local function itemStats(link)
+    local get = rawget(_G, "C_Item")
+    get = type(get) == "table" and get.GetItemStats
+    if type(get) ~= "function" then return nil end
+    local ok, stats = pcall(get, link)
+    if not ok or IsSecret(stats) or type(stats) ~= "table" or next(stats) == nil then return nil end
+    return stats
+end
+
+-- Whether the new item loses stats against the old one and gains none.
+local function onlyLoses(newLink, oldLink)
+    local new, old = itemStats(newLink), itemStats(oldLink)
+    if not new or not old then return false end
+    for stat, value in pairs(new) do
+        value = SafeNumber(value)
+        if not value or value > SafeNumber(old[stat], 0) then return false end
+    end
+    for stat, value in pairs(old) do
+        if SafeNumber(value, 0) > SafeNumber(new[stat], 0) then return true end
+    end
+    return false
+end
+
 -- The item level gained over the worn item, or nil when it is no upgrade.
 function bags.UpgradeOver(info)
-    if not info then return nil end
+    if not info or bags:IsJunk(info) then return nil end
     local class = bags.ItemClass(info)
     local slots = class and bags.EQUIP_SLOTS[class.equipLoc]
     if not slots then return nil end
     local level = bags.ItemLevel(info)
     if not level or not armorAllows(class) or not levelAllows(info) then return nil end
-    local lowest
+    local lowest, replaced
     local main = wornIn(16)
     local twoHanded = main and main.equipLoc == "INVTYPE_2HWEAPON"
     for _, slot in ipairs(slots) do
@@ -181,8 +219,9 @@ function bags.UpgradeOver(info)
             item = nil
         end
         local compare = item and item.level or (item == false and 0) or nil
-        if compare and (not lowest or compare < lowest) then lowest = compare end
+        if compare and (not lowest or compare < lowest) then lowest, replaced = compare, item end
     end
     if not lowest or level <= lowest then return nil end
+    if replaced and (lighterArmor(class, replaced) or onlyLoses(info.hyperlink, replaced.link)) then return nil end
     return level - lowest
 end

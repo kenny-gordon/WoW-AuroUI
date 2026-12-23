@@ -150,6 +150,9 @@ env.C_Item = {
         return data and data.level
     end,
 }
+-- Stats by item; items without an entry list none.
+state.stats = {}
+env.C_Item.GetItemStats = function(link) return state.stats[tonumber(link:match("item:(%d+)"))] or {} end
 env.C_NewItems = {
     IsNewItem = function(id, slot) return state.newItems[id .. ":" .. slot] == true end,
     RemoveNewItem = function(id, slot) state.removedNew[#state.removedNew + 1] = id .. ":" .. slot end,
@@ -170,6 +173,9 @@ ITEMS[910] = { name = "Old Cloak", class = 4, subclass = 1, equipLoc = "INVTYPE_
 ITEMS[920] = { name = "Old Sword", class = 2, subclass = 7, equipLoc = "INVTYPE_WEAPON", level = 50, price = 1 }
 ITEMS[930] = { name = "Big Staff", class = 2, subclass = 10, equipLoc = "INVTYPE_2HWEAPON", level = 60, price = 1 }
 ITEMS[940] = { name = "Plate Helm", class = 4, subclass = 4, equipLoc = "INVTYPE_HEAD", level = 70, price = 1 }
+ITEMS[950] = { name = "Twill Pants", class = 4, subclass = 1, equipLoc = "INVTYPE_LEGS", level = 59, price = 1 }
+ITEMS[960] = { name = "Fine Leggings", class = 4, subclass = 2, equipLoc = "INVTYPE_LEGS", level = 55, price = 1 }
+ITEMS[970] = { name = "Hide Pants", class = 4, subclass = 2, equipLoc = "INVTYPE_LEGS", level = 59, price = 1 }
 env.GetInventoryItemLink = function(_, slot) return state.worn[slot] end
 env.UnitClass = function() return "Mage", "MAGE" end
 env.UnitLevel = function() return 60 end
@@ -519,6 +525,17 @@ assert(slotOf(100).upgrade:IsShown(), "a level 55 sword over a level 50 sword")
 assert(not slotOf(200).upgrade:IsShown() and not slotOf(500).upgrade:IsShown(), "only gear")
 bags:SetSearch("upgrade")
 assert(bags:MatchesSearch(slotOf(700).info) and not bags:MatchesSearch(slotOf(200).info), "search upgrade")
+-- Junk is never an upgrade: marked by hand or poor, in the arrow and the search.
+command("junk 700")
+assert(slotOf(700).junk:IsShown() and not slotOf(700).upgrade:IsShown(), "marked junk loses the arrow")
+assert(not bags:MatchesSearch(slotOf(700).info), "search upgrade skips junk")
+command("junk 700")
+assert(slotOf(700).upgrade:IsShown() and bags:MatchesSearch(slotOf(700).info), "unmarked, it is back")
+local greyCloak = { itemID = 700, quality = 0, hyperlink = "|Hitem:700::|h[Fine Cloak]|h" }
+assert(bags.UpgradeOver(greyCloak) == nil, "poor gear is junk")
+bags.db.protectedJunk[700] = true
+assert(bags.UpgradeOver(greyCloak) == 10, "poor gear you keep still counts")
+bags.db.protectedJunk[700] = nil
 bags:SetSearch("")
 -- Wearing better: no arrow after the equipment changes.
 state.worn[15] = "|Hitem:700::|h[Fine Cloak]|h"
@@ -536,6 +553,28 @@ env.UnitClass = function() return "Warrior", "WARRIOR" end
 bags.ForgetWorn()
 assert(bags.UpgradeOver({ itemID = 940, quality = 2, hyperlink = "|Hitem:940::|h[Plate Helm]|h" }) == 70,
     "a warrior at 60 can, over an empty head")
+-- Armor order: cloth over worn leather is no upgrade, whatever its level.
+local function legs(itemID) return { itemID = itemID, quality = 2, hyperlink = "|Hitem:" .. itemID .. "::|h[Legs]|h" } end
+assert(bags.UpgradeOver(legs(950)) == 59, "cloth over bare legs")
+state.worn[7] = "|Hitem:960::|h[Fine Leggings]|h"
+bags.ForgetWorn()
+assert(bags.UpgradeOver(legs(950)) == nil, "cloth over leather")
+assert(bags.UpgradeOver(legs(970)) == 4, "leather over leather, no stats to read")
+-- Stats: only losses is no upgrade; one gain leaves it to the item level.
+state.stats[960] = { RESISTANCE0_NAME = 138, ITEM_MOD_AGILITY_SHORT = 16, ITEM_MOD_STAMINA_SHORT = 18 }
+state.stats[970] = { RESISTANCE0_NAME = 138, ITEM_MOD_AGILITY_SHORT = 10 }
+assert(bags.UpgradeOver(legs(970)) == nil, "only loses stats")
+state.stats[970].ITEM_MOD_STRENGTH_SHORT = 5
+assert(bags.UpgradeOver(legs(970)) == 4, "gains one stat")
+state.stats[970] = { RESISTANCE0_NAME = 138, ITEM_MOD_AGILITY_SHORT = 16, ITEM_MOD_STAMINA_SHORT = 18 }
+assert(bags.UpgradeOver(legs(970)) == 4, "the same stats at a higher level")
+state.stats[960] = { ITEM_MOD_AGILITY_SHORT = 16 }
+state.worn[7] = "|Hitem:950::|h[Twill Pants]|h"
+bags.ForgetWorn()
+ITEMS[960].level = 60
+assert(bags.UpgradeOver(legs(960)) == 1, "heavier armor is fine")
+state.worn[7], state.stats = nil, {}
+bags.ForgetWorn()
 env.UnitClass = function() return "Mage", "MAGE" end
 set("upgradeMarks", false)
 assert(not slotOf(100).upgrade:IsShown())
