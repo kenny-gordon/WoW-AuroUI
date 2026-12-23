@@ -161,7 +161,7 @@ local function boot(withBars)
     end
     if withBars then
         local bars = {}
-        for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "LootRolls", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
+        for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "LootRolls", "Durability", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
     end
     e.events.scripts.OnEvent(e.events, "ADDON_LOADED", "AuroEngine")
     e.events.scripts.OnEvent(e.events, "PLAYER_LOGIN")

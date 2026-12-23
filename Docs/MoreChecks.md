@@ -787,6 +787,10 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   greed and pass windows show between the target frame and the right-hand
   bars, further rolls above the first, also when they start in combat. Need,
   Greed and Pass work. `/auro unlock` moves **Loot rolls**.
+- [ ] Armor damage: with damaged gear, the small armored figure sits below
+  the right-hand bars, not over them, also after dying and after a fight.
+  Its tooltip shows. `/auro unlock` moves **Armor damage**. Turn off **Move
+  armor damage off the bars**: it goes back over the bars.
 - [ ] **Free bag slots on the backpack**: the backpack shows the free slot
   count.
 - [ ] `/auro bars bind` opens the Action Bars page; its Keybinds button opens

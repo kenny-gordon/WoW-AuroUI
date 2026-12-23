@@ -50,28 +50,41 @@ local function watch(frame)
     hooksecurefunc(frame, "SetPoint", anchor)
 end
 
+-- The lowest free height in the bottom right corner: the bars' bottom edge, or
+-- above the micro menu and bags while those hold the corner.
+function bars:CornerTop()
+    local y = self.db.bottomOffset
+    if engine.Layout:IsBlizzard() then return y end
+    for _, key in ipairs({ "bags", "micro" }) do
+        local extra = self.extras[key]
+        if extra and self:IsShownBar(key) and not extra.config().moved then
+            local _, height = extra.size()
+            local _, _, bottom = extra.default()
+            y = math.max(y, bottom + height + GAP)
+        end
+    end
+    return y
+end
+
 -- Left of the right-edge columns, level with the bars' bottom edge, or above
 -- the micro menu and bags while those hold the corner.
 local function default()
     local db = bars.db
-    local x, y = -4, db.bottomOffset
+    local x = -4
     for _, key in ipairs({ "4", "5" }) do
         local width = bars:Footprint(key)
         if bars:IsShownBar(key) and width > 0 and not bars:Config(key).moved then x = x - width - db.barSpacing end
     end
     x = x - GAP
-    if not engine.Layout:IsBlizzard() then
-        for _, key in ipairs({ "bags", "micro" }) do
-            local extra = bars.extras[key]
-            if extra and bars:IsShownBar(key) and not extra.config().moved then
-                local _, height = extra.size()
-                local _, _, bottom = extra.default()
-                y = math.max(y, bottom + height + GAP)
-            end
-        end
-    end
+    local y = bars:CornerTop()
     if UIParent:GetWidth() / 2 + x - WIDTH < TARGET_EDGE then y = math.max(y, ABOVE_FRAMES) end
     return "BOTTOMRIGHT", x, y
+end
+
+-- The first roll's default spot and its height (Durability.lua stays clear of it).
+function bars:LootSpot()
+    local point, x, y = default()
+    return point, x, y, HEIGHT
 end
 
 bars:RegisterExtra("loot", {

@@ -2,8 +2,8 @@
 -- Bars.lua puts Blizzard's buttons on AuroBars' bars, Buttons.lua styles
 -- them and Hotkeys.lua shortens their key text. Status.lua draws the XP,
 -- reputation and honor bars, Menus.lua places the micro menu and bag bar,
--- LootRolls.lua the loot rolls, Fade.lua fades the bars and menus. Changes to
--- the bars wait for combat to end.
+-- LootRolls.lua the loot rolls, Durability.lua the armor damage figure, Fade.lua
+-- fades the bars and menus. Changes to the bars wait for combat to end.
 local addonName, bars = ...
 local engine = AuroEngine
 local db, handle
@@ -24,6 +24,7 @@ local EXTRA_SCHEMA = {
     bags = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
     totem = { enabled = "boolean", backdrop = "boolean", moved = "boolean" },
     loot = { enabled = "boolean", moved = "boolean" },
+    durability = { enabled = "boolean", moved = "boolean" },
 }
 local BAR_LIMITS = { buttons = { 1, 12 }, rows = { 1, 12 }, size = { 0, 64 }, padding = { 0, 20 },
     emptyAlpha = { -1, 100 }, alpha = { 0, 100 } }
@@ -88,6 +89,8 @@ local defaults = {
         moved = false, position = { point = "BOTTOM", x = 0, y = 12 } },
     -- Blizzard's need, greed and pass windows (LootRolls.lua), right of the target frame.
     loot = { enabled = true, moved = false, position = { point = "BOTTOMRIGHT", x = -98, y = 12 } },
+    -- Blizzard's armor damage figure (Durability.lua), below the right-edge columns.
+    durability = { enabled = true, moved = false, position = { point = "RIGHT", x = -4, y = -284 } },
     menuMatch = false, menuSize = 28, menuSpacing = 2,
     -- The default layout: three rows from 12 to 144 above the bottom panel, the
     -- top level with the chat panel and the player and target frames, the
@@ -568,6 +571,11 @@ settings[#settings + 1] = { type = "header", label = "Loot rolls" }
 settings[#settings + 1] = { type = "toggle", key = "loot.enabled", label = "Move loot rolls off the bars", apply = apply,
     description = "The need, greed and pass windows show right of the target frame (move them with /auro unlock). "
         .. "Off: Blizzard's place, over the action bars." }
+
+settings[#settings + 1] = { type = "header", label = "Armor damage" }
+settings[#settings + 1] = { type = "toggle", key = "durability.enabled", label = "Move armor damage off the bars",
+    apply = apply, description = "The small armored figure that shows while your gear is damaged or broken sits below the "
+        .. "right-hand bars (move it with /auro unlock). Off: Blizzard's place, over those bars." }
 
 for _, entry in ipairs({
     { type = "header", label = "Text" },
