@@ -76,6 +76,10 @@ come from this file.
   puts in it (equipment, consumables, junk and so on: Blizzard's own bag
   roles), to leave it out of sorting, or to never sell junk from it. The
   bank view and your other characters' bags are grouped the same way.
+- **Bags**: items in a reagent bag or another special bag carry a colored bar
+  and a letter, so you see which ones free no normal space. Those bags' free
+  slots are counted apart. Empty slots show the same faint bull as empty
+  action buttons.
 - **Bags**: green arrows on upgrades (never on junk,
   lighter armor or gear that only loses stats), and an Alts button to look
   in your other characters' bags and bank.

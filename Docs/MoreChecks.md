@@ -260,8 +260,8 @@ New libraries and textures: **restart the game client**.
   target swaps its border for gold horns. **Portrait borders** off removes
   them.
 - [ ] AuroBars on: empty action buttons show a faint dark bull; drag a spell
-  onto one and the bull is gone, drag it off and it is back. **Bull on empty
-  action buttons** off removes it.
+  onto one and the bull is gone, drag it off and it is back. Empty bag
+  slots show it too. **Bull on empty slots** off removes both.
 - [ ] Bags, the bank view, Guild Bank and Alts share one title bar: the bull
   icon, the title in the same size and colour, the same close button.
 - [ ] Windows, tooltips, bags and chat use the warm dark Aurochs palette,
@@ -1146,8 +1146,12 @@ on from its page under Interface, or `/auro bags enable`.
   entry in `/auro logs`, and the bank has its free first tab. Opening the
   bank on any character shows no block message either.
 
-### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-18)
+### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-19)
 
+- [ ] With a reagent or profession bag equipped, items in it have a colored
+  bar along the bottom and a letter (R for reagent), grouped or not. The
+  footer counts its free slots apart ("+4 special"), and its tooltip names the
+  bag's kind. **Mark special bags** off removes the marks.
 - [ ] **View** > By kind (the default): headings (Equipment, Food and drink, Consumables,
   Trade goods, Quest, Other, Junk, Empty), small groups side by side.
   Loot something in combat: the slots hold still and regroup after combat.

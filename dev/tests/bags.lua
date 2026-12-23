@@ -380,10 +380,42 @@ assert(part(3).set.hidden == true, "the marker follows its setting")
 assert(engine:SetOption("AuroBags", "setMarkers", true))
 assert(part(3).set.hidden == false)
 assert(herbEmpty.set.hidden == true, "no marker on empty slots")
+-- Items in a special bag (BAG-19): a bar and the bag's letter.
+assert(part(7).bagMark.hidden == false and part(7).mark.text == "H", "the herb in the herb bag is marked")
+assert(part(2).bagMark.hidden and part(2).mark.text == "", "not in a normal bag")
+assert(herbEmpty.bagMark.hidden, "an empty special slot has its tint instead")
+set("bagMarks", false)
+assert(part(7).bagMark.hidden and part(7).mark.text == "", "the switch")
+set("bagMarks", true)
+-- Family 0: the reagent bag is known by its slot, others by their item.
+assert(bags.BagKind(1) == nil and bags.BagKind(0) == nil, "normal bags")
+assert(bags.BagKind(5).kind == "reagent", "bag 5 is the reagent bag")
+ITEMS[2000] = { name = "Mining Sack", class = 1, subclass = 6, equipLoc = "INVTYPE_BAG", price = 1 }
+ITEMS[2001] = { name = "Quiver", class = 11, subclass = 2, equipLoc = "INVTYPE_BAG", price = 1 }
+ITEMS[2002] = { name = "Plain Bag", class = 1, subclass = 0, equipLoc = "INVTYPE_BAG", price = 1 }
+local equipped, professionBag, realID = 2000, false, env.GetInventoryItemID
+env.GetInventoryItemID = function(_, slot) if slot == 31 then return equipped end end
+env.IsInventoryItemProfessionBag = function(_, slot) return slot == 31 and professionBag end
+assert(bags.BagKind(1).label == "Mining bag")
+equipped = 2001
+assert(bags.BagKind(1).kind == "ammo")
+equipped = 2002
+assert(bags.BagKind(1) == nil, "a plain bag")
+professionBag = true
+assert(bags.BagKind(1).kind == "profession", "Blizzard's own check")
+env.GetInventoryItemID, env.IsInventoryItemProfessionBag = realID, nil
+-- The theme's bull behind empty slots only.
+local wasTheme = engine.Appearance:Get(nil, "theme")
+assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(not herbEmpty.slotArt.hidden and herbEmpty.slotArt.texture == engine.Theme.SLOT and part(2).slotArt.hidden)
+assert(engine.Appearance:Set(nil, "slotArt", false) and herbEmpty.slotArt.hidden, "the switch")
+assert(engine.Appearance:Set(nil, "slotArt", true) and not herbEmpty.slotArt.hidden)
+assert(engine.Appearance:Set(nil, "theme", "flat") and herbEmpty.slotArt.hidden, "none in Flat")
+assert(engine.Appearance:Set(nil, "theme", wasTheme))
 noWrites("cues")
 
 -- Footer (BAG-06): general-purpose space only, item count, money.
-assert(window().free.text == "20/26 free +5", window().free.text)
+assert(window().free.text == "20/26 free +5 special", window().free.text)
 assert(window().items.text == "41 items", window().items.text)
 assert(window().money.text:find("12g", 1, true), "money: " .. tostring(window().money.text))
 -- The bag bar: hover lights one bag.
@@ -1163,6 +1195,15 @@ set("bankView", true)
 assert(bankShown() and bankView().title:GetText() == "Bank", "the view beside Blizzard's bank")
 assert(bankView().points[1][2] == bankFrame, "anchored to Blizzard's bank, which is only read")
 assert(bankView().slotCount == 16 and bankView().free:GetText() == "13/16 free", "every purchased tab")
+do -- The bank's empty slots carry the same bull as the bags'.
+    local was = engine.Appearance:Get(nil, "theme")
+    assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+    for i = 1, bankView().slotCount do
+        local slot = bags.parts[bankView().slots[i]]
+        assert(slot.slotArt.hidden == (slot.info ~= nil), "a bull behind empty bank slots only")
+    end
+    assert(engine.Appearance:Set(nil, "theme", was))
+end
 bankType = 2
 bankView().scripts.OnUpdate(bankView(), 1)
 assert(bankView().title:GetText() == "Warband bank" and bankView().slotCount == 8, "follows the bank shown")

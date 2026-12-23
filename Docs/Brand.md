@@ -45,8 +45,8 @@ all of those off and gives exactly the look AuroUI had before the art
   the same metals. A frame with horns shows no badge, because the horns
   already say it.
 - **Faint bulls:** behind every settings page, and behind empty action
-  buttons.
-- **Kept out of:** chat, the minimap, the info panel, bags and the meter.
+  buttons and bag slots.
+- **Kept out of:** chat, the minimap, the info panel, filled bag slots and the meter.
   People glance at these constantly, so the palette and the title bars are
   enough there.
 

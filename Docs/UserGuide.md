@@ -142,8 +142,8 @@ your other choices.
   taller), windows, menus and the raid tools.
 - **Portrait borders**: a thin border round portraits in the unit's metal
   (iron for ordinary units), where no horns frame them.
-- **Bull on empty action buttons**: a faint dark bull behind empty
-  AuroBars buttons; a spell covers it.
+- **Bull on empty slots**: a faint dark bull behind empty action buttons
+  and bag slots; a spell or an item covers it.
 - **Bull behind the settings**: a faint charging bull behind every page of
   the settings window, in either theme.
 

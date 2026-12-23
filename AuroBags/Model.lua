@@ -50,6 +50,21 @@ local PROFESSION = { kind = "profession", label = "Profession bag", mark = "P", 
 local KEYRING_KIND = { kind = "keyring", label = "Keyring", mark = "K", color = { 0.75, 0.75, 0.75 } }
 bags.KINDS = KINDS
 
+-- The client can report family 0 for a special bag, so the bag itself is
+-- asked too: Blizzard knows the reagent bag by its slot, and the other bags
+-- by their item class (quivers) or container subclass.
+local REAGENT_BAG = type(enum) == "table" and type(enum.BagIndex) == "table" and enum.BagIndex.ReagentBag or 5
+local CONTAINER_CLASS, QUIVER_CLASS = 1, 11
+local AMMO, SOUL, HERB, ENCHANTING, REAGENT = KINDS[1], KINDS[3], KINDS[4], KINDS[5], KINDS[6]
+local function profession(label)
+    return { kind = "profession", label = label, mark = PROFESSION.mark, color = PROFESSION.color }
+end
+local SUBCLASS_KINDS = {
+    [1] = SOUL, [2] = HERB, [3] = ENCHANTING, [4] = profession("Engineering bag"), [5] = profession("Gem bag"),
+    [6] = profession("Mining bag"), [7] = profession("Leatherworking bag"), [8] = profession("Inscription bag"),
+    [9] = profession("Tackle box"), [10] = profession("Cooking bag"), [11] = REAGENT,
+}
+
 local function call(fn, ...)
     if type(fn) ~= "function" then return false end
     return pcall(fn, ...)
@@ -67,16 +82,34 @@ function bags.FreeIn(bag)
     return SafeNumber(free, 0), SafeNumber(family, 0)
 end
 
+-- The kind the equipped bag's own item says it is, or nil.
+local function kindOfBagItem(bag)
+    local inventory = bags.InventorySlot(bag)
+    if not inventory then return nil end
+    local ok, itemID = call(rawget(_G, "GetInventoryItemID"), "player", inventory)
+    itemID = ok and SafeNumber(itemID) or nil
+    local class = itemID and bags.ItemClass({ itemID = itemID })
+    if class and class.class == QUIVER_CLASS then return AMMO end
+    if class and class.class == CONTAINER_CLASS and SUBCLASS_KINDS[class.subclass] then
+        return SUBCLASS_KINDS[class.subclass]
+    end
+    local okBag, special = call(rawget(_G, "IsInventoryItemProfessionBag"), "player", inventory)
+    return okBag and not IsSecret(special) and special == true and PROFESSION or nil
+end
+
 -- nil for a general-purpose bag, else its kind.
 function bags.BagKind(bag)
     if bags.KEYRING ~= nil and bag == bags.KEYRING then return KEYRING_KIND end
     if bag == 0 then return nil end
     local _, family = bags.FreeIn(bag)
-    if family <= 0 then return nil end
-    for _, entry in ipairs(KINDS) do
-        if band(family, entry.bits) ~= 0 then return entry end
+    if family > 0 then
+        for _, entry in ipairs(KINDS) do
+            if band(family, entry.bits) ~= 0 then return entry end
+        end
     end
-    return PROFESSION
+    if bag == REAGENT_BAG then return REAGENT end
+    local kind = kindOfBagItem(bag)
+    return kind or (family > 0 and PROFESSION) or nil
 end
 
 function bags.HasKeyring()

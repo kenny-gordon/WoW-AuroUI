@@ -156,7 +156,7 @@ function Theme:BorderColor(unit)
     return self.HORNS_BY_KIND[isPlayer and "normal" or self:UnitKind(unit)]
 end
 
--- The texture for empty action buttons, or nil: none in Flat or with the
+-- The texture for empty action buttons and bag slots, or nil: none in Flat or with the
 -- switch off.
 function Theme:SlotArt()
     if self:IsAurochs() and Appearance:Get(nil, "slotArt") then return self.SLOT end
