@@ -44,6 +44,8 @@ local function number(text) return tonumber((text:gsub(",", ""))) end
 function Estimates.Parse(text)
     if isSecret(text) or type(text) ~= "string" then return nil end
     local lower = text:lower()
+    -- Food and drink stop when you stand up, which no event tells the ledger.
+    if lower:find("remain seated", 1, true) then return nil end
     local entry
     local before, period = lower:match("^(.-)every%s+(%d+%.?%d*)%s*sec")
     if before then

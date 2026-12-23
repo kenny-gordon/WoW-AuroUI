@@ -1171,6 +1171,8 @@ tick(player, "player")
 assert(not hots.hidden and hots.value == 32)
 -- The cast ledger: in combat the aura lookups fail, so your casts are timed.
 local Estimates = UnitFrame.Estimates
+assert(Estimates.Parse("Restores 2148 health over 30 sec. Must remain seated while eating.") == nil
+    and Estimates.Parse("Restores 2148 health over 30 sec.").heals, "food and drink are not counted")
 local casts = Estimates.casts
 local readAura = env.C_UnitAuras.GetAuraDataByIndex
 env.C_UnitAuras.GetAuraDataByIndex = function() error("auras are secret") end

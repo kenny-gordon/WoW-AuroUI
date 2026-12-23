@@ -55,7 +55,7 @@ come from this file.
   unit frames and on nameplates with "Only your debuffs".
   Your own heals over time show as incoming healing on every frame by
   default ("Your heals over time"), in combat too: where the game hides
-  auras, AuroUI times them from your own casts.
+  auras, AuroUI times them from your own casts. Food and drink are left out.
 - **Probe**: `/auro probe` notes your last casts and reports what the game
   tells addons about your heals and damage over time, in and out of combat.
 - **Fishing**: swap into your fishing gear and back (`/auro fishing gear`),
