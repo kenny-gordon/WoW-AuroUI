@@ -1,7 +1,7 @@
 -- M12: AuroBags. The window on Blizzard's item button template (bag frames
 -- carry the bag ID, buttons the slot), following Blizzard's open state and
 -- AuroBags' own toggle, the panel's bagToggle, compact and collapsed
--- layouts, By type order, sections, upgrade arrows, other characters, search (Blizzard's and keywords), tabs and saved
+-- layouts, orders, groups, bag roles, upgrade arrows, other characters, search (Blizzard's and keywords), tabs and saved
 -- tabs, cues, the bag bar and footer, junk marking, protecting and selling
 -- (fail closed), sorting, the combat freeze, moving, repair, and everything
 -- given back when AuroBags turns off.
@@ -269,7 +269,8 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Model", "Sections", "Slot", "Filters", "Window", "Actions", "Bank", "Transfer", "Others", "Core" }) do
+for _, file in ipairs({ "Model", "Upgrades", "Slot", "Filters", "Groups", "Roles", "Menu", "Window", "Actions",
+    "Bank", "Transfer", "Others", "Core" }) do
     load("AuroBags/" .. file .. ".lua", "AuroBags", bags)
 end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
@@ -477,25 +478,249 @@ set("order", "type")
 ids = shownIDs()
 assert(ids[1] == 100 and ids[2] == 700 and ids[3] == 200 and ids[4] == 400 and ids[5] == 600
     and ids[6] == 500 and ids[7] == 300, "by type, junk last: " .. table.concat(ids, ","))
--- In sections (BAG-14): the same groups under headings, each on its own row.
-set("order", "sections")
+-- The other orders.
+set("order", "quality")
 ids = shownIDs()
-assert(table.concat(ids, ",", 1, 7) == "100,700,200,400,600,500,300", "in sections: " .. table.concat(ids, ","))
-local labels = {}
-for _, label in ipairs(window().sectionLabels) do
-    if label:IsShown() then labels[#labels + 1] = label.text end
+assert(ids[1] == 100 and ids[2] == 700 and ids[7] == 300, "best quality first: " .. table.concat(ids, ","))
+set("order", "level")
+ids = shownIDs()
+assert(ids[1] == 100 and ids[2] == 700 and ids[3] == 200, "highest item level first: " .. table.concat(ids, ","))
+set("order", "name")
+ids = shownIDs()
+assert(table.concat(ids, ",", 1, 7) == "300,700,200,400,600,500,100", "by name: " .. table.concat(ids, ","))
+
+-- Groups by kind (BAG-14): headings, each group on its own row, the order inside.
+local function labels()
+    local list = {}
+    for _, heading in ipairs(window().headings) do
+        if heading:IsShown() then list[#list + 1] = heading.label.text end
+    end
+    return table.concat(list, ",")
 end
-assert(table.concat(labels, ",") == "Equipment,Consumables,Trade goods,Quest,Junk,Empty", table.concat(labels, ","))
+local function headingOf(text)
+    for _, heading in ipairs(window().headings) do
+        if heading:IsShown() and heading.label.text == text then return heading end
+    end
+    error("no heading " .. text)
+end
+set("order", "type")
+set("group", "kind")
+ids = shownIDs()
+assert(table.concat(ids, ",", 1, 7) == "100,700,200,400,600,500,300", "by kind: " .. table.concat(ids, ","))
+assert(labels() == "Equipment,Consumables,Trade goods,Quest,Junk,Empty", labels())
 do
     local px = engine.Pixel
-    local step, heading = px:Px(36) + px:Px(2), px:Px(11 + 6)
-    local _, _, _, x1, y1 = unpack(window().slots[1].point)
-    local _, _, _, x3, y3 = unpack(window().slots[3].point)
+    local size, step, heading = px:Px(36), px:Px(36) + px:Px(2), px:Px(11 + 6)
+    local function at(i)
+        local _, _, _, x, y = unpack(window().slots[i].point)
+        return x, y
+    end
+    local x1, y1 = at(1)
+    local x3, y3 = at(3)
     assert(x1 == 0 and y1 == -heading, "the first heading above the first row")
-    assert(x3 == 0 and math.abs(y3 + (heading * 2 + step)) < 0.01, "a new section starts a new row: " .. y3)
+    assert(x3 == 0 and math.abs(y3 + (heading * 2 + step)) < 0.01, "a new group starts a new row: " .. y3)
+    -- Side by side: Equipment (2 slots) and Consumables share the first row, one column apart.
+    local tall = window():GetHeight()
+    set("packGroups", true)
+    x3, y3 = at(3)
+    assert(x3 >= 3 * step and y3 == y1, "small groups share a row: " .. x3 .. "," .. y3)
+    assert(window():GetHeight() < tall, "and the window is shorter")
+    for i = 1, window().slotCount do
+        local x = at(i)
+        assert(x + size <= 10 * step, "inside the grid")
+        for j = i + 1, window().slotCount do
+            local xi, yi = at(i)
+            local xj, yj = at(j)
+            assert(xi ~= xj or yi ~= yj, "no two slots in one place")
+        end
+    end
+    set("packGroups", false)
 end
+-- Name order inside a group.
+set("order", "name")
+ids = shownIDs()
+assert(ids[1] == 700 and ids[2] == 100, "Fine Cloak before Rusty Sword, both Equipment")
+set("order", "type")
+
+-- Food has a group of its own: by subclass, or by the game's Food spell.
+ITEMS[200].subclass = 5
+assert(bags.IsFood(item(200)) == true or bags.ItemClass(item(200)).subclass == 1, "cached class")
+ITEMS[210] = { name = "Tough Bread", class = 0, subclass = 5, equipLoc = "", price = 1 }
+ITEMS[220] = { name = "Spring Water", class = 0, subclass = 0, equipLoc = "", price = 1 }
+QUALITY[210], QUALITY[220] = 1, 1
+ITEMS[200].subclass = 1
+env.C_Item.GetItemSpell = function(id) if id == 220 then return "Drink", 430 elseif id == 200 then return "Heal", 1 end end
+env.C_Spell = { GetSpellName = function(id) return id == 433 and "Food" or id == 430 and "Drink" or nil end }
+assert(bags.IsFood(item(210)) and bags.IsFood(item(220)) and not bags.IsFood(item(200)) and not bags.IsFood(item(100)))
+state.bags[0].slots[7] = item(210)
+fire("BAG_UPDATE_DELAYED")
+assert(labels() == "Equipment,Food and drink,Consumables,Trade goods,Quest,Junk,Empty", labels())
+assert(bags.MatchesQuery(bags.ParseQuery("food"), item(210)), "the food keyword")
+state.bags[0].slots[7] = nil
+fire("BAG_UPDATE_DELAYED")
+
+-- The menus: a mock of the client's that records what is on them.
+local function menuNode(text, get, run)
+    local node = { text = text, get = get, run = run, items = {} }
+    local function add(_, label, a, b)
+        local child = b and menuNode(label, a, b) or menuNode(label, nil, a)
+        node.items[#node.items + 1] = child
+        return child
+    end
+    node.CreateButton, node.CreateRadio, node.CreateCheckbox = add, add, add
+    node.CreateTitle, node.CreateDivider = add, function() end
+    return node
+end
+local menu
+env.MenuUtil = { CreateContextMenu = function(owner, generator)
+    menu = menuNode("root")
+    generator(owner, menu)
+end }
+env.MenuResponse = { Refresh = 2 }
+local function entry(node, text)
+    for _, child in ipairs(node.items) do if child.text == text then return child end end
+    error("no menu entry " .. text)
+end
+local function click(frame, mouse) frame.scripts.OnClick(frame, mouse or "LeftButton") runTimers() end
+
+-- Moving groups, from a heading and from the View menu.
+click(headingOf("Trade goods"))
+assert(entry(menu, "Move up").run() == 2, "the menu stays open")
+entry(menu, "Move up").run()
+assert(labels() == "Equipment,Trade goods,Consumables,Quest,Junk,Empty", labels())
+click(window().view)
+entry(entry(entry(menu, "Arrange groups"), "Junk"), "Move up").run()
+entry(entry(entry(menu, "Arrange groups"), "Equipment"), "Move down").run()
+assert(bags:MoveGroup("nothing", 1) == false)
+assert(#bags.db.groupOrder == #bags.GROUPS, "the whole order is kept")
+click(headingOf("Empty"))
+assert(entry(menu, "By name"), "Empty has no menu")
+
+-- Your own groups: from the search, first in the list.
+window().search:SetText("cl")
+bags:SetSearch("cl")
+click(window().view)
+entry(menu, "New group: cl").run()
+assert(labels():find("^cl,"), labels())
+ids = shownIDs()
+assert(ids[1] == 700 and ids[2] == 400, "Fine Cloak and Linen Cloth")
+state.output = {}
+entry(menu, "New group: cl").run()
+assert(hasOutput("already is a group"), "no two of one name")
+bags:SetSearch("")
+click(headingOf("cl"))
+entry(menu, "Remove this group").run()
+assert(not labels():find("cl,", 1, true) and #bags.db.groupOrder == #bags.GROUPS, labels())
+
+-- An item dropped on a heading stays in that group.
+state.cursor = 200
+headingOf("Quest").scripts.OnReceiveDrag(headingOf("Quest"))
+runTimers()
+assert(bags.db.itemGroups[200] == "quest" and state.cursor == nil, "assigned; back in its slot")
+assert(not labels():find("Consumables", 1, true), labels())
+-- On Junk it is junk; in another group it no longer is.
+state.cursor = 200
+click(headingOf("Junk"))
+assert(bags.db.markedJunk[200] and bags.db.itemGroups[200] == nil and bags:IsJunkItem(200), "junk")
+state.cursor = 200
+headingOf("Quest").scripts.OnReceiveDrag(headingOf("Quest"))
+assert(not bags:IsJunkItem(200) and bags.db.itemGroups[200] == "quest", "not junk any more")
+-- A poor item put in a group is protected from selling, until it goes back.
+state.cursor = 300
+click(window().view)
+assert(not entry(menu, "Quest").get() and entry(menu, "Its own group").get())
+entry(menu, "Quest").run()
+assert(not bags:IsJunkItem(300) and entry(menu, "Quest").get())
+entry(menu, "Its own group").run()
+assert(bags:IsJunkItem(300) and bags.db.itemGroups[300] == nil)
+-- An empty group made by name takes items from the View button.
+command("group Raid")
+command("group Potions = potion")
+assert(#bags.db.ownGroups == 2 and bags.db.ownGroups[2].query == "potion")
+state.cursor = 600
+click(window().view)
+entry(menu, "Raid").run()
+assert(labels():find("Raid", 1, true), labels())
+command("ungroup raid")
+assert(bags.db.itemGroups[600] == nil and #bags.db.ownGroups == 1, "its items go back")
+bags:ResetGroups()
+assert(next(bags.db.itemGroups) == nil and #bags.db.ownGroups == 0 and #bags.db.groupOrder == 0)
+assert(labels() == "Equipment,Consumables,Trade goods,Quest,Junk,Empty", labels())
+
+-- By bag, with each bag's role (BAG-18): Blizzard's own per-bag flags.
+local flags, backpack = {}, {}
+env.C_Container.GetBagSlotFlag = function(id, value) return flags[id .. ":" .. value] == true end
+env.C_Container.SetBagSlotFlag = function(id, value, on) flags[id .. ":" .. value] = on end
+env.C_Container.GetBackpackAutosortDisabled = function() return backpack.sort == true end
+env.C_Container.SetBackpackAutosortDisabled = function(on) backpack.sort = on end
+env.C_Container.GetBackpackSellJunkDisabled = function() return backpack.sell == true end
+env.C_Container.SetBackpackSellJunkDisabled = function(on) backpack.sell = on end
 set("order", "bag")
-assert(not window().sectionBreaks and not window().sectionLabels[1]:IsShown(), "no headings in bag order")
+set("group", "bag")
+ids = shownIDs()
+assert(ids[1] == 300 and ids[2] == 200 and ids[5] == 0 and ids[17] == 400, "each bag: items, then its empties")
+local names = { bags.BagName(0), bags.BagName(1), bags.BagName(2) }
+assert(labels() == table.concat(names, ","), labels())
+click(headingOf(names[2]))
+entry(menu, "Consumables").run()
+assert(flags["1:4"] == true and entry(menu, "Consumables").get(), "Blizzard's flag")
+assert(labels() == names[1] .. "," .. names[2] .. ": Consumables," .. names[3], labels())
+entry(menu, "Consumables").run()
+assert(flags["1:4"] == false and bags.RoleText(1) == nil)
+-- The backpack and the herb bag take no role, but have the other two.
+for _, id in ipairs({ 0, 2 }) do
+    assert(not bags.CanHaveRole(id))
+    bags:OpenBagMenu(window(), id)
+    assert(not pcall(entry, menu, "Junk") and entry(menu, "Leave out when sorting"))
+end
+bags:OpenBagMenu(window(), 0)
+entry(menu, "Leave out when sorting").run()
+assert(backpack.sort == true and bags.SkipsSort(0))
+entry(menu, "Leave out when sorting").run()
+-- Junk in a bag that keeps it is not sold.
+local junkCount = bags:CountJunk()
+entry(menu, "Never sell junk from it").run()
+assert(bags:CountJunk() < junkCount and bags.KeepsJunk(0), "the backpack's junk stays")
+entry(menu, "Never sell junk from it").run()
+assert(bags:CountJunk() == junkCount)
+-- Right-click on the bag bar opens the same menu; an empty bag slot has none.
+menu, state.bagCalls = nil, {}
+click(window().bagBar.buttons[2].button, "RightButton")
+assert(entry(menu, "Reagents"))
+menu, state.bagCalls = nil, {}
+click(window().bagBar.buttons[4].button, "RightButton")
+assert(menu == nil and #state.bagCalls == 0, "nothing picked up")
+-- An item dropped on a bag's heading goes into that bag, out of combat.
+state.cursor = 200
+click(headingOf(names[2]))
+assert(#state.bagCalls == 1 and state.bagCalls[1]:find("^put:"), "into the bag")
+state.combat = true
+click(headingOf(names[2]))
+assert(#state.bagCalls == 1, "not in combat")
+state.combat = false
+state.cursor, state.bagCalls = nil, {}
+-- Collapsed empties: one per bag.
+set("collapseEmpty", true)
+assert(window().slotCount == 7 + 3, "one empty slot in each bag: " .. window().slotCount)
+set("collapseEmpty", false)
+-- The settings the View menu changes; a group turns the one-bag grid on.
+set("compact", false)
+assert(not window().groupBreaks, "no groups without the one-bag grid")
+click(window().view)
+entry(menu, "By kind").run()
+assert(bags.db.compact and bags.db.group == "kind" and entry(menu, "By kind").get())
+-- A development build's saved "In sections".
+do
+    local saved = copy(bags.db)
+    saved.order, saved.itemGroups, saved.groupOrder = "sections", { [5] = "quest", x = "quest" }, { "junk", 4 }
+    bags:Repair(saved)
+    assert(saved.order == "type" and saved.group == "kind", "kept as groups")
+    assert(saved.itemGroups[5] == "quest" and saved.itemGroups.x == nil and #saved.groupOrder == 1, "repaired")
+end
+set("group", "none")
+assert(not window().groupBreaks and not window().headings[1]:IsShown(), "no headings without groups")
+state.output, state.cleared, env.MenuUtil = {}, 0, nil
+noWrites("groups")
 set("order", "bag")
 set("compact", false)
 ids = shownIDs()
@@ -862,6 +1087,14 @@ assert(bankView().title:GetText() == "Warband bank" and bankView().slotCount == 
 bankType = 0
 bankView().scripts.OnUpdate(bankView(), 1)
 assert(bankView().slotCount == 16)
+-- Grouped like the bags: by kind, or by bank tab.
+set("group", "kind")
+assert(bankView().headings[1]:IsShown() and window().headings[1]:IsShown(), "headings in the bank view")
+set("group", "bag")
+assert(bankView().headings[1].label.text == "Tab 1", bankView().headings[1].label.text)
+bankView().headings[1].scripts.OnClick(bankView().headings[1], "LeftButton")
+set("group", "none")
+assert(not bankView().headings[1]:IsShown())
 
 -- Deposit and Take move only what the search or tab shows, one item a step, never in combat.
 state.output, state.used = {}, {}
@@ -926,5 +1159,5 @@ command("sort")
 assert(hasOutput("turn AuroBags on first"))
 noWrites("off")
 assert(#state.errors == 0, state.errors[1])
-print("AuroBags: window, open state, search, tabs, layouts, sections, upgrades, other characters, junk, sorting,"
+print("AuroBags: window, open state, search, tabs, layouts, groups, bag roles, upgrades, other characters, junk, sorting,"
     .. " combat, the bank view, moving, restock and repair passed")

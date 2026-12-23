@@ -6,4 +6,6 @@ return {
     AddDoubleLine = true, ClearLines = true, NumLines = true, SetItemByID = true,
     -- Called only where the frame has them (older or later clients).
     GetSwipeColor = true, SetMinResize = true,
+    -- Blizzard's table of bag role names (ContainerFrame.lua), not an event.
+    BAG_FILTER_LABELS = true,
 }

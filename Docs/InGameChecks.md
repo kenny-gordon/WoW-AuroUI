@@ -559,9 +559,9 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   it: no "blocked from an action" message, no AuroBags `taint.forbidden`
   entry in `/auro logs`, and the bank has its free first tab. Opening the
   bank on any character shows no block message either.
-- [ ] **Order** In sections: headings (Equipment, Consumables, Trade goods,
-  Quest, Other, Junk, Empty) with each group on its own rows. Loot
-  something in combat: the slots hold still and regroup after combat.
+- [ ] **View** > By kind: headings (Equipment, Food and drink, Consumables,
+  Trade goods, Quest, Other, Junk, Empty) with each group on its own rows.
+  Loot something in combat: the slots hold still and regroup after combat.
 
 ## AuroPlates
 

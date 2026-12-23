@@ -1103,7 +1103,7 @@ on from its page under Interface, or `/auro bags enable`.
   "boe", "junk", "quest".
 - [ ] Tabs: Junk shows only junk. Type a search and click +: a new tab;
   right-click it to remove it.
-- [ ] Settings: Collapse empty slots, By type order, slots per row, slot
+- [ ] Settings: Collapse empty slots, the By type order, slots per row, slot
   size and the keyring change the window at once.
 - [ ] Hover a bag on the bag bar: its slots light up. Drag a bag onto it out
   of combat: they swap.
@@ -1145,11 +1145,28 @@ on from its page under Interface, or `/auro bags enable`.
   entry in `/auro logs`, and the bank has its free first tab. Opening the
   bank on any character shows no block message either.
 
-### Sections, upgrades and other characters (BAG-14 to BAG-16)
+### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-18)
 
-- [ ] **Order** In sections: headings (Equipment, Consumables, Trade goods,
-  Quest, Other, Junk, Empty) with each group on its own rows. Loot
-  something in combat: the slots hold still and regroup after combat.
+- [ ] **View** > By kind: headings (Equipment, Food and drink, Consumables,
+  Trade goods, Quest, Other, Junk, Empty) with each group on its own rows.
+  Loot something in combat: the slots hold still and regroup after combat.
+- [ ] **View** > By bag: each bag under its name. The Sort choices order the
+  items inside each group. **Small groups side by side** makes the window
+  shorter, with no slot or heading over another.
+- [ ] Click a heading: **Move up** and **Move down** move the group and the
+  menu stays open. **View** > **Arrange groups** does the same.
+- [ ] Search "potion", then **View** > **New group: potion**: a group with your
+  potions, first in the list. `/auro bags group Raid` makes an empty one:
+  pick up an item, click **Group** (the View button) and choose Raid.
+- [ ] Drop an item on a heading: it goes back to its slot and shows in that
+  group, also after `/reload`. On Junk it gets the coin; moved to another
+  group, the coin goes.
+- [ ] Bread and water sit in Food and drink, potions in Consumables.
+- [ ] Right-click a bag on the bag bar and choose Consumables, then **Sort
+  bags now**: food and potions move into that bag. The role shows in the
+  bag's tooltip, and on Blizzard's bag menu with AuroBags off.
+- [ ] **Leave out when sorting** keeps a bag as it is when you sort. **Never
+  sell junk from it**: at a merchant, Sell keeps that bag's junk.
 - [ ] Gear with a higher item level than what you wear shows a green arrow.
   Equip it: the arrow goes. Armor heavier than your class wears and a
   one-hander while you hold a two-hander show none, and neither does junk

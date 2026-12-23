@@ -86,39 +86,93 @@ function bags.SortByType(records)
     return records
 end
 
--- Display order: bag order, or (compact) items first, by type if asked, then
--- the empty slots, folded to one per kind with collapseEmpty. Only the
--- display changes; nothing moves in the bags.
+-- "By quality", "By item level" and "By name": best, highest or first in the
+-- alphabet first, then as in "By type".
+local COMPARE = {
+    quality = function(a, b) return a.quality > b.quality, a.quality ~= b.quality end,
+    level = function(a, b) return a.level > b.level, a.level ~= b.level end,
+    name = function(a, b) return a.name < b.name, a.name ~= b.name end,
+}
+
+-- Sorts item records in place; "bag" keeps them in bag order.
+function bags.SortRecords(records, order)
+    if order == "type" then return bags.SortByType(records) end
+    local compare = COMPARE[order]
+    if not compare then return records end
+    local keys = {}
+    for i, record in ipairs(records) do
+        keys[i] = sortKey(record, i)
+        keys[i].level = order == "level" and bags.ItemLevel(record.info) or 0
+    end
+    table.sort(keys, function(a, b)
+        local before, differ = compare(a, b)
+        if differ then return before end
+        return byType(a, b)
+    end)
+    for i, key in ipairs(keys) do records[i] = key.record end
+    return records
+end
+
+-- Adds the empty slots to a display list, folded to one per kind with
+-- collapseEmpty.
+local function addEmpties(visual, empties, collapse)
+    local first = {}
+    for _, record in ipairs(empties) do
+        local key = record.kind or false
+        local lead = collapse and first[key]
+        if lead then
+            lead.collapsed = lead.collapsed + 1
+        else
+            if collapse then
+                record.collapsed = 1
+                first[key] = record
+            end
+            visual[#visual + 1] = record
+        end
+    end
+end
+
+local function sorted(records, db)
+    local items, empties = {}, {}
+    for _, record in ipairs(records) do
+        if record.info then items[#items + 1] = record else empties[#empties + 1] = record end
+    end
+    return bags.SortRecords(items, db.order), empties
+end
+
+-- Display order: bag order, or (compact) items first in the chosen order,
+-- then the empty slots. Grouped by kind (Groups.lua), each group follows the
+-- order inside; grouped by bag, each bag keeps its own items and empties.
+-- Only the display changes; nothing moves in the bags.
 function bags:VisualOrder(records)
     local db = self.db
     if not db.compact then return records end
-    local visual, empties = {}, {}
-    for _, record in ipairs(records) do
-        if record.info then visual[#visual + 1] = record else empties[#empties + 1] = record end
-    end
-    if db.order == "type" then bags.SortByType(visual) end
-    -- In sections (Sections.lua): grouped under headings; the empty slots last.
-    if db.order == "sections" then
-        for _, record in ipairs(visual) do record.section = self:SectionOf(record) end
-        bags:SortIntoSections(visual)
-        for _, record in ipairs(empties) do record.section = "empty" end
-    end
-    if db.collapseEmpty then
-        local first = {}
-        for _, record in ipairs(empties) do
-            local key = record.kind or false
-            local lead = first[key]
-            if lead then
-                lead.collapsed = lead.collapsed + 1
-            else
-                record.collapsed = 1
-                first[key] = record
-                visual[#visual + 1] = record
+    local visual = {}
+    if db.group == "bag" then
+        local list, byBag = {}, {}
+        for _, record in ipairs(records) do
+            local own = byBag[record.bag]
+            if not own then
+                own = {}
+                byBag[record.bag], list[#list + 1] = own, own
             end
+            record.group = "bag:" .. record.bag
+            own[#own + 1] = record
         end
-    else
-        for _, record in ipairs(empties) do visual[#visual + 1] = record end
+        for _, own in ipairs(list) do
+            local items, empties = sorted(own, db)
+            for _, record in ipairs(items) do visual[#visual + 1] = record end
+            addEmpties(visual, empties, db.collapseEmpty)
+        end
+        return visual
     end
+    local items, empties = sorted(records, db)
+    if db.group == "kind" then
+        self:GroupByKind(items)
+        for _, record in ipairs(empties) do record.group = "empty" end
+    end
+    for _, record in ipairs(items) do visual[#visual + 1] = record end
+    addEmpties(visual, empties, db.collapseEmpty)
     return visual
 end
 
@@ -160,8 +214,8 @@ end
 
 local function minWidth(window)
     local header = measure(window.title:GetStringWidth()) + Px(90) + measure(window.sort:GetWidth())
-        + measure(window.others:GetWidth()) + measure(window.close:GetWidth())
-        + Px(PAD * 2 + GAP * 4)
+        + measure(window.view:GetWidth()) + measure(window.others:GetWidth()) + measure(window.close:GetWidth())
+        + Px(PAD * 2 + GAP * 5)
     if window.junk:IsShown() then header = header + measure(window.junk:GetWidth()) + Px(GAP) end
     local footer = measure(window.free:GetStringWidth()) + measure(window.items:GetStringWidth())
         + measure(window.money:GetStringWidth())
@@ -206,7 +260,7 @@ end
 
 -- The bag bar ------------------------------------------------------------------------------------
 -- Hover a bag to light its slots; click or drag to pick it up or put the
--- bag on the cursor in its place, out of combat.
+-- bag on the cursor in its place, out of combat. Right-click for its role.
 
 local bagButtons = setmetatable({}, { __mode = "k" })
 
@@ -215,8 +269,12 @@ function bags:FocusBag(bag)
     for _, button in ipairs(self.window and self.window.slots or {}) do self:UpdateDim(button) end
 end
 
-local function bagClick(button)
+local function bagClick(button, mouse)
     local bag = bagButtons[button]
+    if mouse == "RightButton" then
+        GameTooltip:Hide()
+        return bags:OpenBagMenu(button, bag)
+    end
     if inCombat() then return bags.Say("bags can be swapped after combat.") end
     local inventory = bags.InventorySlot(bag)
     if not inventory then return end
@@ -246,6 +304,12 @@ local function bagEnter(button)
             GameTooltip:AddLine(string.format("%s: %d", kind.kind == "soul" and "Soul shards" or "Ammo",
                 (bagTotals(bag))), 0.8, 0.8, 0.8)
         end
+        local role = bags.RoleText(bag)
+        if role then GameTooltip:AddLine("Used for: " .. role, 1, 0.82, 0, true) end
+        if bags.HasBagMenu(bag) then
+            GameTooltip:AddLine(bags.CanHaveRole(bag) and "Right-click to choose what goes in it."
+                or "Right-click for sorting and junk options.", 0.6, 0.6, 0.6, true)
+        end
         if bag ~= 0 then GameTooltip:AddLine("Drag to swap bags out of combat.", 0.6, 0.6, 0.6, true) end
     end
     GameTooltip:Show()
@@ -271,11 +335,11 @@ local function createBagBar(window)
         icon:SetPoint("BOTTOMRIGHT", -Px(1), Px(1))
         Media:CropIcon(icon)
         bar.buttons[i] = { button = button, icon = icon, bag = bag }
-        button:RegisterForClicks("LeftButtonUp")
+        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         button:RegisterForDrag("LeftButton")
         button:SetScript("OnClick", bagClick)
-        button:SetScript("OnDragStart", bagClick)
-        button:SetScript("OnReceiveDrag", bagClick)
+        button:SetScript("OnDragStart", function(self) bagClick(self) end)
+        button:SetScript("OnReceiveDrag", function(self) bagClick(self) end)
         button:SetScript("OnEnter", bagEnter)
         button:SetScript("OnLeave", bagLeave)
     end
@@ -324,6 +388,7 @@ function bags:UpdateHeader()
     end
     window.junk:SetShown(junk and true or false)
     window.junk:SetText(self:CursorHasItem() and "Junk" or "Sell")
+    window.view:SetText(self:CursorHasItem() and "Group" or "View")
     window.sort:SetEnabled(self:CanSort())
     local anchor = junk and window.junk or window.others
     window.search:ClearAllPoints()
@@ -407,9 +472,22 @@ function bags:CreateWindow()
         return "Blizzard's bag cleanup. Not in combat."
     end)
 
+    -- How the grid is grouped and sorted (Menu.lua); with an item on the
+    -- cursor, the place to put it in a group.
+    window.view = UI.Button(window, "View", 40, 20, function(button) bags:OpenViewMenu(button) end)
+    window.view:SetPoint("RIGHT", window.sort, "LEFT", -Px(GAP), 0)
+    window.view:SetScript("OnReceiveDrag", function(button) bags:OpenViewMenu(button) end)
+    UI.Tooltip(window.view, function()
+        return bags:CursorHasItem() and "Put in a group" or "View"
+    end, function()
+        if bags:CursorHasItem() then return "Drop the item here to choose the group it shows in." end
+        return "Group the grid by kind of item or by bag, sort it, arrange the groups and make your own. "
+            .. "Nothing moves in your bags."
+    end)
+
     -- Other characters' bags and bank (Others.lua), from AuroAlts' records.
     window.others = UI.Button(window, "Alts", 40, 20, function() bags:ToggleOthers() end)
-    window.others:SetPoint("RIGHT", window.sort, "LEFT", -Px(GAP), 0)
+    window.others:SetPoint("RIGHT", window.view, "LEFT", -Px(GAP), 0)
     UI.Tooltip(window.others, "Other characters", function()
         if not bags.OtherCharacters() then return "Turn on AuroAlts to see your other characters' bags and bank." end
         return "What your other characters held in their bags and bank when last seen. Also /auro bags alts."
@@ -439,8 +517,8 @@ function bags:CreateWindow()
     window.search = UI.SearchBox(window, 100, 20, "Search")
     window.search:HookScript("OnTextChanged", function(box) bags:SetSearch(box:GetText()) end)
     window.search:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
-    UI.Tooltip(window.search, "Search", "Part of a name, or keywords: gear, weapon, armor, consumable, trade, "
-        .. "reagent, recipe, quest, key, junk, bound, boe, set, upgrade, rare+ or ilvl>50. The rest dims.")
+    UI.Tooltip(window.search, "Search", "Part of a name, or keywords: gear, weapon, armor, consumable, food, "
+        .. "trade, reagent, recipe, quest, key, junk, bound, boe, set, upgrade, rare+ or ilvl>50. The rest dims.")
 
     window.tabBar = CreateFrame("Frame", nil, window)
     window.tabBar.buttons = {}
@@ -463,7 +541,7 @@ function bags:CreateWindow()
     UI.Tooltip(itemsHit, "Items", function() return window.itemsDetail or "" end)
     itemsHit:EnableMouse(true)
 
-    window.slots, window.pool, window.sectionLabels = {}, {}, {}
+    window.slots, window.pool, window.headings = {}, {}, {}
     self:PlaceWindow()
     return window
 end
@@ -483,6 +561,55 @@ local function eachPooled(fn)
     for _, slots in pairs(bags.window.pool) do
         for _, button in pairs(slots) do fn(button) end
     end
+end
+
+-- Placing the grid -------------------------------------------------------------------------------
+
+-- Places a view's slots (the bags' or the bank's) and returns the height
+-- they take. Each group starts a row of its own under its heading; with
+-- packGroups, a group of one row goes beside the one before it when both fit.
+function bags:PlaceGrid(view)
+    local db, slots, n = self.db, view.slots, view.slotCount or 0
+    local perRow, size, spacing = db.perRow, Px(db.slotSize), Px(db.spacing)
+    local step, headingHeight = size + spacing, Px(db.fontSize + 6)
+    local breaks = view.groupBreaks or {}
+    for _, heading in ipairs(view.headings) do heading:Hide() end
+    local used, bottom, shelf, first = 0, 0, nil, 1
+    while first <= n do
+        local last = first
+        while last < n and not breaks[last + 1] do last = last + 1 end
+        local count, group = last - first + 1, breaks[first]
+        local columns, heading = count, nil
+        if group then
+            used = used + 1
+            heading = self:Heading(view, used, group)
+            columns = math.min(perRow, math.max(count, math.ceil(measure(heading.label:GetStringWidth()) / step)))
+        end
+        local left, top = 0, first > 1 and bottom + spacing or 0
+        if db.packGroups and heading and shelf and count <= perRow and shelf.column + columns <= perRow then
+            left, top = shelf.column, shelf.top
+        end
+        local y = top
+        if heading then
+            heading:ClearAllPoints()
+            heading:SetPoint("TOPLEFT", view.grid, "TOPLEFT", left * step, -top)
+            heading:SetSize(math.max(columns * step - spacing, 1), headingHeight)
+            heading:Show()
+            y = top + headingHeight
+        end
+        for i = first, last do
+            local place = i - first
+            slots[i]:ClearAllPoints()
+            slots[i]:SetPoint("TOPLEFT", view.grid, "TOPLEFT", (left + place % perRow) * step,
+                -(y + math.floor(place / perRow) * step))
+        end
+        local rows = math.ceil(count / perRow)
+        bottom = math.max(bottom, y + rows * step - spacing)
+        -- One empty column between neighbors.
+        shelf = rows == 1 and { top = top, column = left + columns + 1 } or nil
+        first = last + 1
+    end
+    return bottom
 end
 
 -- Layout -----------------------------------------------------------------------------------------
@@ -510,7 +637,6 @@ function bags:Layout()
     local n, perRow = window.slotCount or 0, db.perRow
     local size, spacing = Px(db.slotSize), Px(db.spacing)
     local gridWidth = perRow * size + (perRow - 1) * spacing
-    local breaks = window.sectionBreaks or {}
     -- A tab with few items keeps the full width; switching tabs changes only the height.
     local filtered = self.activeTab ~= nil and self.activeTab ~= "all"
     local width = math.max((n > 0 or filtered) and gridWidth + Px(PAD * 2) or 0, minWidth(window))
@@ -519,34 +645,7 @@ function bags:Layout()
     window.tabBar:SetPoint("TOPLEFT", Px(PAD), -header)
     window.grid:ClearAllPoints()
     window.grid:SetPoint("TOPLEFT", Px(PAD), -(header + tabs))
-    -- Each section starts a row of its own under its heading.
-    local labels = window.sectionLabels
-    for _, label in ipairs(labels) do label:Hide() end
-    local labelHeight = Px(db.fontSize + 6)
-    local column, y, used = 0, 0, 0
-    for i = 1, n do
-        local heading = breaks[i]
-        if heading then
-            if column > 0 then column, y = 0, y + size + spacing end
-            used = used + 1
-            local label = labels[used]
-            if not label then
-                label = UI.Text(window.grid, "", "small", "muted")
-                labels[used] = label
-            end
-            label:SetText(heading)
-            label:ClearAllPoints()
-            label:SetPoint("TOPLEFT", window.grid, "TOPLEFT", Px(1), -(y + Px(2)))
-            label:Show()
-            y = y + labelHeight
-        end
-        local button = window.slots[i]
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", window.grid, "TOPLEFT", column * (size + spacing), -y)
-        column = column + 1
-        if column == perRow and i < n then column, y = 0, y + size + spacing end
-    end
-    local gridHeight = n > 0 and y + size or 0
+    local gridHeight = self:PlaceGrid(window)
     window.grid:SetSize(math.max(gridWidth, 1), math.max(gridHeight, 1))
     window:SetSize(width, header + tabs + gridHeight + footer + Px(PAD))
 end
@@ -584,7 +683,7 @@ function bags:Rebuild()
     -- Removed bags, shrunk bags, the hidden keyring and folded empties.
     eachPooled(function(button) if not shown[button] then button:Hide() end end)
     window.slotCount = #visual
-    window.sectionBreaks = self.db.compact and self.db.order == "sections" and bags.SectionBreaks(visual) or nil
+    window.groupBreaks = bags.GroupBreaks(visual)
     self:UpdateBagBar()
     self:UpdateHeader()
     self:Layout()

@@ -66,19 +66,24 @@ local function itemQuality(itemID)
     return ok and SafeNumber(quality) or nil
 end
 
--- The "By type" order puts junk last, so a change reorders the bags too,
--- except in combat, where the order holds still.
+-- Junk has its own group, and the "By type" order puts it last, so a change
+-- reorders the bags too, except in combat, where the order holds still.
 function bags:JunkChanged()
     local window = self.window
     if not (window and window:IsShown()) then
         if window then self.stale = true end
         return
     end
-    if self.db.order == "type" and self.db.compact and not bags.InCombat() then
+    if self.db.compact and (self.db.order == "type" or self.db.group == "kind") and not bags.InCombat() then
         self:Rebuild()
     else
         self:UpdateSlots()
     end
+end
+
+-- Whether the item is junk, by its ID alone.
+function bags:IsJunkItem(itemID)
+    return self:IsJunk({ itemID = itemID, quality = itemQuality(itemID) })
 end
 
 -- Flips whether an item is junk: a marked item is unmarked, a poor item is
@@ -96,6 +101,8 @@ function bags:ToggleJunk(itemID, link)
     else
         protected[itemID] = nil
         if not poor then marked[itemID] = true end
+        -- Junk goes to the Junk group, not to one you put the item in before.
+        self.db.itemGroups[itemID] = nil
         junk = true
     end
     local name = (type(link) == "string" and not IsSecret(link)) and link or ("item " .. itemID)
@@ -116,13 +123,19 @@ function bags:CursorHasItem()
     return cursorInfo() == "item"
 end
 
--- An item dropped on the junk button goes back to where it came from.
-function bags:DropJunk()
+-- The item on the cursor (ID and link), sent back to where it came from.
+function bags:TakeCursorItem()
     local kind, itemID, link = cursorInfo()
     itemID = SafeNumber(itemID)
-    if kind ~= "item" or not itemID then return false end
+    if kind ~= "item" or not itemID then return nil end
     local clear = rawget(_G, "ClearCursor")
     if type(clear) == "function" then clear() end
+    return itemID, link
+end
+
+function bags:DropJunk()
+    local itemID, link = self:TakeCursorItem()
+    if not itemID then return false end
     self:ToggleJunk(itemID, link)
     return true
 end
@@ -143,11 +156,12 @@ end
 
 -- Selling ----------------------------------------------------------------------------------------
 
--- Junk with a sale value, in bag order, and whether any quest state was unreadable.
+-- Junk with a sale value, in bag order, and whether any quest state was
+-- unreadable. Bags told not to sell junk (Roles.lua) are left out.
 function bags:JunkList()
     local list, unknownQuest = {}, false
     for _, bag in ipairs(bags.BAGS) do
-        for slot = 1, bags.SlotCount(bag) do
+        for slot = 1, bags.KeepsJunk(bag) and 0 or bags.SlotCount(bag) do
             local info = bags.ItemInfo(bag, slot)
             if info and self:IsJunk(info) and info.hasNoValue ~= true and info.isLocked ~= true then
                 local mayBeQuest, unknown = bags.MayBeQuestItem(bag, slot)

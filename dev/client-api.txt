@@ -1,7 +1,7 @@
 # What the Forever client offers addons, from Blizzard's own interface code.
 # Written by dev/tools/client-api.lua; do not edit. "lua" names are the ones
 # AuroUI uses that Blizzard defines in Lua instead of its documentation.
-# Client: 1.60.1.71542
+# Client: 1.60.1.71619
 event ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED ACCOUNT_CVARS_LOADED ACCOUNT_MONEY
 event ACCOUNT_STORE_CURRENCY_AVAILABLE_UPDATED ACCOUNT_STORE_FRONT_UPDATED ACCOUNT_STORE_ITEM_INFO_UPDATED
 event ACCOUNT_STORE_TRANSACTION_ERROR ACHIEVEMENT_EARNED ACHIEVEMENT_PLAYER_NAME ACHIEVEMENT_SEARCH_UPDATED
