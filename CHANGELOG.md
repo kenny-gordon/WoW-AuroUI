@@ -67,10 +67,12 @@ come from this file.
   A copy button beside the chat menu button, and **Copy chat** in a chat
   tab's right-click menu, open the window's lines as text to copy.
 - **Bags**: a **View** button groups the grid by kind of item or by bag, and
-  sorts it by type, quality, item level or name. Arrange the groups in any
-  order, make your own from a search, and drop an item on a heading to keep
-  it there. Food and drink have a group of their own, and small groups can
-  sit side by side. Right-click a bag on the bag bar to choose what Sort
+  orders it by type, quality, item level or name. By kind is the default. In
+  the **Groups** window you drag the groups into any order and make your own,
+  from a search if you like. Drop an item on a heading to keep it there.
+  Food and drink have a group of their own, and small groups sit side by
+  side. Grouped by kind, the filter tabs that repeat the groups are gone;
+  your saved searches stay. Right-click a bag on the bag bar to choose what Sort
   puts in it (equipment, consumables, junk and so on: Blizzard's own bag
   roles), to leave it out of sorting, or to never sell junk from it. The
   bank view is grouped the same way.

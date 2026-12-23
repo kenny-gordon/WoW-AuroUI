@@ -14,6 +14,7 @@ Filters.lua
 Groups.lua
 Roles.lua
 Menu.lua
+GroupPanel.lua
 Window.lua
 Actions.lua
 Bank.lua

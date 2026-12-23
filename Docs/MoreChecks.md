@@ -1101,7 +1101,8 @@ on from its page under Interface, or `/auro bags enable`.
   Herb, enchanting, soul and ammo bags: tinted slots with a letter.
 - [ ] Search "linen": other items dim. Try "gear", "rare+", "ilvl>20",
   "boe", "junk", "quest".
-- [ ] Tabs: Junk shows only junk. Type a search and click +: a new tab;
+- [ ] Tabs: By kind, only All and your saved searches show, and none without a
+  saved search. With No groups: Junk shows only junk. Type a search and click +: a new tab;
   right-click it to remove it.
 - [ ] Settings: Collapse empty slots, the By type order, slots per row, slot
   size and the keyring change the window at once.
@@ -1147,19 +1148,22 @@ on from its page under Interface, or `/auro bags enable`.
 
 ### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-18)
 
-- [ ] **View** > By kind: headings (Equipment, Food and drink, Consumables,
-  Trade goods, Quest, Other, Junk, Empty) with each group on its own rows.
+- [ ] **View** > By kind (the default): headings (Equipment, Food and drink, Consumables,
+  Trade goods, Quest, Other, Junk, Empty), small groups side by side.
   Loot something in combat: the slots hold still and regroup after combat.
 - [ ] The header buttons show their whole names (Alts, View, Sort) at every
   font size. **View** opens beside the window, not over the grid. With No
-  groups, **Small groups side by side** and **Arrange groups** are grey.
+  groups, **Small groups side by side** is grey.
 - [ ] **View** > By bag: each bag under its name. The Order choices order the
   items inside each group. **Small groups side by side** makes the window
   shorter, with no slot or heading over another.
 - [ ] Click a heading: **Move up** and **Move down** move the group and the
-  menu stays open. **View** > **Arrange groups** does the same.
-- [ ] Search "potion", then **View** > **New group: potion**: a group with your
-  potions, first in the list. `/auro bags group Raid` makes an empty one:
+  menu stays open.
+- [ ] **View** > **Arrange groups** opens the Groups window beside the bags.
+  Drag a row somewhere else, or use its arrows: the grid follows at once.
+  It closes with the bags.
+- [ ] Search "potion", then **View** > **New group: potion** and **Add group**: a
+  group with your potions, first in the list; the X removes it. `/auro bags group Raid` makes an empty one:
   pick up an item, click **Group** (the View button) and choose Raid.
 - [ ] Drop an item on a heading: it goes back to its slot and shows in that
   group, also after `/reload`. On Junk it gets the coin; moved to another

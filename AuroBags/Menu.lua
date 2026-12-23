@@ -22,9 +22,9 @@ local function openMenu(owner, build)
     return util.CreateContextMenu(owner, function(_, root) build(root) end)
 end
 
--- Puts an open menu beside the bag window, on the side with more room, so
+-- Puts an open menu or window beside the bag window, on the side with more room, so
 -- the grid shows what each choice does.
-local function besideWindow(menu)
+function bags.BesideWindow(menu)
     local window = bags.window
     if type(menu) ~= "table" or type(menu.SetPoint) ~= "function" then return end
     local left, right = SafeNumber(window:GetLeft(), 0), SafeNumber(window:GetRight(), 0)
@@ -59,7 +59,6 @@ local function needs(entry, enabled)
     return entry
 end
 local function grouped() return bags.db.compact and bags.db.group ~= "none" end
-local function byKind() return bags.db.compact and bags.db.group == "kind" end
 
 local function checkbox(root, label, key)
     return root:CreateCheckbox(label, function() return bags.db[key] == true end,
@@ -78,27 +77,6 @@ local function groupButtons(menu, group)
     if group.own then
         menu:CreateButton("Remove this group", function()
             if bags:RemoveGroup(group.label) then bags.Say("removed the " .. group.label .. " group.") end
-        end)
-    end
-end
-
-local function addGroup(label, query)
-    local key, problem = bags:AddGroup(label, query)
-    if not key then bags.Say(problem) end
-    return key
-end
-
--- "New group: potion", from the search box; without a search it says how.
-local function newGroup(root)
-    local query = bags.window.search:GetText() or ""
-    if query:match("%S") then
-        root:CreateButton("New group: " .. query, function()
-            if addGroup(query, query) then bags.window.search:SetText("") end
-        end)
-    else
-        root:CreateButton("New group from a search", function()
-            bags.Say("type a search first, then choose this again. For an empty group to drop items on, use "
-                .. "/auro bags group <name>.")
         end)
     end
 end
@@ -124,18 +102,20 @@ end
 function bags:OpenViewMenu(owner)
     local itemID, link = self:TakeCursorItem()
     if itemID then
-        return besideWindow(openMenu(owner, function(root) itemMenu(root, itemID, link) end))
+        return bags.BesideWindow(openMenu(owner, function(root) itemMenu(root, itemID, link) end))
     end
-    besideWindow(openMenu(owner, function(root)
+    bags.BesideWindow(openMenu(owner, function(root)
         radios(root, "Group", "group", bags.GROUPINGS)
         radios(root, "Order", "order", bags.ORDERS)
         root:CreateDivider()
         checkbox(root, "Collapse empty slots", "collapseEmpty")
         needs(checkbox(root, "Small groups side by side", "packGroups"), grouped)
         root:CreateDivider()
-        local list = needs(root:CreateButton("Arrange groups"), byKind)
-        for _, group in ipairs(bags:GroupList()) do groupButtons(list:CreateButton(group.label), group) end
-        newGroup(root)
+        root:CreateButton("Arrange groups", function() bags:ShowGroupPanel() end)
+        local query = bags.window.search:GetText() or ""
+        if query:match("%S") then
+            root:CreateButton("New group: " .. query, function() bags:ShowGroupPanel(query) end)
+        end
     end))
 end
 

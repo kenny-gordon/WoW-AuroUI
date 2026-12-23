@@ -15,7 +15,7 @@ local LIMITS = { slotSize = { 24, 48 }, spacing = { 0, 8 }, perRow = { 6, 24 }, 
 -- Defaults. The bank view and restock are off by default: Blizzard's bank is
 -- then exactly as before.
 local defaults = {
-    compact = true, collapseEmpty = false, order = "bag", group = "none", packGroups = false,
+    compact = true, collapseEmpty = false, order = "bag", group = "kind", packGroups = true,
     groupOrder = {}, ownGroups = {}, itemGroups = {}, tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
     upgradeMarks = true,
@@ -306,7 +306,8 @@ local settings = {
       description = "Forgets your own groups, their order and the items you put in a group. Junk marks stay.",
       action = function() bags:ResetGroups() end },
     setting({ type = "toggle", key = "tabs", label = "Filter tabs",
-      description = "Gear, Consumables, Trade, Quest and Junk, and your own saved searches." }),
+      description = "Gear, Consumables, Trade, Quest and Junk, and your own saved searches. "
+          .. "Grouped by kind, only your saved searches show: the headings do the rest." }),
     setting({ type = "toggle", key = "bagBar", label = "Bag bar",
       description = "Hover a bag to light its slots; right-click to choose what goes in it (Blizzard's bag "
           .. "roles, which Sort follows); drag to swap bags out of combat." }),

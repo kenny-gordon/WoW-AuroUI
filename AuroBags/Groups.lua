@@ -134,6 +134,7 @@ end
 -- Changing the groups -------------------------------------------------------------------------------
 
 function bags:Regroup()
+    self:RefreshGroupPanel()
     if not self.window then return end
     if self.window:IsShown() then self:Rebuild() else self.stale = true end
 end
@@ -146,18 +147,26 @@ function bags:SetView(key, value)
     self:Regroup()
 end
 
--- Moves a group up (-1) or down (1). Returns whether it moved.
-function bags:MoveGroup(key, by)
+-- Puts a group at a place in the order. Returns whether it moved.
+function bags:PlaceGroup(key, to)
     local list = self:GroupList()
     for i, group in ipairs(list) do
         if group.key == key then
-            if not list[i + by] then return false end
-            list[i], list[i + by] = list[i + by], list[i]
+            if i == to or not list[to] then return false end
+            table.insert(list, to, table.remove(list, i))
             for place, moved in ipairs(list) do self.db.groupOrder[place] = moved.key end
             for place = #list + 1, #self.db.groupOrder do self.db.groupOrder[place] = nil end
             self:Regroup()
             return true
         end
+    end
+    return false
+end
+
+-- Moves a group up (-1) or down (1).
+function bags:MoveGroup(key, by)
+    for i, group in ipairs(self:GroupList()) do
+        if group.key == key then return self:PlaceGroup(key, i + by) end
     end
     return false
 end

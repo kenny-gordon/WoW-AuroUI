@@ -160,9 +160,14 @@ bags.BUILTIN_TABS = {
     { key = "junk", label = "Junk", query = "junk" },
 }
 
+-- Grouped by kind, the headings already do what AuroUI's own tabs do: only
+-- All and your saved searches stay, and no tabs at all without one.
 function bags:Tabs()
     local list = {}
-    for _, tab in ipairs(bags.BUILTIN_TABS) do list[#list + 1] = tab end
+    local grouped = self.db.compact and self.db.group == "kind"
+    for _, tab in ipairs(bags.BUILTIN_TABS) do
+        if not grouped or tab.key == "all" and #self.db.customTabs > 0 then list[#list + 1] = tab end
+    end
     for i, tab in ipairs(self.db.customTabs) do
         list[#list + 1] = { key = "custom" .. i, label = tab.label, query = tab.query, custom = i }
     end
@@ -298,7 +303,8 @@ end
 -- Lays the tabs out in rows no wider than width; returns the bar's height
 -- (0 with tabs off).
 function bags:LayoutTabBar(bar, width)
-    if not self.db.tabs then
+    if not self.db.tabs or #self:Tabs() == 0 then
+        self.activeTab = "all"
         bar:Hide()
         return 0
     end
