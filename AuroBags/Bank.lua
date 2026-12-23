@@ -83,6 +83,13 @@ function bags.BankContainers(bankType)
     return list
 end
 
+-- "Tab 3" for a bank tab's container, nil for a bag.
+function bags.BankTabName(bag)
+    for _, first in pairs(FIRST_TAB) do
+        if bag >= first and bag < first + TABS_PER_BANK then return "Tab " .. (bag - first + 1) end
+    end
+end
+
 -- The bank is open: its event, and Blizzard's bank shown.
 function bags:BankIsOpen()
     if not self.bankOpen then return false end
@@ -170,7 +177,7 @@ function bags:CreateBankView()
     view.note:SetPoint("BOTTOMRIGHT", -Px(PAD + 2), Px(7))
     view.note:SetJustifyH("RIGHT")
 
-    view.slots, view.pool, view.slotCount = {}, {}, 0
+    view.slots, view.pool, view.headings, view.slotCount = {}, {}, {}, 0
     return view
 end
 
@@ -202,20 +209,13 @@ local function layout(view)
     local db = bags.db
     local header = math.max(Px(HEADER), measure(view.title:GetStringHeight()) + Px(14))
     local footer = math.max(Px(FOOTER), measure(view.free:GetStringHeight()) + Px(12))
-    local n, perRow = view.slotCount, db.perRow
+    local perRow = db.perRow
     local size, spacing = Px(db.slotSize), Px(db.spacing)
     local gridWidth = perRow * size + (perRow - 1) * spacing
     local width = math.max(gridWidth + Px(PAD * 2), minWidth(view))
     view.grid:ClearAllPoints()
     view.grid:SetPoint("TOPLEFT", Px(PAD), -header)
-    for i = 1, n do
-        local button = view.slots[i]
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", view.grid, "TOPLEFT", ((i - 1) % perRow) * (size + spacing),
-            -math.floor((i - 1) / perRow) * (size + spacing))
-    end
-    local rows = math.ceil(n / perRow)
-    local gridHeight = n > 0 and rows * size + (rows - 1) * spacing or 0
+    local gridHeight = bags:PlaceGrid(view)
     view.grid:SetSize(math.max(gridWidth, 1), math.max(gridHeight, 1))
     view:SetSize(width, header + gridHeight + footer + Px(PAD))
 end
@@ -253,6 +253,7 @@ function bags:RebuildBank()
     end
     eachPooled(view, function(button) if not shown[button] then button:Hide() end end)
     view.slotCount = #visual
+    view.groupBreaks = bags.GroupBreaks(visual)
     view.free:SetText(string.format("%d/%d free", scan.free, scan.total))
     view.restock:SetShown(self:RestockCount() > 0)
     layout(view)

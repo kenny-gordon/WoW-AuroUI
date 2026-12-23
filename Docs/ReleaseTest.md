@@ -108,14 +108,15 @@ your eyes, and BugSack still matters.
 
 ### Step 5. Bags and bank (10 minutes)
 
-- Set **Order** to In sections: items sit under headings.
+- Click **View** and choose By kind: items sit under headings. Right-click a
+  bag on the bag bar, choose Consumables and sort: they move into that bag.
 - A piece of gear better than what you wear has a green arrow. Search
   `upgrade` keeps only those.
 - With a second character recorded, click **Alts**: their bags show.
   `/auro bags alts <name>` opens on that character.
 - Open the bank: no "blocked from an action" message. Best on a character
   who has never used the bank, who also gets the free first tab.
-- Tick in: M12 (sections, upgrades and other characters; opening the bank).
+- Tick in: M12 (groups, bag roles, upgrades and other characters; opening the bank).
 
 ### Step 6. Nameplates and menus (10 minutes)
 

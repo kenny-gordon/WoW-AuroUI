@@ -173,6 +173,23 @@ function bags.ItemClass(info)
     return cached
 end
 
+-- Food and drink: the consumable subclass, or an item whose use is the
+-- game's own Food or Drink spell, for items the client files elsewhere.
+local CONSUMABLE, FOOD_SUBCLASS = 0, 5
+local FOOD_SPELLS = { 433, 430 }
+function bags.IsFood(info)
+    local class = bags.ItemClass(info)
+    if not class or class.class ~= CONSUMABLE then return false end
+    if class.subclass == FOOD_SUBCLASS then return true end
+    local ok, use = call(itemAPI("GetItemSpell"), SafeNumber(info.itemID))
+    if not ok or type(use) ~= "string" or IsSecret(use) then return false end
+    for _, id in ipairs(FOOD_SPELLS) do
+        local okName, name = call(C_Spell and C_Spell.GetSpellName, id)
+        if okName and not IsSecret(name) and name == use then return true end
+    end
+    return false
+end
+
 -- The item's name without a server query: the slot info or the link text.
 function bags.ItemName(info)
     if not info then return "" end

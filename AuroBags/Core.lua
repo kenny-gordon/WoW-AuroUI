@@ -1,7 +1,8 @@
 -- AuroBags: settings, repair, commands and module registration (/auro bags).
 -- Model.lua reads the bags, Slot.lua draws one slot, Filters.lua has the
--- search and tabs, Window.lua the window and its open state, Actions.lua
--- sorting and junk.
+-- search and tabs, Groups.lua the groups and headings, Roles.lua Blizzard's
+-- bag roles, Menu.lua the menus, Window.lua the window and its open state,
+-- Actions.lua sorting and junk.
 local addonName, bags = ...
 local engine = AuroEngine
 _G.AuroBags = bags
@@ -11,13 +12,11 @@ local db, handle
 -- min, max (whole numbers).
 local LIMITS = { slotSize = { 24, 48 }, spacing = { 0, 8 }, perRow = { 6, 24 }, fontSize = { 8, 16 } }
 
-local ORDERS = { { value = "bag", label = "Bag order" }, { value = "type", label = "By type" },
-    { value = "sections", label = "In sections" } }
-
 -- Defaults. The bank view and restock are off by default: Blizzard's bank is
 -- then exactly as before.
 local defaults = {
-    compact = true, collapseEmpty = false, order = "bag", tabs = true, customTabs = {},
+    compact = true, collapseEmpty = false, order = "bag", group = "none", packGroups = false,
+    groupOrder = {}, ownGroups = {}, itemGroups = {}, tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
     upgradeMarks = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
@@ -62,11 +61,12 @@ local function repairRestock(store)
     end
 end
 
--- Keeps the entries of an item ID set that are true.
-local function repairSet(set)
+-- Keeps the entries of an item ID table whose value is valid (true by default).
+local function repairSet(set, valid)
     local bad = false
     for key, value in pairs(set) do
-        if type(key) ~= "number" or key < 1 or key % 1 ~= 0 or value ~= true then
+        if type(key) ~= "number" or key < 1 or key % 1 ~= 0
+            or not (valid and valid(value) or not valid and value == true) then
             set[key] = nil
             bad = true
         end
@@ -80,15 +80,30 @@ local function repair(saved)
         saved[key] = copy(defaults[key])
         fixed[#fixed + 1] = key
     end
+    -- Keeps the entries of a list that keep returns something for.
+    local function repairList(key, keep)
+        if type(saved[key]) ~= "table" then return restore(key) end
+        local kept, count = {}, 0
+        for _ in pairs(saved[key]) do count = count + 1 end
+        for _, entry in ipairs(saved[key]) do kept[#kept + 1] = keep(entry) end
+        if #kept == count then return end
+        fixed[#fixed + 1] = key
+        for entry in pairs(saved[key]) do saved[key][entry] = nil end
+        for i, entry in ipairs(kept) do saved[key][i] = entry end
+    end
     for key, range in pairs(LIMITS) do
         local value = saved[key]
         if type(value) ~= "number" or value ~= value or value < range[1] or value > range[2] or value % 1 ~= 0 then
             restore(key)
         end
     end
-    local order = false
-    for _, choice in ipairs(ORDERS) do order = order or choice.value == saved.order end
-    if not order then restore("order") end
+    -- Development builds had the groups as an order of their own.
+    if saved.order == "sections" then saved.order, saved.group = "type", "kind" end
+    for key, choices in pairs({ order = bags.ORDERS, group = bags.GROUPINGS }) do
+        local valid = false
+        for _, choice in ipairs(choices) do valid = valid or choice.value == saved[key] end
+        if not valid then restore(key) end
+    end
     for key, value in pairs(defaults) do
         if type(value) == "boolean" and type(saved[key]) ~= "boolean" then restore(key) end
     end
@@ -99,22 +114,23 @@ local function repair(saved)
             fixed[#fixed + 1] = key
         end
     end
-    if type(saved.customTabs) ~= "table" then
-        restore("customTabs")
-    else
-        local kept, count = {}, 0
-        for _ in pairs(saved.customTabs) do count = count + 1 end
-        for _, tab in ipairs(saved.customTabs) do
-            if type(tab) == "table" and type(tab.label) == "string" and tab.label ~= ""
-                and type(tab.query) == "string" and tab.query ~= "" then
-                kept[#kept + 1] = { label = tab.label, query = tab.query }
-            end
+    repairList("customTabs", function(tab)
+        if type(tab) == "table" and type(tab.label) == "string" and tab.label ~= ""
+            and type(tab.query) == "string" and tab.query ~= "" then
+            return { label = tab.label, query = tab.query }
         end
-        if #kept ~= count then
-            fixed[#fixed + 1] = "customTabs"
-            for key in pairs(saved.customTabs) do saved.customTabs[key] = nil end
-            for i, tab in ipairs(kept) do saved.customTabs[i] = tab end
+    end)
+    repairList("ownGroups", function(group)
+        if type(group) == "table" and type(group.label) == "string" and group.label ~= ""
+            and type(group.query) == "string" then
+            return { label = group.label, query = group.query }
         end
+    end)
+    repairList("groupOrder", function(key) return type(key) == "string" and key or nil end)
+    if type(saved.itemGroups) ~= "table" then
+        restore("itemGroups")
+    elseif repairSet(saved.itemGroups, function(value) return type(value) == "string" end) then
+        fixed[#fixed + 1] = "itemGroups"
     end
     if not engine.Layout:IsValidPosition(saved.position) then restore("position") end
     if #fixed > 0 then
@@ -200,6 +216,20 @@ local function onCommand(rest)
         if active() then bags:ToggleJunkProtection(argument) end
     elseif command == "reset" then
         resetPosition()
+    elseif command == "group" then
+        local name, query = argument:match("^(.-)%s*=%s*(.+)$")
+        if active() then
+            local key, problem = bags:AddGroup(name or argument, query)
+            say(key and string.format("made the %s group. %s", bags:GroupLabel(key), query
+                and "It holds what that search finds."
+                or "It shows once something is in it: pick up an item and drop it on the Group button.")
+                or problem)
+        end
+    elseif command == "ungroup" then
+        if active() then
+            local removed = bags:RemoveGroup(argument)
+            say(removed and ("removed the " .. removed .. " group.") or "you have no group with that name.")
+        end
     elseif command == "deposit" then
         if active() then bags:MoveShown("in") end
     elseif command == "withdraw" or command == "take" then
@@ -227,8 +257,8 @@ local function onCommand(rest)
             say("use /auro bags restock [<item ID or link> <count> | list | clear].")
         end
     else
-        say("use /auro bags [toggle], sort, selljunk, junk <item>, protect <item ID>, deposit, withdraw, "
-            .. "restock, alts [name], reset, enable or disable.")
+        say("use /auro bags [toggle], sort, group <name> [= <search>], ungroup <name>, selljunk, junk <item>, "
+            .. "protect <item ID>, deposit, withdraw, restock, alts [name], reset, enable or disable.")
     end
 end
 
@@ -263,14 +293,23 @@ local settings = {
       description = "Items first, then the empty slots. Nothing moves in your bags." }),
     needsCompact({ type = "toggle", key = "collapseEmpty", label = "Collapse empty slots",
       description = "One empty slot per kind of bag, with the free count on it." }),
-    needsCompact({ type = "select", key = "order", label = "Order", choices = ORDERS,
-      description = "By type: weapons, armor, consumables, trade goods and so on; junk last. In sections: the "
-          .. "same, under headings (Equipment, Consumables, Trade goods, Quest, Other, Junk). "
-          .. "The order holds still in combat." }),
+    needsCompact({ type = "select", key = "group", label = "Group items", choices = bags.GROUPINGS,
+      description = "By kind: under headings (Equipment, Food and drink, Consumables, Trade goods, Quest, Other, "
+          .. "Junk) and your own groups. By bag: each bag under its name and what it is used for. The View "
+          .. "button in the bag window has the same choices, and arranges the groups." }),
+    needsCompact({ type = "select", key = "order", label = "Order", choices = bags.ORDERS,
+      description = "The order of the items, inside each group too. By type: weapons, armor, consumables, trade "
+          .. "goods and so on; junk last. The order holds still in combat." }),
+    needsCompact({ type = "toggle", key = "packGroups", label = "Small groups side by side",
+      description = "Groups that fit share a row, so the window stays shorter." }),
+    { type = "button", label = "Reset the groups", confirm = true,
+      description = "Forgets your own groups, their order and the items you put in a group. Junk marks stay.",
+      action = function() bags:ResetGroups() end },
     setting({ type = "toggle", key = "tabs", label = "Filter tabs",
       description = "Gear, Consumables, Trade, Quest and Junk, and your own saved searches." }),
     setting({ type = "toggle", key = "bagBar", label = "Bag bar",
-      description = "Hover a bag to light its slots; drag to swap bags out of combat." }),
+      description = "Hover a bag to light its slots; right-click to choose what goes in it (Blizzard's bag "
+          .. "roles, which Sort follows); drag to swap bags out of combat." }),
     setting({ type = "toggle", key = "showKeyring", label = "Show the keyring",
       description = "The keyring's slots after your bags.",
       hidden = function() return bags.KEYRING == nil end }),
@@ -347,9 +386,11 @@ local function registerEvents()
             if bags.window and bags.window:IsShown() then bags:UpdateFooter() end
         end, 0.05)
     end)
-    handle:RegisterEvent("BAG_CONTAINER_UPDATE", function()
-        if bags.active then bags:Refresh() end
-    end)
+    for _, event in ipairs({ "BAG_CONTAINER_UPDATE", "BAG_SLOT_FLAGS_UPDATED" }) do
+        handle:RegisterEvent(event, function()
+            if bags.active then bags:Refresh() end
+        end)
+    end
     handle:RegisterEvent("BAG_UPDATE_COOLDOWN", whenShown(function() bags:UpdateCooldowns() end))
     handle:RegisterEvent("ITEM_LOCK_CHANGED", whenShown(function(_, bag, slot)
         if bag and slot then bags:UpdateBagSlot(bag, slot) end
@@ -363,7 +404,11 @@ local function registerEvents()
     handle:RegisterEvent("GET_ITEM_INFO_RECEIVED", whenShown(function()
         if not bags.itemInfoPending then return end
         bags.itemInfoPending = nil
-        handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.2)
+        handle:Coalesce("slots", function()
+            if not bags.window:IsShown() then return end
+            -- An item level that just arrived may change the order.
+            if db.compact and db.order == "level" then bags:Rebuild() else bags:UpdateSlots() end
+        end, 0.2)
     end))
     handle:RegisterEvent("PLAYER_MONEY", whenShown(function() bags:UpdateMoney() end))
     for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
@@ -417,8 +462,8 @@ handle = engine:RegisterModule(addonName, {
     charDefaults = { restock = {} },
     category = "Interface",
     command = "bags",
-    description = "One window with search, filter tabs, sections, upgrade arrows, junk selling, sorting, a bank "
-        .. "view and your other characters' bags.",
+    description = "One window with search, filter tabs, groups, bag roles, upgrade arrows, junk selling, "
+        .. "sorting, a bank view and your other characters' bags.",
     settings = settings,
     readability = {
         compact = { slotSize = 32 }, comfortable = { slotSize = 36 },
