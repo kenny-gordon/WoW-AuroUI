@@ -122,6 +122,9 @@ come from this file.
 
 ### Fixed
 
+- AuroUI's log no longer stops recording errors for the rest of the session
+  after an error whose details the game hides from addons. Errors caused by
+  another addon inside Blizzard's code are left out of it.
 - Minimap: the pale ring that shows while you stand in a quest area is
   square on the square map (**Quest area ring** turns it off), and turning **Shade quest areas** off now works.
 - Info Panel: opening a window from the panel (Menu, Durability, Guild and

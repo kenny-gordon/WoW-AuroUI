@@ -171,9 +171,13 @@ function Log:Forward(err)
     if not ok then error(failure, 0) end
 end
 
--- Whether an error names another addon, in its message or its stack.
+-- Whether an error names another addon, in its message or its stack: a file of
+-- its own, or its taint. The client can hide a stack (a secret string), which
+-- must not be searched.
 local function namesOther(value)
-    if type(value) ~= "string" then return false end
+    if engine.IsSecret(value) or type(value) ~= "string" then return false end
+    local taint = value:match("tainted by '([^']+)'")
+    if taint and not taint:find("^Auro%u") then return true end
     for addon in value:gmatch("[Aa]dd[Oo]ns[\\/]([^\\/%s]+)[\\/]") do
         if not addon:find("^Blizzard_") and not addon:find("^Auro%u") then return true end
     end
@@ -200,11 +204,15 @@ function Log:Capture(err, stack)
     local module = self:Source(message)
     self.capturing = true
     stack = type(stack) == "string" and not engine.IsSecret(stack) and stack or self:Trace()
+    -- Protected: a failure in here would leave capturing on, and the log
+    -- would miss every later error until a reload.
+    local ok, failure
     if module then
-        self:Error(module, "lua.error", message, stack)
+        ok, failure = pcall(self.Error, self, module, "lua.error", message, stack)
     else
-        self:CaptureClient(message, stack)
+        ok, failure = pcall(self.CaptureClient, self, message, stack)
     end
+    if not ok then pcall(self.Error, self, addonName, "log.failed", failure) end
     self.capturing = nil
 end
 

@@ -197,6 +197,25 @@ env.debugstack = function() return "[Interface/AddOns/OtherAddon/Hooks.lua]:4: i
 state.handler("Interface/AddOns/Blizzard_ActionBar/Other.lua:1: set off by OtherAddon")
 env.debugstack = plainStack
 assert(#Log.entries == count + 2, "another addon's stack")
+state.handler("Interface/AddOns/Blizzard_UnitPopupShared/Mixins.lua:2: secret number (execution tainted by 'OtherAddon')")
+assert(#Log.entries == count + 2, "another addon's taint")
+-- The client can hide the stack: the error is kept, the stack is not read.
+local isSecret, hidden = engine.IsSecret, "[Interface/AddOns/OtherAddon/Hidden.lua]:1: in function 'x'"
+engine.IsSecret = function(value) return value == hidden or isSecret(value) end
+env.debugstack = function() return hidden end
+state.handler("hidden stack")
+env.debugstack, engine.IsSecret = plainStack, isSecret
+assert(#Log.entries == count + 3 and Log.entries[#Log.entries].message == "hidden stack"
+    and Log.entries[#Log.entries].stack == "[restricted]")
+-- A failure while recording is noted, and the next error is still captured.
+local captureClient = Log.CaptureClient
+Log.CaptureClient = function() error("cannot record", 0) end
+state.handler("lost error")
+Log.CaptureClient = captureClient
+assert(Log.entries[#Log.entries].event == "log.failed" and Log.entries[#Log.entries].message == "cannot record")
+table.remove(Log.entries)
+state.handler("after a failure")
+assert(#Log.entries == count + 4 and Log.entries[#Log.entries].message == "after a failure", "capture goes on")
 for i = 1, 30 do state.handler("snippet error " .. i) end
 assert(#Log.entries == count + 20, "at most 20 client errors a session")
 state.handler("Invalid frame handle")
