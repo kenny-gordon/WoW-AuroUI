@@ -1150,7 +1150,10 @@ on from its page under Interface, or `/auro bags enable`.
 - [ ] **View** > By kind: headings (Equipment, Food and drink, Consumables,
   Trade goods, Quest, Other, Junk, Empty) with each group on its own rows.
   Loot something in combat: the slots hold still and regroup after combat.
-- [ ] **View** > By bag: each bag under its name. The Sort choices order the
+- [ ] The header buttons show their whole names (Alts, View, Sort) at every
+  font size. **View** opens beside the window, not over the grid. With No
+  groups, **Small groups side by side** and **Arrange groups** are grey.
+- [ ] **View** > By bag: each bag under its name. The Order choices order the
   items inside each group. **Small groups side by side** makes the window
   shorter, with no slot or heading over another.
 - [ ] Click a heading: **Move up** and **Move down** move the group and the

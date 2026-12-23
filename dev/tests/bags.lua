@@ -568,6 +568,7 @@ local function menuNode(text, get, run)
         return child
     end
     node.CreateButton, node.CreateRadio, node.CreateCheckbox = add, add, add
+    node.SetEnabled = function(self, enabled) self.enabled = enabled end
     node.CreateTitle, node.CreateDivider = add, function() end
     return node
 end
@@ -575,6 +576,8 @@ local menu
 env.MenuUtil = { CreateContextMenu = function(owner, generator)
     menu = menuNode("root")
     generator(owner, menu)
+    menu.frame = env.CreateFrame("Frame")
+    return menu.frame
 end }
 env.MenuResponse = { Refresh = 2 }
 local function entry(node, text)
@@ -589,6 +592,19 @@ assert(entry(menu, "Move up").run() == 2, "the menu stays open")
 entry(menu, "Move up").run()
 assert(labels() == "Equipment,Trade goods,Consumables,Quest,Junk,Empty", labels())
 click(window().view)
+assert(menu.frame.point[2] == window(), "beside the window, not over the grid")
+assert(entry(menu, "Arrange groups").enabled() and entry(menu, "Small groups side by side").enabled())
+bags.db.group = "none"
+assert(not entry(menu, "Arrange groups").enabled() and not entry(menu, "Small groups side by side").enabled())
+bags.db.group = "kind"
+do -- A wide font: the button grows instead of cutting its name.
+    local real = client.methods.GetStringWidth
+    client.methods.GetStringWidth = function() return 60 end
+    bags:UpdateHeader()
+    assert(window().view:GetWidth() >= 72, "View fits: " .. window().view:GetWidth())
+    client.methods.GetStringWidth = real
+    bags:UpdateHeader()
+end
 entry(entry(entry(menu, "Arrange groups"), "Junk"), "Move up").run()
 entry(entry(entry(menu, "Arrange groups"), "Equipment"), "Move down").run()
 assert(bags:MoveGroup("nothing", 1) == false)

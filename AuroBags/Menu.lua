@@ -3,6 +3,7 @@
 -- opens instead.
 local addonName, bags = ...
 local engine = AuroEngine
+local Pixel, SafeNumber = engine.Pixel, engine.SafeNumber
 
 bags.GROUPINGS = { { value = "none", label = "No groups" }, { value = "kind", label = "By kind" },
     { value = "bag", label = "By bag" } }
@@ -17,7 +18,24 @@ local function openMenu(owner, build)
         engine:ToggleOptions(true)
         return
     end
-    util.CreateContextMenu(owner, function(_, root) build(root) end)
+    if owner.HideHint then owner:HideHint() end
+    return util.CreateContextMenu(owner, function(_, root) build(root) end)
+end
+
+-- Puts an open menu beside the bag window, on the side with more room, so
+-- the grid shows what each choice does.
+local function besideWindow(menu)
+    local window = bags.window
+    if type(menu) ~= "table" or type(menu.SetPoint) ~= "function" then return end
+    local left, right = SafeNumber(window:GetLeft(), 0), SafeNumber(window:GetRight(), 0)
+    local screen = SafeNumber(UIParent:GetWidth(), 0) * SafeNumber(UIParent:GetEffectiveScale(), 1)
+        / SafeNumber(window:GetEffectiveScale(), 1)
+    menu:ClearAllPoints()
+    if left >= screen - right then
+        menu:SetPoint("TOPRIGHT", window, "TOPLEFT", -Pixel:Px(4), 0)
+    else
+        menu:SetPoint("TOPLEFT", window, "TOPRIGHT", Pixel:Px(4), 0)
+    end
 end
 
 -- Keeps the menu open after a click, to press it again.
@@ -34,8 +52,17 @@ local function radios(root, title, key, choices)
     end
 end
 
+-- For what does nothing until the grid is grouped: enabled goes grey, and
+-- comes back when a grouping is picked in the open menu.
+local function needs(entry, enabled)
+    if type(entry) == "table" and type(entry.SetEnabled) == "function" then entry:SetEnabled(enabled) end
+    return entry
+end
+local function grouped() return bags.db.compact and bags.db.group ~= "none" end
+local function byKind() return bags.db.compact and bags.db.group == "kind" end
+
 local function checkbox(root, label, key)
-    root:CreateCheckbox(label, function() return bags.db[key] == true end,
+    return root:CreateCheckbox(label, function() return bags.db[key] == true end,
         function() bags:SetView(key, not bags.db[key]) end)
 end
 
@@ -97,19 +124,19 @@ end
 function bags:OpenViewMenu(owner)
     local itemID, link = self:TakeCursorItem()
     if itemID then
-        return openMenu(owner, function(root) itemMenu(root, itemID, link) end)
+        return besideWindow(openMenu(owner, function(root) itemMenu(root, itemID, link) end))
     end
-    openMenu(owner, function(root)
+    besideWindow(openMenu(owner, function(root)
         radios(root, "Group", "group", bags.GROUPINGS)
-        radios(root, "Sort", "order", bags.ORDERS)
+        radios(root, "Order", "order", bags.ORDERS)
         root:CreateDivider()
         checkbox(root, "Collapse empty slots", "collapseEmpty")
-        checkbox(root, "Small groups side by side", "packGroups")
+        needs(checkbox(root, "Small groups side by side", "packGroups"), grouped)
         root:CreateDivider()
-        local list = root:CreateButton("Arrange groups")
+        local list = needs(root:CreateButton("Arrange groups"), byKind)
         for _, group in ipairs(bags:GroupList()) do groupButtons(list:CreateButton(group.label), group) end
         newGroup(root)
-    end)
+    end))
 end
 
 -- A heading's menu; the empty slots have none.

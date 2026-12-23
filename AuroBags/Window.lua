@@ -36,6 +36,13 @@ function bags.FormatMoney(copper)
     return string.format("%dg %ds %dc", math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
+-- Makes a header button wide enough for its text, whatever the font.
+function bags.FitButton(button, least)
+    local label = button.label
+    local width = label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth()
+    button:SetWidth(math.max(Px(least), math.ceil(measure(width)) + 14))
+end
+
 local function money()
     local get = rawget(_G, "GetMoney")
     local ok, copper = false, 0
@@ -390,6 +397,7 @@ function bags:UpdateHeader()
     window.junk:SetText(self:CursorHasItem() and "Junk" or "Sell")
     window.view:SetText(self:CursorHasItem() and "Group" or "View")
     window.sort:SetEnabled(self:CanSort())
+    for _, button in ipairs({ window.junk, window.view, window.sort, window.others }) do bags.FitButton(button, 40) end
     local anchor = junk and window.junk or window.others
     window.search:ClearAllPoints()
     window.search:SetPoint("LEFT", window.title, "RIGHT", Px(8), 0)
