@@ -302,7 +302,8 @@ local function fillCells(row, item, list)
         local x, width = sizes[i].x, sizes[i].width
         if i == 1 then x, width = x + indent + iconWidth, width - indent - iconWidth end
         cell:ClearAllPoints()
-        cell:SetPoint("LEFT", row, "LEFT", 8 + x, 0)
+        -- Text over a bar sits a little higher, clear of it.
+        cell:SetPoint("LEFT", row, "LEFT", 8 + x, item.bar and item.bar.column == i and 3 or 0)
         cell:SetWidth(math.max(1, width))
         cell:SetJustifyH(column.align or "LEFT")
         cell:SetText(item.cells and item.cells[i] or "")
@@ -314,7 +315,7 @@ local function fillCells(row, item, list)
     if bar and sizes[bar.column] then
         local size = sizes[bar.column]
         row.bar:ClearAllPoints()
-        row.bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 8 + size.x, 3)
+        row.bar:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 8 + size.x, 2)
         row.bar:SetWidth(size.width)
         row.bar.fill:SetWidth(math.max(px(1, row), size.width * math.max(0, math.min(1, bar.value))))
         row.bar:Show()

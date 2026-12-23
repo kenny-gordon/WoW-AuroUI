@@ -532,7 +532,7 @@ handle = engine:RegisterModule(addonName, {
     controls = {
         { label = function() return "Open window" end, action = function() if active() then Window.Show() end end,
           description = "Also /auro alts, or click the minimap button." },
-        { label = function() return "Recipes" end, action = function() if active() then Window.ShowTab("recipes") end end },
+        { label = function() return "Recipe items" end, action = function() if active() then Window.ShowTab("recipes") end end },
     },
     setup = function(saved, store)
         repairSettings(saved)

@@ -27,7 +27,7 @@ Window.TABS = {
     { id = "currencies", label = "Currencies" },
     { id = "professions", label = "Professions" },
     { id = "cooldowns", label = "Cooldowns" },
-    { id = "recipes", label = "Recipes" },
+    { id = "recipes", label = "Recipe items" },
     { id = "lockouts", label = "Lockouts" },
 }
 local TAB_IDS = {}
@@ -388,27 +388,131 @@ local function recipeTooltip(tooltip, item, holdings, key)
     if key then mutedLine(tooltip, "Yellow: enough on the account but not on this character.", true) end
 end
 
+local OPEN_ONCE = "  " .. YELLOW .. "(open once to record)|r"
+
+local function skillText(entry)
+    if entry.max > 0 then return entry.skill .. " / " .. entry.max end
+    return entry.skill > 0 and tostring(entry.skill) or ""
+end
+
+local function skillBar(entry, column)
+    return entry.max > 0 and { column = column, value = entry.skill / entry.max } or nil
+end
+
+local function coloredNames(people)
+    local names = {}
+    for i, person in ipairs(people) do names[i] = Data.ColoredName(person.key or person.owner, person.class) end
+    return names
+end
+
+-- Every character: each profession once. Opened, it lists its characters
+-- with their skill, then its recipes, each once with who knows it.
+local function accountProfessions(scope)
+    local entries = Data.ProfessionSummary(scope, state.search, state.sorts.professions)
+    local holdings = Data.Holdings(alts.data)
+    local rows, ids, allOpen, recipes = {}, {}, true, 0
+    for _, entry in ipairs(entries) do
+        ids[entry.id] = true
+        local open = state.search ~= nil or state.expanded[entry.id] == true
+        allOpen = allOpen and open
+        recipes = recipes + #entry.recipes
+        local several = #entry.members > 1
+        local label = (open and "-  " or "+  ") .. entry.name
+        if entry.unrecorded > 0 then
+            label = label .. (several and ("  " .. YELLOW .. "(" .. entry.unrecorded .. " to record)|r") or OPEN_ONCE)
+        end
+        rows[#rows + 1] = {
+            icon = entry.icon or 134400, header = true, roles = { "accent" },
+            cells = { label, nameList(coloredNames(entry.members)), skillText(entry) }, bar = skillBar(entry, 3),
+            onClick = function(_, mouse)
+                if mouse ~= "LeftButton" then return end
+                state.expanded[entry.id] = not open
+                Window.RefreshContent(true)
+            end,
+            tooltip = function(tooltip)
+                tooltip:SetText(entry.name, 1, 0.82, 0)
+                for _, member in ipairs(entry.members) do
+                    local r, g, b = Data.ClassColor(member.class)
+                    tooltip:AddDoubleLine(Data.ShortName(member.owner), skillText(member)
+                        .. (member.unrecorded and ("  " .. YELLOW .. "not recorded|r") or ""), r, g, b, 1, 1, 1)
+                end
+                if not entry.gathering then line(tooltip, "Different recipes", tostring(#entry.recipes)) end
+                if entry.name == Data.UNSORTED then
+                    mutedLine(tooltip, "Recorded before the profession name could be read. Open each profession once "
+                        .. "to sort them.", true)
+                elseif entry.unrecorded > 0 then
+                    mutedLine(tooltip, "Not recorded: open this profession once on that character.", true)
+                end
+                tooltip:AddLine(" ")
+                mutedLine(tooltip, open and "Click to collapse." or "Click to expand.")
+            end,
+        }
+        -- One character is already on the profession's own row; a search for a
+        -- recipe goes straight to the recipes.
+        if open and several and entry.nameMatches then
+            for _, member in ipairs(entry.members) do
+                rows[#rows + 1] = {
+                    indent = 1, bar = skillBar(member, 3),
+                    cells = { Data.ColoredName(member.owner, member.class) .. (member.unrecorded and OPEN_ONCE or ""),
+                        "", skillText(member) },
+                    onClick = function(_, mouse)
+                        if mouse == "LeftButton" then Window.Select(member.owner) end
+                    end,
+                    tooltip = function(tooltip)
+                        tooltip:SetText(Data.ColoredName(member.owner, member.class, true))
+                        line(tooltip, entry.name, skillText(member))
+                        if not entry.gathering then line(tooltip, "Recipes recorded", tostring(member.known)) end
+                        mutedLine(tooltip, "Click to view this character's professions.")
+                    end,
+                }
+            end
+        end
+        for _, known in ipairs(open and entry.recipes or {}) do
+            local recipe = known.recipe
+            rows[#rows + 1] = {
+                icon = recipe.icon or 134400, indent = 1, itemID = recipe.itemID, plain = recipe.name, recipe = recipe,
+                cells = { recipe.name, nameList(coloredNames(known.knownBy)), makesText(recipe, holdings) },
+                onClick = itemClick,
+                tooltip = function(tooltip, item)
+                    recipeTooltip(tooltip, item, holdings)
+                    tooltip:AddLine(" ")
+                    tooltip:AddLine("Known by: " .. table.concat(coloredNames(known.knownBy), ", "), 1, 1, 1, true)
+                end,
+            }
+        end
+    end
+    state.groupIds, state.allExpanded = ids, allOpen and next(ids) ~= nil
+    return rows, {
+        { label = "Profession / recipe", sortKey = "name" },
+        { label = "Characters", width = 180 },
+        { label = "Best skill / materials", width = 130, align = "RIGHT", sortKey = "skill" },
+    }, plural(#entries, "profession", "professions") .. ", " .. plural(recipes, "recipe", "recipes"),
+        state.search and "No professions or recipes match this search."
+            or "No professions recorded. Open a profession window on the character to record its recipes.",
+        "Materials count everything on the account. Select a character to count only theirs."
+end
+
 views.professions = function(scope, isAll)
+    if isAll then return accountProfessions(scope) end
     local groups = Data.Professions(scope, state.search, state.sorts.professions)
     local holdings = Data.Holdings(alts.data)
     local rows, ids, allOpen, recipes = {}, {}, true, 0
     for _, group in ipairs(groups) do
         ids[group.id] = true
         local open = state.expanded[group.id]
-        if open == nil then open = not isAll end
+        if open == nil then open = true end
         if state.search then open = true end
         allOpen = allOpen and open
         recipes = recipes + group.known
-        local skill = group.max > 0 and (group.skill .. " / " .. group.max) or (group.skill > 0 and tostring(group.skill) or "")
+        local skill = skillText(group)
         local label = group.name
         if group.known == 0 and not group.gathering and group.name ~= Data.UNSORTED then
-            label = label .. "  " .. YELLOW .. "(open once to record)|r"
+            label = label .. OPEN_ONCE
         end
         local cells = { (open and "-  " or "+  ") .. label, skill }
-        if isAll then table.insert(cells, 2, Data.ColoredName(group.owner, group.class)) end
         rows[#rows + 1] = {
             icon = group.icon or 134400, header = true, cells = cells, roles = { "accent" },
-            bar = group.max > 0 and { column = isAll and 3 or 2, value = group.skill / group.max } or nil,
+            bar = skillBar(group, 2),
             onClick = function(_, mouse)
                 if mouse ~= "LeftButton" then return end
                 state.expanded[group.id] = not open
@@ -416,7 +520,6 @@ views.professions = function(scope, isAll)
             end,
             tooltip = function(tooltip)
                 tooltip:SetText(group.name, 1, 0.82, 0)
-                if isAll then tooltip:AddLine(Data.ColoredName(group.owner, group.class, true)) end
                 if skill ~= "" then line(tooltip, "Skill", skill) end
                 if not group.gathering then line(tooltip, "Recipes recorded", tostring(group.known)) end
                 if group.name == Data.UNSORTED then
@@ -430,13 +533,11 @@ views.professions = function(scope, isAll)
             end,
         }
         if open then
-            local key = not isAll and group.owner or nil
+            local key = group.owner
             for _, recipe in ipairs(group.recipes) do
-                local recipeCells = { recipe.name, makesText(recipe, holdings, key) }
-                if isAll then table.insert(recipeCells, 2, "") end
                 rows[#rows + 1] = {
                     icon = recipe.icon or 134400, indent = 1, itemID = recipe.itemID, plain = recipe.name,
-                    cells = recipeCells, recipe = recipe, onClick = itemClick,
+                    cells = { recipe.name, makesText(recipe, holdings, key) }, recipe = recipe, onClick = itemClick,
                     tooltip = function(tooltip, item) recipeTooltip(tooltip, item, holdings, key) end,
                 }
             end
@@ -447,12 +548,10 @@ views.professions = function(scope, isAll)
         { label = "Profession / recipe", sortKey = "name" },
         { label = "Skill / materials", width = 130, align = "RIGHT", sortKey = "skill" },
     }
-    if isAll then table.insert(columns, 2, { label = "Character", width = 120 }) end
     return rows, columns, plural(#groups, "profession", "professions") .. ", " .. plural(recipes, "recipe", "recipes"),
         state.search and "No professions or recipes match this search."
             or "No professions recorded. Open a profession window on the character to record its recipes.",
-        isAll and "Materials count everything on the account. Select a character to count only theirs."
-            or "Materials count this character's bags, bank and mail. Hover a recipe for the full list."
+        "Materials count this character's bags, bank and mail. Hover a recipe for the full list."
 end
 
 local function learnersCell(entry)

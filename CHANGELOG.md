@@ -89,6 +89,10 @@ come from this file.
   bank and mail or wear, all together or one at a time. One search covers all
   of them and counts each one's matches, and hovering an item lists who has
   it. **Open in Alts** continues in AuroAlts' own window.
+- **Alts**: with all characters selected, Professions lists each profession
+  once, with who has it and the best skill, and each recipe once with who
+  knows it. The Recipes tab is now **Recipe items**: the patterns and
+  recipes you hold, and who can learn them.
 - **Alts**: a Cooldowns tab for transmutes and other profession cooldowns,
   a chat line when one is ready, and an option to keep tooltips short in
   combat. Copy your characters to another computer, or keep a backup, with

@@ -698,6 +698,36 @@ char.cooldowns["Transmute: Arcanite"] = nil
 Window.SelectTab("professions")
 frame.expandAll:Click()
 assert(rowFor("Bolt of Linen Cloth"), "expand all")
+-- Each profession once, best skill first, then each recipe once with who knows it.
+alt.professions.Tailoring.recipes = { [9001] = { name = "bolt of linen cloth" } }
+Window.RefreshContent()
+local function rowsWith(text)
+    local found = {}
+    for _, row in ipairs(Window.rows) do
+        if row.cells[1]:lower():find(text, 1, true) then found[#found + 1] = row end
+    end
+    return found
+end
+assert(#rowsWith("tailoring") == 1, "one row for the profession")
+local head = rowsWith("tailoring")[1]
+assert(head.cells[2]:find("Test.*Alt") and head.cells[3] == "75 / 150" and head.bar.value == 0.5, "its characters, best first")
+local bolt = rowsWith("bolt of linen cloth")
+assert(#bolt == 1 and bolt[1].cells[2]:find("Alt", 1, true) and bolt[1].cells[2]:find("Test", 1, true),
+    "one row for the recipe, known by both")
+assert(bolt[1].recipe.reagents, "keeps the record with the materials")
+Window.SetSearch("bolt of linen")
+frame.search.scripts.OnTextChanged(frame.search)
+assert(#Window.rows == 2, "a recipe search shows the profession and the recipe")
+Window.SetSearch("")
+frame.search.scripts.OnTextChanged(frame.search)
+for _, row in ipairs(rowsWith("alt")) do
+    if row.cells[3] == "20 / 75" then row.onClick(row, "LeftButton") end
+end
+assert(Window.selected == ALT and rowFor("Tailoring").cells[2] == "20 / 75", "a character's row opens that character")
+Window.Select("ALL")
+alt.professions.Tailoring.recipes = {}
+Window.RefreshContent()
+assert(rowsWith("tailoring")[1].cells[1]:find("1 to record", 1, true), "says who is left to record")
 
 -- Hide and forget.
 Window.Select(ALT)

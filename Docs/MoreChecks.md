@@ -1347,7 +1347,11 @@ on from its page under Interface, or `/auro alts enable`.
   Hover a crafted item: Craftable by, with materials. Hover a recipe
   pattern: who can learn it. With four or more characters the tooltip is
   compact; hold Shift for the full list (it redraws without moving).
-- [ ] Recipes tab: patterns on the account, Can learn only filters them.
+- [ ] Professions with All characters: each profession once, with its
+  characters and the best skill. Open one: each character's skill, then each
+  recipe once with who knows it. The skill numbers stand clear of the bars.
+  Click a character there: only their professions show.
+- [ ] Recipe items tab: patterns on the account, Can learn only filters them.
   Lockouts tab after a raid: saved characters, bosses and reset time.
 - [ ] Select a character: Hide takes it out of the account gold and
   tooltips; Unhide brings it back. Forget asks for a second click and

@@ -1264,7 +1264,7 @@ function Data.Professions(scope, filter, sort)
                 groups[#groups + 1] = {
                     id = owner.key .. ":" .. name, name = name, owner = owner.key, class = owner.data.class,
                     skill = tonumber(prof.skill) or 0, max = tonumber(prof.max) or 0, icon = prof.icon,
-                    recipes = recipes, known = known, gathering = GATHERING[name] or false,
+                    recipes = recipes, known = known, nameMatches = nameMatches, gathering = GATHERING[name] or false,
                 }
             end
         end
@@ -1283,6 +1283,55 @@ function Data.Professions(scope, filter, sort)
         return a.owner < b.owner
     end)
     return groups
+end
+
+-- Each profession once, for the account view: its characters (Data.Professions'
+-- groups), best skill first, and its recipes, each once with who knows it.
+function Data.ProfessionSummary(scope, filter, sort)
+    local merged, entries = {}, {}
+    for _, group in ipairs(Data.Professions(scope, filter)) do
+        local entry = merged[group.name]
+        if not entry then
+            entry = { id = "ALL:" .. group.name, name = group.name, members = {}, recipes = {}, byName = {},
+                gathering = group.gathering, skill = 0, max = 0, unrecorded = 0, nameMatches = group.nameMatches }
+            merged[group.name] = entry
+            entries[#entries + 1] = entry
+        end
+        entry.icon = entry.icon or group.icon
+        entry.members[#entry.members + 1] = group
+        group.unrecorded = group.known == 0 and not group.gathering and group.name ~= Data.UNSORTED
+        if group.unrecorded then entry.unrecorded = entry.unrecorded + 1 end
+        for _, recipe in ipairs(group.recipes) do
+            -- Characters may record a recipe under different IDs, so names decide.
+            local key = type(recipe.name) == "string" and recipe.name:lower() or recipe
+            local known = entry.byName[key]
+            if not known then
+                known = { name = recipe.name, recipe = recipe, knownBy = {} }
+                entry.byName[key] = known
+                entry.recipes[#entry.recipes + 1] = known
+            elseif type(known.recipe.reagents) ~= "table" or #known.recipe.reagents == 0 then
+                known.recipe = recipe
+            end
+            known.knownBy[#known.knownBy + 1] = { key = group.owner, class = group.class }
+        end
+    end
+    for _, entry in ipairs(entries) do
+        table.sort(entry.members, function(a, b)
+            if a.skill ~= b.skill then return a.skill > b.skill end
+            return a.owner < b.owner
+        end)
+        entry.skill, entry.max = entry.members[1].skill, entry.members[1].max
+        sortEntries(entry.recipes)
+    end
+    sortEntries(entries, sort)
+    -- Recipes of no known profession go last.
+    for i, entry in ipairs(entries) do
+        if entry.name == Data.UNSORTED then
+            entries[#entries + 1] = table.remove(entries, i)
+            break
+        end
+    end
+    return entries
 end
 
 -- Recipe items held anywhere on the account, with who can learn each.
