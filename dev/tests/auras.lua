@@ -172,17 +172,21 @@ assert(engine:SetModuleEnabled("AuroFrames", true))
 -- parked with their aura events silenced.
 local buffs, debuffs = env.AuroFramesBuffs, env.AuroFramesDebuffs
 assert(buffs and debuffs and not buffs.hidden and not debuffs.hidden)
-assert(buffs.width == 222 and buffs.height == 62)
+assert(buffs.width == 222 and buffs.height == 94)
 assert(buffs.points[1][1] == "TOPRIGHT" and buffs.points[1][3] == "TOPRIGHT" and buffs.points[1][4] == -214
     and buffs.points[1][5] == -4 and debuffs.points[1][5] == -103)
 local buffBox, debuffBox = buffs.container, debuffs.container
+-- Three rows of buffs end above the debuffs' top row.
+local rows = buffBox.layouts.buffs
+assert(3 * rows.elementHeight + 2 * rows.lineSpacing == buffs.height
+    and buffs.points[1][5] - buffs.height > debuffs.points[1][5], "three rows fit in each box")
 assert(buffBox.auraUnit == "player" and buffBox.groups.buffs.filter == "HELPFUL"
     and buffBox.groups.buffs.opts.maxFrameCount == 40)
 assert(debuffBox.groups.debuffs.filter == "HARMFUL" and #debuffBox.enchants == 0)
 assert(#buffBox.enchants == 2 and buffBox.enchants[1].slot == 16 and buffBox.enchants[2].slot == 17)
 assert(buffBox.flowAnchor == "TOPRIGHT" and buffBox.growth[1] == "left" and buffBox.growth[2] == "down")
-assert(buffBox.lineSize == 222 and buffBox.layouts.buffs.elementWidth == 35 and buffBox.layouts.buffs.elementSpacing == 2)
-assert(buffBox.enchantLayout.elementWidth == 35 and not debuffBox.enchantLayout)
+assert(buffBox.lineSize == 222 and buffBox.layouts.buffs.elementWidth == 30 and buffBox.layouts.buffs.elementSpacing == 2)
+assert(buffBox.enchantLayout.elementWidth == 30 and not debuffBox.enchantLayout)
 assert(buffBox.sort[2] == "expiration" and buffBox.sort[3] == "reverse", "longest first")
 assert(env.BuffFrame:GetParent() == hidden and env.DebuffFrame:GetParent() == hidden)
 assert(env.BuffFrame.events.UNIT_AURA == nil, "the hidden buff frame does not run its own updates")
@@ -190,12 +194,12 @@ assert(env.BuffFrame.events.UNIT_AURA == nil, "the hidden buff frame does not ru
 -- A buff: painted once, its regions registered, right-click cancels.
 local buff = spawn(buffBox, "buffs")
 assert(buff.cancel == "RightButtonUp" and buff.tooltip == "ANCHOR_BOTTOMLEFT")
-assert(buff.width == 35 and buff.registered.icon == buff.auro.icon and buff.registered.count == buff.auro.count
+assert(buff.width == 30 and buff.registered.icon == buff.auro.icon and buff.registered.count == buff.auro.count
     and buff.registered.time == buff.auro.time)
 assert(not buff.dispel and not buff.auro.timeLayer.hidden)
 local border = engine.Skin:GetColors("AuroFrames").border
 assert(near(buff.auro.edges[1].colorTexture[1], border[1]) and buff.auro.icon.texCoord[1] > 0)
-assert(buff.auro.time.font[3] == "OUTLINE" and buff.auro.time.font[2] == 14)
+assert(buff.auro.time.font[3] == "OUTLINE" and buff.auro.time.font[2] == 12)
 -- A debuff: no cancel; its border shows the debuff type, red when untyped.
 local debuff = spawn(debuffBox, "debuffs")
 assert(not debuff.cancel and #debuff.dispel == 4 and debuff.dispel[1][1] == debuff.auro.edges[1])
@@ -207,8 +211,8 @@ local weapon = spawn(buffBox, nil, 1)
 assert(near(weapon.auro.edges[1].colorTexture[1], 0.6) and weapon.cancel == "RightButtonUp" and not weapon.dispel)
 
 -- Settings: icons per row, time text, sort, growth, size.
-set("playerAuras.perRow", 7)
-assert(buffBox.layouts.buffs.elementWidth == 30 and buff.width == 30 and debuff.width == 30)
+set("playerAuras.perRow", 6)
+assert(buffBox.layouts.buffs.elementWidth == 35 and buff.width == 35 and debuff.width == 35)
 set("playerAuras.showTime", false)
 assert(buff.auro.timeLayer.hidden and buff.registered.time == buff.auro.time, "the timer binding stays")
 assert(spawn(buffBox, "buffs").auro.timeLayer.hidden, "new buttons follow")
@@ -234,7 +238,7 @@ set("playerAuras.display", "blizzard")
 assert(buffs.hidden and debuffs.hidden and buffBox.hidden)
 assert(env.BuffFrame:GetParent() == env.UIParent and env.BuffFrame.events.UNIT_AURA == true,
     "Blizzard's buff frame comes back with its events")
-assert(engine:SetOption("AuroFrames", "playerAuras.perRow", 6) == nil, "the size waits for AuroUI's boxes")
+assert(engine:SetOption("AuroFrames", "playerAuras.perRow", 7) == nil, "the size waits for AuroUI's boxes")
 set("playerAuras.display", "both")
 assert(not buffs.hidden and env.BuffFrame:GetParent() == env.UIParent)
 set("playerAuras.display", "hidden")
@@ -291,7 +295,7 @@ local fixed = frames:Repair(profile())
 table.sort(fixed)
 assert(table.concat(fixed, ",") == "debuffs.position,playerAuras.display,playerAuras.perRow,playerAuras.showTime,"
     .. "playerAuras.sort", table.concat(fixed, ","))
-assert(saved.perRow == 6 and saved.display == "auro" and saved.sort == "time" and saved.showTime == true)
+assert(saved.perRow == 7 and saved.display == "auro" and saved.sort == "time" and saved.showTime == true)
 
 -- In combat a change waits; Blizzard's frame comes back after it.
 state.combat = true
