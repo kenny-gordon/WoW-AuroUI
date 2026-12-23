@@ -1143,9 +1143,9 @@ window().scripts.OnDragStart(window())
 assert(window().moving)
 window().scripts.OnDragStop(window())
 local position = bags.db.position
-assert(position.point == "BOTTOMRIGHT" and position.x ~= -98, "the spot is saved in its anchor")
+assert(position.point == "TOPRIGHT" and position.x ~= -98, "the spot is saved, held by the top edge")
 local point, relative, relPoint = unpack(window().points[1])
-assert(point == "BOTTOMRIGHT" and relative == UIParent and relPoint == "BOTTOMRIGHT")
+assert(point == "TOPRIGHT" and relative == UIParent and relPoint == "BOTTOMRIGHT")
 command("reset")
 assert(bags.db.position.x == -98 and bags.db.position.y == 330, "reset")
 -- Blizzard Classic and Modern: above Blizzard's bag bar, left of bars 4 and 5; reset keeps the layout.
@@ -1156,6 +1156,33 @@ bags.db.position.x = 0
 command("reset")
 assert(bags.db.position.x == -105 and bags.db.position.y == 347, "reset to the active layout's spot")
 assert(engine.Layout:ApplyLayout("aurochs") and bags.db.position.x == -98 and bags.db.position.y == 330)
+-- A new height moves the bottom edge: the top stays where it is.
+do
+    if not shown() then bags:Toggle() end
+    local function top()
+        local place = bags.db.position
+        local _, y = engine.Layout:CentreOf(place, window():GetWidth(), window():GetHeight())
+        return y + window():GetHeight() / 2, y - window():GetHeight() / 2
+    end
+    local perRow = bags.db.perRow
+    local height, above, below = window():GetHeight(), top()
+    set("perRow", 6)
+    local newAbove, newBelow = top()
+    assert(window():GetHeight() > height and math.abs(newAbove - above) < 0.01 and newBelow < below, "grows down")
+    assert(bags.db.position.point == "TOPRIGHT" and bags.db.position.relPoint == "BOTTOMRIGHT")
+    assert(window().points[1][1] == "TOPRIGHT", "and the window is held there")
+    set("perRow", perRow)
+    assert(math.abs(top() - above) < 0.01 and window():GetHeight() == height, "and shrinks back up")
+    -- A spot saved without an anchor (from the centre) is held by its top too.
+    local place = bags.db.position
+    place.point, place.relPoint, place.x, place.y = nil, nil, 10, 20
+    above = top()
+    set("perRow", 6)
+    assert(place.point == "TOP" and math.abs(top() - above) < 0.01, "from the centre")
+    set("perRow", perRow)
+    command("reset")
+    assert(place ~= bags.db.position and bags.db.position.point == "BOTTOMRIGHT", "reset")
+end
 noWrites("actions")
 
 -- Repair ------------------------------------------------------------------------------------------

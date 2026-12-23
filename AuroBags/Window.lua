@@ -409,8 +409,27 @@ function bags:PlaceWindow()
     engine.Layout:Place(window, self.db.position)
 end
 
--- Keeps the dragged window's spot in its own anchor (BOTTOMRIGHT by
--- default, so it grows up and to the left).
+-- Holds the window by its top edge, where it stands, so a new height moves
+-- the bottom edge. The defaults stand on their bottom edge, clear of the unit
+-- frames whatever the bags' size; this takes over before the open window is
+-- first resized. Too low for its height, the client keeps it on the screen
+-- (SetClampedToScreen) and the saved spot stays.
+local TOP_POINT = { BOTTOMLEFT = "TOPLEFT", BOTTOM = "TOP", BOTTOMRIGHT = "TOPRIGHT",
+    LEFT = "TOPLEFT", CENTER = "TOP", RIGHT = "TOPRIGHT" }
+function bags:HoldTop()
+    local window, position = self.window, self.db.position
+    if not window:IsShown() or self.dragging or inCombat() then return end
+    local point = TOP_POINT[position.point or "CENTER"]
+    if not point then return end
+    local width, height = measure(window:GetWidth()), measure(window:GetHeight())
+    local x, y = engine.Layout:CentreOf(position, width, height)
+    position.relPoint = position.relPoint or position.point or "CENTER"
+    position.point = point
+    position.x, position.y = engine.Layout:OffsetsFor(position, x, y, width, height)
+    self:PlaceWindow()
+end
+
+-- Keeps the dragged window's spot in its own anchor.
 function bags:SavePosition()
     local window = self.window
     local x, y = window:GetCenter()
@@ -650,6 +669,7 @@ function bags:Layout()
     window.grid:SetPoint("TOPLEFT", Px(PAD), -(header + tabs))
     local gridHeight = self:PlaceGrid(window)
     window.grid:SetSize(math.max(gridWidth, 1), math.max(gridHeight, 1))
+    self:HoldTop()
     window:SetSize(width, header + tabs + gridHeight + footer + Px(PAD))
 end
 
