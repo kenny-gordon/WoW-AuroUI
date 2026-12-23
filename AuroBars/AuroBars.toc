@@ -14,5 +14,6 @@ Hotkeys.lua
 Status.lua
 Menus.lua
 LootRolls.lua
+Durability.lua
 Fade.lua
 Core.lua

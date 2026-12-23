@@ -231,6 +231,17 @@ env.MultiCastActionBarFrame = totemBar
 local lootRolls = client.widget("Frame", "GroupLootContainer", env.UIParent)
 lootRolls:Hide()
 env.GroupLootContainer = lootRolls
+-- The armor damage figure, with Edit Mode's wrapped anchor functions.
+local armor = client.widget("Frame", "DurabilityFrame", env.UIParent)
+armor.width, armor.height = 92, 75
+armor.SetPointBase, armor.ClearAllPointsBase = armor.SetPoint, armor.ClearAllPoints
+local editModeAnchors = 0
+armor.SetPoint = function(self, ...)
+    self:SetPointBase(...)
+    editModeAnchors = editModeAnchors + 1
+end
+armor:SetPointBase("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, -260)
+env.DurabilityFrame = armor
 env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
 env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
 -- Forever: the bar containers are the manager's children (Blizzard_StatusTrackingBar).
@@ -256,7 +267,7 @@ local engine, bars = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "LootRolls", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
+for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "LootRolls", "Durability", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
 local function set(key, value)
@@ -1084,6 +1095,50 @@ bars.db.loot.position = { x = "a" }
 assert(#bars:Repair(bars.db) == 1 and at("loot").x == -98 and not bars.db.loot.moved)
 lootRolls:Hide()
 env.UIParent.width = 1000
+bars:Apply()
+
+-- The armor damage figure: below the right-edge columns, wherever Blizzard anchors it.
+local armorHolder = env.AuroBarsDurability
+local function heldArmor()
+    local p = point(armor)
+    return armor:GetNumPoints() == 1 and p[1] == "CENTER" and p[2] == armorHolder
+end
+local function blizzardArmor(y)
+    armor:ClearAllPoints()
+    armor:SetPoint("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, y)
+end
+assert(heldArmor() and editModeAnchors == 0, "placed at login, past Edit Mode's bookkeeping")
+state.combat = true
+blizzardArmor(-300)
+assert(heldArmor() and editModeAnchors == 1, "Blizzard's own pass in combat comes back at once")
+state.combat = false
+assert(not selfTest():find("armor damage", 1, true))
+local screenWidth, screenHeight = env.UIParent.width, env.UIParent.height
+env.UIParent.width, env.UIParent.height = 1920, 1080
+bars:Apply()
+local _, columnHeight = bars:Footprint("4")
+assert(at("durability").point == "RIGHT" and at("durability").x == -4)
+assert(near(at("durability").y + 75 / 2, at("4").y - columnHeight / 2 - 6), "just below the columns")
+assert(540 + at("durability").y - 75 / 2 >= bars:CornerTop(), "above the micro menu")
+-- No room below them, or no columns: beside, above the first loot roll.
+env.UIParent.height = 700
+bars:Apply()
+assert(at("durability").point == "BOTTOMRIGHT" and at("durability").x == -92)
+assert(at("durability").y == at("loot").y + 76 + 6)
+env.UIParent.height = 1080
+set("bars.4.enabled", false)
+set("bars.5.enabled", false)
+assert(at("durability").point == "BOTTOMRIGHT" and at("durability").x == -4 and at("durability").y == at("loot").y + 82)
+set("bars.4.enabled", true)
+set("bars.5.enabled", true)
+-- Off: back at Blizzard's latest anchor, and Blizzard's passes stand.
+set("durability.enabled", false)
+assert(not armorHolder:IsShown() and point(armor)[2] == env.UIParent and point(armor)[5] == -300)
+blizzardArmor(-310)
+assert(point(armor)[5] == -310)
+set("durability.enabled", true)
+assert(heldArmor())
+env.UIParent.width, env.UIParent.height = screenWidth, screenHeight
 bars:Apply()
 
 -- Fading: bar 2 on mouseover, to 20 %.
