@@ -167,6 +167,9 @@ local function itemClick(item, mouse)
 end
 
 local function itemTooltip(tooltip, item)
+    -- Tooltip.lua lists every character for this window's rows.
+    local owner = tooltip:GetOwner()
+    if owner then owner.fullAltCounts = true end
     if item.itemID and tooltip.SetItemByID then
         tooltip:SetItemByID(item.itemID)
     else
@@ -1090,6 +1093,21 @@ end
 function Window.ShowTab(id)
     if TAB_IDS[id] then state.tab = id end
     Window.Show()
+end
+
+-- The Inventory tab on a character ("ALL" for everyone), a search and a place
+-- (a LOCATIONS value; anything else is everywhere).
+function Window.ShowInventory(key, text, where)
+    build()
+    Window.selected = alts.data.chars[key] and key or "ALL"
+    state.location = 1
+    for i, choice in ipairs(LOCATIONS) do
+        if choice.value and choice.value == where then state.location = i end
+    end
+    window.location:SetText(LOCATIONS[state.location].label)
+    state.search = type(text) == "string" and text ~= "" and text:lower() or nil
+    search:SetText(text or "")
+    Window.ShowTab("items")
 end
 
 function Window.Hide()

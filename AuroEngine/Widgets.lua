@@ -637,7 +637,9 @@ function UI.ScrollArea(parent, child)
         return math.max(1, (self:GetWidth() or 1) - ((child or bar:IsShown()) and SCROLLBAR_WIDTH + 6 or 0))
     end
     function area:GetRange()
-        return math.max(0, (content:GetHeight() or 0) - (self:GetHeight() or 0))
+        local range = (content:GetHeight() or 0) - (self:GetHeight() or 0)
+        -- Sizes round a little: content that fits must not get a bar.
+        return range >= 1 and range or 0
     end
     function area:Scroll(value)
         self:SetVerticalScroll(value)
