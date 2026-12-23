@@ -3,14 +3,16 @@
 -- AuroAlts records every character's bags and bank and publishes them as
 -- "altInventories" while it is on; AuroBags reads them, never writes them,
 -- and keeps no copy of its own. The view is a read-only grid of what each
--- character held when last seen, by type, with a search. Without AuroAlts the
+-- character held when last seen, with a search, in the bags' own groups,
+-- order and slot size. Without AuroAlts the
 -- Alts button says how to turn it on.
 local addonName, bags = ...
 local engine = AuroEngine
 local UI, Skin, Media, Pixel = engine.UI, engine.Skin, engine.Media, engine.Pixel
 local SafeNumber = engine.SafeNumber
 
-local SIZE, GAP, PER_ROW, PAD = 32, 2, 10, 12
+local PAD, TOP, BOTTOM, SCROLLBAR = 12, 90, 12, 12
+local PICKER_MIN, SOURCE_WIDTH = 170, 90
 local SOURCES = { { value = "bags", label = "Bags" }, { value = "bank", label = "Bank" } }
 local view = { key = nil, source = "bags", search = "" }
 bags.othersView = view
@@ -32,8 +34,17 @@ local function current(list)
     return list[1]
 end
 
--- The shown character's items: { itemID, count, name, icon, quality }, by
--- type then name, filtered by the search.
+-- Puts records in the bags' order and groups. AuroAlts keeps totals, not
+-- slots, so bag order is by type here, and grouped by bag is by kind.
+local function arrange(records)
+    local db = bags.db
+    local order = db.compact and db.order ~= "bag" and db.order or "type"
+    bags.SortRecords(records, order)
+    if db.compact and db.group ~= "none" then bags:GroupByKind(records) end
+end
+
+-- The shown character's items: { itemID, count, name, icon, quality, group },
+-- arranged like the bags and filtered by the search.
 function bags.OtherItems()
     local list, meta = bags.OtherCharacters()
     if not list then return nil end
@@ -51,16 +62,16 @@ function bags.OtherItems()
             end
             if search == "" or name:lower():find(search, 1, true) then
                 records[#records + 1] = { info = { itemID = itemID, stackCount = count, itemName = name,
-                    iconFileID = icon, quality = quality } }
+                    iconFileID = icon, quality = quality, hyperlink = "item:" .. itemID } }
             end
         end
     end
-    bags.SortByType(records)
+    arrange(records)
     local items = {}
     for _, record in ipairs(records) do
         local info = record.info
         items[#items + 1] = { itemID = info.itemID, count = info.stackCount, name = info.itemName,
-            icon = info.iconFileID, quality = info.quality }
+            icon = info.iconFileID, quality = info.quality, group = record.group }
     end
     return items, char
 end
@@ -76,6 +87,11 @@ local function choices()
         result[#result + 1] = { value = char.key, label = char.name .. (char.level and (" (" .. char.level .. ")") or "") }
     end
     return result
+end
+
+local function textWidth(label)
+    local width = label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth()
+    return SafeNumber(width, 0)
 end
 
 local function slotTooltip(button)
@@ -97,7 +113,6 @@ local function slot(i)
     Media:CropIcon(button.icon)
     button.countText = button:CreateFontString(nil, "OVERLAY")
     button.countText:SetPoint("BOTTOMRIGHT", -2, 2)
-    Media:SetNumberFont(button.countText, 11, "OUTLINE")
     button:SetScript("OnEnter", slotTooltip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     window.slots[i] = button
@@ -121,12 +136,12 @@ function bags:RefreshOthers()
             .. (seen and (", as of " .. date("%Y-%m-%d", math.floor(seen))) or "")
             .. (view.source == "bank" and not char.bankSeen and ". Open the bank on that character once." or "."))
     end
-    local size = Pixel:Px(SIZE)
+    local db = bags.db
+    local size, spacing = Pixel:Px(db.slotSize), Pixel:Px(db.spacing)
     for i, item in ipairs(items) do
         local button = slot(i)
         button:SetSize(size, size)
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", ((i - 1) % PER_ROW) * (size + GAP), -math.floor((i - 1) / PER_ROW) * (size + GAP))
+        Media:SetNumberFont(button.countText, db.fontSize, "OUTLINE")
         button.icon:SetTexture(item.icon)
         button.countText:SetText(item.count > 1 and tostring(item.count) or "")
         button.itemID, button.name, button.count = item.itemID, item.name, item.count
@@ -134,30 +149,49 @@ function bags:RefreshOthers()
         if SafeNumber(item.quality, 1) ~= 1 then Skin:SetBorderColor(button, r, g, b, 1) else Skin:SetBorderColor(button, nil) end
         button:Show()
     end
-    local rows = math.max(1, math.ceil(#items / PER_ROW))
-    window.grid:SetSize(PER_ROW * (size + GAP), rows * (size + GAP))
-    window:SetHeight(110 + math.min(rows, 12) * (size + GAP))
+    window.slotCount, window.groupBreaks = #items, bags.GroupBreaks(items)
+    local height = math.max(bags:PlaceGrid(window), size)
+    local gridWidth = db.perRow * (size + spacing) - spacing
+    window.grid:SetHeight(height)
+    -- Room for the longest name in the picker, and for a search beside the title.
+    local picker = PICKER_MIN
+    for _, choice in ipairs(choices()) do
+        window.measure:SetText(choice.label)
+        picker = math.max(picker, math.ceil(textWidth(window.measure)) + 44)
+    end
+    window.character:SetWidth(picker)
+    window:SetWidth(PAD * 2 + math.max(gridWidth + SCROLLBAR, picker + 6 + SOURCE_WIDTH,
+        math.ceil(textWidth(window.title)) + 180))
+    -- Long lists scroll.
+    local most = math.max(200, SafeNumber(UIParent:GetHeight(), 768) * 0.7)
+    window:SetHeight(math.min(TOP + height + BOTTOM, most))
+    window.area:Update()
     window.count = #items
 end
 
 local function build()
     if window then return window end
-    window = UI.Window("AuroBagsAlts", PAD * 2 + PER_ROW * (SIZE + GAP), 200, "Other characters", "HIGH")
+    window = UI.Window("AuroBagsAlts", 400, 200, "Other characters", "HIGH")
     engine.Appearance:SetOwner(window, addonName)
-    window.slots = {}
-    window.character = UI.Cycle(window, 170, 22, choices, function() return view.key end, function(value)
+    window.slots, window.headings = {}, {}
+    window.measure = UI.Text(window, "")
+    window.measure:Hide()
+    window.character = UI.Cycle(window, PICKER_MIN, 22, choices, function() return view.key end, function(value)
         view.key = value
         bags:RefreshOthers()
     end)
     window.character:SetPoint("TOPLEFT", PAD, -42)
-    window.source = UI.Cycle(window, 90, 22, SOURCES, function() return view.source end, function(value)
+    window.source = UI.Cycle(window, SOURCE_WIDTH, 22, SOURCES, function() return view.source end, function(value)
         view.source = value
         bags:RefreshOthers()
     end)
     window.source:SetPoint("LEFT", window.character, "RIGHT", 6, 0)
     window.search = UI.SearchBox(window, 90, 22, "Search")
-    window.search:SetPoint("LEFT", window.source, "RIGHT", 6, 0)
-    window.search:SetPoint("RIGHT", -PAD, 0)
+    -- Beside the title, as in the bags.
+    window.title:ClearAllPoints()
+    window.title:SetPoint("TOPLEFT", 16, -12)
+    window.search:SetPoint("LEFT", window.title, "RIGHT", 12, 0)
+    window.search:SetPoint("RIGHT", window.close, "LEFT", -6, 0)
     window.search:HookScript("OnTextChanged", function(box)
         view.search = box:GetText() or ""
         bags:RefreshOthers()
@@ -165,8 +199,10 @@ local function build()
     window.note = UI.Text(window, "", "small", "muted")
     window.note:SetPoint("TOPLEFT", PAD, -70)
     window.note:SetPoint("RIGHT", -PAD, 0)
-    window.grid = CreateFrame("Frame", nil, window)
-    window.grid:SetPoint("TOPLEFT", PAD, -90)
+    window.area = UI.ScrollArea(window)
+    window.area:SetPoint("TOPLEFT", PAD, -TOP)
+    window.area:SetPoint("BOTTOMRIGHT", -PAD, BOTTOM)
+    window.grid = window.area.content
     window:SetScript("OnShow", function() bags:RefreshOthers() end)
     bags.othersWindow = window
     return window

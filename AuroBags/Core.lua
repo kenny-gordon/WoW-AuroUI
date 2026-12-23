@@ -267,7 +267,10 @@ end
 local function restyle() if bags.active then bags:Restyle() end end
 local function rebuild()
     if not bags.active then return end
-    if bags.window and bags.window:IsShown() then bags:Rebuild() elseif bags.window then bags.stale = true end
+    if bags.window and bags.window:IsShown() then bags:Rebuild() elseif bags.window then
+        bags.stale = true
+        bags:RefreshOthers()
+    end
 end
 
 local function setting(entry)
@@ -409,6 +412,7 @@ local function registerEvents()
             if not bags.window:IsShown() then return end
             -- An item level that just arrived may change the order.
             if db.compact and db.order == "level" then bags:Rebuild() else bags:UpdateSlots() end
+            bags:RefreshOthers()
         end, 0.2)
     end))
     handle:RegisterEvent("PLAYER_MONEY", whenShown(function() bags:UpdateMoney() end))

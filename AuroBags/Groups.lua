@@ -136,7 +136,9 @@ end
 function bags:Regroup()
     self:RefreshGroupPanel()
     if not self.window then return end
-    if self.window:IsShown() then self:Rebuild() else self.stale = true end
+    if self.window:IsShown() then return self:Rebuild() end
+    self.stale = true
+    self:RefreshOthers()
 end
 
 -- Changes how the grid is grouped or ordered, from the View menu.

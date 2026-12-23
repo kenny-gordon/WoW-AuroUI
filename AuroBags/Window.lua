@@ -698,6 +698,8 @@ function bags:Rebuild()
     self:UpdateFooter()
     -- The bank view (Bank.lua) follows the same contents, tab and order.
     self:RebuildBank()
+    -- And so does the view of your other characters (Others.lua).
+    self:RefreshOthers()
 end
 
 -- Redraws the shown slots where they are.
