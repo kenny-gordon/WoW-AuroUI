@@ -1112,6 +1112,10 @@ state.combat = true
 blizzardArmor(-300)
 assert(heldArmor() and editModeAnchors == 1, "Blizzard's own pass in combat comes back at once")
 state.combat = false
+-- After a loading screen Blizzard anchors through the Base methods.
+armor:ClearAllPointsBase()
+armor:SetPointBase("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, -300)
+assert(heldArmor() and editModeAnchors == 1, "the Base path is watched too")
 assert(not selfTest():find("armor damage", 1, true))
 local screenWidth, screenHeight = env.UIParent.width, env.UIParent.height
 env.UIParent.width, env.UIParent.height = 1920, 1080
@@ -1130,6 +1134,13 @@ set("bars.4.enabled", false)
 set("bars.5.enabled", false)
 assert(at("durability").point == "BOTTOMRIGHT" and at("durability").x == -4 and at("durability").y == at("loot").y + 82)
 set("bars.4.enabled", true)
+set("bars.5.enabled", true)
+-- One column, with room for the figure but not for a roll under it: above the roll.
+set("bars.5.enabled", false)
+env.UIParent.height = 2 * (bars:CornerTop() + 75 + 6 + 20 + columnHeight / 2 - at("4").y)
+bars:Apply()
+assert(at("durability").point == "BOTTOMRIGHT" and at("durability").y == at("loot").y + 82)
+env.UIParent.height = 1080
 set("bars.5.enabled", true)
 -- Off: back at Blizzard's latest anchor, and Blizzard's passes stand.
 set("durability.enabled", false)

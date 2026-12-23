@@ -46,11 +46,13 @@ local function remember(frame)
 end
 
 -- Blizzard anchors the figure again whenever gear or the frames around it change.
+-- Edit Mode's wrapper calls SetPointBase, and Blizzard also calls that directly
+-- after a loading screen, so it is the one to watch.
 local function watch(frame)
     if watched == frame then return end
     watched = frame
     remember(frame)
-    hooksecurefunc(frame, "SetPoint", function()
+    hooksecurefunc(frame, frame.SetPointBase and "SetPointBase" or "SetPoint", function()
         if anchoring then return end
         remember(frame)
         if placing then setAnchor(frame, "CENTER", holder, "CENTER", 0, 0) end
@@ -79,10 +81,13 @@ local function default()
         end
     end
     local floor = bars:CornerTop() + engine.Layout:GetInset("BOTTOM") - UIParent:GetHeight() / 2
+    local _, _, rollBottom, rollHeight = bars:LootSpot()
+    -- Wider than the columns, it reaches over the first roll, which starts a gap left
+    -- of them: stay above that too.
+    if -4 - width < x - GAP then floor = floor + rollHeight + GAP end
     if bottom and bottom - GAP - height >= floor then
         return "RIGHT", -4, bottom - GAP - height / 2
     end
-    local _, _, rollBottom, rollHeight = bars:LootSpot()
     return "BOTTOMRIGHT", x, rollBottom + rollHeight + GAP
 end
 
