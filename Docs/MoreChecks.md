@@ -1152,6 +1152,10 @@ on from its page under Interface, or `/auro bags enable`.
   bar along the bottom and a letter (R for reagent), grouped or not. The
   footer counts its free slots apart ("+4 special"), and its tooltip names the
   bag's kind. **Mark special bags** off removes the marks.
+- [ ] Switch tabs or **View** groupings with the bags open: the top edge stays
+  put and the bottom moves. Dragged close to the bottom of the screen, a
+  taller window stays on screen, and back at its old size it is where you
+  left it.
 - [ ] Empty slots in that bag show the bag's own picture, faint, over its
   color. **Bag type behind empty slots** off shows the bull there instead.
 - [ ] **View** > By kind (the default): headings (Equipment, Food and drink, Consumables,

@@ -81,6 +81,8 @@ come from this file.
   slots are counted apart. Empty slots show the same faint bull as empty
   action buttons; in a special bag they show that bag's picture instead
   (**Bag type behind empty slots**).
+- **Bags**: when the window changes size, its top edge stays put and it grows
+  downward.
 - **Bags**: green arrows on upgrades (never on junk,
   lighter armor or gear that only loses stats), and an Alts button to look
   in your other characters' bags and bank.
