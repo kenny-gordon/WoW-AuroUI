@@ -1181,8 +1181,10 @@ on from its page under Interface, or `/auro bags enable`.
   piece you wear, or gear whose comparison shows only losses. Search `upgrade` keeps
   only the arrowed items.
 - [ ] With AuroAlts on and a second character recorded (bags, and its bank
-  opened once), click **Alts**: that character's bags, by type, with
-  counts and a search; switch to Bank. Hover an item: its tooltip.
+  opened once), click **Alts**: that character's bags in the same groups,
+  order and slot size as yours, with counts and a search; switch to Bank.
+  Long names and "Search" show in full, and a long list scrolls. Changing
+  **View** or the Groups window changes this window too. Hover an item: its tooltip.
   `/auro bags alts <name>` opens on that character. With AuroAlts off the
   window says to turn it on.
 

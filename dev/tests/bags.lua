@@ -882,6 +882,35 @@ local items = bags.OtherItems()
 assert(items[1].itemID == 100 and items[2].itemID == 200 and items[3].itemID == 400 and items[3].count == 40,
     "by type")
 assert(others.slots[3].countText.text == "40", "counts on the slots")
+-- The bags' groups, order and slot size.
+assert(not others.groupBreaks, "no groups while the bags have none")
+set("group", "kind")
+local function otherLabels()
+    local list = {}
+    for _, heading in ipairs(others.headings) do
+        if heading:IsShown() then list[#list + 1] = heading.label.text end
+    end
+    return table.concat(list, ",")
+end
+assert(otherLabels() == "Equipment,Consumables,Trade goods", otherLabels())
+bags:PlaceGroup("trade", 1)
+assert(otherLabels() == "Trade goods,Equipment,Consumables", "follows the Groups window: " .. otherLabels())
+bags:ResetGroups()
+set("order", "name")
+assert(bags.OtherItems()[1].itemID == 100 and bags.OtherItems()[2].itemID == 200)
+set("order", "level")
+assert(bags.OtherItems()[1].itemID == 100, "levels from the item ID")
+set("order", "bag")
+set("group", "bag")
+assert(otherLabels() == "Equipment,Consumables,Trade goods", "no bags there: by kind")
+set("group", "none")
+assert(not others.groupBreaks and others.slots[1]:GetWidth() == window().slots[1]:GetWidth(), "the bags' slot size")
+-- A long name widens the picker.
+alts[1].name = ("Immigration"):rep(4)
+bags:RefreshOthers()
+assert(others.character:GetWidth() >= #alts[1].name * 6 and others:GetWidth() > others.character:GetWidth())
+alts[1].name = "Alt"
+bags:RefreshOthers()
 others.search:SetText("linen")
 others.search.scripts.OnTextChanged(others.search)
 assert(others.count == 1, "search")

@@ -75,7 +75,7 @@ come from this file.
   your saved searches stay. Right-click a bag on the bag bar to choose what Sort
   puts in it (equipment, consumables, junk and so on: Blizzard's own bag
   roles), to leave it out of sorting, or to never sell junk from it. The
-  bank view is grouped the same way.
+  bank view and your other characters' bags are grouped the same way.
 - **Bags**: green arrows on upgrades (never on junk,
   lighter armor or gear that only loses stats), and an Alts button to look
   in your other characters' bags and bank.
