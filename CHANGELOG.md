@@ -104,6 +104,9 @@ come from this file.
   pages now use the same names: "status bars" and "strips" are now
   **Progress bars**, and the panel's rested and quest experience are two
   settings. Reputation and honor are on by default along the panel too.
+- **Action Bars**: the need, greed and pass windows no longer cover the
+  action bars. They show right of the target frame, and `/auro unlock` moves
+  them. Turn off **Move loot rolls off the bars** for Blizzard's place.
 - Raid tools open beside the group frames instead of over them, and close
   on Escape, after a one-shot button, or after six seconds with the mouse
   away.

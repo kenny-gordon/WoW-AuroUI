@@ -227,6 +227,10 @@ local totemBar = client.widget("Frame", "MultiCastActionBarFrame", env.UIParent)
 totemBar.width, totemBar.height, totemBar.numActiveSlots = 160, 38, 0
 totemBar:SetPoint("BOTTOMLEFT", env.UIParent, "BOTTOMLEFT", 0, 0)
 env.MultiCastActionBarFrame = totemBar
+-- The loot roll windows' container (BAR-19): hidden until a roll starts.
+local lootRolls = client.widget("Frame", "GroupLootContainer", env.UIParent)
+lootRolls:Hide()
+env.GroupLootContainer = lootRolls
 env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
 env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
 -- Forever: the bar containers are the manager's children (Blizzard_StatusTrackingBar).
@@ -252,7 +256,7 @@ local engine, bars = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
+for _, file in ipairs({ "Bars", "Buttons", "Hotkeys", "Status", "Menus", "LootRolls", "Fade", "Core" }) do load("AuroBars/" .. file .. ".lua", "AuroBars", bars) end
 engine.events.scripts.OnEvent(engine.events, "ADDON_LOADED", "AuroEngine")
 engine.events.scripts.OnEvent(engine.events, "PLAYER_LOGIN")
 local function set(key, value)
@@ -1035,6 +1039,52 @@ totemBar.numActiveSlots = 0
 fire("UPDATE_MULTI_CAST_ACTIONBAR")
 regen()
 assert(totemBar:GetParent() == env.UIParent and at("status").y == statusY)
+
+-- Loot rolls (BAR-19): Blizzard's container follows AuroBars' holder, in combat too.
+local lootHolder = env.AuroBarsLootRolls
+local function blizzardRoll()
+    lootRolls:ClearAllPoints()
+    lootRolls:SetPoint("BOTTOM", env.UIParent, "BOTTOM", 0, 95)
+    lootRolls:Show()
+end
+local function heldRoll()
+    local p = point(lootRolls)
+    return lootRolls:GetNumPoints() == 1 and p[1] == "BOTTOM" and p[2] == lootHolder and p[5] == -12
+end
+assert(engine.Layout:GetEntry("AuroBars:loot").spec.isActive() and lootHolder:IsShown())
+state.combat = true
+blizzardRoll()
+assert(heldRoll(), "a roll that starts in combat goes to AuroBars' spot at once")
+state.combat = false
+assert(not selfTest():find("Loot rolls", 1, true))
+assert(at("loot").point == "BOTTOMRIGHT" and at("loot").y == 360, "a narrow screen: above the unit frames")
+-- 1920 wide: between the target frame and the right-edge columns, clear of the menus in the corner.
+env.UIParent.width = 1920
+bars:Apply()
+assert(at("loot").x == -98, "left of both columns")
+assert(960 + at("loot").x - 286 > 540, "right of the target frame")
+local microTop = at("micro").y + select(2, bars.extras.micro.size())
+assert(at("loot").y == microTop + 6, "above the micro menu")
+set("micro.enabled", false)
+set("bags.enabled", false)
+assert(at("loot").y == 12, "level with the bars once the corner is free")
+set("bars.5.enabled", false)
+assert(at("loot").x == -54, "one column: further right")
+set("bars.5.enabled", true)
+set("bags.enabled", true)
+set("micro.enabled", true)
+-- Taken by another addon: the report says so. Off: Blizzard places the next roll.
+set("loot.enabled", false)
+assert(not lootHolder:IsShown())
+blizzardRoll()
+assert(point(lootRolls)[2] == env.UIParent and lootRolls:GetNumPoints() == 1)
+set("loot.enabled", true)
+assert(heldRoll(), "a roll on screen moves as the setting turns on")
+bars.db.loot.position = { x = "a" }
+assert(#bars:Repair(bars.db) == 1 and at("loot").x == -98 and not bars.db.loot.moved)
+lootRolls:Hide()
+env.UIParent.width = 1000
+bars:Apply()
 
 -- Fading: bar 2 on mouseover, to 20 %.
 local function tick(seconds)
