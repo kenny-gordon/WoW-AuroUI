@@ -181,6 +181,14 @@ function bags.InventorySlot(bag)
     return ok and SafeNumber(id) or nil
 end
 
+-- The equipped bag's own picture, or nil.
+function bags.BagIcon(bag)
+    local inventory = bags.InventorySlot(bag)
+    if not inventory then return nil end
+    local ok, icon = call(rawget(_G, "GetInventoryItemTexture"), "player", inventory)
+    return ok and not IsSecret(icon) and icon or nil
+end
+
 -- Items ------------------------------------------------------------------------------------------
 
 -- Forever has these on C_Item only (no globals in its UI source).

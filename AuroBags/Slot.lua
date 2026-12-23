@@ -14,6 +14,7 @@ local SafeNumber = engine.SafeNumber
 
 local TEMPLATE = "ContainerFrameItemButtonTemplate"
 local TINT_ALPHA = 0.4
+local BAG_ART_ALPHA = 0.4
 local QUEST_BORDER = { 1, 0.82, 0 }
 local SET_COLOR = { 0.2, 0.75, 1 }
 local DEFAULT_QUALITY = {
@@ -242,12 +243,20 @@ local function isNew(part, info)
     return info.isNewItem == true
 end
 
--- The theme's faint bull behind an empty slot, as on empty action buttons.
+-- Behind an empty slot: the picture of the special bag it is in (bagTypeArt),
+-- else the theme's faint bull, as on empty action buttons.
 local function drawSlotArt(part, empty)
-    local art = empty and engine.Theme and engine.Theme:SlotArt() or nil
+    local picture = empty and part.kind and bags.db.bagTypeArt and bags.BagIcon(part.bag) or nil
+    local art = picture or (empty and engine.Theme and engine.Theme:SlotArt()) or nil
     if art then
         part.slotArt:SetTexture(art)
-        part.slotArt:SetAlpha(engine.Theme.SLOT_ALPHA)
+        part.slotArt:SetDesaturated(picture ~= nil)
+        part.slotArt:SetAlpha(picture and BAG_ART_ALPHA or engine.Theme.SLOT_ALPHA)
+        if picture then
+            Media:CropIcon(part.slotArt)
+        else
+            part.slotArt:SetTexCoord(0, 1, 0, 1)
+        end
     end
     part.slotArt:SetShown(art ~= nil)
 end

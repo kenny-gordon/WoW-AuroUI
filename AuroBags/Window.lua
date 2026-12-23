@@ -358,17 +358,12 @@ function bags:UpdateBagBar()
     local window = self.window
     if not window then return end
     window.bagBar:SetShown(self.db.bagBar)
-    local texture = rawget(_G, "GetInventoryItemTexture")
     for _, entry in ipairs(window.bagBar.buttons) do
         local icon
         if entry.bag == 0 then
             icon = BACKPACK_ICON
         else
-            local inventory = bags.InventorySlot(entry.bag)
-            if inventory and type(texture) == "function" then
-                local ok, value = pcall(texture, "player", inventory)
-                if ok and not engine.IsSecret(value) then icon = value end
-            end
+            icon = bags.BagIcon(entry.bag)
         end
         entry.icon:SetTexture(icon or EMPTY_BAG_ICON)
         entry.icon:SetDesaturated(icon == nil)
