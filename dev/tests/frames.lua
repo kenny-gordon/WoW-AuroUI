@@ -1109,13 +1109,13 @@ assert(engine:SetOption("AuroFrames", "units.player.showCombatFeedback", false) 
 assert(engine:SetOption("AuroFrames", "units.target.showGroup", true) == nil, "raid group is the player's only")
 set("units.player.showPortrait", true)
 
--- HoT and DoT estimates (FRM-15b): off by default; your own effects from the
--- unit's auras, amounts from the spell text read once per spell id; restricted
--- values and other client languages show nothing.
+-- HoT and DoT estimates (FRM-15b): heals on by default, damage off; your
+-- own effects from the unit's auras, amounts from the spell text read once
+-- per spell id; restricted values and other client languages show nothing.
+-- Where auras are restricted, the cast ledger times your own casts.
 local driver = UnitFrame.Estimates.driver
-assert(not player.estimates and not target.estimates and driver.scripts.OnUpdate == nil,
-    "estimates are off by default")
-assert(profile().units.player.estimateHots == nil or profile().units.player.estimateHots == false)
+assert(player.estimates and target.estimates and driver.scripts.OnUpdate, "your heals over time are on by default")
+assert(profile().units.player.estimateHots == true and profile().units.target.estimateDots == false)
 state.auras, state.described = { player = {}, target = {} }, {}
 local texts = { [139] = "Heals the target for 32 over 12 sec.",
     [774] = "Heals the target for 10 every 3 sec for 12 sec.",
@@ -1169,6 +1169,50 @@ assert(hots.hidden, "other client languages show nothing")
 env.GetLocale = function() return "enUS" end
 tick(player, "player")
 assert(not hots.hidden and hots.value == 32)
+-- The cast ledger: in combat the aura lookups fail, so your casts are timed.
+local Estimates = UnitFrame.Estimates
+local casts = Estimates.casts
+local readAura = env.C_UnitAuras.GetAuraDataByIndex
+env.C_UnitAuras.GetAuraDataByIndex = function() error("auras are secret") end
+env.UnitGUID = function(unit) return (state.guids or {})[unit] end
+env.UnitCanAssist = function(_, unit) return unit ~= "target" end
+state.guids = { player = "Player-1", target = secret }
+tick(player, "player")
+assert(hots.hidden, "restricted auras and nothing cast: nothing shown")
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SENT", "party1", "player", "cast-0", 774)
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SUCCEEDED", "party1", "cast-0", 774)
+assert(next(Estimates.ledger) == nil, "others' casts are not noted")
+local cast0 = state.now
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SENT", "player", "player", "cast-1", 774)
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 774)
+driver.scripts.OnUpdate(driver, 1)
+assert(not hots.hidden and hots.value == 40, "10 every 3 sec for 12 sec, all to come")
+state.now = cast0 + 4
+driver.scripts.OnUpdate(driver, 1)
+assert(hots.value == 30, "three ticks left")
+-- A recast carries over up to 30 % of the length: 3.6 of the 8 seconds left.
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SENT", "player", secret, "cast-2", 774)
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-2", 774)
+driver.scripts.OnUpdate(driver, 1)
+assert(hots.value == 50, "a restricted target name and an enemy target: the heal is yours, five ticks")
+state.now = cast0 + 20
+tick(player, "player")
+assert(hots.hidden and Estimates.ledger["Player-1"] == nil, "ended effects are dropped")
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-3", 774)
+state.dead = true
+driver.scripts.OnUpdate(driver, 1)
+tick(player, "player")
+assert(hots.hidden and Estimates.ledger["Player-1"] == nil, "death clears the ledger")
+state.dead = nil
+-- Damage over time on an enemy whose GUID is restricted: kept for the target.
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-4", 589)
+assert(Estimates.ledger.target and Estimates.ledger.target[589], "the target's damage over time")
+casts.scripts.OnEvent(casts, "PLAYER_TARGET_CHANGED")
+assert(Estimates.ledger.target == nil, "dropped when the target changes")
+env.C_UnitAuras.GetAuraDataByIndex = readAura
+env.UnitGUID, env.UnitCanAssist, state.guids = nil, nil, nil
+assert(#state.errors == 0, state.errors[1])
+
 assert(engine:SetOption("AuroFrames", "units.player.estimateDots", true) == nil, "no damage over time on yourself")
 set("units.target.estimateDots", true)
 state.auras.target = { { harmful = true, data = { spellId = 589, expirationTime = state.now + 18 } },
@@ -1176,10 +1220,10 @@ state.auras.target = { { harmful = true, data = { spellId = 589, expirationTime 
 tick(target, "target")
 local dots = target.estimates.dots
 assert(not dots.hidden and dots.value == 36 and dots.height == target.auro.healthHeight / 2)
-assert(target.estimates.hots.hidden, "heals over time stay off on the target")
+assert(not target.estimates.hots.hidden and target.estimates.hots.value == 32, "your heals over time there too")
 set("units.player.estimateHots", false)
 set("units.target.estimateDots", false)
-assert(hots.hidden and dots.hidden and driver.scripts.OnUpdate == nil)
+assert(hots.hidden and dots.hidden)
 state.now, state.auras = started, nil
 env.C_UnitAuras, env.C_Spell.GetSpellDescription = nil, nil
 
