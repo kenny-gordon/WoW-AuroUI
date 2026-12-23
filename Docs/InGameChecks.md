@@ -179,7 +179,8 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 - [ ] `/reload` with AuroFrames on: your buffs show in a box left of the
   minimap and your debuffs below it, with no error. Blizzard's buff frame
-  does not show.
+  does not show. With more than 14 buffs, a third row shows and stops just
+  above the debuffs.
 - [ ] Right-click a buff out of combat: it is cancelled. Do it again in
   combat (a buff you can cancel, such as a mount aura or an Intellect buff):
   say whether it is cancelled and whether any error shows.

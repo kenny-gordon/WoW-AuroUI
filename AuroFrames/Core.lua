@@ -127,8 +127,9 @@ local defaults = {
     showCastBars = true, castHeight = 16,
     castBar = { display = "auro", width = 220, height = 18, showIcon = true, showTime = true },
     mirror = { display = "auro" },
-    -- M5d: the player buff and debuff boxes (222 x 62, 6 a row).
-    playerAuras = { display = "auro", width = 222, height = 62, perRow = 6, growth = "left", sort = "time",
+    -- M5d: the player buff and debuff boxes (222 x 94: three rows of seven
+    -- 30-pixel icons, so three rows of buffs fit above the debuffs).
+    playerAuras = { display = "auro", width = 222, height = 94, perRow = 7, growth = "left", sort = "time",
         showTime = true, followMinimap = true },
     -- M5d: class resources above the player frame (an 8-high strip).
     classResources = { enabled = true, height = 8, druidMana = true, totems = true, totemSize = 22,
@@ -657,7 +658,7 @@ for _, entry in ipairs({
       apply = refresh, safe = true },
     { type = "range", key = "playerAuras.perRow", label = "Icons per row", min = EXTRA_LIMITS["playerAuras.perRow"][1],
       max = EXTRA_LIMITS["playerAuras.perRow"][2], step = 1, apply = refresh, safe = true,
-      description = "Icons grow to fill the box width.",
+      description = "Icons grow to fill the box width. With fewer than 7, a third row of buffs runs into the debuffs.",
       disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "select", key = "playerAuras.sort", label = "Sort by", choices = engine.Auras.sorts,
