@@ -269,7 +269,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Model", "Upgrades", "Slot", "Filters", "Groups", "Roles", "Menu", "Window", "Actions",
+for _, file in ipairs({ "Model", "Upgrades", "Slot", "Filters", "Groups", "Roles", "Menu", "GroupPanel", "Window", "Actions",
     "Bank", "Transfer", "Others", "Core" }) do
     load("AuroBags/" .. file .. ".lua", "AuroBags", bags)
 end
@@ -328,6 +328,9 @@ assert(#bags.BAGS == 5 and bags.BAGS[1] == 0 and bags.BAGS[5] == 4, "backpack an
 assert(engine:SetModuleEnabled("AuroBags", true))
 runTimers()
 assert(bags.active, "on")
+assert(bags.db.group == "kind" and bags.db.packGroups and window().groupBreaks, "grouped by kind by default")
+set("group", "none")
+set("packGroups", false)
 local selfTest = dofile("dev/tests/support/selftest.lua")
 assert(selfTest(engine, "AuroBags") == "pass The bag window is built.", "the module check")
 for _, frame in ipairs(blizzardBags) do
@@ -593,9 +596,9 @@ entry(menu, "Move up").run()
 assert(labels() == "Equipment,Trade goods,Consumables,Quest,Junk,Empty", labels())
 click(window().view)
 assert(menu.frame.point[2] == window(), "beside the window, not over the grid")
-assert(entry(menu, "Arrange groups").enabled() and entry(menu, "Small groups side by side").enabled())
+assert(entry(menu, "Small groups side by side").enabled())
 bags.db.group = "none"
-assert(not entry(menu, "Arrange groups").enabled() and not entry(menu, "Small groups side by side").enabled())
+assert(not entry(menu, "Small groups side by side").enabled())
 bags.db.group = "kind"
 do -- A wide font: the button grows instead of cutting its name.
     local real = client.methods.GetStringWidth
@@ -605,8 +608,27 @@ do -- A wide font: the button grows instead of cutting its name.
     client.methods.GetStringWidth = real
     bags:UpdateHeader()
 end
-entry(entry(entry(menu, "Arrange groups"), "Junk"), "Move up").run()
-entry(entry(entry(menu, "Arrange groups"), "Equipment"), "Move down").run()
+entry(menu, "Arrange groups").run()
+local panel = bags.groupPanel
+assert(panel:IsShown() and panel.point[2] == window(), "the Groups window, beside the bags")
+local function rows()
+    local list = {}
+    for _, row in ipairs(panel.rows) do if row:IsShown() then list[#list + 1] = row.label.text end end
+    return table.concat(list, ",")
+end
+assert(rows() == "Equipment,Trade goods,Food and drink,Consumables,Quest,Other,Junk", rows())
+assert(not panel.rows[1].up:IsEnabled() and not panel.rows[7].down:IsEnabled() and not panel.rows[1].remove:IsShown())
+panel.rows[7].scripts.OnDragStart(panel.rows[7])
+panel.rows[2].mouseOver = true
+panel.rows[7].scripts.OnDragStop(panel.rows[7])
+panel.rows[2].mouseOver = nil
+assert(rows():find("^Equipment,Junk,Trade goods"), "dragged: " .. rows())
+assert(labels() == "Equipment,Junk,Trade goods,Consumables,Quest,Empty", labels())
+panel.rows[1].down:Click()
+assert(rows():find("^Junk,Equipment"), rows())
+panel.rows[1].scripts.OnDragStart(panel.rows[1])
+panel.rows[1].scripts.OnDragStop(panel.rows[1])
+assert(rows():find("^Junk,Equipment"), "dropped nowhere: no change")
 assert(bags:MoveGroup("nothing", 1) == false)
 assert(#bags.db.groupOrder == #bags.GROUPS, "the whole order is kept")
 click(headingOf("Empty"))
@@ -617,15 +639,21 @@ window().search:SetText("cl")
 bags:SetSearch("cl")
 click(window().view)
 entry(menu, "New group: cl").run()
+assert(panel.name:GetText() == "cl" and panel.query:GetText() == "cl", "ready to add")
+panel.add:Click()
+assert(panel.name:GetText() == "" and rows():find("^cl,"), rows())
 assert(labels():find("^cl,"), labels())
 ids = shownIDs()
 assert(ids[1] == 700 and ids[2] == 400, "Fine Cloak and Linen Cloth")
 state.output = {}
 entry(menu, "New group: cl").run()
+panel.add:Click()
 assert(hasOutput("already is a group"), "no two of one name")
 bags:SetSearch("")
 click(headingOf("cl"))
-entry(menu, "Remove this group").run()
+assert(entry(menu, "Remove this group"))
+panel.rows[1].remove:Click()
+assert(not rows():find("cl,", 1, true), rows())
 assert(not labels():find("cl,", 1, true) and #bags.db.groupOrder == #bags.GROUPS, labels())
 
 -- An item dropped on a heading stays in that group.
@@ -662,6 +690,14 @@ assert(bags.db.itemGroups[600] == nil and #bags.db.ownGroups == 1, "its items go
 bags:ResetGroups()
 assert(next(bags.db.itemGroups) == nil and #bags.db.ownGroups == 0 and #bags.db.groupOrder == 0)
 assert(labels() == "Equipment,Consumables,Trade goods,Quest,Junk,Empty", labels())
+
+-- Grouped by kind, AuroUI's own tabs go; saved searches stay.
+assert(window().tabBar.hidden and #bags:Tabs() == 0, "no tabs that repeat the headings")
+bags:AddTab("cloth")
+bags:Rebuild()
+assert(not window().tabBar.hidden and #bags:Tabs() == 2, "All and the saved search")
+bags:RemoveTab(1)
+bags:Rebuild()
 
 -- By bag, with each bag's role (BAG-18): Blizzard's own per-bag flags.
 local flags, backpack = {}, {}
@@ -720,6 +756,7 @@ set("collapseEmpty", true)
 assert(window().slotCount == 7 + 3, "one empty slot in each bag: " .. window().slotCount)
 set("collapseEmpty", false)
 -- The settings the View menu changes; a group turns the one-bag grid on.
+panel:Hide()
 set("compact", false)
 assert(not window().groupBreaks, "no groups without the one-bag grid")
 click(window().view)

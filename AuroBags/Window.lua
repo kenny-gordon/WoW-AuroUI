@@ -816,6 +816,7 @@ end
 
 function bags:OnWindowHidden()
     local window = self.window
+    self:HideGroupPanel()
     -- Hidden by Escape or another panel: keep the open state in step.
     if not self.syncing and self:WantShown() then self.inverted = not self.inverted end
     if window.search:GetText() ~= "" then window.search:SetText("") end
