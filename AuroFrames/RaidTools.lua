@@ -1,6 +1,6 @@
 -- AuroFrames' raid tools (M5f): a small tab opening a drawer in place of
 -- Blizzard's raid manager. The drawer is a block (rows under a header) or a
--- strip (one row of buttons beside the tab). It holds:
+-- strip (two rows of buttons beside the tab). It holds:
 --   * a header with the group and its size;
 --   * Unit / Ground tabs over one grid of markers (the eight raid icons and
 --     clear, in Blizzard's order): secure raidtarget and worldmarker buttons;
@@ -501,37 +501,79 @@ local function layoutBlock(drawer, cfg, world)
     drawer:SetSize(inner + 2 * PAD, y - GAP * 2 + PAD)
 end
 
--- The strip: one row, markers first, as tall as a marker.
+local function textWidth(button, least)
+    local width = engine.SafeNumber(button.text:GetStringWidth()) or 30
+    return math.max(least, math.ceil(width) + 10)
+end
+
+-- The strip's second row: the checks, group and leave buttons, stretched to
+-- the drawer's width. The instance button takes its share only while it
+-- shows. None of these are secure, so this also runs in combat.
+local function layoutCommands(drawer, size)
+    local row, widths, used = {}, {}, 0
+    for _, list in ipairs({ drawer.tools, drawer.leaderTools, { drawer.leave, drawer.leaveInstance } }) do
+        local first = true
+        for _, button in ipairs(list) do
+            if button.wanted and (button ~= drawer.leaveInstance or button:IsShown()) then
+                local space = #row == 0 and 0 or first and STRIP_SPACE or GAP
+                first = false
+                row[#row + 1] = { button = button, space = space }
+                widths[#row] = textWidth(button, size)
+                used = used + space + widths[#row]
+            end
+        end
+    end
+    if #row == 0 then return end
+    -- Whole units, so the borders stay sharp; the first buttons take the rest.
+    local extra = drawer:GetWidth() - 2 * STRIP_PAD - used
+    local each = math.floor(extra / #row)
+    local rest = extra - each * #row
+    local x = STRIP_PAD
+    for i, item in ipairs(row) do
+        local width = widths[i] + each + (i <= rest and 1 or 0)
+        x = x + item.space
+        item.button:SetSize(width, size)
+        item.button:ClearAllPoints()
+        item.button:SetPoint("TOPLEFT", drawer, "TOPLEFT", x, -(STRIP_PAD + size + GAP))
+        x = x + width
+    end
+end
+
+-- The strip: the markers over the other buttons, each row as tall as a marker.
 local function layoutStrip(drawer, cfg, world)
     local size = cfg.size
+    for _, grid in ipairs({ drawer.targets, drawer.world or nil }) do layoutGrid(grid, size, true) end
+    local unit = world and textWidth(drawer.unitTab, size) or 0
+    local ground = world and textWidth(drawer.groundTab, size) or 0
+    local top = drawer.targets:GetWidth() + (world and unit + ground + 2 * GAP or 0)
+    -- Room for every chosen button, the instance one too while it is hidden,
+    -- so the drawer never resizes in combat.
+    local bottom = 0
+    for _, list in ipairs({ drawer.tools, drawer.leaderTools, { drawer.leave, drawer.leaveInstance } }) do
+        for i, button in ipairs(chosen(list, cfg)) do
+            bottom = bottom + (bottom == 0 and 0 or i == 1 and STRIP_SPACE or GAP) + textWidth(button, size)
+        end
+    end
+    local inner = math.max(top, bottom)
     local x = STRIP_PAD
-    local function place(button, width)
-        button:SetSize(width, size)
-        button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", drawer, "TOPLEFT", x, -STRIP_PAD)
-        x = x + width + GAP
-    end
-    local function textWidth(button)
-        local width = engine.SafeNumber(button.text:GetStringWidth()) or 30
-        return math.max(size, math.ceil(width) + 10)
-    end
     if world then
-        place(drawer.unitTab, textWidth(drawer.unitTab))
-        place(drawer.groundTab, textWidth(drawer.groundTab))
+        -- Unit and Ground take up the slack, so both rows end together.
+        local slack = inner - top
+        unit = unit + math.ceil(slack / 2)
+        ground = ground + math.floor(slack / 2)
+        for _, tab in ipairs({ { drawer.unitTab, unit }, { drawer.groundTab, ground } }) do
+            tab[1]:SetSize(tab[2], size)
+            tab[1]:ClearAllPoints()
+            tab[1]:SetPoint("TOPLEFT", drawer, "TOPLEFT", x, -STRIP_PAD)
+            x = x + tab[2] + GAP
+        end
     end
     for _, grid in ipairs({ drawer.targets, drawer.world or nil }) do
-        layoutGrid(grid, size, true)
         grid:ClearAllPoints()
         grid:SetPoint("TOPLEFT", drawer, "TOPLEFT", x, -STRIP_PAD)
     end
-    x = x + drawer.targets:GetWidth()
-    for _, list in ipairs({ drawer.tools, drawer.leaderTools, { drawer.leave, drawer.leaveInstance } }) do
-        local shown = chosen(list, cfg)
-        if #shown > 0 then x = x + STRIP_SPACE end
-        for _, button in ipairs(shown) do place(button, textWidth(button)) end
-        if #shown > 0 then x = x - GAP end
-    end
-    drawer:SetSize(x + STRIP_PAD, size + 2 * STRIP_PAD)
+    drawer:SetSize(inner + 2 * STRIP_PAD, size + 2 * STRIP_PAD + (bottom > 0 and size + GAP or 0))
+    layoutCommands(drawer, size)
 end
 
 -- Out of combat. Every part is kept, shown or not, so the drawer never
@@ -701,6 +743,8 @@ function frames:UpdateRaidToolsPermissions()
         drawer.convert.text:SetText(label)
     end
     drawer.leaveInstance:SetShown(drawer.leaveInstance.wanted ~= false and INSTANCE ~= nil and inGroup(INSTANCE))
+    local cfg = self.db and self.db.raidTools
+    if cfg and cfg.style == "strip" then layoutCommands(drawer, cfg.size) end
     self:UpdateRaidToolsFade()
 end
 

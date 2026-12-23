@@ -356,19 +356,29 @@ for name, wasHidden in pairs(saw) do env[name].hidden = wasHidden end
 party.left, party.top, party.width, party.height = nil, nil, 100, 20
 frames:AnchorRaidToolsDrawer()
 
--- A strip: one row beside the tab, short labels, no header.
+-- A strip: two rows beside the tab, markers over the rest, short labels, no header.
 set("raidTools.style", "strip")
 assert(drawer.title.hidden and drawer.count.hidden)
-assert(drawer.height == 22 + 2 * 3, "as tall as a marker")
+assert(drawer.height == 2 * 22 + 2 + 2 * 3, "two rows as tall as a marker")
 local unitTab = drawer.unitTab
 assert(unitTab.points[1][4] == 3 and unitTab.height == 22)
 assert(drawer.targets.points[1][4] == 3 + unitTab.width + 2 + drawer.groundTab.width + 2)
-assert(drawer.targets.buttons[5].points[1][5] == 0 and clearTarget.points[1][4] == 8 * (22 + 2), "one row")
+assert(drawer.targets.buttons[5].points[1][5] == 0 and clearTarget.points[1][4] == 8 * (22 + 2), "markers in one row")
 assert(drawer.targets.width == 9 * 22 + 8 * 2)
-assert(ready.points[1][4] > drawer.targets.points[1][4] + drawer.targets.width, "checks after the markers")
+assert(ready.points[1][4] == 3 and ready.points[1][5] == -(3 + 22 + 2), "checks under the markers")
+-- Both rows end at the drawer's edge, with or without the instance button.
+local function rightEdge(button) return button.points[1][4] + button.width end
+assert(rightEdge(drawer.targets) == drawer.width - 3 and rightEdge(leave) == drawer.width - 3)
+state.instance, state.combat = true, true
+local before = drawer.width
+fire("GROUP_ROSTER_UPDATE")
+assert(not leaveInstance.hidden and rightEdge(leaveInstance) == drawer.width - 3 and drawer.width == before)
+assert(leaveInstance.points[1][4] == rightEdge(leave) + 2, "beside Leave, in combat too")
+state.instance, state.combat = false, false
+fire("GROUP_ROSTER_UPDATE")
+assert(rightEdge(leave) == drawer.width - 3)
 assert(everyone.text.text == "Assist" and leave.text.text == "Leave")
 local wide = drawer.width
-assert(wide > drawer.height * 10)
 leave:Click()
 assert(leave.text.text == "Again?")
 state.timers[#state.timers]()
@@ -387,7 +397,7 @@ fire("GROUP_ROSTER_UPDATE")
 assert(leaveInstance.hidden, "left out stays out")
 state.instance = false
 fire("GROUP_ROSTER_UPDATE")
-assert(drawer.width == 3 + 9 * 22 + 8 * 2 + 3, "markers only")
+assert(drawer.width == 3 + 9 * 22 + 8 * 2 + 3 and drawer.height == 22 + 2 * 3, "markers only: one row")
 set("raidTools.style", "block")
 assert(not drawer.title.hidden and drawer.width == 5 * 22 + 4 * 2 + 2 * 6)
 local short = drawer.height
