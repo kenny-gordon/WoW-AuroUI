@@ -90,7 +90,7 @@ local defaults = {
     -- Blizzard's need, greed and pass windows (LootRolls.lua), right of the target frame.
     loot = { enabled = true, moved = false, position = { point = "BOTTOMRIGHT", x = -98, y = 12 } },
     -- Blizzard's armor damage figure (Durability.lua), above the right-edge columns.
-    durability = { enabled = true, moved = false, position = { point = "BOTTOMRIGHT", x = -4, y = 542 } },
+    durability = { enabled = true, moved = false, position = { point = "RIGHT", x = -4, y = -284 } },
     menuMatch = false, menuSize = 28, menuSpacing = 2,
     -- The default layout: three rows from 12 to 144 above the bottom panel, the
     -- top level with the chat panel and the player and target frames, the
@@ -100,8 +100,10 @@ local defaults = {
         -- Bar 1's empty buttons fainter than the rest.
         ["1"] = bar({ emptyAlpha = 35, pagePossess = true, pageArrows = true, pageStance = true,
             pageAlt = 0, pageCtrl = 0, pageShift = 0, pageCustom = "" }), ["2"] = bar(), ["3"] = bar(),
-        ["4"] = bar({ rows = 12, position = { point = "BOTTOMRIGHT", x = -4, y = 12 } }),
-        ["5"] = bar({ rows = 12, position = { point = "BOTTOMRIGHT", x = -48, y = 12 } }),
+        -- Kept as first released, though the bars now stand at the bottom (ComputeDefaults):
+        -- saved positions leave out what matches these, so changing them would shift bars players moved.
+        ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 22 } }),
+        ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -48, y = 22 } }),
         ["6"] = bar({ enabled = false }), ["7"] = bar({ enabled = false }), ["8"] = bar({ enabled = false }),
         pet = bar({ size = 30 }), stance = bar({ size = 30 }), vehicle = bar({ size = 36 }),
     },

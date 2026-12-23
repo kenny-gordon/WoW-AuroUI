@@ -83,7 +83,7 @@ local function default()
         end
     end
     local half = UIParent:GetHeight() / 2
-    if top and top + GAP + height <= half - MINIMAP then
+    if top and top + GAP + height <= half - MINIMAP - layout:GetInset("TOP") then
         return "BOTTOMRIGHT", -4, top + GAP + half - layout:GetInset("BOTTOM")
     end
     local _, _, rollBottom, rollHeight = bars:LootSpot()

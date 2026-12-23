@@ -1373,7 +1373,7 @@ saved.bars.pet = nil
 saved.skin, saved.rangeTint, saved.desaturate, saved.bars["1"].emptyAlpha = "shiny", 3, "yes", -5
 local fixed = bars:Repair(saved)
 assert(saved.buttonSize == 40 and saved.bars["1"].rows == 1 and saved.bars["2"].show == "always")
-assert(saved.bars["4"].position.point == "BOTTOMRIGHT" and saved.bars.pet.size == 30)
+assert(saved.bars["4"].position.point == "RIGHT" and saved.bars["4"].position.y == 22 and saved.bars.pet.size == 30)
 assert(saved.skin == "flat" and saved.rangeTint == "icon" and saved.desaturate == true and saved.bars["1"].emptyAlpha == 35)
 assert(#fixed == 9)
 saved.status.height, saved.micro.scale, saved.bars["2"].fade, saved.status.text, saved.fadeIn = 100, 9, "sometimes", 1, -1
