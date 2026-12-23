@@ -365,7 +365,8 @@ assert(at("2").y == 12 + 46 and at("3").y == 12 + 92 and at("6").y == 12 + 138)
 assert(at("stance").y == 12 + 184 and at("pet").y == 12 + 184 + 36, "pet and stance are 30 high")
 assert(near(engine.Layout:GetBottomStack(), 12 + 184 + 36 + 30), "the stack top for AuroFrames")
 -- Bars 4 and 5: columns at the right edge.
-assert(at("4").point == "RIGHT" and at("4").x == -4 and at("5").x == -48 and at("4").y == 22, "22 above the middle")
+assert(at("4").point == "BOTTOMRIGHT" and at("4").x == -4 and at("5").x == -48)
+assert(at("4").y == bars:CornerTop() and at("5").y == at("4").y, "on the menus in the corner")
 assert(header("4").width == 40 and header("4").height == 12 * 40 + 11 * 4)
 assert(point(env.MultiBarRightButton2)[1] == "TOPLEFT" and near(point(env.MultiBarRightButton2)[5], -44 / SCALE))
 -- The vehicle exit beside bar 1, on the left.
@@ -1097,7 +1098,7 @@ lootRolls:Hide()
 env.UIParent.width = 1000
 bars:Apply()
 
--- The armor damage figure: below the right-edge columns, wherever Blizzard anchors it.
+-- The armor damage figure: above the right-edge columns, wherever Blizzard anchors it.
 local armorHolder = env.AuroBarsDurability
 local function heldArmor()
     local p = point(armor)
@@ -1121,26 +1122,29 @@ local screenWidth, screenHeight = env.UIParent.width, env.UIParent.height
 env.UIParent.width, env.UIParent.height = 1920, 1080
 bars:Apply()
 local _, columnHeight = bars:Footprint("4")
-assert(at("durability").point == "RIGHT" and at("durability").x == -4)
-assert(near(at("durability").y + 75 / 2, at("4").y - columnHeight / 2 - 6), "just below the columns")
-assert(540 + at("durability").y - 75 / 2 >= bars:CornerTop(), "above the micro menu")
--- No room below them, or no columns: beside, above the first loot roll.
+assert(at("durability").point == "BOTTOMRIGHT" and at("durability").x == -4)
+assert(near(at("durability").y, at("4").y + columnHeight + 6), "on top of the columns")
+assert(at("durability").y + 75 <= 1080 - 240, "below the minimap")
+-- The menus gone from the corner: the columns level with the main bars, the figure with them.
+set("micro.enabled", false)
+set("bags.enabled", false)
+assert(at("4").y == 12 and at("1").y == 12 and near(at("durability").y, 12 + columnHeight + 6))
+set("bags.enabled", true)
+set("micro.enabled", true)
+-- Blizzard's layouts: on top of Blizzard's columns.
+assert(engine.Layout:ApplyLayout("modern"))
+local _, modernHeight = bars:Footprint("4")
+assert(near(at("durability").y, 540 - 77 + modernHeight / 2 + 6))
+assert(engine.Layout:ApplyLayout("aurochs"))
+-- No room under the minimap, or no columns: beside, above the first loot roll.
 env.UIParent.height = 700
 bars:Apply()
-assert(at("durability").point == "BOTTOMRIGHT" and at("durability").x == -92)
-assert(at("durability").y == at("loot").y + 76 + 6)
+assert(at("durability").x == -92 and at("durability").y == at("loot").y + 76 + 6)
 env.UIParent.height = 1080
 set("bars.4.enabled", false)
 set("bars.5.enabled", false)
-assert(at("durability").point == "BOTTOMRIGHT" and at("durability").x == -4 and at("durability").y == at("loot").y + 82)
+assert(at("durability").x == -4 and at("durability").y == at("loot").y + 82)
 set("bars.4.enabled", true)
-set("bars.5.enabled", true)
--- One column, with room for the figure but not for a roll under it: above the roll.
-set("bars.5.enabled", false)
-env.UIParent.height = 2 * (bars:CornerTop() + 75 + 6 + 20 + columnHeight / 2 - at("4").y)
-bars:Apply()
-assert(at("durability").point == "BOTTOMRIGHT" and at("durability").y == at("loot").y + 82)
-env.UIParent.height = 1080
 set("bars.5.enabled", true)
 -- Off: back at Blizzard's latest anchor, and Blizzard's passes stand.
 set("durability.enabled", false)
@@ -1369,7 +1373,7 @@ saved.bars.pet = nil
 saved.skin, saved.rangeTint, saved.desaturate, saved.bars["1"].emptyAlpha = "shiny", 3, "yes", -5
 local fixed = bars:Repair(saved)
 assert(saved.buttonSize == 40 and saved.bars["1"].rows == 1 and saved.bars["2"].show == "always")
-assert(saved.bars["4"].position.point == "RIGHT" and saved.bars.pet.size == 30)
+assert(saved.bars["4"].position.point == "RIGHT" and saved.bars["4"].position.y == 22 and saved.bars.pet.size == 30)
 assert(saved.skin == "flat" and saved.rangeTint == "icon" and saved.desaturate == true and saved.bars["1"].emptyAlpha == 35)
 assert(#fixed == 9)
 saved.status.height, saved.micro.scale, saved.bars["2"].fade, saved.status.text, saved.fadeIn = 100, 9, "sometimes", 1, -1

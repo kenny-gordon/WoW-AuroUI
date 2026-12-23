@@ -1,7 +1,7 @@
 -- AuroBars' armor damage figure: Blizzard's DurabilityFrame, the small armored
 -- figure that shows while gear is damaged or broken. Blizzard puts it at the
 -- screen's right edge, on top of AuroBars' columns. AuroBars anchors it to a
--- holder below the columns instead, and the layout editor moves it. When it
+-- holder above the columns instead, and the layout editor moves it. When it
 -- shows, its colors and its tooltip stay Blizzard's.
 --
 -- As with the loot rolls (LootRolls.lua), only the anchor changes: the parent
@@ -13,6 +13,8 @@ local unpack = unpack or table.unpack
 -- The figure at its widest, with a weapon on one side and a shield on the other.
 local WIDTH, HEIGHT = 92, 75
 local GAP = 6
+-- The top right corner's height that the minimap takes.
+local MINIMAP = 240
 
 local holder = CreateFrame("Frame", "AuroBarsDurability", UIParent)
 holder:SetSize(WIDTH, HEIGHT)
@@ -66,28 +68,25 @@ local function size()
     return WIDTH * scale, HEIGHT * scale
 end
 
--- Below the right-edge columns when there is room above the bottom corner,
--- else beside them, above the first loot roll.
+-- On top of the right-edge columns when that stays below the minimap, else
+-- beside them, above the first loot roll.
 local function default()
-    local db = bars.db
-    local width, height = size()
-    local x, bottom = -4, nil
+    local db, layout = bars.db, engine.Layout
+    local _, height = size()
+    local x, top = -4, nil
     for _, key in ipairs({ "4", "5" }) do
         local barWidth, barHeight = bars:Footprint(key)
         if bars:IsShownBar(key) and barWidth > 0 and not bars:Config(key).moved then
-            local edge = bars:ActiveDefault(key).y - barHeight / 2
-            bottom = math.min(bottom or edge, edge)
+            local _, y = layout:CentreOf(bars:ActiveDefault(key), barWidth, barHeight)
+            top = math.max(top or -math.huge, y + barHeight / 2)
             x = x - barWidth - db.barSpacing
         end
     end
-    local floor = bars:CornerTop() + engine.Layout:GetInset("BOTTOM") - UIParent:GetHeight() / 2
-    local _, _, rollBottom, rollHeight = bars:LootSpot()
-    -- Wider than the columns, it reaches over the first roll, which starts a gap left
-    -- of them: stay above that too.
-    if -4 - width < x - GAP then floor = floor + rollHeight + GAP end
-    if bottom and bottom - GAP - height >= floor then
-        return "RIGHT", -4, bottom - GAP - height / 2
+    local half = UIParent:GetHeight() / 2
+    if top and top + GAP + height <= half - MINIMAP - layout:GetInset("TOP") then
+        return "BOTTOMRIGHT", -4, top + GAP + half - layout:GetInset("BOTTOM")
     end
+    local _, _, rollBottom, rollHeight = bars:LootSpot()
     return "BOTTOMRIGHT", x, rollBottom + rollHeight + GAP
 end
 

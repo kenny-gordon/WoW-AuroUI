@@ -89,7 +89,7 @@ local defaults = {
         moved = false, position = { point = "BOTTOM", x = 0, y = 12 } },
     -- Blizzard's need, greed and pass windows (LootRolls.lua), right of the target frame.
     loot = { enabled = true, moved = false, position = { point = "BOTTOMRIGHT", x = -98, y = 12 } },
-    -- Blizzard's armor damage figure (Durability.lua), below the right-edge columns.
+    -- Blizzard's armor damage figure (Durability.lua), above the right-edge columns.
     durability = { enabled = true, moved = false, position = { point = "RIGHT", x = -4, y = -284 } },
     menuMatch = false, menuSize = 28, menuSpacing = 2,
     -- The default layout: three rows from 12 to 144 above the bottom panel, the
@@ -100,6 +100,8 @@ local defaults = {
         -- Bar 1's empty buttons fainter than the rest.
         ["1"] = bar({ emptyAlpha = 35, pagePossess = true, pageArrows = true, pageStance = true,
             pageAlt = 0, pageCtrl = 0, pageShift = 0, pageCustom = "" }), ["2"] = bar(), ["3"] = bar(),
+        -- Kept as first released, though the bars now stand at the bottom (ComputeDefaults):
+        -- saved positions leave out what matches these, so changing them would shift bars players moved.
         ["4"] = bar({ rows = 12, position = { point = "RIGHT", x = -4, y = 22 } }),
         ["5"] = bar({ rows = 12, position = { point = "RIGHT", x = -48, y = 22 } }),
         ["6"] = bar({ enabled = false }), ["7"] = bar({ enabled = false }), ["8"] = bar({ enabled = false }),
@@ -574,7 +576,7 @@ settings[#settings + 1] = { type = "toggle", key = "loot.enabled", label = "Move
 
 settings[#settings + 1] = { type = "header", label = "Armor damage" }
 settings[#settings + 1] = { type = "toggle", key = "durability.enabled", label = "Move armor damage off the bars",
-    apply = apply, description = "The small armored figure that shows while your gear is damaged or broken sits below the "
+    apply = apply, description = "The small armored figure that shows while your gear is damaged or broken sits above the "
         .. "right-hand bars (move it with /auro unlock). Off: Blizzard's place, over those bars." }
 
 for _, entry in ipairs({
