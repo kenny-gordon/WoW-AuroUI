@@ -18,7 +18,7 @@ local defaults = {
     compact = true, collapseEmpty = false, order = "bag", group = "kind", packGroups = true,
     groupOrder = {}, ownGroups = {}, itemGroups = {}, tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
-    upgradeMarks = true, bagMarks = true,
+    upgradeMarks = true, bagMarks = true, bagTypeArt = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
     restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
@@ -328,6 +328,9 @@ local settings = {
     setting({ type = "toggle", key = "bagMarks", label = "Mark special bags",
       description = "A colored bar and letter on items in a reagent, herb or other special bag (R reagent, H herb, "
           .. "E enchanting, P other professions, S soul, A ammo). Removing those items frees no normal space." }),
+    setting({ type = "toggle", key = "bagTypeArt", label = "Bag type behind empty slots",
+      description = "Empty slots in a special bag show that bag's picture, faint, in place of the theme's bull. "
+          .. "Normal slots keep the bull." }),
     setting({ type = "toggle", key = "upgradeMarks", label = "Upgrade arrows",
       description = "A green arrow on gear with a higher item level than what you wear in that slot. Only gear "
           .. "you can wear. Junk, lighter armor than you wear there and gear that only loses stats get none. "

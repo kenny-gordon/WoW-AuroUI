@@ -1152,6 +1152,8 @@ on from its page under Interface, or `/auro bags enable`.
   bar along the bottom and a letter (R for reagent), grouped or not. The
   footer counts its free slots apart ("+4 special"), and its tooltip names the
   bag's kind. **Mark special bags** off removes the marks.
+- [ ] Empty slots in that bag show the bag's own picture, faint, over its
+  color. **Bag type behind empty slots** off shows the bull there instead.
 - [ ] **View** > By kind (the default): headings (Equipment, Food and drink, Consumables,
   Trade goods, Quest, Other, Junk, Empty), small groups side by side.
   Loot something in combat: the slots hold still and regroup after combat.

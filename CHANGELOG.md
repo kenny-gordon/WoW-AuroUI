@@ -79,7 +79,8 @@ come from this file.
 - **Bags**: items in a reagent bag or another special bag carry a colored bar
   and a letter, so you see which ones free no normal space. Those bags' free
   slots are counted apart. Empty slots show the same faint bull as empty
-  action buttons.
+  action buttons; in a special bag they show that bag's picture instead
+  (**Bag type behind empty slots**).
 - **Bags**: green arrows on upgrades (never on junk,
   lighter armor or gear that only loses stats), and an Alts button to look
   in your other characters' bags and bank.

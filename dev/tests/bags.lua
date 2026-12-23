@@ -407,10 +407,14 @@ env.GetInventoryItemID, env.IsInventoryItemProfessionBag = realID, nil
 -- The theme's bull behind empty slots only.
 local wasTheme = engine.Appearance:Get(nil, "theme")
 assert(engine.Appearance:Set(nil, "theme", "aurochs"))
+assert(herbEmpty.slotArt.texture == "bagicon32" and not herbEmpty.slotArt.hidden, "the herb bag's picture")
+set("bagTypeArt", false)
 assert(not herbEmpty.slotArt.hidden and herbEmpty.slotArt.texture == engine.Theme.SLOT and part(2).slotArt.hidden)
 assert(engine.Appearance:Set(nil, "slotArt", false) and herbEmpty.slotArt.hidden, "the switch")
 assert(engine.Appearance:Set(nil, "slotArt", true) and not herbEmpty.slotArt.hidden)
 assert(engine.Appearance:Set(nil, "theme", "flat") and herbEmpty.slotArt.hidden, "none in Flat")
+set("bagTypeArt", true)
+assert(herbEmpty.slotArt.texture == "bagicon32" and not herbEmpty.slotArt.hidden, "the picture shows in either theme")
 assert(engine.Appearance:Set(nil, "theme", wasTheme))
 noWrites("cues")
 
