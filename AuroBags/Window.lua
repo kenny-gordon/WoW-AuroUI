@@ -236,7 +236,7 @@ function bags:UpdateFooter()
     if not window then return end
     local free, total, special = bags.FreeSlots()
     local text = string.format("%d/%d free", free, total)
-    if special > 0 then text = text .. string.format(" +%d", special) end
+    if special > 0 then text = text .. string.format(" +%d special", special) end
     window.free:SetText(text)
     local items, stacks = bagTotals(nil)
     window.items:SetText(string.format("%d %s", items, items == 1 and "item" or "items"))

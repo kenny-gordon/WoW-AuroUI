@@ -103,6 +103,10 @@ function bags:CreateSlot(grid, bag, slot)
     part.tint:Hide()
     part.icon = button:CreateTexture(nil, "ARTWORK", nil, 1)
     local inset = Pixel:Px(1, button)
+    part.slotArt = button:CreateTexture(nil, "BACKGROUND", nil, 7)
+    part.slotArt:SetPoint("TOPLEFT", inset, -inset)
+    part.slotArt:SetPoint("BOTTOMRIGHT", -inset, inset)
+    part.slotArt:Hide()
     part.icon:SetPoint("TOPLEFT", inset, -inset)
     part.icon:SetPoint("BOTTOMRIGHT", -inset, inset)
     Media:CropIcon(part.icon)
@@ -147,6 +151,12 @@ function bags:CreateSlot(grid, bag, slot)
     part.set:SetHeight(Pixel:Px(2))
     part.set:SetColorTexture(SET_COLOR[1], SET_COLOR[2], SET_COLOR[3], 1)
     part.set:Hide()
+    -- Items in a special bag (BAG-19): a bar in the bag's color along the bottom.
+    part.bagMark = top:CreateTexture(nil, "ARTWORK")
+    part.bagMark:SetPoint("BOTTOMLEFT", inset, inset)
+    part.bagMark:SetPoint("BOTTOMRIGHT", -inset, inset)
+    part.bagMark:SetHeight(Pixel:Px(3))
+    part.bagMark:Hide()
     -- Upgrades (BAG-15): a green arrow in the top-right corner.
     part.upgrade = top:CreateTexture(nil, "OVERLAY")
     if not (part.upgrade.SetAtlas and pcall(part.upgrade.SetAtlas, part.upgrade, "bags-greenarrow")) then
@@ -232,11 +242,27 @@ local function isNew(part, info)
     return info.isNewItem == true
 end
 
+-- The theme's faint bull behind an empty slot, as on empty action buttons.
+local function drawSlotArt(part, empty)
+    local art = empty and engine.Theme and engine.Theme:SlotArt() or nil
+    if art then
+        part.slotArt:SetTexture(art)
+        part.slotArt:SetAlpha(engine.Theme.SLOT_ALPHA)
+    end
+    part.slotArt:SetShown(art ~= nil)
+end
+
+local function drawMark(part, kind)
+    part.mark:SetText(kind and kind.mark or "")
+    if kind then part.mark:SetTextColor(kind.color[1], kind.color[2], kind.color[3]) end
+end
+
 -- Redraws one slot. known: info comes from a fresh scan (nil is empty).
 function bags:UpdateSlot(button, info, known)
     local part, db = parts[button], self.db
     if not known then info = bags.ItemInfo(part.bag, part.slot) end
     part.info = info
+    drawSlotArt(part, not info)
     if not info then
         part.icon:SetTexture(nil)
         part.icon:SetDesaturated(false)
@@ -247,12 +273,12 @@ function bags:UpdateSlot(button, info, known)
         part.junk:Hide()
         part.set:Hide()
         part.upgrade:Hide()
+        part.bagMark:Hide()
         part.cooldown:Clear()
         local kind = part.kind
         if kind then
             Skin:SetBorderColor(button, kind.color[1], kind.color[2], kind.color[3], 1)
-            part.mark:SetText(kind.mark)
-            part.mark:SetTextColor(kind.color[1], kind.color[2], kind.color[3])
+            drawMark(part, kind)
         else
             Skin:SetBorderColor(button, nil)
             part.mark:SetText("")
@@ -260,7 +286,6 @@ function bags:UpdateSlot(button, info, known)
         self:UpdateDim(button)
         return
     end
-    part.mark:SetText("")
     part.icon:SetTexture(info.iconFileID)
     part.icon:SetDesaturated(info.isLocked == true)
     local stack = SafeNumber(info.stackCount, 1)
@@ -270,7 +295,13 @@ function bags:UpdateSlot(button, info, known)
     part.level:SetText(level and tostring(level) or "")
     if level then part.level:SetTextColor(bags.QualityColor(quality)) end
     part.new:SetShown(isNew(part, info))
-    part.junk:SetShown(self:IsJunk(info) and not info.hasNoValue)
+    local coin = self:IsJunk(info) and not info.hasNoValue
+    part.junk:SetShown(coin)
+    -- The bag's letter shares its corner with the junk coin; the bar stays.
+    local kind = db.bagMarks and part.kind or nil
+    if kind then part.bagMark:SetColorTexture(kind.color[1], kind.color[2], kind.color[3], 1) end
+    part.bagMark:SetShown(kind ~= nil)
+    drawMark(part, not coin and kind or nil)
     part.set:SetShown(db.setMarkers and bags.EquipmentSets(part.bag, part.slot) ~= nil)
     local quest = updateQuest(part)
     part.upgrade:SetShown(db.upgradeMarks and not quest and bags.UpgradeOver(info) ~= nil)

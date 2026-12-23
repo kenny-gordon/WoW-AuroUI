@@ -18,7 +18,7 @@ local defaults = {
     compact = true, collapseEmpty = false, order = "bag", group = "kind", packGroups = true,
     groupOrder = {}, ownGroups = {}, itemGroups = {}, tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
-    upgradeMarks = true,
+    upgradeMarks = true, bagMarks = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
     restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
@@ -325,6 +325,9 @@ local settings = {
     setting({ type = "toggle", key = "setMarkers", label = "Equipment set markers",
       description = "A blue line along the top of items in one of your equipment sets. "
           .. "Search \"set\" to find them.", apply = restyle }),
+    setting({ type = "toggle", key = "bagMarks", label = "Mark special bags",
+      description = "A colored bar and letter on items in a reagent, herb or other special bag (R reagent, H herb, "
+          .. "E enchanting, P other professions, S soul, A ammo). Removing those items frees no normal space." }),
     setting({ type = "toggle", key = "upgradeMarks", label = "Upgrade arrows",
       description = "A green arrow on gear with a higher item level than what you wear in that slot. Only gear "
           .. "you can wear. Junk, lighter armor than you wear there and gear that only loses stats get none. "
@@ -540,3 +543,9 @@ handle = engine:RegisterModule(addonName, {
     end,
     onCommand = onCommand,
 })
+
+-- The bull on empty slots follows the suite's Appearance.
+engine:On("AppearanceChanged", function(owner)
+    if owner ~= nil or not bags.active then return end
+    bags:UpdateSlots()
+end)
