@@ -720,7 +720,7 @@ for _, entry in ipairs({
       description = "Buttons you cannot use now are dimmed.", apply = refresh, safe = true,
       disabled = function() return not db.raidTools.enabled end, disabledReason = "Turn on Raid tools first." },
     { type = "select", key = "raidTools.style", label = "Drawer layout", choices = frames.raidToolsStyles,
-      description = "Block: rows under a header. Strip: one row of buttons beside the tab.", apply = refresh,
+      description = "Block: rows under a header. Strip: two rows beside the tab, markers on top.", apply = refresh,
       safe = true, disabled = function() return not db.raidTools.enabled end,
       disabledReason = "Turn on Raid tools first." },
     { type = "toggle", key = "raidTools.world", label = "World markers",

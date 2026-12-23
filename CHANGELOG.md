@@ -46,7 +46,7 @@ come from this file.
     arrow follow them. Also `/auro nav <name>`, `/auro nav target`,
     `/auro nav stop` and a key binding. In dungeons it points to where they
     were last seen.
-- **Unit Frames**: the raid tools can be a thin strip instead of a block,
+- **Unit Frames**: the raid tools can be a two-row strip instead of a block,
   and you choose which buttons it holds.
   Raid cells show only short buffs (a minute or less), so your heals over
   time keep their place instead of Fortitude or Mark of the Wild ("Only
