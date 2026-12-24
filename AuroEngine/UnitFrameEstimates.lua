@@ -153,9 +153,10 @@ end
 
 -- The cast ledger -------------------------------------------------------------------------
 -- ledger[key][spell id] = { entry, expires, ticks }, key a unit's GUID, or
--- its unit token when the game restricts the GUID ("target" is dropped when
--- the target changes). pending[cast GUID] = { id, name } between SENT and
--- SUCCEEDED.
+-- its unit token when the game restricts the GUID. A token's effects are
+-- dropped when it may name someone else: the target or focus changed, or the
+-- group did. pending[cast GUID] = { id, name } between SENT and SUCCEEDED,
+-- or until the cast fails.
 local ledger, pending = {}, {}
 Estimates.ledger, Estimates.pending = ledger, pending
 local CARRY = 0.3
@@ -245,6 +246,22 @@ function Estimates:Succeeded(unit, castGUID, id)
     end
 end
 
+-- A cast that failed or was interrupted never lands.
+function Estimates:Failed(unit, castGUID)
+    if unit == "player" and readable(castGUID) then pending[castGUID] = nil end
+end
+
+-- Forgets the effects noted under the tokens that pattern matches; those under
+-- a GUID stay right.
+function Estimates:DropTokens(pattern)
+    for key in pairs(ledger) do
+        if key:find(pattern) then ledger[key] = nil end
+    end
+    for frame in pairs(self.tracked) do
+        if frame.auro.estimates then frame.auro.estimates.dirty = true end
+    end
+end
+
 -- The ledger's effects of one kind on frame's unit, as scan's list.
 local function fromLedger(frame, kind, now)
     local list = {}
@@ -270,17 +287,27 @@ Estimates.FromLedger = fromLedger
 
 local casts = CreateFrame("Frame")
 Estimates.casts = casts
-for _, event in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED" }) do
+for _, event in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
+    "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED" }) do
     if casts.RegisterUnitEvent then casts:RegisterUnitEvent(event, "player") else casts:RegisterEvent(event) end
 end
 casts:RegisterEvent("PLAYER_TARGET_CHANGED")
+casts:RegisterEvent("PLAYER_FOCUS_CHANGED")
+casts:RegisterEvent("GROUP_ROSTER_UPDATE")
 casts:SetScript("OnEvent", function(_, event, ...)
     if event == "UNIT_SPELLCAST_SENT" then
         Estimates:Sent(...)
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         Estimates:Succeeded(...)
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        Estimates:DropTokens("^target$")
+    elseif event == "PLAYER_FOCUS_CHANGED" then
+        Estimates:DropTokens("^focus$")
+    elseif event == "GROUP_ROSTER_UPDATE" then
+        Estimates:DropTokens("^party%d+$")
+        Estimates:DropTokens("^raid%d+$")
     else
-        ledger.target = nil
+        Estimates:Failed(...)
     end
 end)
 
