@@ -298,7 +298,7 @@ end
 
 function engine:RunPendingModules()
     if running or not self.loggedIn then return end
-    running = true
+    running, self.startingModules = true, true
     local failures = {}
     local index = 1
     while index <= #order do
@@ -331,9 +331,9 @@ function engine:RunPendingModules()
                 failures[#failures + 1] = { module = module, message = "AuroEngine: " .. module.name
                     .. " setup failed: " .. tostring(failure) }
             elseif module.status == "ready" then
-                self.Log:Action(module.name, "module.ready", "Started.")
                 self:Fire("ModuleReady", module.name)
                 self:ReconcileModule(module)
+                self.Log:Started(module.name, module.active == true)
             elseif module.status == "failed" then
                 self.Log:Warn(module.name, "module.data", module.problem)
                 self:Fire("ModuleFailed", module.name, module.problem)
@@ -341,7 +341,7 @@ function engine:RunPendingModules()
         end
         index = index + 1
     end
-    running = false
+    running, self.startingModules = false, nil
 
     self:UpdateCombatEvent()
     self:RefreshOptions()
@@ -377,7 +377,8 @@ local function activate(module)
             return nil, engine:ModuleTitle(module.name) .. " could not turn on; see /auro logs."
         end
     end
-    engine.Log:Action(module.name, "module.enable", "Turned on.")
+    -- At login one entry names every module (Log:Started).
+    if not engine.startingModules then engine.Log:Action(module.name, "module.enable", "Turned on.") end
     engine:Fire("ModuleEnabled", module.name)
     return true
 end

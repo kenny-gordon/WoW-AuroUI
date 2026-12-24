@@ -51,8 +51,11 @@ local function reconcile()
         if owners[capability] ~= name then
             local previous = owners[capability]
             owners[capability] = name
-            engine.Log:Action("AuroEngine", "capability", capability .. ": " .. (name or "nobody")
-                .. (previous and (" (was " .. previous .. ")") or ""))
+            -- The first owner at login follows from the modules that started.
+            if previous or not engine.startingModules then
+                engine.Log:Action("AuroEngine", "capability", capability .. ": " .. (name or "nobody")
+                    .. (previous and (" (was " .. previous .. ")") or ""))
+            end
             engine:Fire("CapabilityChanged", capability, name, previous)
         end
     end

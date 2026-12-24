@@ -153,8 +153,16 @@ local captured = Log.entries[#Log.entries]
 assert(captured.module == "AuroFrames" and captured.event == "lua.error" and captured.stack == "stack line")
 assert(state.errors[#state.errors]:find("attempt to index nil", 1, true))
 local count = #Log.entries
+-- Another addon's gets one line that names it, without its stack.
 state.handler("Interface/AddOns/OtherAddon/Core.lua:1: not ours")
-assert(#Log.entries == count)
+local other = Log.entries[#Log.entries]
+assert(#Log.entries == count + 1 and other.module == "Other" and other.level == "warn" and other.stack == ""
+    and other.message == "OtherAddon: Interface/AddOns/OtherAddon/Core.lua:1: not ours")
+state.handler("Interface/AddOns/OtherAddon/Core.lua:1: not ours")
+assert(#Log.entries == count + 1 and Log.entries[#Log.entries].count == 2, "a repeat is counted")
+for i = 1, 9 do state.handler("Interface/AddOns/LoopAddon/Core.lua:1: loop " .. i) end
+assert(#Log.entries == count + 1 + Log.maxPerOther, "one addon cannot fill the log")
+assert(Log:Report("Other"):find("OtherAddon: ", 1, true) and not Log:Report("Other"):find("AuroFrames", 1, true))
 
 -- Protect reports once (log and client handler) and lets the caller continue.
 local errorsBefore = #state.errors
@@ -181,10 +189,20 @@ for _, entry in ipairs(Log.entries) do
     if entry.level == "error" then errorsKept = errorsKept + 1 end
 end
 assert(errorsKept >= 3)
+for _, entry in ipairs(Log.entries) do assert(entry.module ~= "Other", "other addons' go before AuroUI's own") end
 Log.maxEntries = 500
 
+-- Every module's start shares one entry a session.
+local starts, listed = 0, nil
+Log:Started("AuroOne", true)
+Log:Started("AuroTwo", false)
+for _, entry in ipairs(Log.entries) do
+    if entry.event == "modules.started" then starts, listed = starts + 1, entry.message end
+end
+assert(starts == 1 and listed:find("AuroOne, AuroTwo (off).", 1, true), listed)
+
 -- One in Blizzard's code or a secure snippet names no addon and is kept as a
--- warning; one another addon had a part in is left out. At most 20 a session.
+-- warning; one another addon had a part in goes under Other. At most 20 a session.
 count = #Log.entries
 state.handler("Invalid frame handle")
 local clientError = Log.entries[#Log.entries]
@@ -196,9 +214,11 @@ local plainStack = env.debugstack
 env.debugstack = function() return "[Interface/AddOns/OtherAddon/Hooks.lua]:4: in function 'x'" end
 state.handler("Interface/AddOns/Blizzard_ActionBar/Other.lua:1: set off by OtherAddon")
 env.debugstack = plainStack
-assert(#Log.entries == count + 2, "another addon's stack")
+other = table.remove(Log.entries)
+assert(#Log.entries == count + 2 and other.module == "Other" and other.message:find("^OtherAddon: "), "another addon's stack")
 state.handler("Interface/AddOns/Blizzard_UnitPopupShared/Mixins.lua:2: secret number (execution tainted by 'OtherAddon')")
-assert(#Log.entries == count + 2, "another addon's taint")
+other = table.remove(Log.entries)
+assert(#Log.entries == count + 2 and other.module == "Other" and other.message:find("^OtherAddon: "), "another addon's taint")
 -- The client can hide the stack: the error is kept, the stack is not read.
 local isSecret, hidden = engine.IsSecret, "[Interface/AddOns/OtherAddon/Hidden.lua]:1: in function 'x'"
 engine.IsSecret = function(value) return value == hidden or isSecret(value) end
@@ -247,7 +267,10 @@ local blockedPrints = 0
 for _, line in ipairs(state.output) do
     if line:find("blocked an action", 1, true) then blockedPrints = blockedPrints + 1 end
 end
-assert(blockedPrints == 1 and Log.entries[#Log.entries].count == 2)
+assert(blockedPrints == 1 and Log.entries[#Log.entries - 1].count == 2)
+other = Log.entries[#Log.entries]
+assert(other.module == "Other" and other.event == "taint.blocked" and other.message:find("OtherAddon: Thing() was blocked", 1, true),
+    "another addon's blocked action is named, not printed")
 
 -- The log survives a reload and starts a new session.
 state.fire("PLAYER_LOGOUT")

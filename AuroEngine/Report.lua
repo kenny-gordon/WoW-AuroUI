@@ -29,7 +29,7 @@ local addonName, engine = ...
 local Checks = { maxKeys = 300, maxKey = 120, maxDetail = 200, throttle = 60, delay = 8 }
 engine.Checks = Checks
 
-local Report = { PREFIX = "!AURORPT1!", FORMAT = 1, maxProblems = 80, maxStack = 1200 }
+local Report = { PREFIX = "!AURORPT1!", FORMAT = 1, maxProblems = 80, maxOthers = 10, maxStack = 1200 }
 engine.Report = Report
 
 local LEVELS = { pass = "p", warn = "w", fail = "f" }
@@ -316,10 +316,14 @@ local function otherAddons()
 end
 
 local function problems()
-    local list, Log = {}, engine.Log
+    local list, Log, others = {}, engine.Log, 0
     for i = #Log.entries, 1, -1 do
         local entry = Log.entries[i]
-        if (entry.level == "error" or entry.level == "warn") and #list < Report.maxProblems then
+        local other = entry.module == "Other"
+        -- Other addons' problems never crowd out AuroUI's own.
+        if (entry.level == "error" or entry.level == "warn") and #list < Report.maxProblems
+            and not (other and others >= Report.maxOthers) then
+            if other then others = others + 1 end
             list[#list + 1] = { level = entry.level, module = entry.module, event = entry.event,
                 message = entry.message, stack = entry.stack:sub(1, Report.maxStack), count = entry.count,
                 first = entry.first, last = entry.last, session = entry.session, client = entry.client,
@@ -437,6 +441,6 @@ function Report:Show()
     end
     return engine.UI.ShowShare("export", { title = "AuroUI report code",
         note = "Ctrl+C copies it. It holds your client build, AuroUI's settings, self-checks, other addons' names"
-            .. " your /auro bug notes and AuroUI's recent errors. Nothing is uploaded.",
+            .. " your /auro bug notes and recent errors, other addons' too. Nothing is uploaded.",
         text = text, code = true })
 end
