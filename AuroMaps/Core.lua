@@ -41,7 +41,7 @@ local defaults = {
     -- Text.
     zoneText = true, zoneSize = 12, coords = true, coordsPrecision = 1, difficulty = true,
     -- Buttons and clicks.
-    flatTracking = true, flatCalendar = true, clickActions = true, flatMail = true, hideDiel = true,
+    flatTracking = true, flatCalendar = true, clickActions = true, flatMail = true, queueCorner = true, hideDiel = true,
     clockMode = "auto", addonButton = "show",
     -- The drawer: LibDBIcon buttons; other addons' only when asked (question 2).
     collectButtons = true, collectOther = false, flatButtons = true, drawerColumns = 6,
@@ -205,6 +205,9 @@ local settings = {
           .. "pings." }),
     setting({ type = "toggle", key = "flatMail", label = "Mail icon in the corner",
       description = "Blizzard's new-mail indicator becomes a flat icon in the map's corner." }),
+    setting({ type = "toggle", key = "queueCorner", label = "Group finder eye in the corner",
+      description = "While you queue, Blizzard's green eye is icon-sized in the map's bottom left corner. "
+          .. "Off: Blizzard's size and place." }),
     setting({ type = "toggle", key = "hideDiel", label = "Hide the day/night badge",
       description = "Removes the sun and moon badge from the map's edge." }),
     setting({ type = "select", key = "clockMode", label = "Minimap clock", choices = CLOCK_MODES,

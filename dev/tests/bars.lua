@@ -242,6 +242,13 @@ armor.SetPoint = function(self, ...)
 end
 armor:SetPointBase("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, -260)
 env.DurabilityFrame = armor
+-- The picture of a vehicle's seats, in the same corner.
+local seats = client.widget("Frame", "VehicleSeatIndicator", env.UIParent)
+seats.width, seats.height = 128, 128
+seats.SetPointBase, seats.ClearAllPointsBase = seats.SetPoint, seats.ClearAllPoints
+seats.SetPoint = function(self, ...) self:SetPointBase(...) end
+seats:SetPoint("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, -260)
+env.VehicleSeatIndicator = seats
 env.OverrideActionBar = client.widget("Frame", "OverrideActionBar", env.UIParent)
 env.StatusTrackingBarManager = client.widget("Frame", "StatusTrackingBarManager", env.UIParent)
 -- Forever: the bar containers are the manager's children (Blizzard_StatusTrackingBar).
@@ -1153,6 +1160,20 @@ blizzardArmor(-310)
 assert(point(armor)[5] == -310)
 set("durability.enabled", true)
 assert(heldArmor())
+-- The vehicle seats: beside the columns above the loot roll, and above the figure when that is there too.
+local seatsHolder = env.AuroBarsVehicleSeats
+seats:ClearAllPoints()
+seats:SetPoint("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, -300)
+assert(seats:GetNumPoints() == 1 and point(seats)[2] == seatsHolder, "Blizzard's own pass comes back at once")
+assert(at("seats").point == "BOTTOMRIGHT" and at("seats").x == -92 and at("seats").y == at("loot").y + 82)
+env.UIParent.height = 700
+bars:Apply()
+assert(at("seats").x == -92 and at("seats").y == at("durability").y + 75 + 6, "above the armor figure")
+env.UIParent.height = 1080
+set("seats.enabled", false)
+assert(not seatsHolder:IsShown() and point(seats)[2] == env.UIParent and point(seats)[5] == -300)
+set("seats.enabled", true)
+assert(point(seats)[2] == seatsHolder)
 env.UIParent.width, env.UIParent.height = screenWidth, screenHeight
 bars:Apply()
 

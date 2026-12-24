@@ -199,6 +199,10 @@ local mail = guarded(nil, indicator, "Frame", "MailFrame")
 rawset(indicator, "MailFrame", mail)
 mail:SetPoint("LEFT", indicator, "LEFT", 0, 0)
 rawset(indicator, "Layout", function() mail:SetPoint("LEFT", indicator, "LEFT", 0, 0) end)
+-- The group finder eye: not the map's child, at Blizzard's 45.
+local eye = guarded("QueueStatusButton", UIParent, "Button")
+eye:SetSize(45, 45)
+eye:SetPoint("CENTER", Minimap, "BOTTOMLEFT", 30, 30)
 local coords = guarded(nil, container, "Frame", "PlayerCoords")
 rawset(container, "PlayerCoords", coords)
 local diel = guarded(nil, container, "Frame", "DielFrame")
@@ -605,6 +609,20 @@ assert(mailPoint()[1] == "BOTTOMRIGHT" and mailPoint()[2] == Minimap, "kept afte
 set("flatMail", false)
 assert(mailPoint()[1] == "LEFT" and mailPoint()[2] == indicator, "mail back in its row")
 set("flatMail", true)
+-- The group finder eye: icon-sized in the other corner, there again after Blizzard's pass.
+local function eyeInCorner()
+    local p = eye.points[1]
+    return #eye.points == 1 and p[1] == "BOTTOMLEFT" and p[2] == Minimap and math.abs(eye.scale * 45 - 26) < 0.01
+end
+assert(eyeInCorner(), "the eye in its corner")
+eye:ClearAllPoints()
+eye:SetPoint("CENTER", Minimap, "BOTTOMLEFT", 40, 40)
+eye:SetScale(0.8)
+assert(eyeInCorner(), "kept after Blizzard's pass")
+set("queueCorner", false)
+assert(#eye.points == 1 and eye.points[1][1] == "CENTER" and eye.points[1][4] == 40 and eye.scale == 0.8,
+    "the eye back where Blizzard last put it")
+set("queueCorner", true)
 -- The clock follows AuroPanel's time.
 Layout:Publish("Panel", "panelClock", true)
 runTimers()
@@ -873,6 +891,7 @@ assert(cluster.points[1][4] == 0 and cluster.points[1][5] == 0, "the cluster at 
 assert(cluster.clamped == true, "clamping back")
 assert(Layout:GetShared("minimapLeft") == nil)
 assert(mailPoint()[2] == indicator, "mail back")
+assert(eye.points[1][1] == "CENTER" and eye.scale == 0.8, "the eye back")
 assert(bagButton.parent == Minimap and late.parent == Minimap and newButton.parent == Minimap, "buttons back")
 assert(maps.questRing.hidden, "the ring goes with AuroMaps")
 assert(maps.zone.hidden and maps.border.hidden and maps.toggle.hidden)

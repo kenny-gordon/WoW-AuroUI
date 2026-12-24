@@ -202,6 +202,71 @@ local function checkFrames(module)
     end
 end
 
+-- Blizzard's small floating frames that AuroUI's have been covered by.
+-- on: the AuroUI box one is meant to stand on.
+local FLOATING = {
+    { "QueueStatusButton", "The group finder eye", on = "Minimap" },
+    { "DurabilityFrame", "The armor damage figure", on = "Armor damage" },
+    { "VehicleSeatIndicator", "The vehicle seats", on = "Vehicle seats" },
+    { "GroupLootFrame1", "A loot roll", on = "Loot rolls" },
+}
+local COVERED = 0.2 -- of the smaller one's area
+
+-- A visible frame's rectangle in screen pixels, or nil.
+local function rectOf(frame)
+    if type(frame) ~= "table" or call(frame.IsVisible, frame) ~= true then return end
+    local left, bottom, width, height = call(frame.GetRect, frame)
+    local scale = engine.SafeNumber(call(frame.GetEffectiveScale, frame), 1)
+    left, bottom = engine.SafeNumber(left), engine.SafeNumber(bottom)
+    width, height = engine.SafeNumber(width, 0), engine.SafeNumber(height, 0)
+    if not (left and bottom) or width <= 0 or height <= 0 then return end
+    return { left = left * scale, bottom = bottom * scale, width = width * scale, height = height * scale }
+end
+
+-- Where a movable frame's saved position puts it, in screen pixels, or nil.
+local function boxOf(spec)
+    if spec.isActive and not call(spec.isActive) then return end
+    local width, height = call(spec.size)
+    width, height = engine.SafeNumber(width, 0), engine.SafeNumber(height, 0)
+    if width <= 0 or height <= 0 then return end
+    local x, y = call(function() return engine.Layout:CentreOf(spec.get(), width, height) end)
+    local screenW, screenH = call(UIParent.GetWidth, UIParent), call(UIParent.GetHeight, UIParent)
+    x, y = engine.SafeNumber(x), engine.SafeNumber(y)
+    screenW, screenH = engine.SafeNumber(screenW), engine.SafeNumber(screenH)
+    if not (x and y and screenW and screenH) then return end
+    local scale = engine.SafeNumber(call(UIParent.GetEffectiveScale, UIParent), 1)
+    return { left = (screenW / 2 + x - width / 2) * scale, bottom = (screenH / 2 + y - height / 2) * scale,
+        width = width * scale, height = height * scale }
+end
+
+local function share(a, b)
+    local width = math.min(a.left + a.width, b.left + b.width) - math.max(a.left, b.left)
+    local height = math.min(a.bottom + a.height, b.bottom + b.height) - math.max(a.bottom, b.bottom)
+    if width <= 0 or height <= 0 then return 0 end
+    return width * height / math.min(a.width * a.height, b.width * b.height)
+end
+
+-- Each of those on screen now covers none of AuroUI's movable frames.
+function Checks:Overlaps()
+    local Layout = engine.Layout
+    if not Layout or not Layout.GetEntries then return end
+    for _, item in ipairs(FLOATING) do
+        local rect = rectOf(_G[item[1]])
+        if rect then
+            local covered
+            for _, module in ipairs(engine:GetModules()) do
+                for _, entry in ipairs(module.active and Layout:GetEntries(module.name) or {}) do
+                    local spec = entry.spec
+                    local own = spec.label ~= item.on and boxOf(spec)
+                    if own and share(rect, own) >= COVERED then covered = covered or spec.label end
+                end
+            end
+            self:Record(addonName, "overlap:" .. item[1], covered and "warn" or "pass",
+                covered and (item[2] .. " covers " .. covered .. "."))
+        end
+    end
+end
+
 -- Runs every module's self-test and frame checks and records the results.
 -- Out of combat only. reason is noted ("login", "combat", "group", "zone",
 -- "report").
@@ -227,6 +292,7 @@ function Checks:Run(reason)
             end
         end
     end
+    engine:Protect(addonName, "checks.overlap", self.Overlaps, self)
     self.lastRun = call(GetTime) or 0
     if engine.Log.persistent and type(AuroEngineLog) == "table" then
         AuroEngineLog.snapshot = engine.Report:Snapshot()

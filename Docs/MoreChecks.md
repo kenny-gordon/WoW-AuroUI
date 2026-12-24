@@ -796,6 +796,10 @@ New files again (`Status.lua`, `Menus.lua`, `Fade.lua`, and the engine's
   the right-hand bars, not over them, also after dying and after a fight.
   Its tooltip shows. `/auro unlock` moves **Armor damage**. Turn off **Move
   armor damage off the bars**: it goes back over the bars.
+- [ ] Vehicle seats: on a vehicle or a mount with seats, the picture of the
+  seats stays clear of the right-hand bars and its seats can be clicked.
+  `/auro unlock` moves **Vehicle seats**. Turn off **Move vehicle seats off
+  the bars**: it goes back to Blizzard's place.
 - [ ] **Free bag slots on the backpack**: the backpack shows the free slot
   count.
 - [ ] `/auro bars bind` opens the Action Bars page; its Keybinds button opens
@@ -887,6 +891,9 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   click pings.
 - [x] Mail: the mail icon sits in the bottom-right corner, also after new
   mail arrives; its tooltip lists senders.
+- [ ] Group finder: while queued, the green eye is icon-sized in the
+  bottom-left corner, covers no buffs, and its tooltip and menu work. Turn
+  off **Group finder eye in the corner**: Blizzard's place and size.
 - [x] The day/night badge is gone; turning the setting off brings it back.
 - [x] The addon menu button (top-right) shows how many addons have entries
   and opens Blizzard's addon menu (AuroUI's entry included). Hidden:
