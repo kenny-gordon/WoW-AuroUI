@@ -126,14 +126,20 @@ local function roomForBuffs(db)
 end
 
 local function weaponEnchants()
-    if not (holders.buffs and holders.buffs.weapons) or type(GetWeaponEnchantInfo) ~= "function" then return 0 end
-    local ok, main, _, _, _, off = pcall(GetWeaponEnchantInfo)
-    if not ok or engine.IsSecret(main) or engine.IsSecret(off) then return 0 end
-    return (main and 1 or 0) + (off and 1 or 0)
+    if not (holders.buffs and holders.buffs.weapons) then return 0 end
+    local read = type(C_PaperDollInfo) == "table" and C_PaperDollInfo.GetTemporaryEnchantmentInfo
+    if type(read) ~= "function" then return 0 end
+    local count = 0
+    for _, slot in ipairs({ INVSLOT_MAINHAND or 16, INVSLOT_OFFHAND or 17 }) do
+        local ok, info = pcall(read, slot)
+        if ok and (engine.IsSecret(info) or info ~= nil) then count = count + 1 end
+    end
+    return count
 end
 
--- Whether you have an index-th buff; nil when the client hides it.
+-- Whether the box shows an index-th buff; nil when the client hides it.
 local function hasBuff(index)
+    if index > MAX_AURAS then return false end
     local read = type(C_UnitAuras) == "table" and C_UnitAuras.GetAuraDataByIndex
     if type(read) ~= "function" then return nil end
     local ok, aura = pcall(read, "player", index, "HELPFUL")

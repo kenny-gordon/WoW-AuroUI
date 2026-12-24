@@ -65,8 +65,8 @@ right. Take a screenshot of anything that doesn't.
 - Click the minimap's calendar icon, close the calendar, then fight: every
   action button works. A middle click on the map only says where the
   calendar is.
-- `/auro logs others`: each line starts with another addon's name. None is
-  fine too. `/auro logs` shows one line per login for the modules, not
+- `/auro logs others`: each entry's message starts with another addon's
+  name. No entries is fine too. `/auro logs` shows one line per login for the modules, not
   thirty.
 - Tick in: M7 (right-hand bars, armor damage, loot rolls, vehicle seats),
   M5d (third row), M9 (group finder, quest area ring, calendar), M2b (other
