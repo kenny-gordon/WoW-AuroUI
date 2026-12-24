@@ -1211,6 +1211,21 @@ casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-4", 589
 assert(Estimates.ledger.target and Estimates.ledger.target[589], "the target's damage over time")
 casts.scripts.OnEvent(casts, "PLAYER_TARGET_CHANGED")
 assert(Estimates.ledger.target == nil, "dropped when the target changes")
+-- A failed or interrupted cast leaves nothing waiting; someone else's does not count.
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_SENT", "player", "player", "cast-5", 774)
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_FAILED", "party1", "cast-5", 774)
+assert(Estimates.pending["cast-5"])
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_INTERRUPTED", "player", "cast-5", 774)
+casts.scripts.OnEvent(casts, "UNIT_SPELLCAST_FAILED", "player", secret, 774)
+assert(next(Estimates.pending) == nil, "nothing left waiting")
+-- The group changed: tokens may name someone else, GUIDs do not.
+for _, key in ipairs({ "party1", "raid12", "focus", "Player-1" }) do Estimates.ledger[key] = { [774] = {} } end
+casts.scripts.OnEvent(casts, "GROUP_ROSTER_UPDATE")
+assert(Estimates.ledger.party1 == nil and Estimates.ledger.raid12 == nil)
+assert(Estimates.ledger.focus and Estimates.ledger["Player-1"], "only the group's tokens")
+casts.scripts.OnEvent(casts, "PLAYER_FOCUS_CHANGED")
+assert(Estimates.ledger.focus == nil and Estimates.ledger["Player-1"], "the focus's when it changes")
+Estimates.ledger["Player-1"] = nil
 env.C_UnitAuras.GetAuraDataByIndex = readAura
 env.UnitGUID, env.UnitCanAssist, state.guids = nil, nil, nil
 assert(#state.errors == 0, state.errors[1])

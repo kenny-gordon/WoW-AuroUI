@@ -182,6 +182,9 @@ come from this file.
 
 ### Fixed
 
+- Unit Frames: heals over time noted for a party or raid member no longer show
+  on whoever takes their place in the group, and casts that fail are
+  forgotten.
 - AuroUI's log no longer stops recording errors for the rest of the session
   after an error whose details the game hides from addons. Errors caused by
   another addon inside Blizzard's code are left out of it.
