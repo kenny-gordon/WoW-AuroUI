@@ -126,7 +126,9 @@ come from this file.
 - **Unit Frames**: room for a third row of your own buffs and of your
   debuffs. The icons are 30 (were 35), seven a row (were six), so three
   rows of buffs fit above the debuffs. Both top rows stay where they were.
-  Set **Icons per row** to 6 for the larger icons.
+  Set **Icons per row** to 6 for the larger icons. When you have more buffs
+  than that, the debuffs step down a row until they fit again; in a fight
+  they wait until it ends.
 - **Minimap**: the zone name, coordinates and the icons (tracking,
   calendar, addon menu, addon buttons) sit on a thin dark **Header strip**
   above the map, so quest pins no longer cover them. **Header strip
