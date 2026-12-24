@@ -106,6 +106,87 @@ local function configure(holder, cfg)
     end)
 end
 
+-- Keeping the debuffs clear of the buffs --------------------------------------------------------
+-- The debuffs stay where they were put while the rows of buffs above them
+-- fit. When more buffs need another row, the debuff box steps down until they
+-- fit again. The saved position never changes. Only out of combat: the client
+-- hides the auras and holds the boxes still in a fight.
+
+local stepped = 0 -- how far down the debuffs are now
+local MAX_ENCHANTS = 2
+
+-- How far the debuffs' top row sits below the buffs' top row, or nil when the
+-- buffs do not flow down onto the debuffs.
+local function roomForBuffs(db)
+    local cfg, layout = db.playerAuras, engine.Layout
+    local x, y = layout:CentreOf(db.positions.buffs, cfg.width, cfg.height)
+    local debuffX, debuffY = layout:CentreOf(db.positions.debuffs, cfg.width, cfg.height)
+    local room = y - debuffY
+    if room > 0 and math.abs(x - debuffX) < cfg.width then return room end
+end
+
+local function weaponEnchants()
+    if not (holders.buffs and holders.buffs.weapons) or type(GetWeaponEnchantInfo) ~= "function" then return 0 end
+    local ok, main, _, _, _, off = pcall(GetWeaponEnchantInfo)
+    if not ok or engine.IsSecret(main) or engine.IsSecret(off) then return 0 end
+    return (main and 1 or 0) + (off and 1 or 0)
+end
+
+-- Whether you have an index-th buff; nil when the client hides it.
+local function hasBuff(index)
+    local read = type(C_UnitAuras) == "table" and C_UnitAuras.GetAuraDataByIndex
+    if type(read) ~= "function" then return nil end
+    local ok, aura = pcall(read, "player", index, "HELPFUL")
+    if not ok or engine.IsSecret(aura) then return nil end
+    return aura ~= nil
+end
+
+-- How far down the debuffs belong now; nil when the buffs cannot be counted.
+function frames:DebuffStep(db)
+    local cfg, room = db.playerAuras, roomForBuffs(db)
+    if not room then return 0 end
+    local pitch = self:AuraIconSize(cfg) + self.AURA_GAP
+    local enchants = weaponEnchants()
+    local rows = math.floor(room / pitch)
+    local most = math.ceil((MAX_AURAS + MAX_ENCHANTS) / cfg.perRow)
+    while rows < most do
+        local first = rows * cfg.perRow + 1 - enchants -- the buff that starts the next row
+        local more = first < 1 and enchants > 0
+        if first >= 1 then more = hasBuff(first) end
+        if more == nil then return nil end
+        if not more then break end
+        rows = rows + 1
+    end
+    return math.max(0, rows * pitch - room)
+end
+
+function frames:PlaceDebuffs(db)
+    local saved, position = db.positions.debuffs, {}
+    for key, value in pairs(saved) do position[key] = value end
+    position.y = saved.y - stepped
+    self:Position(holders.debuffs, position)
+end
+
+function frames:StepDebuffs(db)
+    local holder = holders.debuffs
+    if not holder or not holder:IsShown() or InCombatLockdown() then return end
+    local step = self:DebuffStep(db)
+    if step == nil or step == stepped then return end
+    stepped = step
+    self:PlaceDebuffs(db)
+end
+
+local watcher = CreateFrame("Frame")
+frames.playerAurasWatcher = watcher
+if watcher.RegisterUnitEvent then watcher:RegisterUnitEvent("UNIT_AURA", "player") else watcher:RegisterEvent("UNIT_AURA") end
+for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "WEAPON_ENCHANT_CHANGED" }) do
+    watcher:RegisterEvent(event)
+end
+watcher:SetScript("OnEvent", function(_, event, unit)
+    if event == "UNIT_AURA" and unit ~= "player" then return end
+    if frames.db then frames:StepDebuffs(frames.db) end
+end)
+
 -- Brings the boxes in line with db. shown: the module is on. Out of combat.
 function frames:ApplyPlayerAuras(db, shown)
     local cfg = db.playerAuras
@@ -122,6 +203,8 @@ function frames:ApplyPlayerAuras(db, shown)
             holder:Show()
         end
         if own then
+            stepped = 0
+            self:StepDebuffs(db)
             local size = self:AuraIconSize(cfg)
             for _, button in ipairs(buttons) do Auras:SizeButton(button, size, cfg.showTime) end
         end
@@ -179,4 +262,6 @@ end
 function frames:PlacePlayerAuras(db)
     self:FollowMinimap(db)
     for key, holder in pairs(holders) do self:Position(holder, db.positions[key]) end
+    stepped = 0
+    self:StepDebuffs(db)
 end

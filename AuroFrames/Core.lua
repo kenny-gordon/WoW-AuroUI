@@ -658,7 +658,7 @@ for _, entry in ipairs({
       apply = refresh, safe = true },
     { type = "range", key = "playerAuras.perRow", label = "Icons per row", min = EXTRA_LIMITS["playerAuras.perRow"][1],
       max = EXTRA_LIMITS["playerAuras.perRow"][2], step = 1, apply = refresh, safe = true,
-      description = "Icons grow to fill the box width. With fewer than 7, a third row of buffs runs into the debuffs.",
+      description = "Icons grow to fill the box width. When the buffs need more rows than fit, the debuffs step down after combat.",
       disabled = function() return not frames:ShowsOwn(db.playerAuras.display) end,
       disabledReason = "Choose AuroUI or Both for buffs and debuffs first." },
     { type = "select", key = "playerAuras.sort", label = "Sort by", choices = engine.Auras.sorts,

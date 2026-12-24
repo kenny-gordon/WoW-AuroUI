@@ -180,6 +180,46 @@ local buffBox, debuffBox = buffs.container, debuffs.container
 local rows = buffBox.layouts.buffs
 assert(3 * rows.elementHeight + 2 * rows.lineSpacing == buffs.height
     and buffs.points[1][5] - buffs.height > debuffs.points[1][5], "three rows fit in each box")
+-- More buffs than fit: the debuffs step down whole rows, wait in combat, and come back.
+local buffCount, unreadable, enchanted = 21, false, false
+env.C_UnitAuras = { GetAuraDataByIndex = function(unit, index, filter)
+    if unreadable then error("auras are secret") end
+    assert(unit == "player" and filter == "HELPFUL")
+    return index <= buffCount and {} or nil
+end }
+local function countBuffs(count, event)
+    buffCount = count
+    frames.playerAurasWatcher.scripts.OnEvent(frames.playerAurasWatcher, event or "UNIT_AURA", "player")
+    return debuffs.points[#debuffs.points][5]
+end
+assert(countBuffs(21) == -103, "three rows: where they were")
+assert(countBuffs(22) == -103 - 29, "a fourth row fits with a gap")
+assert(countBuffs(29) == -103 - 61 and countBuffs(28) == -103 - 29)
+unreadable = true
+assert(countBuffs(3) == -103 - 29, "hidden auras: left alone")
+unreadable, state.combat = false, true
+assert(countBuffs(3) == -103 - 29, "not in combat")
+state.combat = false
+assert(countBuffs(3, "PLAYER_REGEN_ENABLED") == -103, "back after the fight")
+env.GetWeaponEnchantInfo = function() return enchanted, 1, 1, 1, false end
+enchanted = true
+assert(countBuffs(21) == -103 - 29, "a weapon enchant takes a place too")
+enchanted = false
+assert(countBuffs(21) == -103 and profile().positions.debuffs.y == -103, "the saved position is never changed")
+-- Six icons a row are taller, so the third row needs the step.
+buffCount = 13
+set("playerAuras.perRow", 6)
+assert(debuffs.points[#debuffs.points][5] == -103 - 12)
+set("playerAuras.perRow", 7)
+assert(debuffs.points[#debuffs.points][5] == -103)
+-- Debuffs moved elsewhere are left alone.
+local spot = profile().positions.debuffs
+local x = spot.x
+profile().playerAuras.followMinimap, spot.x = false, -600
+assert(countBuffs(40) == -103)
+profile().playerAuras.followMinimap, spot.x = true, x
+buffCount = 0
+env.C_UnitAuras = nil
 assert(buffBox.auraUnit == "player" and buffBox.groups.buffs.filter == "HELPFUL"
     and buffBox.groups.buffs.opts.maxFrameCount == 40)
 assert(debuffBox.groups.debuffs.filter == "HARMFUL" and #debuffBox.enchants == 0)
