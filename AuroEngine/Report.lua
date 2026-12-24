@@ -209,6 +209,9 @@ local FLOATING = {
     { "DurabilityFrame", "The armor damage figure", on = "Armor damage" },
     { "VehicleSeatIndicator", "The vehicle seats", on = "Vehicle seats" },
     { "GroupLootFrame1", "A loot roll", on = "Loot rolls" },
+    { "GroupLootFrame2", "A loot roll", on = "Loot rolls" },
+    { "GroupLootFrame3", "A loot roll", on = "Loot rolls" },
+    { "GroupLootFrame4", "A loot roll", on = "Loot rolls" },
 }
 local COVERED = 0.2 -- of the smaller one's area
 

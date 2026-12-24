@@ -201,11 +201,18 @@ unreadable, state.combat = false, true
 assert(countBuffs(3) == -103 - 29, "not in combat")
 state.combat = false
 assert(countBuffs(3, "PLAYER_REGEN_ENABLED") == -103, "back after the fight")
-env.GetWeaponEnchantInfo = function() return enchanted, 1, 1, 1, false end
+env.C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function(slot)
+    if enchanted and slot == 16 then return {} end
+end }
 enchanted = true
 assert(countBuffs(21) == -103 - 29, "a weapon enchant takes a place too")
 enchanted = false
 assert(countBuffs(21) == -103 and profile().positions.debuffs.y == -103, "the saved position is never changed")
+-- The box shows 40 buffs at most: a 41st needs no row.
+buffCount = 40
+set("playerAuras.perRow", 8)
+local full = debuffs.points[#debuffs.points][5]
+assert(full < -103 and countBuffs(41) == full, "hidden buffs move nothing")
 -- Six icons a row are taller, so the third row needs the step.
 buffCount = 13
 set("playerAuras.perRow", 6)

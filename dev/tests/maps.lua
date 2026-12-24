@@ -202,6 +202,15 @@ rawset(indicator, "Layout", function() mail:SetPoint("LEFT", indicator, "LEFT", 
 -- The group finder eye: not the map's child, at Blizzard's 45.
 local eye = guarded("QueueStatusButton", UIParent, "Button")
 eye:SetSize(45, 45)
+-- Edit Mode wraps its setters with bookkeeping that AuroMaps must not run.
+local eyeWrapped = 0
+for _, method in ipairs({ "SetPoint", "ClearAllPoints", "SetScale" }) do
+    rawset(eye, method .. "Base", client.methods[method])
+    rawset(eye, method, function(self, ...)
+        eyeWrapped = eyeWrapped + 1
+        self[method .. "Base"](self, ...)
+    end)
+end
 eye:SetPoint("CENTER", Minimap, "BOTTOMLEFT", 30, 30)
 local coords = guarded(nil, container, "Frame", "PlayerCoords")
 rawset(container, "PlayerCoords", coords)
@@ -615,11 +624,23 @@ local function eyeInCorner()
     local p = eye.points[1]
     return #eye.points == 1 and p[1] == "BOTTOMLEFT" and p[2] == Minimap and math.abs(eye.scale * 45 - 26) < 0.01
 end
-assert(eyeInCorner(), "the eye in its corner")
+assert(eyeInCorner() and eyeWrapped == 1, "the eye in its corner, past Edit Mode's bookkeeping")
 eye:ClearAllPoints()
 eye:SetPoint("CENTER", Minimap, "BOTTOMLEFT", 40, 40)
 eye:SetScale(0.8)
-assert(eyeInCorner(), "kept after Blizzard's pass")
+assert(eyeInCorner() and eyeWrapped == 4, "kept after Blizzard's pass")
+-- Edit Mode scales the map: the eye, which is not on it, follows.
+local mapScale = Minimap.GetEffectiveScale
+set("managePosition", false) -- also while Edit Mode places the map
+rawset(Minimap, "GetEffectiveScale", function() return 1.5 end)
+cluster:SetEditModeScale(container:GetScale())
+runTimers()
+assert(math.abs(eye.scale * 45 - 39) < 0.01, "the eye at the map's new scale")
+rawset(Minimap, "GetEffectiveScale", mapScale)
+set("managePosition", true)
+cluster:SetEditModeScale(container:GetScale())
+runTimers()
+assert(eyeInCorner())
 set("queueCorner", false)
 assert(#eye.points == 1 and eye.points[1][1] == "CENTER" and eye.points[1][4] == 40 and eye.scale == 0.8,
     "the eye back where Blizzard last put it")

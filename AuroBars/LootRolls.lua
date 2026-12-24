@@ -14,6 +14,7 @@ local engine = AuroEngine
 -- One roll window with its border. Blizzard gives each a slot 100 high and
 -- centres it there, so the container starts below the holder by half the rest.
 local WIDTH, HEIGHT, SLOT = 286, 76, 100
+local MOST = 4 -- Blizzard's roll windows, stacked upwards
 local GAP = 6
 -- The outer edge of the target frame from the screen's middle, with its iron
 -- edge, elite horns and raid marker; and the height that clears the frames above
@@ -84,7 +85,7 @@ end
 -- The first roll's default spot and its height (Durability.lua stays clear of it).
 function bars:LootSpot()
     local point, x, y = default()
-    return point, x, y, HEIGHT
+    return point, x, y, HEIGHT, MOST * SLOT
 end
 
 bars:RegisterExtra("loot", {

@@ -106,7 +106,8 @@ local function adopt(spec)
 end
 
 -- The right-edge columns' top in screen units (nil without any), and the free
--- spot beside them above the first loot roll.
+-- spot beside them above the first loot roll, and the loot rolls' top when all
+-- four show.
 local function columns()
     local db, layout = bars.db, engine.Layout
     local x, top = -4, nil
@@ -118,8 +119,8 @@ local function columns()
             x = x - barWidth - db.barSpacing
         end
     end
-    local _, _, rollBottom, rollHeight = bars:LootSpot()
-    return top, x, rollBottom + rollHeight + GAP
+    local _, _, rollBottom, rollHeight, stackHeight = bars:LootSpot()
+    return top, x, rollBottom + rollHeight + GAP, rollBottom + stackHeight
 end
 
 -- On top of the right-edge columns when that stays below the minimap, else
@@ -142,16 +143,20 @@ adopt({ key = "durability", global = "DurabilityFrame", holder = "AuroBarsDurabi
     end,
     warning = "The armor damage figure was moved back by Blizzard or another addon." })
 
--- Beside the columns, above the armor figure when that stands there too.
+-- Beside the columns, above every loot roll or as high as the minimap lets it,
+-- and above the armor figure when that stands there too.
 adopt({ key = "seats", global = "VehicleSeatIndicator", holder = "AuroBarsVehicleSeats", label = "Vehicle seats",
     width = SEATS, height = SEATS,
-    default = function()
-        local _, x, y = columns()
+    default = function(_, seatsHeight)
+        local layout = engine.Layout
+        local _, x, y, rolls = columns()
+        local room = UIParent:GetHeight() - MINIMAP - layout:GetInset("TOP") - layout:GetInset("BOTTOM") - seatsHeight
+        y = math.max(y, math.min(rolls, room))
         local figure = bars.extras.durability
         if bars:IsShownBar("durability") and not figure.config().moved then
             local width, height = figure.size()
             local _, _, bottom, above = figureSpot(width, height)
-            if not above then y = bottom + height + GAP end
+            if not above then y = math.max(y, bottom + height + GAP) end
         end
         return "BOTTOMRIGHT", x, y
     end,

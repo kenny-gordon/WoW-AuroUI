@@ -24,7 +24,7 @@ engine.UsedAPIs = {
         "C_SpellBook.GetSpellBookSkillLineInfo",
     },
     AuroFrames = {
-        "C_Timer.After", "C_UnitAuras.GetAuraDataByIndex",
+        "C_PaperDollInfo.GetTemporaryEnchantmentInfo", "C_Timer.After", "C_UnitAuras.GetAuraDataByIndex",
     },
     AuroMaps = {
         "C_AddOns.IsAddOnLoaded", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition",
