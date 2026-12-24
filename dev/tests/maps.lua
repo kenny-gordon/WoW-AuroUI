@@ -631,11 +631,13 @@ eye:SetScale(0.8)
 assert(eyeInCorner() and eyeWrapped == 4, "kept after Blizzard's pass")
 -- Edit Mode scales the map: the eye, which is not on it, follows.
 local mapScale = Minimap.GetEffectiveScale
+set("managePosition", false) -- also while Edit Mode places the map
 rawset(Minimap, "GetEffectiveScale", function() return 1.5 end)
 cluster:SetEditModeScale(container:GetScale())
 runTimers()
 assert(math.abs(eye.scale * 45 - 39) < 0.01, "the eye at the map's new scale")
 rawset(Minimap, "GetEffectiveScale", mapScale)
+set("managePosition", true)
 cluster:SetEditModeScale(container:GetScale())
 runTimers()
 assert(eyeInCorner())

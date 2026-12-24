@@ -147,10 +147,10 @@ adopt({ key = "durability", global = "DurabilityFrame", holder = "AuroBarsDurabi
 -- and above the armor figure when that stands there too.
 adopt({ key = "seats", global = "VehicleSeatIndicator", holder = "AuroBarsVehicleSeats", label = "Vehicle seats",
     width = SEATS, height = SEATS,
-    default = function()
+    default = function(_, seatsHeight)
         local layout = engine.Layout
         local _, x, y, rolls = columns()
-        local room = UIParent:GetHeight() - MINIMAP - layout:GetInset("TOP") - layout:GetInset("BOTTOM") - SEATS
+        local room = UIParent:GetHeight() - MINIMAP - layout:GetInset("TOP") - layout:GetInset("BOTTOM") - seatsHeight
         y = math.max(y, math.min(rolls, room))
         local figure = bars.extras.durability
         if bars:IsShownBar("durability") and not figure.config().moved then

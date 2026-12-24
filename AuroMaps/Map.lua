@@ -422,7 +422,6 @@ function maps:ApplyPosition()
         return
     end
     maps.HookScript(cluster, "OnSizeChanged", "clusterSize", function() maps:QueuePosition() end)
-    maps.Hook(cluster, "SetEditModeScale", "editScale", function() maps:QueuePosition() end)
     local ok, failure = self.handle:PlaceNative(cluster, self:ClusterPosition())
     if ok then
         self.placed = true
@@ -466,6 +465,8 @@ end
 
 function maps:InstallMapHooks()
     local map, cluster = maps.Map(), maps.Cluster()
+    -- Also while AuroMaps leaves the map's place alone: the group finder eye follows its scale.
+    maps.Hook(cluster, "SetEditModeScale", "editScale", function() maps:QueuePosition() end)
     -- A mask Blizzard sets (rotate on or off) is the one to give back.
     if map and type(map.SetMaskTexture) == "function" and not self.maskHooked then
         self.maskHooked = true

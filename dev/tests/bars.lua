@@ -1171,6 +1171,12 @@ env.UIParent.height = 700
 bars:Apply()
 assert(at("seats").x == -92 and at("seats").y >= at("durability").y + 75 + 6 and at("seats").y + 128 <= 700 - 240,
     "above the armor figure, below the minimap")
+seats:SetScale(1.5)
+env.UIParent.height = 760
+bars:Apply()
+assert(at("seats").y + 192 <= 760 - 240, "still below it at Edit Mode's larger size")
+seats:SetScale(1)
+bars:Apply()
 env.UIParent.height = 1080
 set("seats.enabled", false)
 assert(not seatsHolder:IsShown() and point(seats)[2] == env.UIParent and point(seats)[5] == -300)
