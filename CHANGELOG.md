@@ -149,6 +149,14 @@ come from this file.
 - **Action Bars**: the small armored figure that shows damaged gear no
   longer covers the right-hand bars. It sits above them, and `/auro unlock`
   moves it. Turn off **Move armor damage off the bars** for Blizzard's place.
+- **Action Bars**: the picture of a vehicle's seats no longer covers the
+  right-hand bars either. The layout editor moves it. Turn off **Move
+  vehicle seats off the bars** for Blizzard's place.
+- **Minimap**: the group finder's green eye is icon-sized in the map's bottom
+  left corner. Turn off **Group finder eye in the corner** for Blizzard's
+  place and size.
+- **Self-checks**: AuroUI notices when the group finder eye, the armor damage
+  figure, the vehicle seats or a loot roll covers one of its frames.
 - Raid tools open beside the group frames instead of over them, and close
   on Escape, after a one-shot button, or after six seconds with the mouse
   away.

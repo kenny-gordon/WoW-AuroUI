@@ -1,6 +1,6 @@
 -- AuroMaps extras: right and middle click on the map, flat tracking and
 -- calendar icons in place of Blizzard's buttons, the mail icon in the map's
--- corner, the day/night badge and the clock.
+-- corner, the group finder eye, the day/night badge and the clock.
 --
 -- Blizzard's tracking and calendar buttons, zone button and clock are faded
 -- by the Cleaner (alpha 0, mouse off), never hidden or reparented: they are
@@ -11,6 +11,7 @@ local _, maps = ...
 local engine = AuroEngine
 local UI, Skin = engine.UI, engine.Skin
 local Layout = engine.Layout
+local Try = maps.Try
 
 function maps.Say(text) print("AuroMaps: " .. text) end
 
@@ -218,6 +219,81 @@ function maps:ApplyMail(on)
     end
 end
 
+-- Group finder eye ------------------------------------------------------------------------------
+-- Blizzard's eye stands over the map while you queue, at twice an icon's
+-- size. Only its scale and anchor change: its parent and fields stay
+-- Blizzard's, which anchors it again as the micro menu lays out.
+
+local EYE = 26
+local eye = {}
+
+local function eyeFrame()
+    local frame = rawget(_G, "QueueStatusButton")
+    if type(frame) ~= "table" or type(frame.SetPoint) ~= "function" or type(frame.SetScale) ~= "function" then return end
+    local forbidden = select(2, Try(frame, "IsForbidden"))
+    if forbidden ~= true then return frame end
+end
+
+local function eyeLocked(frame)
+    return InCombatLockdown() and select(2, Try(frame, "IsProtected")) == true
+end
+
+-- Measured against the map's scale, so it matches the icons on it.
+local function placeEye(frame)
+    if eyeLocked(frame) then
+        maps.handle:WhenSafe("eye", function() maps:ApplyEye(maps.active and maps.db.queueCorner) end)
+        return
+    end
+    local width = maps.Number(frame, "GetWidth", 0)
+    if width <= 0 then return end
+    local parent = select(2, Try(frame, "GetParent"))
+    local scale = EYE / width * maps.Number(maps.Map(), "GetEffectiveScale", 1)
+        / math.max(0.01, maps.Number(parent, "GetEffectiveScale", 1))
+    eye.placing = true
+    frame:SetScale(scale)
+    frame:ClearAllPoints()
+    eye.inset = 2 * width / EYE
+    frame:SetPoint("BOTTOMLEFT", maps.Map(), "BOTTOMLEFT", eye.inset, eye.inset)
+    eye.placing = nil
+end
+
+function maps:ApplyEye(on)
+    local frame = eyeFrame()
+    if not frame then return end
+    if on then
+        if not eye.points then eye.points, eye.scale = readPoints(frame), maps.Number(frame, "GetScale", 1) end
+        maps.Hook(frame, "SetPoint", "eye", function(self)
+            if eye.placing or not (eye.points and maps.db.queueCorner) then return end
+            -- Without a clear first, AuroMaps' own anchor is still among them.
+            eye.points = {}
+            for _, p in ipairs(readPoints(self)) do
+                if not (p[1] == "BOTTOMLEFT" and p[2] == maps.Map() and p[4] == eye.inset) then
+                    eye.points[#eye.points + 1] = p
+                end
+            end
+            placeEye(self)
+        end)
+        maps.Hook(frame, "SetScale", "eyeScale", function(self, scale)
+            if eye.placing or not (eye.points and maps.db.queueCorner) then return end
+            eye.scale = engine.SafeNumber(scale, eye.scale)
+            placeEye(self)
+        end)
+        placeEye(frame)
+    elseif eye.points then
+        if eyeLocked(frame) then
+            self.handle:WhenSafe("eye", function() maps:ApplyEye(maps.active and maps.db.queueCorner) end)
+            return
+        end
+        local points = eye.points
+        eye.points = nil
+        eye.placing = true
+        frame:SetScale(eye.scale)
+        frame:ClearAllPoints()
+        for _, p in ipairs(points) do frame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+        eye.placing = nil
+    end
+end
+
 -- Clock -----------------------------------------------------------------------------------------
 
 -- "auto" hides the minimap clock while AuroPanel shows the time.
@@ -250,4 +326,5 @@ function maps:ApplyExtras(db)
     setHidden("minimapDiel", on and db.hideDiel)
     setHidden("minimapClock", self:ClockHidden(db))
     self:ApplyMail(on and db.flatMail)
+    self:ApplyEye(on and db.queueCorner)
 end

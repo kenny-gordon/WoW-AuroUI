@@ -319,6 +319,23 @@ if mode == "both" then
     end
     assert(store["AuroBags:test:The bag window is built."], "a module's self-test line was not recorded")
     assert(store["AuroEngine:run:login"])
+    -- A Blizzard frame on top of one of AuroUI's movable frames is noticed, and so is it leaving.
+    local owner = engine:GetModules()[1].name
+    local box = { x = 0, y = 0 }
+    engine.Layout:Register(owner, "overlapTest", { label = "Test box", default = { x = 0, y = 0 },
+        get = function() return box end, size = function() return 100, 100 end, apply = function() end })
+    local parent = env.UIParent
+    local width, height = parent:GetWidth(), parent:GetHeight()
+    local rect = { width / 2 - 20, height / 2 - 20, 40, 40 }
+    env.DurabilityFrame = { IsVisible = function() return true end, GetEffectiveScale = function() return 1 end,
+        GetRect = function() return rect[1], rect[2], rect[3], rect[4] end }
+    Checks:Overlaps()
+    local overlap = assert(store["AuroEngine:overlap:DurabilityFrame"])
+    assert(overlap.w == 1 and overlap.d:find("The armor damage figure covers ", 1, true), overlap.d)
+    rect[1] = 1e6
+    Checks:Overlaps()
+    assert(store["AuroEngine:overlap:DurabilityFrame"].p == 1)
+    env.DurabilityFrame = nil
     -- The run leaves a snapshot in the saved log for dev/tools/report.lua --saved.
     local snapshot = env.AuroEngineLog.snapshot
     assert(snapshot and snapshot.version == engine.version and #snapshot.modules == #engine:GetModules()
