@@ -157,6 +157,10 @@ come from this file.
   place and size.
 - **Self-checks**: AuroUI notices when the group finder eye, the armor damage
   figure, the vehicle seats or a loot roll covers one of its frames.
+- **Minimap, Navigation**: a middle click on the map and a click on the
+  coordinates feed no longer open the calendar and the world map, which could
+  break the action bars in the next fight. The calendar icon does it safely;
+  the feed opens its settings instead.
 - Raid tools open beside the group frames instead of over them, and close
   on Escape, after a one-shot button, or after six seconds with the mouse
   away.

@@ -886,9 +886,8 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
 - [x] In a dungeon: a badge such as 5 or 5H in the top-left corner; the
   tracking and calendar icons step right of it.
 - [x] Tracking icon and right click on the map: Blizzard's tracking menu
-  opens at the cursor and its choices work. Calendar icon and middle click:
-  the calendar opens. In combat right and middle click do nothing; left
-  click pings.
+  opens at the cursor and its choices work. Calendar icon: the calendar
+  opens. In combat right click does nothing; left click pings.
 - [x] Mail: the mail icon sits in the bottom-right corner, also after new
   mail arrives; its tooltip lists senders.
 - [ ] Group finder: while queued, the green eye is icon-sized in the

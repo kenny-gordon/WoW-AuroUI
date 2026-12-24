@@ -36,15 +36,13 @@ local function build(broker)
         label = "Coordinates",
         icon = "Interface\\Icons\\INV_Misc_Map_01",
         text = "--",
-        OnClick = function(_, button)
-            if button == "RightButton" then return openSettings() end
-            if type(ToggleWorldMap) == "function" then ToggleWorldMap() end
-        end,
+        -- Not the world map: opened from here, its code would run as AuroUI's (Opener.lua).
+        OnClick = openSettings,
         OnTooltipShow = function(tooltip)
             local m = Geo.PlayerMap()
             tooltip:AddLine(m and nav:MapName(m) or "Coordinates")
             tooltip:AddLine(coordsText(), 1, 1, 1)
-            tooltip:AddLine("Click: the world map. Right-click: settings.", 0.6, 0.6, 0.6)
+            tooltip:AddLine("Click: settings.", 0.6, 0.6, 0.6)
         end,
     })
     feeds.arrow = broker:NewDataObject("TomTom_CrazyArrow", {

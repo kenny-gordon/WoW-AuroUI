@@ -17,18 +17,9 @@ function maps.Say(text) print("AuroMaps: " .. text) end
 
 -- Openers ---------------------------------------------------------------------------------------
 
--- A Blizzard button whose own click handler can be run, or nil.
-local function clickable(button)
-    if type(button) ~= "table" or type(button.Click) ~= "function" or type(button.GetScript) ~= "function" then return end
-    local ok, script = pcall(button.GetScript, button, "OnClick")
-    if ok and script then return button end
-end
-maps.Clickable = clickable
-
 -- Opens the tracking menu at owner, rebuilt from Blizzard's own menu: the
 -- faded button keeps its menu, but a menu anchored to it would open at the
--- old spot. Then the older menus and Blizzard's own button
--- (its menu opens where the button sits). Nil when the client has none.
+-- old spot. Then the older menu. Nil when the client has none.
 function maps.TrackingOpener()
     for _, path in ipairs({ "MinimapCluster.Tracking.Button", "MinimapCluster.TrackingFrame.Button" }) do
         local button = maps.Resolve(path)
@@ -46,14 +37,13 @@ function maps.TrackingOpener()
     if dropdown and type(ToggleDropDownMenu) == "function" then
         return function() ToggleDropDownMenu(1, nil, dropdown, "cursor") end
     end
-    local button = clickable(maps.Resolve("MinimapCluster.Tracking.Button")) or clickable(rawget(_G, "MiniMapTrackingButton"))
-    if button then return function() button:Click("LeftButton") end end
 end
 
+-- Blizzard's calendar button, for engine.Opener: opening the calendar from
+-- here would run its code as AuroUI's (Opener.lua). Nil when there is none.
 function maps.CalendarOpener()
-    if type(ToggleCalendar) == "function" then return ToggleCalendar end
-    local button = clickable(rawget(_G, "GameTimeFrame"))
-    if button then return function() button:Click() end end
+    local button = rawget(_G, "GameTimeFrame")
+    if type(button) == "table" and type(button.Click) == "function" then return button end
 end
 
 local function run(open, owner, event)
@@ -66,15 +56,16 @@ local function run(open, owner, event)
     if not ok then maps.handle:Log("warn", event, engine.SafeString(failure, "restricted error")) end
 end
 
--- Right click opens tracking, middle click the calendar; left click still
--- pings (Blizzard pings on any button). In combat right and middle clicks do
--- nothing: they are not saved for later.
+-- Right click opens tracking; left click still pings (Blizzard pings on any
+-- button). In combat right click does nothing: it is not saved for later.
+-- Middle click only says where the calendar is, because a click on the map
+-- itself cannot open Blizzard's window safely.
 local function onMouseUp(_, button)
     if not maps.db.clickActions or InCombatLockdown() then return end
     if button == "RightButton" then
         run(maps.TrackingOpener(), maps.Map(), "click.tracking")
     elseif button == "MiddleButton" then
-        run(maps.CalendarOpener(), maps.Map(), "click.calendar")
+        maps.Say("click the calendar icon to open the calendar.")
     end
 end
 
