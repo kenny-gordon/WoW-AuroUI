@@ -440,6 +440,8 @@ function maps:QueuePosition()
         if maps.active then
             maps:ApplyPosition()
             maps:PublishEdge()
+            -- Not a child of the map, so it does not scale with it.
+            maps:ApplyEye(maps.db.queueCorner)
         end
     end, 0)
 end

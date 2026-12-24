@@ -225,6 +225,21 @@ local function eyeFrame()
     if forbidden ~= true then return frame end
 end
 
+-- Edit Mode wraps the frame's setters with its own bookkeeping; the originals
+-- (SetPointBase and so on) leave that alone, and the wrappers call them.
+local function base(frame, method)
+    local original = method .. "Base"
+    return type(frame[original]) == "function" and original or method
+end
+
+local function setEye(frame, scale, points)
+    eye.placing = true
+    frame[base(frame, "SetScale")](frame, scale)
+    frame[base(frame, "ClearAllPoints")](frame)
+    for _, p in ipairs(points) do frame[base(frame, "SetPoint")](frame, p[1], p[2], p[3], p[4], p[5]) end
+    eye.placing = nil
+end
+
 local function eyeLocked(frame)
     return InCombatLockdown() and select(2, Try(frame, "IsProtected")) == true
 end
@@ -240,12 +255,8 @@ local function placeEye(frame)
     local parent = select(2, Try(frame, "GetParent"))
     local scale = EYE / width * maps.Number(maps.Map(), "GetEffectiveScale", 1)
         / math.max(0.01, maps.Number(parent, "GetEffectiveScale", 1))
-    eye.placing = true
-    frame:SetScale(scale)
-    frame:ClearAllPoints()
     eye.inset = 2 * width / EYE
-    frame:SetPoint("BOTTOMLEFT", maps.Map(), "BOTTOMLEFT", eye.inset, eye.inset)
-    eye.placing = nil
+    setEye(frame, scale, { { "BOTTOMLEFT", maps.Map(), "BOTTOMLEFT", eye.inset, eye.inset } })
 end
 
 function maps:ApplyEye(on)
@@ -253,7 +264,7 @@ function maps:ApplyEye(on)
     if not frame then return end
     if on then
         if not eye.points then eye.points, eye.scale = readPoints(frame), maps.Number(frame, "GetScale", 1) end
-        maps.Hook(frame, "SetPoint", "eye", function(self)
+        maps.Hook(frame, base(frame, "SetPoint"), "eye", function(self)
             if eye.placing or not (eye.points and maps.db.queueCorner) then return end
             -- Without a clear first, AuroMaps' own anchor is still among them.
             eye.points = {}
@@ -264,7 +275,7 @@ function maps:ApplyEye(on)
             end
             placeEye(self)
         end)
-        maps.Hook(frame, "SetScale", "eyeScale", function(self, scale)
+        maps.Hook(frame, base(frame, "SetScale"), "eyeScale", function(self, scale)
             if eye.placing or not (eye.points and maps.db.queueCorner) then return end
             eye.scale = engine.SafeNumber(scale, eye.scale)
             placeEye(self)
@@ -277,11 +288,7 @@ function maps:ApplyEye(on)
         end
         local points = eye.points
         eye.points = nil
-        eye.placing = true
-        frame:SetScale(eye.scale)
-        frame:ClearAllPoints()
-        for _, p in ipairs(points) do frame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
-        eye.placing = nil
+        setEye(frame, eye.scale, points)
     end
 end
 

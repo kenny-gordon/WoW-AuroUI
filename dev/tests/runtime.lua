@@ -336,6 +336,13 @@ if mode == "both" then
     Checks:Overlaps()
     assert(store["AuroEngine:overlap:DurabilityFrame"].p == 1)
     env.DurabilityFrame = nil
+    -- A later loot roll counts too, also when the first is gone.
+    rect[1] = width / 2 - 20
+    env.GroupLootFrame3 = { IsVisible = function() return true end, GetEffectiveScale = function() return 1 end,
+        GetRect = function() return rect[1], rect[2], rect[3], rect[4] end }
+    Checks:Overlaps()
+    assert(store["AuroEngine:overlap:GroupLootFrame3"].w == 1)
+    env.GroupLootFrame3 = nil
     -- The run leaves a snapshot in the saved log for dev/tools/report.lua --saved.
     local snapshot = env.AuroEngineLog.snapshot
     assert(snapshot and snapshot.version == engine.version and #snapshot.modules == #engine:GetModules()

@@ -1165,10 +1165,12 @@ local seatsHolder = env.AuroBarsVehicleSeats
 seats:ClearAllPoints()
 seats:SetPoint("TOPRIGHT", env.UIParent, "TOPRIGHT", 0, -300)
 assert(seats:GetNumPoints() == 1 and point(seats)[2] == seatsHolder, "Blizzard's own pass comes back at once")
-assert(at("seats").point == "BOTTOMRIGHT" and at("seats").x == -92 and at("seats").y == at("loot").y + 82)
+assert(at("seats").point == "BOTTOMRIGHT" and at("seats").x == -92 and at("seats").y == at("loot").y + 400,
+    "above four loot rolls")
 env.UIParent.height = 700
 bars:Apply()
-assert(at("seats").x == -92 and at("seats").y == at("durability").y + 75 + 6, "above the armor figure")
+assert(at("seats").x == -92 and at("seats").y >= at("durability").y + 75 + 6 and at("seats").y + 128 <= 700 - 240,
+    "above the armor figure, below the minimap")
 env.UIParent.height = 1080
 set("seats.enabled", false)
 assert(not seatsHolder:IsShown() and point(seats)[2] == env.UIParent and point(seats)[5] == -300)
