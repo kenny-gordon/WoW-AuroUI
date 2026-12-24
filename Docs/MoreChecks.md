@@ -94,6 +94,8 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
   `[ ok ]`/`[warn]`/`[FAIL]` line per module, the missing client APIs and
   events (send these), and this session's problems with "While:" and "Steps
   before it:". No character or profile name appears in it.
+- [ ] After an error or a blocked action in another addon, `/auro logs others`
+  has a line that starts with that addon's name.
 - [ ] `/auro debug` turns detailed logging on and stays on after `/reload`;
   `/auro debug` again turns it off.
 - [ ] `/auro probe`: the "Restricted unit values" part, out of combat and in

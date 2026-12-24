@@ -1,18 +1,19 @@
 -- Retained diagnostics. Entries live in their own
 -- saved variable (AuroEngineLog), capped at 500 entries / 256 KiB; repeats are
--- counted instead of duplicated, and routine entries are pruned before
--- warnings and errors. Errors from Auro files are captured through BugGrabber
+-- counted instead of duplicated, and routine entries are pruned first,
+-- then other addons' problems, then AuroUI's own. Errors from Auro files are captured through BugGrabber
 -- (observed, never replaced) or a chained error handler. Errors in Blizzard's
 -- own code are kept too, as warnings under "Client": AuroUI hides and moves
 -- Blizzard's frames, so it can cause one that names no Auro file. Other
--- addons' errors are left to them. Nothing is uploaded.
+-- addons' errors and blocked actions get one short line each under "Other",
+-- so a failure can be put to a name. Nothing is uploaded.
 -- Errors and warnings also keep what was going on: a context line (layout,
 -- profile, combat, instance, group) and a trail of the last steps AuroUI took
 -- (engine events, module switches, messages), so a report explains itself.
 local addonName, engine = ...
 local unpack = unpack or table.unpack
 local Log = { schema = 1, maxEntries = 500, maxBytes = 262144, entries = {}, bytes = 0, session = 0,
-    maxTrail = 20, maxPerModule = 40, maxClient = 20, trail = {}, once = {}, distinct = {} }
+    maxTrail = 20, maxPerModule = 40, maxClient = 20, maxOther = 20, maxPerOther = 5, trail = {}, once = {}, distinct = {} }
 engine.Log = Log
 
 local levels = { error = true, warn = true, action = true, debug = true }
@@ -61,10 +62,12 @@ end
 
 function Log:Prune()
     while #self.entries > self.maxEntries or self.bytes > self.maxBytes do
-        local index = 1
+        local index, other
         for i, entry in ipairs(self.entries) do
             if entry.level == "action" or entry.level == "debug" then index = i; break end
+            if not other and entry.module == "Other" then other = i end
         end
+        index = index or other or 1
         self.bytes = self.bytes - size(table.remove(self.entries, index))
     end
 end
@@ -154,6 +157,26 @@ end
 function Log:Error(module, event, message, stack) return self:Write("error", module, event, message, stack) end
 function Log:Warn(module, event, message) return self:Write("warn", module, event, message) end
 function Log:Action(module, event, message) return self:Write("action", module, event, message) end
+-- A module started, on or off. One entry a session holds them all: every login
+-- would otherwise push some thirty older entries out of the log.
+function Log:Started(module, on)
+    local names = self.startedNames or {}
+    self.startedNames = names
+    names[#names + 1] = module .. (on and "" or " (off)")
+    local message = text("Started: " .. table.concat(names, ", ") .. ".", 768)
+    local entry = self.startedEntry
+    for i = #self.entries, 1, -1 do
+        if self.entries[i] == entry then
+            self.bytes = self.bytes + #message - #entry.message
+            entry.message, entry.last = message, now()
+            return true
+        end
+    end
+    self:Action(addonName, "modules.started", message)
+    self.startedEntry = self.entries[#self.entries]
+    return true
+end
+
 function Log:Debug(module, event, message) return self:Write("debug", module, event, message) end
 
 function Log:Trace()
@@ -171,23 +194,39 @@ function Log:Forward(err)
     if not ok then error(failure, 0) end
 end
 
--- Whether an error names another addon, in its message or its stack: a file of
--- its own, or its taint. The client can hide a stack (a secret string), which
--- must not be searched.
-local function namesOther(value)
-    if engine.IsSecret(value) or type(value) ~= "string" then return false end
+-- The other addon an error names, in its message or its stack: a file of its
+-- own, or its taint. The client can hide a stack (a secret string), which must
+-- not be searched.
+local function otherAddon(value)
+    if engine.IsSecret(value) or type(value) ~= "string" then return nil end
     local taint = value:match("tainted by '([^']+)'")
-    if taint and not taint:find("^Auro%u") then return true end
+    if taint and not taint:find("^Auro%u") then return taint end
     for addon in value:gmatch("[Aa]dd[Oo]ns[\\/]([^\\/%s]+)[\\/]") do
-        if not addon:find("^Blizzard_") and not addon:find("^Auro%u") then return true end
+        if not addon:find("^Blizzard_") and not addon:find("^Auro%u") then return addon end
     end
-    return false
+end
+
+-- One line for another addon's problem: which addon, and what the game said.
+-- A few different ones per addon each session; repeats are counted.
+function Log:Other(addon, event, message)
+    addon = text(addon, 64)
+    message = addon .. ": " .. text(message, 240)
+    local seen = self.otherSeen or { count = 0, addons = {} }
+    self.otherSeen = seen
+    local key = event .. "|" .. message
+    if not seen[key] then
+        local own = seen.addons[addon] or 0
+        if own >= self.maxPerOther or seen.count >= self.maxOther then return false end
+        seen[key], seen.addons[addon], seen.count = true, own + 1, seen.count + 1
+    end
+    return self:Write("warn", "Other", event, message)
 end
 
 -- An error in Blizzard's code or a secure snippet that names no addon. Whether
 -- AuroUI caused it is for the reader to judge: context and trail help.
 function Log:CaptureClient(message, stack)
-    if namesOther(message) or namesOther(stack) then return end
+    local other = otherAddon(message) or otherAddon(stack)
+    if other then return self:Other(other, "lua.error", message) end
     self.clientSeen = self.clientSeen or {}
     if not self.clientSeen[message] then
         if (self.clientCount or 0) >= self.maxClient then return end
@@ -382,6 +421,10 @@ frame:SetScript("OnEvent", function(_, event, addon, action)
                 print("AuroUI: the game blocked an action by " .. addon .. " (" .. action
                     .. "). Reload if that feature stops working.")
             end
+        elseif Log.ready and type(addon) == "string" and type(action) == "string"
+            and not engine.IsSecret(addon) and not engine.IsSecret(action) then
+            Log:Other(addon, event == "ADDON_ACTION_BLOCKED" and "taint.blocked" or "taint.forbidden",
+                action .. " was blocked " .. (InCombatLockdown() and "in combat" or "out of combat") .. ".")
         end
     elseif event == "ADDON_LOADED" then
         if addon == addonName then

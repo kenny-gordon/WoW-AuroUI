@@ -31,6 +31,10 @@ come from this file.
     that never show, chat history that was not kept, a copy window with
     nothing to see, nameplates that were missed. Errors in Blizzard's own
     code that name no addon are kept in AuroUI's log too.
+  - When another addon fails, AuroUI's log keeps one short line that names
+    it: `/auro logs others`, or the **Others** button in the log window.
+    The log also reaches further back: a login takes a few lines, not
+    thirty.
 - **Navigation**
   - The arrow points to your corpse after you release.
   - Ctrl+right-click on the world map adds a waypoint.

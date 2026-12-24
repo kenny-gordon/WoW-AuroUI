@@ -4,7 +4,8 @@ local _, engine = ...
 local UI, Skin = engine.UI, engine.Skin
 local window
 
-local FILTERS = { { label = "All" }, { label = "Errors", value = "error" }, { label = "Warnings", value = "warn" } }
+local FILTERS = { { label = "All" }, { label = "Errors", value = "error" }, { label = "Warnings", value = "warn" },
+    { label = "Others", value = "Other" } }
 
 local function create()
     local frame = CreateFrame("Frame", "AuroEngineLogWindow", UIParent)
@@ -26,8 +27,8 @@ local function create()
     frame.close:SetPoint("TOPRIGHT", -4, -4)
     frame.buttons = {}
     for i, filter in ipairs(FILTERS) do
-        local button = UI.Button(frame, filter.label, 90, 24, function() engine:ShowLogs(filter.value) end)
-        button:SetPoint("TOPLEFT", 16 + (i - 1) * 96, -44)
+        local button = UI.Button(frame, filter.label, 84, 24, function() engine:ShowLogs(filter.value) end)
+        button:SetPoint("TOPLEFT", 16 + (i - 1) * 88, -44)
         button.filter = filter.value
         -- The active filter keeps an accent border.
         function button:Refresh()
@@ -61,7 +62,7 @@ local function create()
     return frame
 end
 
--- filter: nil (everything), "error", "warn", or a module name.
+-- filter: nil (everything), "error", "warn", "Other" (other addons), or a module name.
 function engine:ShowLogs(filter)
     window = window or create()
     window.filter = filter

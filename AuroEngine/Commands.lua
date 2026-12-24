@@ -120,7 +120,7 @@ local function run(message)
         say("/auro minimap shows or hides the minimap button; /auro controls shows every AuroUI control.")
         say("/auro cpu [reset] reports memory and CPU per addon; /auro probe reports what this client supports.")
         say("/auro blizzard lists the Blizzard frames AuroUI can hide; hide|restore <group|all> tests them.")
-        say("/auro logs [errors|warnings|module] shows diagnostics; /auro report builds a bug report;"
+        say("/auro logs [errors|warnings|others|module] shows diagnostics; /auro report builds a bug report;"
             .. " /auro debug turns detailed logging on or off.")
         say("/auro bug <what is wrong> notes a problem with a screenshot, for a developer to read later.")
         say("/auro report code makes a code with self-checks and errors to paste to a developer;"
@@ -195,10 +195,10 @@ local function run(message)
             engine.modules[name]:SetEnabled(command == "enable")
         end
     elseif command == "logs" then
-        local filters = { errors = "error", error = "error", warnings = "warn", warn = "warn" }
+        local filters = { errors = "error", error = "error", warnings = "warn", warn = "warn", others = "Other" }
         local filter = filters[rest:lower()] or findModule(rest)
         if rest ~= "" and not filter then
-            say("use /auro logs, /auro logs errors, /auro logs warnings or /auro logs <module>.")
+            say("use /auro logs, /auro logs errors, /auro logs warnings, /auro logs others or /auro logs <module>.")
         else
             engine:ShowLogs(filter)
         end
