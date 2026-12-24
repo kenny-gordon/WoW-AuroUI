@@ -6,9 +6,9 @@ goes out. It is rewritten for each release. For everything else, use
 [TestSession.md](TestSession.md), [InGameChecks.md](InGameChecks.md) and
 [MoreChecks.md](MoreChecks.md).
 
-Part 1 is solo, about 95 minutes. Part 2 needs one friend in a party,
-about 35 minutes. Steps 1 to 3 matter most: they cover what is on by default
-and the fixes. You can stop after any step and go on later.
+Part 1 is solo, about 115 minutes. Part 2 needs one friend in a party,
+about 35 minutes. Steps 1 to 4 matter most: step 1 is what no self-check
+can see, and the rest cover what is on by default and the fixes. You can stop after any step and go on later.
 
 ## How to run it
 
@@ -23,7 +23,7 @@ and the fixes. You can stop after any step and go on later.
   there (same section names), otherwise MoreChecks.md. Tick a line only
   when you saw all of it work, with the client build after the tick.
 - If something fails, type `/auro bug` and what you saw, such as
-  `/auro bug step 2, trade lines are missing`, and carry on. It saves your
+  `/auro bug step 3, trade lines are missing`, and carry on. It saves your
   words with a screenshot, and the report code includes them.
 
 You don't need to run `/auro report` after each step. AuroUI checks itself
@@ -41,7 +41,38 @@ your eyes, and BugSack still matters.
 
 ## Part 1: Solo
 
-### Step 1. The new look (15 minutes)
+### Step 1. Only your eyes can confirm these (20 minutes)
+
+AuroUI's own checks pass on these, but only you can see whether they look
+right. Take a screenshot of anything that doesn't.
+
+- Default layout: the two right-hand bars end level with the bottom of the
+  main bars. The chat panel, the player and target frames and the top bar
+  row share one top line.
+- With damaged gear, the small armored figure sits above the right-hand
+  bars, not over them, also after a fight and after a loading screen.
+- With more than 14 buffs, the third row stops just above the debuffs, and
+  the 30 pixel icons are large enough to read. With more than 21, the
+  debuffs step down a row, and go back up later.
+- Queue in the group finder: the green eye is icon-sized in the minimap's
+  bottom left corner and covers no buffs. Its menu opens.
+- Stand in a quest area: the ring on the minimap is square and no round ring
+  shows.
+- In a group, when a need or greed window comes up: it shows between the
+  target frame and the right-hand bars, and its buttons work.
+- On a mount or vehicle with seats: the picture of the seats is clear of the
+  right-hand bars. Skip this if you have none.
+- Click the minimap's calendar icon, close the calendar, then fight: every
+  action button works. A middle click on the map only says where the
+  calendar is.
+- `/auro logs others`: each line starts with another addon's name. None is
+  fine too. `/auro logs` shows one line per login for the modules, not
+  thirty.
+- Tick in: M7 (right-hand bars, armor damage, loot rolls, vehicle seats),
+  M5d (third row), M9 (group finder, quest area ring, calendar), M2b (other
+  addons in the log).
+
+### Step 2. The new look (15 minutes)
 
 - `/auro` opens on the Overview with the AuroUI wordmark. The minimap
   button is the gold bull.
@@ -59,7 +90,7 @@ your eyes, and BugSack still matters.
 - Tick in: M3b (Aurochs theme), M9 (header strip, position, mouseover),
   M10 (who controls the progress bars).
 
-### Step 2. Chat (10 minutes)
+### Step 3. Chat (10 minutes)
 
 - Trade and General lines read `[2. T]` and `[1. G]`.
 - Lines from other players keep arriving in every channel you have joined,
@@ -75,7 +106,7 @@ your eyes, and BugSack still matters.
 - Tick in: M11 (channel names, Alt-click, copy button, history) and the check
   for **Keep what you typed**.
 
-### Step 3. Bars and auras in combat (10 minutes)
+### Step 4. Bars and auras in combat (10 minutes)
 
 - `/reload`. From the Info Panel's Menu readout, open and close Character,
   Professions and Spellbook, and open the character window from Durability.
@@ -85,15 +116,15 @@ your eyes, and BugSack still matters.
   back. If you have forms, stances or stealth, change those in combat too.
 - Put a damage over time on the dummy and let it run down: near the end its
   icon under the target frame gets a thin accent edge.
-- Cast your heals and damage over time, then `/auro probe`, and keep the
-  text. If you are in a dungeon later, do the same there in combat. Send
-  both with your results: they decide how your own heals can be shown.
+- With a character that has a heal over time, in a dungeon fight: cast it on
+  yourself and on a party member. A lighter strip on the right frame shows
+  what it will still heal, and shrinks with each tick.
 - On a hunter with a pet out: the pet frame shows its happiness icon.
 - Tick in: M7 (bar 1 paging), M10 (windows from the panel, then a fight),
-  M5b (pet happiness). The refresh highlight
-  is ticked in step 11.
+  M5b (pet happiness), M5d (heals over time). The
+  refresh highlight is ticked in step 12.
 
-### Step 4. Navigation (15 minutes)
+### Step 5. Navigation (15 minutes)
 
 - `/way 50 50 Test`: the arrow shows and turns as you turn.
 - Ctrl+right-click on the world map: a waypoint where you clicked.
@@ -103,10 +134,11 @@ your eyes, and BugSack still matters.
 - Die and release: the arrow points to "Your corpse", and goes once you
   are alive.
 - With a broker bar (Titan Panel or ChocolateBar): the TomTom_Coords and
-  TomTom_CrazyArrow feeds show.
+  TomTom_CrazyArrow feeds show. A click on the coordinates opens the
+  settings, not the world map.
 - Tick in: M19 (map click, corpse, quests, broker bar).
 
-### Step 5. Bags and bank (10 minutes)
+### Step 6. Bags and bank (10 minutes)
 
 - Click **View** and choose By kind: items sit under headings. Right-click a
   bag on the bag bar, choose Consumables and sort: they move into that bag.
@@ -119,7 +151,7 @@ your eyes, and BugSack still matters.
   who has never used the bank, who also gets the free first tab.
 - Tick in: M12 (groups, bag roles, upgrades and other characters; opening the bank).
 
-### Step 6. Nameplates and menus (10 minutes)
+### Step 7. Nameplates and menus (10 minutes)
 
 - Target a mob, `/auro plates unit color red` and `/auro plates unit size
   1.3`: every copy of that mob turns red and grows.
@@ -134,7 +166,7 @@ your eyes, and BugSack still matters.
 - Tick in: M13 (chosen mobs, friendly plates, on screen), M10 (Menu),
   M14 (recap), M (Legacy and Housing icons).
 
-### Step 7. Fishing (10 minutes)
+### Step 8. Fishing (10 minutes)
 
 - Wear your fishing gear, `/auro fishing gear save`. Change back, then
   `/auro fishing gear`: the fishing gear goes on. Again: your own gear
@@ -144,7 +176,7 @@ your eyes, and BugSack still matters.
 - Catch a few fish, then `/auro fishing log`.
 - Tick in: M17 (gear, sound, catch log).
 
-### Step 8. Alts and Guild (15 minutes)
+### Step 9. Alts and Guild (15 minutes)
 
 - On a character with a transmute or Mooncloth on cooldown, open the
   profession, then `/auro alts cooldowns`: it is listed.
@@ -161,26 +193,27 @@ your eyes, and BugSack still matters.
 - Tick in: M15 (cooldowns and tooltip options, another computer), M16
   (contents, export and warnings).
 
-### Step 9. Send the results (2 minutes)
+### Step 10. Send the results (2 minutes)
 
-- `/auro report code`: copy the code and send it with your notes, the probe
-  text and anything BugSack caught.
+- `/auro report code`: copy the code and send it with your notes and anything
+  BugSack caught.
 
 ## Part 2: With a friend
 
 Your friend needs this same build. Run `/auro report clear` first.
 
-### Step 10. Raid tools (10 minutes)
+### Step 11. Raid tools (10 minutes)
 
 - Join a party and open the Raid tab: the drawer sits beside the party
   frames, not over them. Escape closes it, and so does six seconds with
   the mouse away.
-- Set **Drawer layout** to Strip, then turn off its parts one at a time:
+- Set **Drawer layout** to Strip: two rows beside the party frames, with
+  nothing cut off. Then turn off its parts one at a time:
   each one goes. Set it back to Block.
 - As leader, Ready starts a ready check and closes the drawer.
 - Tick in: M5f (drawer beside the frames, strip).
 
-### Step 11. Raid cells (5 minutes)
+### Step 12. Raid cells (5 minutes)
 
 - Play a priest or druid for this one. As leader, press To raid in the
   raid tools, then cast Fortitude or Mark of the Wild and a heal over time
@@ -190,14 +223,14 @@ Your friend needs this same build. Run `/auro report clear` first.
   too. Turn it back on, then press To party.
 - Tick in: M5d (raid cell buffs, refresh highlight).
 
-### Step 12. Sharing waypoints (10 minutes)
+### Step 13. Sharing waypoints (10 minutes)
 
 - Right-click the arrow, Send to party: your friend gets the waypoint.
 - If your friend runs TomTom, have them send you one back. With **Accept
   shared waypoints** off, nothing arrives.
 - Tick in: M19 (sharing).
 
-### Step 13. Navigate to your friend (10 minutes)
+### Step 14. Navigate to your friend (10 minutes)
 
 - Outdoors, right-click your friend's party frame and pick **Navigate
   to**: the arrow points at them and follows as they move. The menu then
@@ -210,7 +243,7 @@ Your friend needs this same build. Run `/auro report clear` first.
   "(last seen here)". They leave the group: it stops and says so.
 - Tick in: M19 (navigate to a group member).
 
-### Step 14. Send the results (2 minutes)
+### Step 15. Send the results (2 minutes)
 
 - `/auro report code` again, while you are still in the party.
 
