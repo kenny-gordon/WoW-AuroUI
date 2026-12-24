@@ -81,7 +81,7 @@ env.C_Map = {
     GetBestMapForUnit = function() return state.mapID end,
     GetPlayerMapPosition = function() return { GetXY = function() return 0.4531, 0.6208 end } end,
 }
-env.ToggleCalendar = function() state.calendar = state.calendar + 1 end
+env.ToggleCalendar = function() error("AuroMaps called ToggleCalendar itself") end
 env.ToggleWorldMap = function() error("AuroMaps called ToggleWorldMap itself") end
 env.MenuUtil = { CreateContextMenu = function(owner, generator)
     local root = {}
@@ -590,7 +590,8 @@ client.fire(Minimap, "OnMouseUp", "RightButton")
 assert(#state.menus == 1 and state.menus[1].root.tracking, "right click: Blizzard's tracking menu")
 assert(state.menus[1].root.dropdown == trackingButton, "built by the tracking button's own generator")
 client.fire(Minimap, "OnMouseUp", "MiddleButton")
-assert(state.calendar == 1, "middle click: the calendar")
+assert(state.calendar == 0 and state.output[#state.output]:find("calendar icon", 1, true),
+    "middle click: only says where the calendar is")
 state.combat = true
 client.fire(Minimap, "OnMouseUp", "RightButton")
 state.combat = false
@@ -598,7 +599,7 @@ assert(#state.menus == 1, "no menus in combat")
 client.fire(maps.shortcuts.tracking, "OnClick", "LeftButton")
 assert(#state.menus == 2 and state.menus[2].owner == maps.shortcuts.tracking, "the tracking icon")
 secureClick(maps.shortcuts.calendar)
-assert(state.calendar == 2, "the calendar icon")
+assert(state.calendar == 1, "the calendar icon")
 set("flatTracking", false)
 assert(not faded(tracking) and maps.shortcuts.tracking.hidden, "Blizzard's tracking button back")
 set("flatTracking", true)

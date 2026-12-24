@@ -1085,6 +1085,15 @@ TomTom:ClearAllWaypoints()
 tick()
 assert(arrowFeed.text == "" and arrowFeed.icon:find("Dot", 1, true), "cleared")
 
+-- A click opens the settings, never Blizzard's world map.
+local opened, openOptions, mapCalls = 0, engine.ToggleOptions, 0
+engine.ToggleOptions = function() opened = opened + 1 end
+env.ToggleWorldMap = function() mapCalls = mapCalls + 1 end
+coordsFeed.OnClick(nil, "LeftButton")
+coordsFeed.OnClick(nil, "RightButton")
+assert(opened == 2 and mapCalls == 0, "the coordinates feed opens the settings")
+engine.ToggleOptions, env.ToggleWorldMap = openOptions, nil
+
 -- Turning it off ------------------------------------------------------------------------------------
 
 env.SlashCmdList.AUROENGINE("nav disable")

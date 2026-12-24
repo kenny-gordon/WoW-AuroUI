@@ -517,6 +517,15 @@ for _, addon in ipairs(ADDONS) do
         for text in (source .. "\n"):gmatch("([^\n]*)\n") do
             number = number + 1
             local code = text:gsub("%-%-.*$", "")
+            -- Opening Blizzard's windows from addon code taints them until the
+            -- next reload, and the bars break in the next fight.
+            local plain = code:gsub('"[^"]*"', '""')
+            local opener = plain:match("%f[%w_.:]Toggle%u[%w_]*") or plain:match("%f[%w_]ShowUIPanel%f[^%w_]")
+                or plain:match("%f[%w_]OpenAllBags%f[^%w_]") or plain:match("[%.:]Click%s*%(")
+            if opener and opener ~= "ToggleDropDownMenu" and not path:find("/Libs/", 1, true) then
+                problems[#problems + 1] = path .. ":" .. number .. " opens a Blizzard window with " .. opener
+                    .. "; use AuroEngine.Opener"
+            end
             -- Notes in comments or code need an issue number.
             for marker in text:gmatch("%f[%w](%u%u%u+)%f[^%w]") do
                 if (marker == "TODO" or marker == "FIXME" or marker == "XXX") and not text:find("#%d+") then

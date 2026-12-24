@@ -200,8 +200,8 @@ local settings = {
       description = "Blizzard's tracking button becomes a flat icon on the left of the header strip." }),
     setting({ type = "toggle", key = "flatCalendar", label = "Flat calendar icon",
       description = "Blizzard's calendar button becomes a flat icon on the left of the header strip." }),
-    setting({ type = "toggle", key = "clickActions", label = "Right and middle click menus",
-      description = "Clicks on the map open the tracking menu or the calendar. Ignored in combat. Any click still "
+    setting({ type = "toggle", key = "clickActions", label = "Right click for tracking",
+      description = "Right-click the map to open the tracking menu. Ignored in combat. Any click still "
           .. "pings." }),
     setting({ type = "toggle", key = "flatMail", label = "Mail icon in the corner",
       description = "Blizzard's new-mail indicator becomes a flat icon in the map's corner." }),
