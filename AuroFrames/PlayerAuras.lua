@@ -88,6 +88,7 @@ local function build(box)
         holder:Hide()
         return nil
     end
+    Auras:KeepFresh(container)
     holders[box.key] = holder
     return holder
 end

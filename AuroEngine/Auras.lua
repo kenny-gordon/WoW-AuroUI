@@ -58,6 +58,36 @@ function Auras:CreateContainer(owner, parent, name)
     return nil
 end
 
+-- Clearing leftover icons. On Forever a container can keep an aura that has
+-- ended: each time a druid changes form, Leader of the Pack ends and starts
+-- again, and the old icon stays beside the new one until a reload. Reading
+-- every aura again drops the leftovers. The containers given to KeepFresh do
+-- so shortly after your druid changes form, twice because the aura can follow
+-- the form a moment later, and for everyone when a fight ends.
+local fresh = {}
+local SHIFT_DELAYS = { 0.3, 1.5 }
+
+function Auras:KeepFresh(container)
+    fresh[#fresh + 1] = container
+end
+
+function Auras:Refresh()
+    for _, container in ipairs(fresh) do
+        try("AuroEngine", "refresh", "leftover aura icons cannot be cleared", function() container:UpdateAllAuras() end)
+    end
+end
+
+local watcher = CreateFrame("Frame")
+Auras.watcher = watcher
+watcher:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
+watcher:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_ENABLED" then return Auras:Refresh() end
+    local _, class = UnitClass("player")
+    if class ~= "DRUID" then return end
+    for _, delay in ipairs(SHIFT_DELAYS) do C_Timer.After(delay, function() Auras:Refresh() end) end
+end)
+
 -- The sort choices players get, in the client's terms.
 Auras.sorts = {
     { value = "time", label = "Time left" },

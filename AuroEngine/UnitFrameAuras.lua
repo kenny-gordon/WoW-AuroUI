@@ -206,6 +206,7 @@ local function build(frame, spec)
         return false
     end
     container.auroGroups, container.auroSide = groups, spec.side
+    Auras:KeepFresh(container)
     return container
 end
 

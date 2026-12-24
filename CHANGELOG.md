@@ -184,6 +184,8 @@ come from this file.
 
 ### Fixed
 
+- Unit Frames: a druid's Leader of the Pack icon no longer piles up in the buff
+  box and on the unit frames when changing form.
 - Unit Frames: heals over time noted for a party or raid member no longer show
   on whoever takes their place in the group, and casts that fail are
   forgotten.

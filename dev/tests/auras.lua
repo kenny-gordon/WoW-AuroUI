@@ -73,6 +73,7 @@ local function newClient(options)
         if kind ~= "AuraContainer" then return frame end
         frame.groups, frame.enchants, frame.layouts = {}, {}, {}
         function frame:SetUnit(unit) self.auraUnit = unit end
+        function frame:UpdateAllAuras() self.refreshed = (self.refreshed or 0) + 1 end
         function frame:AddAuraGroup(key, filter, opts)
             if options.refuse then error("aura groups are not allowed") end
             if opts.candidateFilters and state.refuseFilters then error("candidateFilters: unknown option") end
@@ -249,6 +250,33 @@ assert(debuff.auro.edges[1].colorTexture[1] == 1, "white, for the client to tint
 -- A weapon enchant: purple border, cancellable.
 local weapon = spawn(buffBox, nil, 1)
 assert(near(weapon.auro.edges[1].colorTexture[1], 0.6) and weapon.cancel == "RightButtonUp" and not weapon.dispel)
+
+-- Leftover icons: every aura is read again after a druid changes form, in
+-- combat too, and when a fight ends. Other classes' stances read nothing.
+do
+    local watcher, timers, class = engine.Auras.watcher, {}, env.UnitClass
+    local after = env.C_Timer.After
+    env.C_Timer.After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end
+    local function fire(event) watcher.scripts.OnEvent(watcher, event) end
+    fire("UPDATE_SHAPESHIFT_FORM")
+    assert(#timers == 0 and not buffBox.refreshed, "a mage's stance changes nothing")
+    env.UnitClass = function() return "Druid", "DRUID" end
+    state.combat = true
+    fire("UPDATE_SHAPESHIFT_FORM")
+    assert(#timers == 2 and not buffBox.refreshed)
+    for _, timer in ipairs(timers) do timer.fn() end
+    assert(buffBox.refreshed == 2 and debuffBox.refreshed == 2)
+    state.combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(buffBox.refreshed == 3)
+    -- A client that refuses raises no error.
+    local update = buffBox.UpdateAllAuras
+    buffBox.UpdateAllAuras = function() error("restricted") end
+    fire("PLAYER_REGEN_ENABLED")
+    assert(debuffBox.refreshed == 4 and #state.errors == 0, "one refusal does not stop the rest")
+    buffBox.UpdateAllAuras = update
+    env.UnitClass, env.C_Timer.After = class, after
+end
 
 -- Settings: icons per row, time text, sort, growth, size.
 set("playerAuras.perRow", 6)
