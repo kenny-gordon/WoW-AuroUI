@@ -33,6 +33,13 @@ local function resolve(target)
     return target
 end
 
+-- The layer above each one. The button goes a whole layer up, not just some
+-- levels: a click raises Blizzard's minimap over everything else in its layer
+-- without changing the level GetFrameLevel gives, and the button would lie
+-- under the icon it is there to cover.
+local ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
+    FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "TOOLTIP" }
+
 -- Over the region, in UIParent's coordinates.
 local function place(region)
     local left, bottom, width, height = region:GetRect()
@@ -41,8 +48,11 @@ local function place(region)
     button:ClearAllPoints()
     button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * scale, bottom * scale)
     button:SetSize(width * scale, height * scale)
-    button:SetFrameStrata(region:GetFrameStrata())
-    button:SetFrameLevel(region:GetFrameLevel() + 10)
+    local strata = region:GetFrameStrata()
+    local above = ABOVE[strata]
+    button:SetFrameStrata(above or strata)
+    -- Lowest in the layer above, so what stands there over the region stays on top.
+    button:SetFrameLevel(above and 1 or region:GetFrameLevel() + 10)
     return true
 end
 
@@ -126,8 +136,10 @@ function Opener:Follow()
     if self.region and not InCombatLockdown() and not place(self.region) then self:Disarm() end
 end
 
--- A click that reached the region itself: the button was not there.
+-- A click that reached the region itself: the button was not there, or under it.
 function Opener.Refuse(say)
-    if InCombatLockdown() then return say("open that window after combat, or use its key binding.") end
-    say("that window could not be opened from here. Use its key binding.")
+    if InCombatLockdown() then return say("that opens after combat.") end
+    engine.Log:Once("warn", "AuroEngine", "opener.missed", "A click missed the secure button ("
+        .. (Opener.region and "it was under the pointer's frame" or "it was not shown") .. ").")
+    say("that click did not get through. Move the pointer away and back, then click again.")
 end

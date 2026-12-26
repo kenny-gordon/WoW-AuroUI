@@ -198,7 +198,8 @@ come from this file.
   sometimes opened the world map or did nothing. That happened when the
   pointer crossed the zone text on its way to them. The zone text and
   calendar icon also work again right after a fight without moving the
-  pointer away first.
+  pointer away first, and no longer stop working ("that window could not be
+  opened from here") after a click on the map or the tracking icon.
 - Info Panel: opening a window from the panel (Menu, Durability, Guild and
   the others) no longer breaks the action bars in the next fight, with
   frozen cooldowns, errors and blocked buttons until a reload. The

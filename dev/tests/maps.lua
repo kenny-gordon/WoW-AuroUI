@@ -549,9 +549,12 @@ rawset(zone, "Click", function() assert(state.secure); state.worldMap = state.wo
 -- The secure button slides under the pointer and is clicked.
 local function secureClick(region)
     rawset(region, "GetRect", function() return 100, 200, 80, 20 end)
+    region.strata = "LOW" -- the minimap's layer in the game
     client.fire(region, "OnEnter")
     local opener = env.AuroEngineOpener
     assert(opener and not opener.hidden, "the secure button lies over it")
+    -- A layer up: a click raises the minimap over its own layer whatever the levels say.
+    assert(opener.strata == "MEDIUM", "the raised minimap would cover the secure button")
     client.fire(region, "OnLeave")
     state.secure = true
     opener:GetAttribute("*clickbutton1"):Click("LeftButton")
