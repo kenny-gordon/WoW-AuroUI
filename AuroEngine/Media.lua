@@ -250,15 +250,16 @@ local function shadowFor(object, owner, flags, adaptive)
     return size
 end
 
-local function applyBarText(object, owner)
+local function applyBarText(object, owner, opaque)
     local entry = barText[object]
     if not entry then return end
     local adaptive = Appearance:Get(owner, "contrast") == "adaptive" and not entry.preserve
     local r, g, b = entry.r, entry.g, entry.b
     if adaptive then r, g, b = Media:GetContrastColor(entry.br, entry.bg, entry.bb) end
-    -- Opaque: without an alpha, text the client had faded (full health shown
-    -- as "missing") could stay invisible after its format changes.
-    object:SetTextColor(r, g, b, 1)
+    -- A new color is opaque: without an alpha, text the client had faded (full
+    -- health shown as "missing") could stay invisible after its format
+    -- changes. A font or appearance change leaves the client's fade alone.
+    if opaque then object:SetTextColor(r, g, b, 1) else object:SetTextColor(r, g, b) end
     local _, _, flags = object:GetFont()
     local size = shadowFor(object, owner, flags or "", adaptive)
     local ink = adaptive and 1 - r or 0
@@ -339,7 +340,7 @@ function Media:SetBarTextColor(object, br, bg, bb, r, g, b, preserve)
     barText[object] = entry
     entry.br, entry.bg, entry.bb = br, bg, bb
     entry.r, entry.g, entry.b, entry.preserve = r or 1, g or 1, b or 1, preserve
-    applyBarText(object, Appearance:CustomOwner(object))
+    applyBarText(object, Appearance:CustomOwner(object), true)
 end
 
 -- The Bar text contrast choice in effect for a region ("off", "adaptive" or

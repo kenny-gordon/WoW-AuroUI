@@ -411,6 +411,10 @@ set("units.target.healthFormat", "currentMax")
 assert(target.valueText.textColor[4] == 1, "the numbers stayed invisible after the fade")
 set("units.target.healthFormat", "missing")
 assert(target.valueText.textColor[4] == 0)
+-- A font or appearance change must not make faded text opaque.
+engine.Media:Apply()
+assert(target.valueText.textColor[4] ~= 1, "restyling undid the client's fade")
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 state.curveFraction = 0.5
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.valueText.textColor[4] == 1)
