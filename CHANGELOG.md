@@ -123,6 +123,12 @@ come from this file.
   the action bars. The pet frame moves up with them. Above the target, the
   focus is now on the right, with the target of target and the focus target
   on the left, so no frame covers another's icons. Frames you moved yourself stay where you put them.
+- **Unit Frames**: party frames show the whole name on its own line, in
+  slightly smaller text, with the health numbers under it.
+- **Unit Frames**: the player, target, focus, pet, target of target, focus
+  target and party frames show current and maximum health by default, also at
+  full health. Raid, main tank and boss frames still show only what is
+  missing. Settings you changed yourself stay.
 - **Unit Frames**: room for a third row of your own buffs and of your
   debuffs. The icons are 30 (were 35), seven a row (were six), so three
   rows of buffs fit above the debuffs. Both top rows stay where they were.
@@ -184,6 +190,8 @@ come from this file.
 
 ### Fixed
 
+- Unit Frames: health numbers could stay invisible at full health after
+  switching **Health text** away from Missing.
 - Unit Frames: a druid's Leader of the Pack icon no longer piles up in the buff
   box and on the unit frames when changing form.
 - Unit Frames: heals over time noted for a party or raid member no longer show

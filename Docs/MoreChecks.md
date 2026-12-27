@@ -374,8 +374,8 @@ target frame with its auras; set a frame's type to **Both** to keep them.
 - [ ] The names use Blizzard's font with its soft shadow, not an outline.
   **Text style** switches to Inter with shadow, Inter outlined and Follow
   Appearance live.
-- [ ] Health text shows missing health (for example -1.2k) and nothing at
-  full health, in and out of combat. Try each **Health text** choice, and
+- [ ] Health text shows current and maximum health (for example
+  4708 / 4708), at full health too, in and out of combat. Try each **Health text** choice, and
   Custom with `[cur] / [max] ([perc]%)`, on a target in combat: numbers
   still show (restricted values), never an error.
 - [ ] Health color Dark and Green to red work on a mob you are fighting.
@@ -547,6 +547,12 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 - [ ] Join a party: AuroUI's party frames show at the top left, you first,
   in a column growing down; Blizzard's party frames are gone. Leave the
   party: they go (Show while solo is off).
+- [ ] Party members' names show in full on the top line ("Landcare
+  Australia"), with current and maximum health under them at the right, at
+  full health too. A very long name gets smaller text. Party pets, raid,
+  main tank and boss frames keep one line and show only missing health.
+- [ ] Set the party's **Health text** to Missing, then back to Current /
+  maximum while everyone is at full health: the numbers show at once.
 - [ ] Someone joins or leaves in combat: the frames update at once, with no
   error and no "blocked action" message.
 - [ ] Each frame shows everyone's buffs below it (up to 6) and debuffs

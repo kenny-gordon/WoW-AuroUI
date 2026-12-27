@@ -256,7 +256,9 @@ local function applyBarText(object, owner)
     local adaptive = Appearance:Get(owner, "contrast") == "adaptive" and not entry.preserve
     local r, g, b = entry.r, entry.g, entry.b
     if adaptive then r, g, b = Media:GetContrastColor(entry.br, entry.bg, entry.bb) end
-    object:SetTextColor(r, g, b)
+    -- Opaque: without an alpha, text the client had faded (full health shown
+    -- as "missing") could stay invisible after its format changes.
+    object:SetTextColor(r, g, b, 1)
     local _, _, flags = object:GetFont()
     local size = shadowFor(object, owner, flags or "", adaptive)
     local ink = adaptive and 1 - r or 0

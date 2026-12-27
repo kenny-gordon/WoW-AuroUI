@@ -61,7 +61,10 @@ for _, info in ipairs(everyFrame) do
     positions[info.unit] = copy(info.position)
     unitDefaults[info.unit] = {
         display = "auro", width = info.width, height = info.height, powerHeight = info.powerHeight,
-        textSize = info.textSize or 11, healthFormat = "missing", powerFormat = "none", numberStyle = "short",
+        -- Health numbers always on the solo frames (and the party, Groups.lua);
+        -- compact raid and boss cells show only what is missing.
+        textSize = info.textSize or 11, healthFormat = info.group and "missing" or "currentMax",
+        powerFormat = "none", numberStyle = "short",
         healthCustom = "[cur] / [max]", powerCustom = "[cur]", healthColor = "class",
         healthBackground = "auto", nameLength = 0, tooltip = "always",
         -- M5b details, the solo defaults: combat feedback and
@@ -91,7 +94,7 @@ for _, info in ipairs(everyFrame) do
         -- M5e: text fitted to the health bar, never below 10.
         fitText = true, minTextSize = 10,
         -- Name and health on two lines where the health bar has room: the
-        -- solo frames (group cells keep one line).
+        -- solo frames (raid cells keep one line; the party has its own below).
         twoLineText = not info.group,
     }
     -- M5e group cells: no portrait; role, ready check and
@@ -810,11 +813,11 @@ handle = engine:RegisterModule(addonName, {
         compact = { ["units.party.width"] = 120, ["units.party.height"] = 36, ["units.party.textSize"] = 10,
             ["units.party.auraSize"] = 14, ["units.raid.width"] = 72, ["units.raid.height"] = 36,
             ["units.raid.textSize"] = 10, ["units.raid.auraSize"] = 10 },
-        comfortable = { ["units.party.width"] = 140, ["units.party.height"] = 40, ["units.party.textSize"] = 12,
+        comfortable = { ["units.party.width"] = 140, ["units.party.height"] = 40, ["units.party.textSize"] = 11,
             ["units.party.auraSize"] = 16, ["units.raid.width"] = 104, ["units.raid.height"] = 40,
             ["units.raid.textSize"] = 12, ["units.raid.auraSize"] = 14 },
         summary = { compact = "party 120 x 36, raid 72 x 36, text 10",
-            comfortable = "party 140 x 40, raid 104 x 40, text 12" },
+            comfortable = "party 140 x 40, text 11, raid 104 x 40, text 12" },
     },
     about = "Replace Blizzard's player, target, focus, pet, party, raid and boss frames with AuroUI's. Each frame's type "
         .. "below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
