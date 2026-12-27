@@ -174,9 +174,22 @@ assert(db.highlightTarget and db.highlightAggro and db.highlightMouseover and db
 assert(db.tooltip == "notCombat" and not db.showPortrait and db.showRoleIcon and db.privateAuras == 2)
 assert(db.rangeAlpha == 45 and db.powerFilter == "all" and db.arrangement == nil)
 assert(header.cells[1].auro.cfg == db)
--- Step 6: the debuff type badge off, text fitted (not below 10); pets and
+-- Step 6: the debuff type badge off, text fitted (not below 8); pets and
 -- bosses have no badge.
-assert(db.dispelBadge == false and db.fitText == true and db.minTextSize == 10)
+assert(db.dispelBadge == false and db.fitText == true and db.minTextSize == 8)
+-- The name over the health numbers, on two lines of smaller text; the raid,
+-- main tanks and bosses keep one line and show only missing health, and so do
+-- party pets.
+assert(db.twoLineText and db.textSize == 11 and db.healthFormat == "currentMax")
+assert(header.cells[1].auro.twoLines and header.cells[1].auro.textSize == 11, "the party cell has room for two lines")
+for _, unit in ipairs({ "raid", "maintank", "boss" }) do
+    local other = frames.db.units[unit]
+    assert(not other.twoLineText and other.healthFormat == "missing" and other.minTextSize == 10, unit)
+end
+do
+    local pet = frames:PetConfig(frames.groups[1], db)
+    assert(pet.healthFormat == "missing" and pet.twoLineText == false)
+end
 assert(frames.db.units.boss.dispelBadge == nil and frames.db.units.player.dispelBadge == nil)
 assert(frames:PetConfig(frames.groups[1], db).dispelBadge == false)
 

@@ -149,8 +149,8 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   above the player. Above the target: focus on the right, target of target
   and focus target on the left, no frame or aura icon over another.
   Blizzard's frames are gone; no error appears.
-- [ ] Health text shows missing health (for example -1.2k) and nothing at
-  full health, in and out of combat. Try each **Health text** choice, and
+- [ ] Health text shows current and maximum health (for example
+  4708 / 4708), at full health too, in and out of combat. Try each **Health text** choice, and
   Custom with `[cur] / [max] ([perc]%)`, on a target in combat: numbers
   still show (restricted values), never an error.
 - [ ] Left-click targets, right-click opens the unit menu, in combat too.

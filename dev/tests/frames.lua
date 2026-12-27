@@ -368,9 +368,9 @@ assert(engine.Appearance:Set(nil, "theme", "flat") and not Theme:GetHorns(player
 assert(not border(player) and not border(target), "no borders in Flat")
 assert(not edged(player) and not edged(target), "no edges in Flat")
 
--- Health text formats. Missing is the default; full health shows nothing.
+-- Health text formats. "Missing" shows nothing at full health.
 assert(player.health.value == 40 and player.health.maximum == 100)
-assert(player.valueText.text == "-60" and player.nameText.text == "player")
+assert(player.valueText.text == "40 / 100" and player.nameText.text == "player", "health numbers by default")
 assert(player.power.value == 20 and player.power.maximum == 50)
 local function format(name, unit)
     set("units." .. (unit or "player") .. ".healthFormat", name)
@@ -399,12 +399,22 @@ state.health.player = nil
 
 -- Restricted health: bars take the value, text gets it as an argument, and
 -- the client fades restricted "missing" text at full health.
+set("units.target.healthFormat", "missing")
 state.health.target = secret
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.health.value == secret and target.valueText.text == "secret:-%d")
 state.curveFraction = 1
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.valueText.textColor[4] == 0, "full restricted health fades")
+-- Another format at full health: the numbers are opaque again.
+set("units.target.healthFormat", "currentMax")
+assert(target.valueText.textColor[4] == 1, "the numbers stayed invisible after the fade")
+set("units.target.healthFormat", "missing")
+assert(target.valueText.textColor[4] == 0)
+-- A font or appearance change must not make faded text opaque.
+engine.Media:Apply()
+assert(target.valueText.textColor[4] ~= 1, "restyling undid the client's fade")
+target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 state.curveFraction = 0.5
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
 assert(target.valueText.textColor[4] == 1)
@@ -442,7 +452,7 @@ target.scripts.OnEvent(target, "UNIT_NAME_UPDATE", "target")
 assert(format("currentMax", "target") == "secret:%d / %d")
 assert(format("custom", "target") == "secret:%d / %d")
 state.health.target = nil
-assert(format("missing", "target") == "-60" and target.valueText.textColor[4] == nil,
+assert(format("missing", "target") == "-60" and target.valueText.textColor[4] == 1,
     "readable again: the bar text color is back")
 target.valueText.failFormat = true
 target.scripts.OnEvent(target, "UNIT_HEALTH", "target")
@@ -1316,7 +1326,7 @@ assert(player.prediction.absorbs.value == 15 and player.prediction.healAbsorbs.v
 assert(engine:CreateProfile("Second"))
 assert(not engine:IsModuleEnabled("AuroFrames") and env.PlayerFrame:GetParent() == env.UIParent)
 env.SlashCmdList.AUROENGINE("frames enable")
-assert(player.width == 260 and point(player)[4] == -280 and target.valueText.text == "-60")
+assert(player.width == 260 and point(player)[4] == -280 and target.valueText.text == "40 / 100")
 assert(engine:SetProfile("Default"))
 assert(player.width == 220 and point(player)[4] == -300)
 state.combat = true

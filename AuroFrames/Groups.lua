@@ -62,14 +62,16 @@ frames.auraPlacements = {
 frames.groups = {
     { unit = "party", name = "Party", label = "Party", kind = "party", capability = "partyFrames", cleaner = "party",
       count = 5, pets = true,
-      width = 140, height = 40, powerHeight = 4, textSize = 12, marker = "RIGHT", portrait = "LEFT",
+      width = 140, height = 40, powerHeight = 4, textSize = 11, marker = "RIGHT", portrait = "LEFT",
       -- The raid grid takes over in a raid.
       visibility = "[group:raid] hide; show",
       position = { point = "TOPLEFT", relPoint = "LEFT", x = 4, y = 269 },
       -- Everyone's buffs (6 at 16) and debuffs below, as Blizzard's party.
       cell = { growth = "down", sort = "index", showPlayer = true, showSolo = false, powerFilter = "all",
           buffCount = 6, debuffCount = 3, auraSize = 16, auraPlacement = "below", onlyMyBuffs = false,
-          showPets = false },
+          showPets = false,
+          -- The name on its own line above the health numbers, and smaller before it is cut.
+          twoLineText = true, minTextSize = 8, healthFormat = "currentMax" },
       choices = { growth = frames.groupGrowths, sort = frames.groupSorts } },
     { unit = "raid", name = "Raid", label = "Raid", kind = "raid", capability = "raidFrames", cleaner = "raid",
       count = 40, groups = 8, groupSize = 5, pets = true,
@@ -209,6 +211,9 @@ local function petConfig(info, cfg)
     pet.powerHeight, pet.textSize = 0, math.max(8, cfg.textSize - 2)
     pet.buffCount, pet.debuffCount, pet.auraPlacement, pet.privateAuras = 0, 2, "inside", 0
     for _, key in ipairs(PET_OFF) do pet[key] = false end
+    -- One line, too short for both numbers beside the name.
+    pet.twoLineText = false
+    if cfg.healthFormat == "currentMax" then pet.healthFormat = "missing" end
     return pet
 end
 frames.PetConfig = function(_, info, cfg) return petConfig(info, cfg) end
