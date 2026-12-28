@@ -62,13 +62,19 @@ right. Take a screenshot of anything that doesn't.
   target frame and the right-hand bars, and its buttons work.
 - On a mount or vehicle with seats: the picture of the seats is clear of the
   right-hand bars. Skip this if you have none.
-- Click the minimap's calendar icon, close the calendar, then fight: every
+- Click the map once, then the calendar icon and the zone name: the calendar
+  and the world map open. Close them, then fight: every
   action button works. A middle click on the map only says where the
   calendar is.
 - `/auro logs others`: each entry's message starts with another addon's
   name. No entries is fine too. `/auro logs` shows one line per login for the modules, not
   thirty.
+- The player, target and pet frames show current and maximum health, also at
+  full health.
+- On a druid with Leader of the Pack, change form a few times: its icon shows
+  once, in the buff box and on the frames.
 - Tick in: M7 (right-hand bars, armor damage, loot rolls, vehicle seats),
+  M5a (health text),
   M5d (third row), M9 (group finder, quest area ring, calendar), M2b (other
   addons in the log).
 
@@ -207,11 +213,13 @@ Your friend needs this same build. Run `/auro report clear` first.
 - Join a party and open the Raid tab: the drawer sits beside the party
   frames, not over them. Escape closes it, and so does six seconds with
   the mouse away.
+- Each party frame shows the whole name on its own line, with the health
+  numbers under it, also at full health.
 - Set **Drawer layout** to Strip: two rows beside the party frames, with
   nothing cut off. Then turn off its parts one at a time:
   each one goes. Set it back to Block.
 - As leader, Ready starts a ready check and closes the drawer.
-- Tick in: M5f (drawer beside the frames, strip).
+- Tick in: M5f (drawer beside the frames, strip), M5e (party names and health).
 
 ### Step 12. Raid cells (5 minutes)
 
