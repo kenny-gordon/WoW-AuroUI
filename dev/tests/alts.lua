@@ -525,6 +525,20 @@ assert(state.raidInfo == 2, "a boss kill asks for lockouts again")
 state.money = 1334567
 fire("PLAYER_MONEY")
 assert(char.gold == 1334567 and Data.GoldDelta(char, 7) == nil, "gold, no older reading yet")
+-- The client's amount settles after the event, or changes in a fight without one.
+state.money = 1334000
+fire("PLAYER_MONEY")
+state.money = 1334567
+runTimers()
+assert(char.gold == 1334567 and char.goldHistory[math.floor(state.now / 86400)] == 1334567,
+    "read again a moment after the event")
+state.money = 1334600
+fire("PLAYER_REGEN_ENABLED")
+runTimers()
+assert(char.gold == 1334600, "read again after a fight")
+state.money = 1334567
+fire("PLAYER_MONEY")
+runTimers()
 char.goldHistory[990] = 1000000
 assert(Data.GoldDelta(char, 7) == 334567, "the change since a week ago")
 state.money = 0

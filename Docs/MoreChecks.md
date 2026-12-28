@@ -108,7 +108,7 @@ AuroFrames and AuroBars now use the engine's on/off switch. Their old
   AuroEngine v...", version answers on (or the notice turned off) with the
   message types, and "Readability presets: every size of 5 module(s) is a
   valid setting."
-- [ ] `/auro report code` opens a small window with a code in a one-line box, starting
+- [x] (build 71619) `/auro report code` opens a small window with a code in a one-line box, starting
   `!AURORPT1!`. Pasted to a developer, it decodes
   (`lua dev/tools/report.lua`) with your client build, every module and a
   list of self-checks, and no character or profile name.
@@ -549,7 +549,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
   party: they go (Show while solo is off).
 - [ ] Party members' names show in full on the top line ("Landcare
   Australia"), with current and maximum health under them at the right, at
-  full health too. A very long name gets smaller text. Party pets, raid,
+  full health too (seen on build 71619). A very long name gets smaller text. Party pets, raid,
   main tank and boss frames keep one line and show only missing health.
 - [ ] Set the party's **Health text** to Missing, then back to Current /
   maximum while everyone is at full health: the numbers show at once.
@@ -941,6 +941,7 @@ off: turn it on from its page under Interface, or `/auro maps enable`.
   name, slide straight onto each icon (tracking, calendar, addon menu,
   drawer) and click. Each opens its own window, never the world map. Then
   click the map itself and try the calendar icon and the zone name again.
+  (Seen on build 71619: the calendar icon after a click on the map.)
 - [ ] Header strip position Below the map: the strip and everything on it
   move under the map; the map's top stays where it was. Coordinates (on
   by default, and turned on once for existing settings) show as a second

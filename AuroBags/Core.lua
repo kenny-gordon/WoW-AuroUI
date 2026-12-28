@@ -516,6 +516,7 @@ handle = engine:RegisterModule(addonName, {
                 return 380, 300
             end,
             isActive = function() return bags.active == true end,
+            isOpen = function() return bags.window ~= nil and bags.window:IsShown() end,
             apply = function() bags:PlaceWindow() end,
         })
     end,

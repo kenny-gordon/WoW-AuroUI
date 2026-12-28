@@ -227,8 +227,10 @@ local function rectOf(frame)
 end
 
 -- Where a movable frame's saved position puts it, in screen pixels, or nil.
+-- A window that is closed is not there to be covered.
 local function boxOf(spec)
     if spec.isActive and not call(spec.isActive) then return end
+    if spec.isOpen and not call(spec.isOpen) then return end
     local width, height = call(spec.size)
     width, height = engine.SafeNumber(width, 0), engine.SafeNumber(height, 0)
     if width <= 0 or height <= 0 then return end

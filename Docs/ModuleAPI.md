@@ -310,6 +310,7 @@ AuroEngine.Layout:Register("MyModule", "key", {
     get = function() return db.positions.key end, -- the module's saved { x, y } table
     size = function() return width, height end,   -- mover size
     isActive = function() return db.enabled end,  -- optional: show a mover only when true
+    isOpen = function() return window:IsShown() end, -- optional: for a window that opens and closes
     apply = function() MyModule:Reposition() end, -- run through WhenSafe after a drop or reset
 })
 ```

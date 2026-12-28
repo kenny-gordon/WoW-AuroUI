@@ -6,7 +6,12 @@ GitHub come from this file.
 
 ## 0.3.0 (unreleased)
 
-Nothing yet.
+### Fixed
+
+- Alts: this character's recorded gold could stay behind for a while in a
+  dungeon group. It is read again a moment after each change and after a fight.
+- Self-checks: a loot roll no longer counts as covering the bags or the meter
+  while their window is closed.
 
 ## 0.2.0 (2026-12-29)
 

@@ -77,7 +77,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   AuroEngine v...", version answers on (or the notice turned off) with the
   message types, and "Readability presets: every size of 5 module(s) is a
   valid setting."
-- [ ] `/auro report code` opens a small window with a code in a one-line box, starting
+- [x] (build 71619) `/auro report code` opens a small window with a code in a one-line box, starting
   `!AURORPT1!`. Pasted to a developer, it decodes
   (`lua dev/tools/report.lua`) with your client build, every module and a
   list of self-checks, and no character or profile name.
@@ -183,7 +183,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   above the debuffs. With more than 21, the debuffs step down a row, and go
   back up as buffs run out. A druid with Leader of the Pack who changes
   between bear, cat and caster form a few times in a fight still has one
-  bull icon.
+  bull icon. (Seen on build 71619: the one bull icon.)
 - [ ] Right-click a buff out of combat: it is cancelled. Do it again in
   combat (a buff you can cancel, such as a mount aura or an Intellect buff):
   say whether it is cancelled and whether any error shows.
@@ -429,6 +429,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   name, slide straight onto each icon (tracking, calendar, addon menu,
   drawer) and click. Each opens its own window, never the world map. Then
   click the map itself and try the calendar icon and the zone name again.
+  (Seen on build 71619: the calendar icon after a click on the map.)
 - [ ] Header strip position Below the map: the strip and everything on it
   move under the map; the map's top stays where it was. Coordinates (on
   by default, and turned on once for existing settings) show as a second
