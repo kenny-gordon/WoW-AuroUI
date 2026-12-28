@@ -1,8 +1,9 @@
-# Release test: 0.2.0
+# Release test: 0.3.0
 
-This page covers only what is new since the last release (see
+This page covers what is new since the last release (see
 [CHANGELOG.md](../CHANGELOG.md)), so a release is checked in game before it
-goes out. It is rewritten for each release. For everything else, use
+goes out. 0.2.0 went out before its steps were played, so they stay here
+until they are. New steps join them as 0.3.0 takes shape. For everything else, use
 [TestSession.md](TestSession.md), [InGameChecks.md](InGameChecks.md) and
 [MoreChecks.md](MoreChecks.md).
 
@@ -255,10 +256,10 @@ Your friend needs this same build. Run `/auro report clear` first.
 
 - `/auro report code` again, while you are still in the party.
 
-## After the release
+## Version notice
 
-The newer-version notice only runs on release builds, so check it once
-0.2.0 is out: in a party with you on 0.2.0 and a friend still on 0.1.2,
+The newer-version notice only runs on release builds, so check it with the
+released zips: in a party with you on 0.2.0 and a friend still on 0.1.2,
 about 20 seconds after their login they get one line about the newer
 AuroUI. The dungeon finder case can only be seen once a release newer than
 0.2.0 exists. Tick in: G (version notice).

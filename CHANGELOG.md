@@ -4,6 +4,10 @@ What changed in each release, newest first. While the top section says
 "unreleased", it is still being built on `main`. The release zip's notes on
 GitHub come from this file.
 
+## 0.3.0 (unreleased)
+
+Nothing yet.
+
 ## 0.2.0 (2026-12-29)
 
 A new look, bags in groups, a navigation arrow for quests, corpses and
