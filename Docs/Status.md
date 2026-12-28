@@ -1,8 +1,7 @@
 # Status
 
-The latest release is **0.1.2**, an early baseline. The `main` branch is
-**0.2.0-dev**. [CHANGELOG.md](../CHANGELOG.md) lists what each release
-changed. AuroUI is built for **WoW: Forever** (client 1.60, interface
+The latest release is **0.2.0**, an early baseline.
+[CHANGELOG.md](../CHANGELOG.md) lists what each release changed. AuroUI is built for **WoW: Forever** (client 1.60, interface
 16001) and is not ready for everyday use.
 
 ## What this means
@@ -12,7 +11,9 @@ changed. AuroUI is built for **WoW: Forever** (client 1.60, interface
   client that copies Forever's combat lockdown and restricted values. They
   catch a lot, but a mock is not the game.
 - **Mostly unconfirmed in game.** Only AuroClick and AuroMaps are close
-  to confirmed. Everything else has had at most a spot check. Expect bugs.
+  to confirmed. 0.2.0 builds were played for a week, dungeons included, and
+  AuroUI's log shows no errors of its own after 22 December. A log can't see
+  how things look, so most checks are still open. Expect bugs.
 - **Forever only.** AuroUI assumes Forever's restricted values, secure
   templates and two talent groups. It is not built or tested for Retail,
   Classic Era or other clients.

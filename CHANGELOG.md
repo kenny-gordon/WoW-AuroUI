@@ -1,10 +1,15 @@
 # Changelog
 
-What changed in each release, newest first. The top section is the next
-release, still being built on `main`. The release zip's notes on GitHub
-come from this file.
+What changed in each release, newest first. While the top section says
+"unreleased", it is still being built on `main`. The release zip's notes on
+GitHub come from this file.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-29)
+
+A new look, bags in groups, a navigation arrow for quests, corpses and
+friends, and many fixes. AuroUI is still an early baseline: this build has
+been played for a week, dungeons included, but most of its in-game checks
+are not ticked yet. Type `/auro bug` and what you saw when something is wrong.
 
 ### New
 
@@ -176,7 +181,6 @@ come from this file.
   groups.
 - LibAuro 0.2.0-dev is embedded: smaller addon messages and a GROUP route.
   Peers need this version to read the smaller messages.
-
 - Nameplates: Blizzard's options on the page follow Forever's own: friendly
   players and friendly NPCs are separate, and so are stacking enemy and
   friendly plates.
@@ -252,8 +256,6 @@ come from this file.
   happy, content and unhappy icons.
 - Guild: hovering an item on the Contents tab no longer raises an error, and
   shows which tabs hold it.
-- Chat: Alt-click on a name never sent an invite. The game tells addons about
-  name clicks another way than AuroChat listened for.
 - Chat: your own repeated messages could be hidden from you if your character
   has a surname, and your name was only highlighted when written in full.
 - Chat: the highlight sound no longer plays for messages the repeat filter
@@ -279,9 +281,6 @@ come from this file.
 - Chat: **Keep chat history** never saved anything. The lines are now saved
   as you leave the world, before the game clears the settings' defaults at
   logout.
-- Chat: lines in General, Trade and other numbered channels, your own
-  included, were missing from the chat window while channel names were
-  shortened (the default). **Number only** now shows `[2. ]`.
 
 ## 0.1.2 (2026-12-20)
 
