@@ -39,7 +39,7 @@ live Forever client, with the client build from `/auro probe` beside it.
 
 | Module | Checks confirmed in game | State |
 | --- | --- | --- |
-| AuroEngine and suite-wide | 12 of 30 | Core, unconfirmed |
+| AuroEngine and suite-wide | 13 of 30 | Core, unconfirmed |
 | AuroFrames | 3 of 25 | Core, unconfirmed |
 | AuroBars | 2 of 13 | Core, unconfirmed |
 | AuroTips | 3 of 8 | Core, unconfirmed |

@@ -199,6 +199,21 @@ local function stamp(char)
     char.gold, char.lastSeen = Data.Gold() or char.gold, time()
 end
 
+-- Gold is read once more a moment after a change and after a fight. In a dungeon
+-- group the record was once out of date for over a minute; why isn't known, so
+-- this covers a late amount and a missed event.
+local function recordGold(char)
+    stamp(char)
+    Data.RecordGold(char)
+    changed()
+end
+local function scheduleGold()
+    handle:Debounce("gold", function()
+        local char = alts.active and current()
+        if char and Data.Gold() ~= char.gold then recordGold(char) end
+    end, 1)
+end
+
 local handlers = {
     PLAYER_ENTERING_WORLD = scheduleCollection,
     PLAYER_LEVEL_UP = scheduleCollection,
@@ -211,10 +226,10 @@ local handlers = {
         changed()
     end),
     PLAYER_MONEY = withChar(function(char)
-        stamp(char)
-        Data.RecordGold(char)
-        changed()
+        recordGold(char)
+        scheduleGold()
     end),
+    PLAYER_REGEN_ENABLED = withChar(scheduleGold),
     BAG_UPDATE_DELAYED = withChar(function(char)
         Data.CollectBags(char)
         if alts.bankOpen then Data.CollectBank(char) end

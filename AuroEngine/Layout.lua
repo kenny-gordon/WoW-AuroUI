@@ -243,7 +243,8 @@ end
 -- spec: label, get() -> the saved position table (see the top of this file),
 -- default (a position, or positions by layout; see validDefault), size() ->
 -- width, height, apply() to reposition the module's frame, optional isActive()
--- -> whether a mover is shown.
+-- -> whether a mover is shown, optional isOpen() -> whether a window that
+-- opens and closes is on screen (the overlap self-check skips closed ones).
 function Layout:Register(owner, key, spec)
     assert(type(owner) == "string" and owner ~= "", "AuroEngine: a layout owner is required.")
     assert(type(key) == "string" and key:match("^[%w_]+$"), "AuroEngine: layout keys must be identifiers.")
@@ -255,6 +256,8 @@ function Layout:Register(owner, key, spec)
         "AuroEngine: layout entries require get, size and apply functions.")
     assert(spec.isActive == nil or type(spec.isActive) == "function",
         "AuroEngine: layout isActive must be a function.")
+    assert(spec.isOpen == nil or type(spec.isOpen) == "function",
+        "AuroEngine: layout isOpen must be a function.")
     assert(validDefault(spec.default),
         "AuroEngine: layout entries require a default position, or positions by layout with Aurochs.")
     local entry = { owner = owner, key = key, id = id, spec = spec }

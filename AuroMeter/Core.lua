@@ -490,6 +490,7 @@ handle = engine:RegisterModule(addonName, {
             get = function() return db.position end,
             size = function() return db.width, meter.WindowHeight(db) end,
             isActive = function() return meter.active == true end,
+            isOpen = function() return meter.frame ~= nil and meter.frame:IsShown() end,
             apply = function() meter:PlaceWindow() end,
         })
         engine.Layout:Register(addonName, "second", {
@@ -498,6 +499,7 @@ handle = engine:RegisterModule(addonName, {
             get = function() return db.secondPosition end,
             size = function() return db.width, meter.WindowHeight(db) end,
             isActive = function() return meter.active == true and db.second == true end,
+            isOpen = function() return meter.second.frame ~= nil and meter.second.frame:IsShown() end,
             apply = function() meter.second:PlaceWindow() end,
         })
     end,

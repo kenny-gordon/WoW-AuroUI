@@ -342,6 +342,17 @@ if mode == "both" then
         GetRect = function() return rect[1], rect[2], rect[3], rect[4] end }
     Checks:Overlaps()
     assert(store["AuroEngine:overlap:GroupLootFrame3"].w == 1)
+    -- A window that is closed is not covered. Off to the side, where nothing else of AuroUI's is.
+    local spec, open = engine.Layout:GetEntry(owner .. ":overlapTest").spec, true
+    spec.isOpen = function() return open end
+    box.x, rect[1] = 5000, width / 2 + 4980
+    Checks:Overlaps()
+    local loot = store["AuroEngine:overlap:GroupLootFrame3"]
+    assert(loot.w == 2 and loot.d == "A loot roll covers Test box.", loot.d)
+    open = false
+    Checks:Overlaps()
+    assert(loot.w == 2 and loot.p == 1, "a closed window was counted")
+    box.x = 0
     env.GroupLootFrame3 = nil
     -- The run leaves a snapshot in the saved log for dev/tools/report.lua --saved.
     local snapshot = env.AuroEngineLog.snapshot
