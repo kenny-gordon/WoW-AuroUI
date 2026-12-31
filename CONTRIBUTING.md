@@ -130,6 +130,11 @@ Note the client build (from `/auro probe`) next to the tick.
   publishes an archive that holds only the addon folders, with that
   changelog section as its notes. `lua dev/tools/release.lua check vX.Y.Z`
   runs the same checks locally.
+- The workflow then sends the same zip and notes to CurseForge, and adds the
+  line `CurseForge file: <number>` to the GitHub release notes. A release
+  with that line is never sent again. This needs the repository secret
+  `CF_API_TOKEN` and the variable `CF_PROJECT_ID`; without them it only
+  warns. The texts for the CurseForge page are in `dev/curseforge/page.md`.
 - After a release, start the next `-dev` version with a new
   `## X.Y.Z (unreleased)` section, and rewrite ReleaseTest.md as the new
   features land.
