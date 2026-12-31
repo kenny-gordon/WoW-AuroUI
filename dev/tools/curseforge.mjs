@@ -42,7 +42,7 @@ form.append('metadata', JSON.stringify({
     changelog,
     changelogType: 'markdown',
     gameVersions: ids,
-    releaseType: 'release',
+    releaseType: tag.startsWith('v0.') ? 'beta' : 'release', // 0.x is an early version
 }));
 form.append('file', new Blob([archive], { type: 'application/zip' }), basename(zip));
 const unsure = 'Check the files on the CurseForge project before running this again: it may have arrived.';

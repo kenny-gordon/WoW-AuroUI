@@ -4,7 +4,11 @@ What changed in each release, newest first. While the top section says
 "unreleased", it is still being built on `main`. The release zip's notes on
 GitHub come from this file.
 
-## 0.3.0 (unreleased)
+## 0.2.1 (2026-12-31)
+
+Two small fixes, and the first version on CurseForge. AuroUI is still an early
+baseline: most of its in-game checks were not tested step by step yet. Type
+`/auro bug` and what you saw when something is wrong.
 
 ### Fixed
 
