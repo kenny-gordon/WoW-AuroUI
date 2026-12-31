@@ -4,6 +4,16 @@ What changed in each release, newest first. While the top section says
 "unreleased", it is still being built on `main`. The release zip's notes on
 GitHub come from this file.
 
+## 0.3.0 (unreleased)
+
+### New
+
+- Bags: quest items you have no more use for get a green check mark, and their
+  tooltip says why. AuroBags knows this for items that start a quest you have
+  finished and, with Questie installed, also for items you were given or
+  collected for one. Search `finished` to find them. It is only a hint:
+  nothing is sold or deleted for it. Two switches under Bags, Item cues.
+
 ## 0.2.1 (2026-12-31)
 
 Two small fixes, and the first version on CurseForge. AuroUI is still an early

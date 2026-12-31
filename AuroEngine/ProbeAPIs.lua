@@ -14,7 +14,8 @@ engine.UsedAPIs = {
         "C_Container.GetBackpackAutosortDisabled", "C_Container.GetBackpackSellJunkDisabled",
         "C_Container.GetBagSlotFlag", "C_Container.GetContainerItemCooldown",
         "C_Container.SetBackpackAutosortDisabled", "C_Container.SetBackpackSellJunkDisabled",
-        "C_Container.SetBagSlotFlag", "C_Container.SetItemSearch", "C_Spell.GetSpellName",
+        "C_Container.SetBagSlotFlag", "C_Container.SetItemSearch", "C_QuestLog.IsOnQuest",
+        "C_QuestLog.IsQuestFlaggedCompleted", "C_QuestLog.IsRepeatableQuest", "C_Spell.GetSpellName",
     },
     AuroBars = {
         "C_ActionBar.GetActionCooldown", "C_AddOns.LoadAddOn", "C_CVar.GetCVar", "C_CVar.SetCVar", "C_Timer.After",

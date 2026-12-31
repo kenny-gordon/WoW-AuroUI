@@ -224,14 +224,17 @@ function bags:UpdateCooldown(button)
     end
 end
 
+-- Returns whether it is a quest item, and whether its quests are finished.
 local function updateQuest(part)
-    part.quest:Hide()
     local quest = bags.QuestInfo(part.bag, part.slot)
-    if not quest then return false end
-    part.quest:SetTexture(quest.questID and not quest.isActive and "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
-        or "Interface\\DialogFrame\\UI-Dialog-Icon-Alert")
-    part.quest:Show()
-    return true
+    local finished = bags.db.questDoneMarks and bags.QuestLeftover(part.info, part.bag, part.slot) ~= nil
+    if quest or finished then
+        part.quest:SetTexture(finished and "Interface\\RaidFrame\\ReadyCheck-Ready"
+            or quest.questID and not quest.isActive and "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
+            or "Interface\\DialogFrame\\UI-Dialog-Icon-Alert")
+    end
+    part.quest:SetShown(quest ~= nil or finished)
+    return quest ~= nil, finished
 end
 
 local function isNew(part, info)
@@ -312,9 +315,9 @@ function bags:UpdateSlot(button, info, known)
     part.bagMark:SetShown(kind ~= nil)
     drawMark(part, not coin and kind or nil)
     part.set:SetShown(db.setMarkers and bags.EquipmentSets(part.bag, part.slot) ~= nil)
-    local quest = updateQuest(part)
+    local quest, finished = updateQuest(part)
     part.upgrade:SetShown(db.upgradeMarks and not quest and bags.UpgradeOver(info) ~= nil)
-    if quest then
+    if quest and not finished then
         Skin:SetBorderColor(button, QUEST_BORDER[1], QUEST_BORDER[2], QUEST_BORDER[3], 1)
     elseif db.qualityBorders and quality ~= 1 then
         local r, g, b = bags.QualityColor(quality)

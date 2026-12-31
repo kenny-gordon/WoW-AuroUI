@@ -1170,7 +1170,7 @@ on from its page under Interface, or `/auro bags enable`.
   entry in `/auro logs`, and the bank has its free first tab. Opening the
   bank on any character shows no block message either.
 
-### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-19)
+### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-20)
 
 - [ ] With a reagent or profession bag equipped, items in it have a colored
   bar along the bottom and a letter (R for reagent), grouped or not. The
@@ -1214,6 +1214,14 @@ on from its page under Interface, or `/auro bags enable`.
   (grey gear, or gear you marked as junk), armor of a lighter type than the
   piece you wear, or gear whose comparison shows only losses. Search `upgrade` keeps
   only the arrowed items.
+- [ ] An item that starts a quest you have finished shows a green check mark
+  instead of the yellow "!", and its tooltip says so. One for a quest you
+  haven't done keeps the "!". Search `finished` keeps only the marked items.
+  **Finished quest marks** off brings the "!" back.
+- [ ] With Questie installed, an item you were given or collected for a quest
+  you have finished gets the check mark too, a moment after the bags first
+  open. An item for a quest you haven't done gets none. **Use Questie's quest
+  list** off removes only those marks; without Questie it is grey.
 - [ ] With AuroAlts on and a second character recorded (bags, and its bank
   opened once), click **Alts**: your characters in a list, and everything
   they hold added up beside it, in the same groups, order and slot size as
