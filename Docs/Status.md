@@ -36,12 +36,14 @@ The essential checks live in [InGameChecks.md](InGameChecks.md); only
 those count here. [MoreChecks.md](MoreChecks.md) keeps every detailed check
 for a deeper pass. A box is ticked only after it has been seen working on a
 live Forever client, with the client build from `/auro probe` beside it.
+Lines marked "accepted" are the exception: the maintainer accepted them from
+everyday play, without a test session (26 of them, on 31 December 2026).
 
 | Module | Checks confirmed in game | State |
 | --- | --- | --- |
-| AuroEngine and suite-wide | 13 of 30 | Core, unconfirmed |
-| AuroFrames | 3 of 25 | Core, unconfirmed |
-| AuroBars | 2 of 13 | Core, unconfirmed |
+| AuroEngine and suite-wide | 23 of 30 | Core, unconfirmed |
+| AuroFrames | 12 of 25 | Core, unconfirmed |
+| AuroBars | 9 of 13 | Core, unconfirmed |
 | AuroTips | 3 of 8 | Core, unconfirmed |
 | AuroClick | 16 of 18 | Core, two new checks pending |
 | AuroMaps | 15 of 19 | Core, header strip checks pending |
