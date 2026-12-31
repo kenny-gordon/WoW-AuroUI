@@ -25,6 +25,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.lua }}
       - name: Run every suite
         run: LUA=${{ matrix.lua }} bash dev/tools/run-tests.sh
+      - name: Check the CurseForge upload against a stand-in server
+        run: node dev/tests/curseforge.mjs
 
   libauro:
     runs-on: ubuntu-latest

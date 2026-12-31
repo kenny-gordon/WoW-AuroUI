@@ -3,6 +3,10 @@
 # the release notes), every bundled library must match dev/libs.pin, and the
 # embedded LibAuro must be the pinned WoW-LibAuro commit.
 # The archive holds only the addon folders, at its root.
+# The same zip and notes then go to CurseForge, if the secret CF_API_TOKEN and
+# the variable CF_PROJECT_ID are set. The GitHub release's notes get the line
+# "CurseForge file: <number>", and a release that has it is never sent again.
+# If the CurseForge part fails, re-run the job: it keeps the GitHub release.
 name: Release
 
 on:
@@ -11,6 +15,9 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
 
 jobs:
   release:
@@ -30,4 +37,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           lua dev/tools/release.lua notes "$GITHUB_REF_NAME" > notes.md
-          gh release create "$GITHUB_REF_NAME" "AuroUI-${GITHUB_REF_NAME#v}.zip" --title "AuroUI ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "The GitHub release is already there."
+          else
+            gh release create "$GITHUB_REF_NAME" "AuroUI-${GITHUB_REF_NAME#v}.zip" --title "AuroUI ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
+          fi
+      - name: Decide whether to send it to CurseForge
+        id: curseforge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --json body --jq .body > published.md
+          if grep -q '^CurseForge file: ' published.md; then
+            echo "::warning::Not sent to CurseForge: the release notes say it is there already."
+          elif [ -z "$CF_API_TOKEN" ] || [ -z "$CF_PROJECT_ID" ]; then
+            echo "::warning::Not sent to CurseForge: the secret CF_API_TOKEN or the variable CF_PROJECT_ID is not set."
+          else
+            echo "send=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Send it to CurseForge
+        id: upload
+        if: steps.curseforge.outputs.send == 'yes'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+        run: node dev/tools/curseforge.mjs "$GITHUB_REF_NAME" "AuroUI-${GITHUB_REF_NAME#v}.zip" notes.md
+      - name: Note the CurseForge file in the release notes
+        if: steps.upload.outputs.file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.upload.outputs.file }}
+        run: |
+          printf '\n\nCurseForge file: %s\n' "$FILE" >> published.md
+          for wait in 5 20 60 0; do
+            gh release edit "$GITHUB_REF_NAME" --notes-file published.md && exit 0
+            sleep "$wait"
+          done
+          echo "::error::CurseForge has this version as file $FILE, but the release notes could not be changed. Add the line 'CurseForge file: $FILE' to them by hand. Do not re-run this job before that, or it is sent twice."
+          exit 1
