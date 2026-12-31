@@ -18,6 +18,10 @@ How to use it:
    client build from `/auro probe` after the tick.
 3. For anything that fails, `/auro bug` and a few words, then carry on.
 
+`(accepted, build N)` marks a line the maintainer accepted as working from
+everyday play on that build, without a test session. Lines marked
+`(build N)` were seen step by step.
+
 Each module's checks sit under the build step that added them (M5a, M7 and
 so on), the same names [MoreChecks.md](MoreChecks.md),
 [TestSession.md](TestSession.md) and [ReleaseTest.md](ReleaseTest.md) use.
@@ -34,7 +38,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 - [x] (build 71542) `/auro unlock` shows a labeled mover over each AuroFrames frame and the
   Grid, Snap and Lock toolbar.
 - [x] (build 71542) Dragging a mover moves its frame. After `/reload`, the frame is still there.
-- [ ] Starting a fight (attack a training dummy) while dragging drops the mover
+- [x] (accepted, build 71619) Starting a fight (attack a training dummy) while dragging drops the mover
   back, closes the editor and prints one chat line. `/auro unlock` is refused
   until combat ends.
 
@@ -55,19 +59,19 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 ### M2b: Engine module platform
 
-- [ ] `/auro logs` opens the diagnostics window with this session's start;
+- [x] (accepted, build 71619) `/auro logs` opens the diagnostics window with this session's start;
   All, Errors and Warnings filter it; the text can be selected and copied.
   A long log is in parts: **Next** and **Previous** turn them.
   Clear empties it.
-- [ ] After `/reload`, `/auro logs` still shows the previous session.
-- [ ] `/auro report` and the log window's **Bug report** button open a copy
+- [x] (accepted, build 71619) After `/reload`, `/auro logs` still shows the previous session.
+- [x] (accepted, build 71619) `/auro report` and the log window's **Bug report** button open a copy
   window: client build, a "Now:" line (layout, combat, modules on), a
   `[ ok ]`/`[warn]`/`[FAIL]` line per module, the missing client APIs and
   events (send these), and this session's problems with "While:" and "Steps
   before it:". No character or profile name appears in it.
-- [ ] `/auro debug` turns detailed logging on and stays on after `/reload`;
+- [x] (accepted, build 71619) `/auro debug` turns detailed logging on and stays on after `/reload`;
   `/auro debug` again turns it off.
-- [ ] `/auro probe`: the "Restricted unit values" part, out of combat and in
+- [x] (accepted, build 71619) `/auro probe`: the "Restricted unit values" part, out of combat and in
   combat with an enemy targeted (send the "Widgets take a restricted value"
   line), and the "Module checks", missing APIs and missing events parts.
 - [x] (build 71542) `/auro report` with every module on: each module has its own `[ ok ]`
@@ -81,7 +85,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   `!AURORPT1!`. Pasted to a developer, it decodes
   (`lua dev/tools/report.lua`) with your client build, every module and a
   list of self-checks, and no character or profile name.
-- [ ] `/auro bug` and a few words says "noted, with a screenshot", and a new
+- [x] (accepted, build 71619) `/auro bug` and a few words says "noted, with a screenshot", and a new
   picture is in the game's Screenshots folder. After `/reload`,
   `/auro logs warnings` still shows your words.
 - [x] (build 71542) `/auro version` lists AuroEngine, AuroFrames and AuroBars with the same
@@ -93,16 +97,16 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   above the settings with a code in a one-line box, all selected; Ctrl+C, then on
   another character **Import a profile string**, paste, Import: a new profile
   appears and nothing existing changes. A damaged paste is refused.
-- [ ] A bull's-head button on the minimap: left-click opens settings, right-click
+- [x] (accepted, build 71619) A bull's-head button on the minimap: left-click opens settings, right-click
   unlocks frames, the tooltip says so. Dragging moves it; the spot is kept
   after `/reload`. **Show AuroUI minimap button** and `/auro minimap` hide and
   show it.
-- [ ] A new profile starts in **Aurochs**. No horns on the player frame or on an
+- [x] (accepted, build 71619) A new profile starts in **Aurochs**. No horns on the player frame or on an
   ordinary target. Targeting an elite, rare, rare elite or boss puts gold,
   silver, gold and silver or ember horns round the target frame at once, the
   head on its outer side, friendly elites such as guards and flight
   masters too (as Blizzard's dragon); an ordinary target takes them away.
-- [ ] Back to **Flat**: every horn, badge, border and bull are gone without a
+- [x] (accepted, build 71619) Back to **Flat**: every horn, badge, border and bull are gone without a
   reload, and the palette and bars go back to Charcoal and Auro Smooth (unless you
   picked others).
 
@@ -142,21 +146,21 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 ### M5a: Solo unit frames
 
-- [ ] Player, target, focus, pet, target of target and focus target frames
+- [x] (accepted, build 71619) Player, target, focus, pet, target of target and focus target frames
   show (player and target 260 x 60): player and target either side of the action
   bars, their top edges level with the chat window and the top bar row, the
   chat window's bottom level with the bottom bar row; pet
   above the player. Above the target: focus on the right, target of target
   and focus target on the left, no frame or aura icon over another.
   Blizzard's frames are gone; no error appears.
-- [ ] Health text shows current and maximum health (for example
+- [x] (accepted, build 71619) Health text shows current and maximum health (for example
   4708 / 4708), at full health too, in and out of combat. Try each **Health text** choice, and
   Custom with `[cur] / [max] ([perc]%)`, on a target in combat: numbers
   still show (restricted values), never an error.
-- [ ] Left-click targets, right-click opens the unit menu, in combat too.
-- [ ] Set the target's **Frame type** to Blizzard, Both and Hidden: Blizzard's
+- [x] (accepted, build 71619) Left-click targets, right-click opens the unit menu, in combat too.
+- [x] (accepted, build 71619) Set the target's **Frame type** to Blizzard, Both and Hidden: Blizzard's
   target frame comes back, both show, then neither.
-- [ ] Turn AuroFrames off: every Blizzard frame comes back and works (health
+- [x] (accepted, build 71619) Turn AuroFrames off: every Blizzard frame comes back and works (health
   updates, clicks target), with no `/reload`.
 
 ### M5b: Unit frame details
@@ -167,7 +171,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 ### M5c: Cast bars and timers
 
-- [ ] Cast a spell with a cast time: AuroUI's player cast bar shows above
+- [x] (accepted, build 71619) Cast a spell with a cast time: AuroUI's player cast bar shows above
   the action bars with the icon, name and time left, and Blizzard's cast bar
   does not show. Move and cancel during a cast: the bar turns red and reads
   Interrupted for a moment.
@@ -177,17 +181,17 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 ### M5d: Player buffs and debuffs
 
-- [ ] `/reload` with AuroFrames on: your buffs show in a box left of the
+- [x] (accepted, build 71619) `/reload` with AuroFrames on: your buffs show in a box left of the
   minimap and your debuffs below it, with no error. Blizzard's buff frame
   does not show. With more than 14 buffs, a third row shows and stops just
   above the debuffs. With more than 21, the debuffs step down a row, and go
   back up as buffs run out. A druid with Leader of the Pack who changes
   between bear, cat and caster form a few times in a fight still has one
   bull icon. (Seen on build 71619: the one bull icon.)
-- [ ] Right-click a buff out of combat: it is cancelled. Do it again in
+- [x] (accepted, build 71619) Right-click a buff out of combat: it is cancelled. Do it again in
   combat (a buff you can cancel, such as a mount aura or an Intellect buff):
   say whether it is cancelled and whether any error shows.
-- [ ] Set **Buffs and debuffs** to Blizzard: Blizzard's buff frame comes back
+- [x] (accepted, build 71619) Set **Buffs and debuffs** to Blizzard: Blizzard's buff frame comes back
   and updates when you gain a buff. Both shows both; Hidden shows neither.
   Back to AuroUI.
 - [ ] Target a friend with buffs and a mob you have debuffed: icons show
@@ -241,22 +245,22 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 - [x] (build 71542) Out of combat, `/auro probe`: send the "Action buttons" area (the
   ActionButton1 regions and methods, the cooldown reading, the hooks).
-- [ ] **Button style** Flat: square buttons with a 1 px border and cropped
+- [x] (accepted, build 71619) **Button style** Flat: square buttons with a 1 px border and cropped
   icons. No round frame, slot art or mask. The pet and stance buttons match.
-- [ ] Target a mob out of range: the icon turns red, and turns normal again
+- [x] (accepted, build 71619) Target a mob out of range: the icon turns red, and turns normal again
   in range. **Out of range** Hotkey: only the hotkey turns red, as with
   Blizzard's. Out of mana stays blue.
-- [ ] Use a spell with a cooldown of 10 seconds or more: the icon greys out
+- [x] (accepted, build 71619) Use a spell with a cooldown of 10 seconds or more: the icon greys out
   until the cooldown ends. The global cooldown never greys anything. Note
   whether it also works for a cooldown started in combat (the client may
   hide those values).
 - [ ] The extra action button (in a quest or boss fight that has one) and
   the vehicle and possess buttons get the flat style. Turn off **Style
   Blizzard's extra buttons**: Blizzard's art comes back.
-- [ ] Defaults: bar 1 pages as Blizzard's: Shift+2 turns to page 2; a
+- [x] (accepted, build 71619) Defaults: bar 1 pages as Blizzard's: Shift+2 turns to page 2; a
   druid's cat and bear forms and a rogue's stealth show their own page; a
   vehicle shows its actions.
-- [ ] In combat with all 12 buttons on bar 1: a form, stance or vehicle
+- [x] (accepted, build 71619) In combat with all 12 buttons on bar 1: a form, stance or vehicle
   change turns bar 1's icons to the new page, with no "Invalid frame
   handle" error.
 - [ ] Below the level cap: a purple experience bar above the action bars (your
@@ -280,9 +284,9 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
 
 ### M2: Micro menu and bag bar fade by default (2026-12-19)
 
-- [ ] With the micro menu faded, click a game icon: its window opens. Click
+- [x] (accepted, build 71619) With the micro menu faded, click a game icon: its window opens. Click
   a bag with the bag bar faded: it opens the bag.
-- [ ] Aurochs with the Info Panel on: the micro menu and bag bar are gone
+- [x] (accepted, build 71619) Aurochs with the Info Panel on: the micro menu and bag bar are gone
   from the bottom right, and the panel shows Menu and Bags (both clickable).
   Info Panel > Micro menu and bags in the panel off: they come back.
 

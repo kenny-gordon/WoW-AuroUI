@@ -62,7 +62,7 @@ assert(text:find("AuroBags         on", 1, true))
 assert(text:find("<- Bags is off screen at 2000, 0.", 1, true))
 -- Failures come first.
 assert(text:find("AuroBags:frame:Bags", 1, true) < text:find("AuroEngine:log.kept", 1, true))
-assert(text:find("%[part%] M2b line %d+: After `/reload`, `/auro logs` still shows"), text)
+assert(text:find("%[part%] M2b line %d+[ %a()]*: After `/reload`, `/auro logs` still shows"), text)
 assert(not text:find("M1 line", 1, true), "a check with half its evidence was listed")
 assert(text:find("AuroBags/Core.lua:9: boom", 1, true) and text:find("(x2)", 1, true))
 assert(text:find("Questie", 1, true) and text:find("engine, AuroBags", 1, true))
