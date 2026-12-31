@@ -1,9 +1,9 @@
-# Release test: 0.3.0
+# Release test: 0.2.1
 
 This page covers what is new since the last release (see
 [CHANGELOG.md](../CHANGELOG.md)), so a release is checked in game before it
-goes out. 0.2.0 went out before its steps were played, so they stay here
-until they are. New steps join them as 0.3.0 takes shape. For everything else, use
+goes out. 0.2.0 and 0.2.1 went out before these steps were played, so they
+stay here until they are. For everything else, use
 [TestSession.md](TestSession.md), [InGameChecks.md](InGameChecks.md) and
 [MoreChecks.md](MoreChecks.md).
 
