@@ -19,7 +19,7 @@ env.GetUnitName = function() return "Test Character" end
 local state = {
     combat = false, errors = {}, output = {}, writes = {}, timers = {}, now = 100,
     open = false, search = nil, sorted = 0, rightToLeft = nil, used = {}, cursor = nil, cleared = 0,
-    questError = {}, newItems = {}, removedNew = {}, bagCalls = {},
+    tickers = {}, starts = {}, done = {}, questError = {}, newItems = {}, removedNew = {}, bagCalls = {},
 }
 env.print = function(message) state.output[#state.output + 1] = message end
 env.InCombatLockdown = function() return state.combat end
@@ -34,7 +34,12 @@ end
 env.C_Timer = {
     After = function(_, fn) timer(fn) end,
     NewTimer = function(_, fn) return timer(fn) end,
-    NewTicker = function(_, fn) local t = timer(fn); t.ticker = true; return t end,
+    NewTicker = function(_, fn)
+        local t = timer(fn)
+        t.ticker = true
+        state.tickers[#state.tickers + 1] = t
+        return t
+    end,
 }
 local function runTimers()
     for _ = 1, 50 do
@@ -105,7 +110,12 @@ env.C_Container = {
         local key = id .. ":" .. slot
         if state.questError[key] then error("quest state unavailable") end
         local info = bag(id).slots[slot]
-        if info and info.itemID == 500 then return { isQuestItem = true, questID = 42, isActive = true } end
+        if info and state.starts[info.itemID] then
+            return { isQuestItem = false, questID = state.starts[info.itemID], isActive = state.onQuest == true }
+        end
+        if info and info.itemID == 500 then
+            return { isQuestItem = true, questID = not state.collected and 42 or nil, isActive = true }
+        end
         return { isQuestItem = false }
     end,
     GetContainerItemCooldown = function() return 0, 0, 1 end,
@@ -132,6 +142,15 @@ env.C_Container = {
     ContainerIDToInventoryID = function(id) return 30 + id end,
     GetBagName = function(id) return "Bag " .. id end,
 }
+-- Quest 77 is what state.starts gives an item to start.
+env.C_QuestLog = {
+    IsQuestFlaggedCompleted = function(id) return state.done[id] == true or id == 77 and state.questDone == true end,
+    IsOnQuest = function(id) return id == 77 and state.onQuest == true end,
+    IsRepeatableQuest = function(id) return id == 77 and state.repeatable == true end,
+}
+env.Enum = env.Enum or {}
+env.Enum.TooltipDataType = env.Enum.TooltipDataType or { Item = 0 }
+env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) state.itemTooltip = fn end }
 env.C_Item = {
     GetItemInfoInstant = function(id)
         local data = ITEMS[id]
@@ -269,7 +288,7 @@ for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
 env.AuroEngine = env.AuroEngine or engine
-for _, file in ipairs({ "Model", "Upgrades", "Slot", "Filters", "Groups", "Roles", "Menu", "GroupPanel", "Window", "Actions",
+for _, file in ipairs({ "Model", "Upgrades", "Leftovers", "Slot", "Filters", "Groups", "Roles", "Menu", "GroupPanel", "Window", "Actions",
     "Bank", "Transfer", "Others", "Core" }) do
     load("AuroBags/" .. file .. ".lua", "AuroBags", bags)
 end
@@ -899,6 +918,107 @@ assert(not slotOf(700).upgrade:IsShown(), "turned off")
 set("upgradeMarks", true)
 assert(slotOf(700).upgrade:IsShown())
 noWrites("upgrades")
+
+-- Finished quests (BAG-20) ------------------------------------------------------------------------
+
+local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local function finishedMark() return slotOf(400).quest:IsShown() and slotOf(400).quest.texture == CHECK end
+local function redraw() fire("QUEST_TURNED_IN", 77) end
+local function finishedLines()
+    local lines = {}
+    local owner
+    for button, known in pairs(bags.parts) do if known == slotOf(400) then owner = button end end
+    state.itemTooltip({ GetOwner = function() return owner end,
+        AddLine = function(_, text) lines[#lines + 1] = text end })
+    return #lines
+end
+redraw()
+assert(not slotOf(400).quest:IsShown() and finishedLines() == 0, "not a quest item")
+state.starts[400] = 77
+redraw()
+assert(slotOf(400).quest:IsShown() and not finishedMark() and finishedLines() == 0, "a quest still to do")
+state.questDone = true
+redraw()
+assert(finishedMark() and finishedLines() == 1, "handing the quest in marks the item")
+assert(slotOf(500).quest.texture ~= CHECK, "other quest items keep their mark")
+bags:SetSearch("finished")
+assert(not slotOf(400).dim:IsShown() and slotOf(500).dim:IsShown(), "search finished")
+bags:SetSearch("")
+assert(not bags:IsJunk(slotOf(400).info), "finished is not junk")
+for _, key in ipairs({ "onQuest", "repeatable" }) do
+    state[key] = true
+    redraw()
+    assert(not finishedMark() and finishedLines() == 0, key .. " is not finished")
+    state[key] = nil
+end
+-- Without an answer from the client there is no mark.
+local isRepeatable = env.C_QuestLog.IsRepeatableQuest
+env.C_QuestLog.IsRepeatableQuest = nil
+redraw()
+assert(not finishedMark(), "unknown is not finished")
+env.C_QuestLog.IsRepeatableQuest = isRepeatable
+set("questDoneMarks", false)
+assert(slotOf(400).quest:IsShown() and not finishedMark() and finishedLines() == 0, "turned off")
+set("questDoneMarks", true)
+assert(finishedMark())
+state.starts, state.questDone = {}, nil
+redraw()
+
+-- Questie's list, through a stand-in for QuestieDB's public API.
+local questieQuests = {
+    [81] = { sourceItemId = 500 },
+    [82] = { objectives = { {}, {}, { { 500, nil, 0 }, { 400, nil, 0 } } } },
+    [83] = { requiredSourceItems = { 500 }, requiredRaces = 77 },
+    [84] = { sourceItemId = 500, requiredClasses = 1 },
+}
+env.UnitFactionGroup = function() return "Horde" end
+env.UnitClass = function() return "Mage", "MAGE", 8 end
+local questieOption
+for _, entry in ipairs(engine.modules.AuroBags.options.settings) do
+    if entry.key == "questieList" then questieOption = entry end
+end
+assert((questieOption.disabled()), "no Questie, no choice")
+local reads = 0
+env.GetLibQuestieDB = function(contract, name)
+    assert(contract == 7 and name == "AuroBags")
+    return { Enum = { factionRaceMasks = { Alliance = 77, Horde = 178 } }, Quest = {
+        GetAllIds = function() return { 81, 82, 83, 84 } end,
+        Get = function(id, key) reads = reads + 1; return questieQuests[id][key] end,
+    } }
+end
+assert(not questieOption.disabled())
+local function questLetter() redraw() return slotOf(500).quest.texture == CHECK end
+local function tick()
+    for _, t in ipairs(state.tickers) do if not t.cancelled then t.fn() end end
+    runTimers()
+end
+state.done = { [81] = true }
+state.collected = true -- The game names no quest for an item you collect.
+state.tickers = {}
+assert(not questLetter() and reads == 0, "nothing is read before its turn")
+tick()
+assert(reads > 0 and not questLetter(), "one quest is still open")
+state.done[82] = true
+assert(questLetter(), "the other faction's and another class's quest don't count")
+assert(not slotOf(400).quest:IsShown(), "trade goods are never marked by Questie's list")
+bags:SetSearch("finished")
+assert(not slotOf(500).dim:IsShown() and slotOf(400).dim:IsShown(), "search finds it")
+bags:SetSearch("")
+questieQuests[82].specialFlags = 1
+assert(questLetter(), "a quest's kind is read once")
+set("questieList", false)
+assert(not questLetter(), "Questie's list off")
+set("questieList", true)
+assert(questLetter())
+set("questDoneMarks", false)
+assert(not questLetter() and slotOf(500).quest:IsShown(), "all marks off")
+set("questDoneMarks", true)
+state.collected = nil
+assert(not questLetter(), "a quest it starts that is still open wins over Questie's list")
+state.done, env.GetLibQuestieDB = {}, nil
+env.UnitClass = function() return "Mage", "MAGE" end
+redraw()
+noWrites("finished quests")
 
 -- Other characters (BAG-16) ----------------------------------------------------------------------
 

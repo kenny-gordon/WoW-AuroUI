@@ -3,7 +3,7 @@
 ## Notes: Fishing for AuroUI: click the water to cast, with lures, gear swaps, louder splashes and a catch log.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.2.1
+## Version: 0.3.0-dev
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\Trade_Fishing
 
