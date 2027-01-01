@@ -24,6 +24,20 @@ GitHub come from this file.
   beside it, so a small raid or a battleground takes less of the screen. The
   Classic and Modern layouts keep rows. To choose: Unit Frames, Raid,
   **Arrange**.
+
+### Fixed
+
+- Click Casting: Blizzard's own flag carrier frames are found again.
+
+## 0.2.2 (2027-01-02)
+
+Small fixes for raids and battlegrounds: raid frames, chat history and the
+navigation arrow. AuroUI is still an early baseline: most of its in-game checks
+were not tested step by step yet. Type `/auro bug` and what you saw when
+something is wrong.
+
+### Changed
+
 - Navigation: the arrow hides in battlegrounds, where it can't point anywhere
   and covered the score. Your waypoint is kept, and the arrow comes back when
   you leave.
@@ -35,7 +49,6 @@ GitHub come from this file.
   later could land on top of another player. They are a straight grid again.
 - Chat: a battleground can hide the chat window's lines from addons. The chat
   history saved before is now kept instead of being replaced by nothing.
-- Click Casting: Blizzard's own flag carrier frames are found again.
 
 ## 0.2.1 (2026-12-31)
 
