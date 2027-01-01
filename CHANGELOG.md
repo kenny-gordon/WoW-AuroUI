@@ -18,6 +18,13 @@ GitHub come from this file.
   carrier's health, side and casts, and turns grey while they are out of
   sight. Settings are under Unit Frames, Edit frame, Flag carriers.
 
+### Changed
+
+- Unit Frames: each raid group is now a column of five, with the next group
+  beside it, so a small raid or a battleground takes less of the screen. The
+  Classic and Modern layouts keep rows. To choose: Unit Frames, Raid,
+  **Arrange**.
+
 ### Fixed
 
 - Unit Frames: after a login or `/reload` inside a raid or battleground, the

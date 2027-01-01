@@ -32,7 +32,10 @@ frames.raidSorts = {
     { value = "role", label = "By role" },
     { value = "name", label = "By name" },
 }
+-- auto: columns, which keep a small raid narrow; rows in Classic and Modern,
+-- whose boss row starts beside five cells (columns from group 6 on cover it).
 frames.raidArrangements = {
+    { value = "auto", label = "Match the layout" },
     { value = "rows", label = "Each group a row" },
     { value = "columns", label = "Each group a column" },
 }
@@ -80,8 +83,9 @@ frames.groups = {
       position = { point = "TOPLEFT", relPoint = "LEFT", x = 4, y = 205 },
       -- Compact cells, as Blizzard's raid frames: your own buffs (heals over
       -- time stand out) and the debuffs inside the health bar; power for
-      -- healers only.
-      cell = { arrangement = "rows", sort = "group", powerFilter = "healers",
+      -- healers only. Each group a column of five (auto, in Aurochs): a
+      -- battleground of ten takes two cells of width, not five.
+      cell = { arrangement = "auto", sort = "group", powerFilter = "healers",
           buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true, shortBuffs = true,
           showPets = false, previewSize = "40" },
       choices = { arrangement = frames.raidArrangements, sort = frames.raidSorts,
@@ -160,6 +164,11 @@ end
 
 -- Geometry ------------------------------------------------------------------------------------
 
+local function groupsInRows(cfg)
+    if cfg.arrangement == "auto" then return engine.Layout:IsBlizzard() end
+    return cfg.arrangement == "rows"
+end
+
 -- The room below a cell: the spacing, its detail row and its aura rows.
 local function stackGap(self, info, db)
     local cfg = frames:UnitConfig(info.unit, db)
@@ -175,7 +184,7 @@ function frames:GridLayout(info, db)
     local w, h, spacing = cfg.width, cfg.height, cfg.spacing
     local stacked = stackGap(self, info, db)
     if info.groups then
-        local rows = cfg.arrangement == "rows"
+        local rows = groupsInRows(cfg)
         return {
             corner = "TOPLEFT", perGroup = info.groupSize, groups = info.groups,
             along = rows and { w + spacing, 0 } or { 0, -(h + stacked) },
@@ -238,7 +247,7 @@ local function petLayout(self, info, db)
     local pet = petConfig(info, cfg)
     local spacing, stacked = cfg.spacing, stackGap(self, info, db)
     if info.groups then
-        if cfg.arrangement == "rows" then
+        if groupsInRows(cfg) then
             return { anchor = { "TOPLEFT", "BOTTOMLEFT", 0, -stacked }, point = "LEFT", xOffset = spacing, yOffset = 0,
                 perColumn = info.groupSize, columns = info.groups, columnAnchorPoint = "TOP", columnSpacing = spacing }
         end
