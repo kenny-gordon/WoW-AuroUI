@@ -4,6 +4,31 @@ What changed in each release, newest first. While the top section says
 "unreleased", it is still being built on `main`. The release zip's notes on
 GitHub come from this file.
 
+## 0.3.0 (unreleased)
+
+### New
+
+- Bags: quest items you have no more use for get a green check mark, and their
+  tooltip says why. AuroBags knows this for items that start a quest you have
+  finished and, with Questie installed, also for items you were given or
+  collected for one. Search `finished` to find them. It is only a hint:
+  nothing is sold or deleted for it. Two switches under Bags, Item cues.
+- Unit Frames: battleground flag carriers get AuroUI frames under the minimap,
+  in place of Blizzard's small ones with the crammed numbers. Each shows the
+  carrier's health, side and casts, and turns grey while they are out of
+  sight. Settings are under Unit Frames, Edit frame, Flag carriers.
+
+### Changed
+
+- Unit Frames: each raid group is now a column of five, with the next group
+  beside it, so a small raid or a battleground takes less of the screen. The
+  Classic and Modern layouts keep rows. To choose: Unit Frames, Raid,
+  **Arrange**.
+
+### Fixed
+
+- Click Casting: Blizzard's own flag carrier frames are found again.
+
 ## 0.2.2 (2027-01-02)
 
 Small fixes for raids and battlegrounds: raid frames, chat history and the

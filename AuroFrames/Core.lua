@@ -415,7 +415,8 @@ for _, info in ipairs(everyFrame) do
         end
         if stock.arrangement then
             frameSetting({ type = "select", key = "arrangement", label = "Arrange", choices = info.choices.arrangement,
-                description = "Each raid group a row of five, rows stacked down; or each a column, side by side." })
+                description = "Each raid group a column of five, side by side; or each a row, rows stacked down. "
+                    .. "Match the layout: columns in Aurochs, rows in Classic and Modern." })
         end
         if stock.previewSize then
             frameSetting({ type = "select", key = "previewSize", label = "Preview size", choices = info.choices.previewSize,
@@ -433,8 +434,10 @@ for _, info in ipairs(everyFrame) do
             frameSetting({ type = "select", key = "align", label = "Line up", choices = info.choices.align,
                 description = "The line keeps room for five; the bosses that are up sit at its start, centre or end, "
                     .. "or spread along it." })
-            frameSetting({ type = "toggle", key = "showCast", label = "Boss cast bars",
-                description = "Each boss's casts on a bar: above it when the bosses sit in a row, to its left "
+        end
+        if stock.showCast ~= nil then
+            frameSetting({ type = "toggle", key = "showCast", label = unit == "boss" and "Boss cast bars" or "Cast bars",
+                description = "Each one's casts on a bar: above the frame when they sit in a row, to its left "
                     .. "in a column as Blizzard's.",
                 disabled = function() return not db.showCastBars end,
                 disabledReason = "Turn on Cast bars on the target and focus first." })
@@ -806,7 +809,7 @@ handle = engine:RegisterModule(addonName, {
     defaults = defaults,
     category = "Frames",
     command = "frames",
-    description = "Player, target, focus, pet, party, raid, main tanks, group pets and bosses.",
+    description = "Player, target, focus, pet, party, raid, main tanks, group pets, bosses and flag carriers.",
     settings = settings,
     -- Readability presets: Comfortable is the default size.
     readability = {
@@ -819,8 +822,8 @@ handle = engine:RegisterModule(addonName, {
         summary = { compact = "party 120 x 36, raid 72 x 36, text 10",
             comfortable = "party 140 x 40, text 11, raid 104 x 40, text 12" },
     },
-    about = "Replace Blizzard's player, target, focus, pet, party, raid and boss frames with AuroUI's. Each frame's type "
-        .. "below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
+    about = "Replace Blizzard's player, target, focus, pet, party, raid, boss and flag carrier frames with "
+        .. "AuroUI's. Each frame's type below can keep Blizzard's instead. Turning this off gives Blizzard's frames back.",
     controls = {
         { label = function() return engine.Layout:IsUnlocked() and "Lock" or "Move" end,
           action = function() onCommand(engine.Layout:IsUnlocked() and "lock" or "unlock") end },

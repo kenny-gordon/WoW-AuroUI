@@ -243,7 +243,8 @@ Nothing else is sent to other players.
 ## Unit frames and action bars
 
 **AuroFrames** replaces Blizzard's player, target, focus, pet,
-target-of-target and focus-target frames, plus party, raid and boss frames.
+target-of-target and focus-target frames, plus party, raid and boss frames and
+the flag carriers in battlegrounds.
 Each frame has a **Frame type**: AuroUI, Blizzard, Both or Hidden. Turning
 AuroFrames off gives Blizzard's frames back without a reload. Values the game
 hides in combat show as "?". `/auro frames reset` restores the positions,

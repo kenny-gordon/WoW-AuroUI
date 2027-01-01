@@ -36,6 +36,8 @@ Cleaner.groups = {
     pet          = { names = { "PetFrame" }, unit = UNIT },
     boss         = { names = { "BossTargetFrameContainer", "Boss1TargetFrame", "Boss2TargetFrame",
                        "Boss3TargetFrame", "Boss4TargetFrame", "Boss5TargetFrame" }, unit = UNIT },
+    -- The old arena frames, which Blizzard keeps for battleground flag carriers.
+    flagCarriers = { names = { "ArenaEnemyFramesContainer" }, unit = UNIT },
     party        = { names = { "PartyFrame", "CompactPartyFrame" }, unit = UNIT },
     raid         = { names = { "CompactRaidFrameContainer" }, unit = UNIT },
     castbar      = { names = { "PlayerCastingBarFrame" }, unit = UNIT },

@@ -3,7 +3,7 @@
 ## Notes: The information bar for AuroUI: zone, friends, guild, gold, bags, durability, performance, time and data feeds.
 ## Category: AuroUI
 ## Author: Ken Gordon
-## Version: 0.2.2
+## Version: 0.3.0-dev
 ## Dependencies: AuroEngine
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 

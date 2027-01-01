@@ -34,6 +34,7 @@ local KEYWORDS = {
         if class and class.class == 12 then return true end
         return bag ~= nil and slot ~= nil and bags.QuestInfo(bag, slot) ~= nil
     end,
+    finished = function(info, bag, slot) return bags.QuestLeftover(info, bag, slot) ~= nil end,
     bound = function(info) return info.isBound == true end,
     boe = function(info) return info.isBound ~= true and bags.BindType(info) == 2 end,
     set = function(_, bag, slot) return bag ~= nil and slot ~= nil and bags.EquipmentSets(bag, slot) ~= nil end,
@@ -265,7 +266,7 @@ local function tabEnter(button)
     if part.add then
         GameTooltip:SetText("New tab", 1, 1, 1)
         GameTooltip:AddLine("Keeps the current search as a tab. Searches can use keywords such as gear, "
-            .. "consumable, trade, quest, junk, boe, rare+ or ilvl>50.", 0.8, 0.8, 0.8, true)
+            .. "consumable, trade, quest, finished, junk, boe, rare+ or ilvl>50.", 0.8, 0.8, 0.8, true)
     else
         GameTooltip:SetText(part.label:GetText(), 1, 1, 1)
         if part.query ~= "" then GameTooltip:AddLine("Shows only: " .. part.query, 0.8, 0.8, 0.8, true) end

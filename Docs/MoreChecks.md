@@ -575,7 +575,7 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 ### Raid
 
 - [ ] Join a raid: AuroUI's raid frames show at the top left, below where
-  the party sits, each group a row of five. Blizzard's raid frames are gone;
+  the party sits, each group a column of five. Blizzard's raid frames are gone;
   its raid manager on the left stays.
 - [ ] `/reload` inside a raid or battleground: the raid frames stay a straight
   grid, and someone who joins after that gets a place of their own.
@@ -616,6 +616,17 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 - [ ] Set **Line up** to Start, End and Spread out of combat: they move.
 - [ ] Click a boss frame to target it, in combat too.
 - [ ] `/auro unlock`: three sample bosses show where the line goes.
+
+### Flag carriers
+
+- [ ] In Warsong Gulch, when someone takes a flag: AuroUI's frame shows them
+  under the minimap with a Horde or Alliance badge; Blizzard's small frames
+  are gone. Both carriers show, one under the other.
+- [ ] An enemy carrier nobody near you can see: a grey frame with the name
+  and "Out of sight" takes its place. It turns back when they are seen.
+- [ ] Click a carrier to target them, in combat too.
+- [ ] The flag is dropped or captured: the frame goes. Leave the
+  battleground: none stay.
 
 ### Indicators and text
 
@@ -1172,7 +1183,7 @@ on from its page under Interface, or `/auro bags enable`.
   entry in `/auro logs`, and the bank has its free first tab. Opening the
   bank on any character shows no block message either.
 
-### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-19)
+### Groups, bag roles, upgrades and other characters (BAG-14 to BAG-20)
 
 - [ ] With a reagent or profession bag equipped, items in it have a colored
   bar along the bottom and a letter (R for reagent), grouped or not. The
@@ -1216,6 +1227,14 @@ on from its page under Interface, or `/auro bags enable`.
   (grey gear, or gear you marked as junk), armor of a lighter type than the
   piece you wear, or gear whose comparison shows only losses. Search `upgrade` keeps
   only the arrowed items.
+- [ ] An item that starts a quest you have finished shows a green check mark
+  instead of the yellow "!", and its tooltip says so. One for a quest you
+  haven't done keeps the "!". Search `finished` keeps only the marked items.
+  **Finished quest marks** off brings the "!" back.
+- [ ] With Questie installed, an item you were given or collected for a quest
+  you have finished gets the check mark too, a moment after the bags first
+  open. An item for a quest you haven't done gets none. **Use Questie's quest
+  list** off removes only those marks; without Questie it is grey.
 - [ ] With AuroAlts on and a second character recorded (bags, and its bank
   opened once), click **Alts**: your characters in a list, and everything
   they hold added up beside it, in the same groups, order and slot size as

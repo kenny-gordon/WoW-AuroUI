@@ -1,9 +1,9 @@
-# Release test: 0.2.2
+# Release test: 0.3.0
 
 This page covers what is new since the last release (see
 [CHANGELOG.md](../CHANGELOG.md)), so a release is checked in game before it
 goes out. 0.2.0, 0.2.1 and 0.2.2 went out before these steps were played, so they
-stay here until they are. For everything else, use
+stay here until they are. New steps join them as 0.3.0 takes shape. For everything else, use
 [TestSession.md](TestSession.md), [InGameChecks.md](InGameChecks.md) and
 [MoreChecks.md](MoreChecks.md).
 
@@ -154,8 +154,8 @@ right. Take a screenshot of anything that doesn't.
 - With a second character recorded, click **Alts**: what they
   hold shows, and a search counts each one's matches.
   `/auro bags alts <name>` opens on that character.
-- Open the bank: no "blocked from an action" message. Best on a character
-  who has never used the bank, who also gets the free first tab.
+- Search `finished`: each item left has a green check mark, and its tooltip
+  says why. With Questie, check two of them against quests you remember doing.
 - Tick in: M12 (groups, bag roles, upgrades and other characters; opening the bank).
 
 ### Step 7. Nameplates and menus (10 minutes)

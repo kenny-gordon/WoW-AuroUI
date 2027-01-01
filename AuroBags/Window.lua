@@ -541,7 +541,7 @@ function bags:CreateWindow()
     window.search:HookScript("OnTextChanged", function(box) bags:SetSearch(box:GetText()) end)
     window.search:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
     UI.Tooltip(window.search, "Search", "Part of a name, or keywords: gear, weapon, armor, consumable, food, "
-        .. "trade, reagent, recipe, quest, key, junk, bound, boe, set, upgrade, rare+ or ilvl>50. The rest dims.")
+        .. "trade, reagent, recipe, quest, finished, key, junk, bound, boe, set, upgrade, rare+ or ilvl>50. The rest dims.")
 
     window.tabBar = CreateFrame("Frame", nil, window)
     window.tabBar.buttons = {}

@@ -1,6 +1,6 @@
 -- AuroBags: settings, repair, commands and module registration (/auro bags).
 -- Model.lua reads the bags, Slot.lua draws one slot, Filters.lua has the
--- search and tabs, Groups.lua the groups and headings, Roles.lua Blizzard's
+-- search and tabs, Leftovers.lua the finished quest marks, Groups.lua the groups and headings, Roles.lua Blizzard's
 -- bag roles, Menu.lua the menus, Window.lua the window and its open state,
 -- Actions.lua sorting and junk.
 local addonName, bags = ...
@@ -18,7 +18,8 @@ local defaults = {
     compact = true, collapseEmpty = false, order = "bag", group = "kind", packGroups = true,
     groupOrder = {}, ownGroups = {}, itemGroups = {}, tabs = true, customTabs = {},
     showKeyring = false, itemLevel = true, qualityBorders = true, bagBar = true, setMarkers = true,
-    upgradeMarks = true, bagMarks = true, bagTypeArt = true,
+    upgradeMarks = true, questDoneMarks = true, questieList = true,
+    bagMarks = true, bagTypeArt = true,
     autoSellJunk = false, protectedJunk = {}, markedJunk = {}, reverseSort = false, bankView = false,
     restock = false,
     slotSize = 36, spacing = 2, perRow = 10, fontSize = 11,
@@ -157,6 +158,7 @@ function bags:Apply(on)
         return
     end
     self:HookBlizzard()
+    self:InstallTooltip()
     -- Built while it is safe (AuroBags turns on out of combat), so the
     -- buttons exist before the bags are first opened.
     local fresh = self.window == nil
@@ -335,6 +337,15 @@ local settings = {
       description = "A green arrow on gear with a higher item level than what you wear in that slot. Only gear "
           .. "you can wear. Junk, lighter armor than you wear there and gear that only loses stats get none. "
           .. "Search \"upgrade\" to find them." }),
+    setting({ type = "toggle", key = "questDoneMarks", label = "Finished quest marks",
+      description = "A green check mark on quest items this character has no more use for: every quest they "
+          .. "are for is finished. Only a hint: AuroBags never sells or deletes them for it. Search "
+          .. "\"finished\" to find them." }),
+    setting({ type = "toggle", key = "questieList", label = "Use Questie's quest list",
+      description = "Also marks items you were given or collected for a finished quest, as Questie lists them. "
+          .. "Off, only items that start a quest are marked: the game itself says which quest those are for.",
+      disabled = function() return not db.questDoneMarks or not bags.HasQuestie() end,
+      disabledReason = "Needs Finished quest marks on, and Questie installed." }),
     { type = "header", label = "Junk and sorting" },
     setting({ type = "toggle", key = "autoSellJunk", label = "Sell junk at merchants",
       description = "Poor items and items you marked, one at a time. Items whose quest state is unknown are kept. "
@@ -406,7 +417,7 @@ local function registerEvents()
         if bag and slot then bags:UpdateBagSlot(bag, slot) end
     end))
     for _, event in ipairs({ "INVENTORY_SEARCH_UPDATE", "BAG_NEW_ITEMS_UPDATED", "QUEST_ACCEPTED",
-        "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "EQUIPMENT_SETS_CHANGED" }) do
+        "QUEST_REMOVED", "QUEST_TURNED_IN", "UNIT_QUEST_LOG_CHANGED", "EQUIPMENT_SETS_CHANGED" }) do
         handle:RegisterEvent(event, whenShown(function()
             handle:Coalesce("slots", function() if bags.window:IsShown() then bags:UpdateSlots() end end, 0.05)
         end))

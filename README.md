@@ -32,14 +32,14 @@ Overview, or with `/auro enable <module>` (`/auro enable all` for everything).
 | Module | What it does | Command |
 | --- | --- | --- |
 | AuroEngine | Profiles with dual spec, the `/auro` window, the layout editor, look and fonts | `/auro` |
-| AuroFrames | Player, target, focus, pet, party, raid and boss frames, cast bars, auras, raid tools | `/auro frames` |
+| AuroFrames | Player, target, focus, pet, party, raid, boss and flag carrier frames, cast bars, auras, raid tools | `/auro frames` |
 | AuroBars | Blizzard's action buttons on AuroUI's bars, the micro menu, bags, XP and reputation bars | `/auro bars` |
 | AuroTips | Flat tooltips with unit, item and ID details | `/auro tips` |
 | AuroClick | Click casting on AuroUI's, Blizzard's and other addons' unit frames | `/auro click` |
 | AuroMaps | A square, flat minimap with coordinates and a drawer for addon buttons | `/auro maps` |
 | AuroPanel | An information bar: zone, friends, guild, gold, durability, time and more | `/auro panel` |
 | AuroChat | A flat chat look, links, highlights, short channel names, Alt-click invite, history and a copy box | `/auro chat` |
-| AuroBags | All bags in one window with search, tabs, groups, bag roles, upgrade arrows, sorting, junk selling and your other characters' bags | `/auro bags` |
+| AuroBags | All bags in one window with search, tabs, groups, bag roles, upgrade arrows, finished quest marks, sorting, junk selling and your other characters' bags | `/auro bags` |
 | AuroPlates | Flat nameplates with threat colors, cast bars, auras and your own colors and sizes for chosen mobs | `/auro plates` |
 | AuroMeter | Damage, healing and threat meter over the client's own meter data | `/auro meter` |
 | AuroAlts | Gold, items, professions, cooldowns and lockouts across your characters | `/auro alts` |

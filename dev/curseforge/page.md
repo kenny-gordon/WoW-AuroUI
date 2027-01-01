@@ -8,7 +8,7 @@ What the project's form on CurseForge holds. Change it here first, then there.
 - **Main category:** Unit Frames
 - **Additional categories:** Action Bars, Bags & Inventory, Chat & Communication, Map & Minimap
 - **License:** MIT License
-- **Logo:** `logo.png` in this folder (400 x 400), made from `dev/art/aurochs/square-badges.png`
+- **Logo:** `logo.png` in this folder (400 x 400), made from `dev/art/aurochs/portrait.png`
 - **Comments:** allowed
 - **Project distribution:** allowed (the code is MIT, and GitHub has the same zips)
 
