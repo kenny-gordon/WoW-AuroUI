@@ -1536,6 +1536,8 @@ For routes, install FarstriderLib and FarstriderLib Data from CurseForge.
 - [ ] `/way list`, `/cway`, `/wayback`, `/way reset all`. Right-click the
   arrow: its menu works.
 - [ ] Log out and in: kept waypoints come back.
+- [ ] Enter a battleground with a waypoint set: the arrow goes, and the score
+  at the top is clear. Leave: the arrow is back on the same waypoint.
 - [ ] Die and release: the arrow points to "Your corpse". It stays when you
   reach the corpse, and goes once you are alive; the arrow then points where
   it did before. Dying in one zone and arriving as a ghost in another

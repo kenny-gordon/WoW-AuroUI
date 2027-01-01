@@ -201,9 +201,19 @@ function nav:PlaceArrow()
     engine.Layout:Place(arrow, self.db.arrowPosition)
 end
 
+-- In a battleground the client gives no position to point from, and the
+-- arrow's place at the top is where the score sits. So it hides there, and
+-- keeps its waypoint for when you leave.
+function nav:InBattleground()
+    if type(IsInInstance) ~= "function" then return false end
+    local ok, _, kind = pcall(IsInInstance)
+    return ok and not engine.IsSecret(kind) and kind == "pvp"
+end
+
 -- Each frame while there is a waypoint: the arrow, unless taken over.
 function nav:UpdateArrow(elapsed, now)
     if not arrow then return end
+    if self:InBattleground() then arrow:Hide() return end
     if self.hijack then
         arrow:Show()
         local ok, failure = pcall(self.hijack, arrow, elapsed)
@@ -219,7 +229,7 @@ end
 
 function nav:RefreshArrow()
     if not arrow or self.hijack then return end
-    if not self.active or not self.db.showArrow then arrow:Hide() return end
+    if not self.active or not self.db.showArrow or self:InBattleground() then arrow:Hide() return end
     show(self:ArrowState(GetTime()))
 end
 

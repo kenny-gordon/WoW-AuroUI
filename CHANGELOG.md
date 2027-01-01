@@ -6,9 +6,16 @@ GitHub come from this file.
 
 ## 0.2.2 (2027-01-02)
 
-A small fix for raid frames and chat history in raids and battlegrounds. AuroUI
-is still an early baseline: most of its in-game checks were not tested step by
-step yet. Type `/auro bug` and what you saw when something is wrong.
+Small fixes for raids and battlegrounds: raid frames, chat history and the
+navigation arrow. AuroUI is still an early baseline: most of its in-game checks
+were not tested step by step yet. Type `/auro bug` and what you saw when
+something is wrong.
+
+### Changed
+
+- Navigation: the arrow hides in battlegrounds, where it can't point anywhere
+  and covered the score. Your waypoint is kept, and the arrow comes back when
+  you leave.
 
 ### Fixed
 

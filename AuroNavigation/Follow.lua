@@ -117,6 +117,7 @@ end
 -- Starts following a group member's unit. True, or false and a reason.
 function nav:FollowUnit(unit)
     if not self.active then return false, "turn AuroNavigation on first: /auro enable nav." end
+    if self:InBattleground() then return false, "the arrow is hidden in battlegrounds." end
     local guid = unit and guidOf(unit)
     local member = guid and Follow.UnitFor(guid)
     if not member then return false, "that is not a member of your group." end
@@ -194,7 +195,7 @@ end
 -- "Navigate to" in a group member's right-click menu.
 local function addMenuEntry(_, root, context)
     if not nav.active or not nav.db or not nav.db.followMenu or type(root) ~= "table" then return end
-    if type(context) ~= "table" then return end
+    if type(context) ~= "table" or nav:InBattleground() then return end
     local unit = SafeString(context.unit)
     if not unit then
         local name = SafeString(context.name)
