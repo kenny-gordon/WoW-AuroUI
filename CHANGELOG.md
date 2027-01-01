@@ -24,6 +24,9 @@ GitHub come from this file.
   beside it, so a small raid or a battleground takes less of the screen. The
   Classic and Modern layouts keep rows. To choose: Unit Frames, Raid,
   **Arrange**.
+- Navigation: the arrow hides in battlegrounds, where it can't point anywhere
+  and covered the score. Your waypoint is kept, and the arrow comes back when
+  you leave.
 
 ### Fixed
 
