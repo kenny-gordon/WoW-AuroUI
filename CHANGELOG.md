@@ -17,8 +17,9 @@ GitHub come from this file.
 ### Changed
 
 - Unit Frames: each raid group is now a column of five, with the next group
-  beside it, so a small raid or a battleground takes less of the screen. For
-  rows as before: Unit Frames, Raid, **Arrange**, "Each group a row".
+  beside it, so a small raid or a battleground takes less of the screen. The
+  Classic and Modern layouts keep rows. To choose: Unit Frames, Raid,
+  **Arrange**.
 
 ### Fixed
 

@@ -404,6 +404,20 @@ env.UnitInRange = function() return true, true end
 cells[2].scripts.OnEvent(cells[2], "UNIT_IN_RANGE_UPDATE", "raid2")
 assert(cells[2].alpha == 1)
 
+-- Left to the layout: rows in Classic and Modern, clear of their boss row; a
+-- choice made by hand holds there too.
+assert(frames.db.units.raid.arrangement == "auto")
+for _, name in ipairs({ "classic", "modern" }) do
+    assert(engine.Layout:ApplyLayout(name))
+    assert(raidHeaders[2].attributes.point == "LEFT" and raidHeaders[2].points[1][4] == 0, name .. ": rows")
+    assert(raidEntry.spec.size() < 600 - 22, name .. ": the raid ends before the boss row")
+    set("units.raid.arrangement", "columns")
+    assert(raidHeaders[2].attributes.point == "TOP", name .. ": columns by choice")
+    set("units.raid.arrangement", "auto")
+end
+assert(engine.Layout:ApplyLayout("aurochs"))
+assert(raidHeaders[2].attributes.point == "TOP" and raidHeaders[2].points[1][4] == 106, "columns in Aurochs")
+
 -- Each group a column instead: groups side by side.
 set("units.raid.arrangement", "columns")
 local ra = raidHeaders[2].attributes
@@ -699,7 +713,7 @@ assert(saved.units.party.privateAuras == 2 and saved.units.party.showSolo == fal
 saved.units.raid.arrangement, saved.units.raid.sort, saved.units.raid.powerFilter = "diagonal", "class", "tanks"
 saved.units.raid.rangeAlpha = 120
 fixed = frames:Repair(saved)
-assert(saved.units.raid.arrangement == "columns" and saved.units.raid.sort == "group")
+assert(saved.units.raid.arrangement == "auto" and saved.units.raid.sort == "group")
 assert(saved.units.raid.powerFilter == "healers" and saved.units.raid.rangeAlpha == 45 and #fixed == 4)
 -- The party keeps its own sorts ("group" is the raid's).
 saved.units.party.sort = "group"
