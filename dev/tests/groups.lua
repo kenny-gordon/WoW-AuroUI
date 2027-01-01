@@ -19,7 +19,7 @@ env.GetTime = function() return state.now end
 env.C_Timer = { After = function() end }
 env.UIParent = client.widget("Frame", "UIParent")
 env.UIParent.width, env.UIParent.height = 1000, 600
-client.install(env)
+local created = client.install(env)
 local realLibStub = dofile("dev/tests/support/libs.lua")(env).LibStub
 env.LibStub = function(name, silent)
     if name ~= "AuroClient-1.0" then return realLibStub(name, silent) end
@@ -52,7 +52,8 @@ env.UnregisterUnitWatch = function(frame) frame.watched = false end
 env.RegisterAttributeDriver, env.UnregisterAttributeDriver = function() end, function() end
 env.CreateColor = function(r, g, b, a) return { r, g, b, a } end
 for _, name in ipairs({ "PlayerFrame", "TargetFrame", "FocusFrame", "PetFrame", "BuffFrame", "DebuffFrame",
-    "PartyFrame", "CompactPartyFrame", "CompactRaidFrameContainer", "BossTargetFrameContainer", "Boss1TargetFrame" }) do
+    "PartyFrame", "CompactPartyFrame", "CompactRaidFrameContainer", "BossTargetFrameContainer", "Boss1TargetFrame",
+    "ArenaEnemyFramesContainer" }) do
     env[name] = client.widget("Frame", name, env.UIParent)
 end
 
@@ -68,8 +69,12 @@ local function runState(handler, state, value)
     client.lockdown:AsBlizzard(assert(client.compile("local self, stateid, newstate = ...\n" .. body, "state", env)),
         handler, state, value)
 end
-local bosses = {}
+local bosses, carriers, place = {}, {}, "none"
+env.IsInInstance = function() return place ~= "none", place end
+env.UnitGUID = function(unit) return carriers[unit] and "Player-" .. carriers[unit].name or nil end
+env.UnitFactionGroup = function(unit) return carriers[unit] and carriers[unit].side end
 env.UnitExists = function(unit)
+    if unit and unit:find("^arena") then return carriers[unit] ~= nil and carriers[unit].seen == true end
     if unit and unit:find("^boss") then return bosses[unit] == true end
     return unit ~= nil and unit ~= "none"
 end
@@ -102,7 +107,7 @@ local engine, frames = {}, {}
 for _, file in ipairs(dofile("dev/tests/support/engine-files.lua")) do
     load("AuroEngine/" .. file .. ".lua", "AuroEngine", engine)
 end
-for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "RaidTools", "Fader", "Core" }) do
+for _, file in ipairs({ "Frame", "Cast", "PlayerAuras", "ClassResources", "Groups", "Bosses", "FlagCarriers", "RaidTools", "Fader", "Core" }) do
     load("AuroFrames/" .. file .. ".lua", "AuroFrames", frames)
 end
 -- Another group addon that could take the party over.
@@ -687,6 +692,63 @@ assert(not engine.CastBar:IsEnabled(boss[1].castBar) and env.Boss1TargetFrame:Ge
 assert(handler.drivers.bosscount == nil, "no handler left running")
 set("units.boss.display", "auro")
 assert(not bossBox.hidden and boss[1].watched and env.Boss1TargetFrame:GetParent() == hidden)
+
+-- Flag carriers: shown in a battleground only, in Blizzard's place under the minimap ----------------
+
+local flagBox, flag = env.AuroFramesFlag, {}
+assert(flagBox and flagBox.hidden, "hidden outside a battleground")
+assert(flagBox.points[1][1] == "TOPRIGHT" and flagBox.points[1][4] == -4 and flagBox.points[1][5] == -262)
+assert(env.ArenaEnemyFramesContainer:GetParent() == hidden, "Blizzard's are replaced")
+for i = 1, 5 do
+    flag[i] = env["AuroFramesFlag" .. i]
+    assert(flag[i].unit == "arena" .. i and flag[i].watched and engine.ClickFrames:IsRegistered(flag[i]))
+    assert(flag[i].points[1][1] == "TOPLEFT" and flag[i].points[1][5] == -(i - 1) * (34 + 4 + 13), "a column")
+end
+assert(not frames.grids.flag.handler, "always from the start: nothing to line up")
+local flagWatcher = client.find(created, function(widget)
+    return widget.events and widget.events.ARENA_OPPONENT_UPDATE
+end)
+assert(flagWatcher, "the flag carrier watcher")
+local function fireFlag(event, ...) flagWatcher.scripts.OnEvent(flagWatcher, event, ...) end
+-- Arenas use the same units for opponents, on Blizzard's other frames.
+place = "arena"
+fireFlag("PLAYER_ENTERING_WORLD")
+assert(flagBox.hidden, "not in an arena")
+-- A battleground entered in combat: the secure frames wait.
+place, state.combat = "pvp", true
+fireFlag("PLAYER_ENTERING_WORLD")
+assert(flagBox.hidden)
+afterCombat()
+assert(not flagBox.hidden)
+-- Taken, in combat: the name and the carrier's side.
+state.combat = true
+carriers.arena1 = { name = "Syco", side = "Alliance", seen = true }
+fireFlag("ARENA_OPPONENT_UPDATE", "arena1", "seen")
+assert(flag[1].sideIcon.texture:find("Alliance$") and not flag[1].sideIcon.hidden and flag[1].note.hidden)
+-- Out of sight: a grey note in its place, also in combat; then seen, then dropped.
+carriers.arena1.seen = false
+flag[1].scripts.OnHide(flag[1])
+assert(not flag[1].note.hidden and flag[1].note.name.text == "arena1" and flag[1].note.status.text == "Out of sight")
+carriers.arena1.seen = true
+fireFlag("ARENA_OPPONENT_UPDATE", "arena1", "seen")
+assert(flag[1].note.hidden)
+carriers.arena1.seen = false
+fireFlag("ARENA_OPPONENT_UPDATE", "arena1", "unseen")
+assert(not flag[1].note.hidden)
+carriers.arena1 = nil
+fireFlag("ARENA_OPPONENT_UPDATE", "arena1", "cleared")
+assert(flag[1].note.hidden and flag[2].note.hidden)
+afterCombat()
+-- Blizzard's instead, and back.
+set("units.flag.display", "blizzard")
+assert(flagBox.hidden and not flag[1].watched and env.ArenaEnemyFramesContainer:GetParent() == env.UIParent)
+fireFlag("PLAYER_ENTERING_WORLD")
+assert(flagBox.hidden)
+set("units.flag.display", "auro")
+assert(not flagBox.hidden and env.ArenaEnemyFramesContainer:GetParent() == hidden)
+place = "none"
+fireFlag("PLAYER_ENTERING_WORLD")
+assert(flagBox.hidden)
 
 -- Repair ------------------------------------------------------------------------------------------
 

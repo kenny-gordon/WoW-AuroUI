@@ -13,6 +13,7 @@ PlayerAuras.lua
 ClassResources.lua
 Groups.lua
 Bosses.lua
+FlagCarriers.lua
 RaidTools.lua
 Fader.lua
 Core.lua

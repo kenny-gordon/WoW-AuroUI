@@ -1,5 +1,5 @@
 -- AuroFrames' group grids (M5e): the party, the raid, the main tank list,
--- their pets, and the boss frames (Bosses.lua). Blizzard's secure group header fills, sorts, shows
+-- their pets, the boss frames (Bosses.lua) and the flag carriers (FlagCarriers.lua). Blizzard's secure group header fills, sorts, shows
 -- and hides the cells, in combat too. Every button is made out of combat when
 -- a header is first set up, and the engine builder adopts each one, so
 -- nothing is created in combat. AuroUI never calls a header's update: a
@@ -108,6 +108,18 @@ frames.groups = {
           auraPlacement = "below", onlyMyBuffs = false, highlightAggro = false, highlightMouseover = false,
           dispelHighlight = false, privateAuras = 0, showRoleIcon = false, showStateIcons = false },
       choices = { growth = frames.groupGrowths, align = frames.bossAligns } },
+    -- Battleground flag carriers, where Blizzard's sit: a column under the
+    -- minimap, its portraits at the screen's edge, ending above the bars.
+    { unit = "flag", name = "Flag", label = "Flag carriers", sample = "Carrier", kind = "boss", token = "arena",
+      cleaner = "flagCarriers", count = 5, previewCount = 2,
+      width = 160, height = 34, powerHeight = 3, textSize = 11, marker = "LEFT", portrait = "RIGHT",
+      position = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -4, y = -262 },
+      cell = { growth = "down", showCast = true, spacing = 4, showPortrait = true,
+          tooltip = "always", powerFilter = "all", rangeAlpha = 100, buffCount = 3, debuffCount = 3, auraSize = 12,
+          auraPlacement = "below", onlyMyBuffs = false, highlightAggro = false, highlightMouseover = false,
+          dispelHighlight = false, privateAuras = 0, showRoleIcon = false, showStateIcons = false,
+          twoLineText = true, minTextSize = 8, healthFormat = "currentMax" },
+      choices = { growth = frames.groupGrowths } },
 }
 local SAMPLES = { "WARRIOR", "PRIEST", "MAGE", "ROGUE", "DRUID", "PALADIN", "HUNTER", "WARLOCK", "SHAMAN" }
 for _, info in ipairs(frames.groups) do info.group = true end
@@ -125,6 +137,7 @@ for _, name in ipairs({ "classic", "modern" }) do
     spots.raid = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 22, y = -147 }
     spots.maintank = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 170, y = -489 }
     spots.boss = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 600, y = -184 }
+    spots.flag = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -4, y = -262 }
 end
 
 -- The header's point for each party growth, the direction of each step, and
@@ -419,7 +432,7 @@ local function layoutPreview(holder, info, db)
         cell:SetSize(cfg.width, cfg.height)
         cell:ClearAllPoints()
         if info.kind == "boss" then
-            -- Three of five, so the alignment shows.
+            -- Three bosses of five, so the alignment shows.
             local point, x, y = frames:BossPoint(info, db, i, #holder.cells)
             cell:SetPoint(point, holder, point, x, y)
         else
