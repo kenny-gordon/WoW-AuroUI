@@ -340,11 +340,11 @@ for i = 1, 8 do
     assert(each and each:GetParent() == raid and #each.cells == 5)
     local ra = each.attributes
     assert(ra.groupFilter == tostring(i) and ra.showRaid == true and ra.showParty == false and ra.showPlayer == true)
-    -- Each group a row of five, the rows stacked down: 40 high, 2 spacing,
-    -- the auras inside the cells.
-    assert(ra.point == "LEFT" and ra.xOffset == 2 and ra.yOffset == 0 and ra.unitsPerColumn == 5 and ra.maxColumns == 1)
-    assert(each.points[1][1] == "TOPLEFT" and each.points[1][2] == raid and each.points[1][4] == 0
-        and each.points[1][5] == -(i - 1) * 42, tostring(each.points[1][5]))
+    -- Each group a column of five, side by side: 104 wide, 2 spacing, the
+    -- auras inside the cells.
+    assert(ra.point == "TOP" and ra.xOffset == 0 and ra.yOffset == -2 and ra.unitsPerColumn == 5 and ra.maxColumns == 1)
+    assert(each.points[1][1] == "TOPLEFT" and each.points[1][2] == raid and each.points[1][4] == (i - 1) * 106
+        and each.points[1][5] == 0, tostring(each.points[1][4]))
 end
 local rdb = frames.db.units.raid
 assert(rdb.width == 104 and rdb.height == 40 and rdb.powerHeight == 3 and rdb.auraPlacement == "inside")
@@ -353,9 +353,9 @@ local raidCell = raidHeaders[1].cells[1]
 assert(raidCell.width == 104 and raidCell.height == 40 and raidCell.auro.cfg == rdb)
 local raidEntry = engine.Layout:GetEntry("AuroFrames:raid")
 width, height = raidEntry.spec.size()
-assert(width == 5 * 104 + 4 * 2 and height == 8 * 40 + 7 * 2, width .. " x " .. height)
+assert(width == 8 * 104 + 7 * 2 and height == 5 * 40 + 4 * 2, width .. " x " .. height)
 
--- Entering a raid: the raid shows, the party hides, each group in its row.
+-- Entering a raid: the raid shows, the party hides, each group in its column.
 env.raidRoster = {}
 for i = 1, 12 do env.raidRoster[i] = "raid" .. i end
 env.groupInRaid = true
@@ -699,7 +699,7 @@ assert(saved.units.party.privateAuras == 2 and saved.units.party.showSolo == fal
 saved.units.raid.arrangement, saved.units.raid.sort, saved.units.raid.powerFilter = "diagonal", "class", "tanks"
 saved.units.raid.rangeAlpha = 120
 fixed = frames:Repair(saved)
-assert(saved.units.raid.arrangement == "rows" and saved.units.raid.sort == "group")
+assert(saved.units.raid.arrangement == "columns" and saved.units.raid.sort == "group")
 assert(saved.units.raid.powerFilter == "healers" and saved.units.raid.rangeAlpha == 45 and #fixed == 4)
 -- The party keeps its own sorts ("group" is the raid's).
 saved.units.party.sort = "group"

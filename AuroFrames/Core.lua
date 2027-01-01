@@ -415,7 +415,7 @@ for _, info in ipairs(everyFrame) do
         end
         if stock.arrangement then
             frameSetting({ type = "select", key = "arrangement", label = "Arrange", choices = info.choices.arrangement,
-                description = "Each raid group a row of five, rows stacked down; or each a column, side by side." })
+                description = "Each raid group a column of five, side by side; or each a row, rows stacked down." })
         end
         if stock.previewSize then
             frameSetting({ type = "select", key = "previewSize", label = "Preview size", choices = info.choices.previewSize,

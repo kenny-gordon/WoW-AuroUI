@@ -218,7 +218,7 @@ so on), the same names [MoreChecks.md](MoreChecks.md),
   of combat. Click-casting (if set up) works on them.
 - [ ] Join a raid: the party frames hide and the raid frames show.
 - [ ] Join a raid: AuroUI's raid frames show at the top left, below where
-  the party sits, each group a row of five. Blizzard's raid frames are gone;
+  the party sits, each group a column of five. Blizzard's raid frames are gone;
   its raid manager on the left stays.
 - [ ] Someone joins, leaves or changes group in combat: the frames follow
   at once, with no error and no "blocked action" message.

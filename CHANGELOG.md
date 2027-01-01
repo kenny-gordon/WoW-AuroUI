@@ -14,6 +14,12 @@ GitHub come from this file.
   collected for one. Search `finished` to find them. It is only a hint:
   nothing is sold or deleted for it. Two switches under Bags, Item cues.
 
+### Changed
+
+- Unit Frames: each raid group is now a column of five, with the next group
+  beside it, so a small raid or a battleground takes less of the screen. For
+  rows as before: Unit Frames, Raid, **Arrange**, "Each group a row".
+
 ### Fixed
 
 - Unit Frames: after a login or `/reload` inside a raid or battleground, the

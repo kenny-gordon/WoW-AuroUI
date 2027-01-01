@@ -80,8 +80,9 @@ frames.groups = {
       position = { point = "TOPLEFT", relPoint = "LEFT", x = 4, y = 205 },
       -- Compact cells, as Blizzard's raid frames: your own buffs (heals over
       -- time stand out) and the debuffs inside the health bar; power for
-      -- healers only.
-      cell = { arrangement = "rows", sort = "group", powerFilter = "healers",
+      -- healers only. Each group a column of five, the next beside it: a
+      -- battleground of ten takes two cells of width, not five.
+      cell = { arrangement = "columns", sort = "group", powerFilter = "healers",
           buffCount = 3, debuffCount = 3, auraSize = 14, auraPlacement = "inside", onlyMyBuffs = true, shortBuffs = true,
           showPets = false, previewSize = "40" },
       choices = { arrangement = frames.raidArrangements, sort = frames.raidSorts,
