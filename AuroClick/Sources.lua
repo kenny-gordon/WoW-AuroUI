@@ -110,7 +110,7 @@ local function blizzard(frame)
 end
 
 local BLIZZARD_PATTERNS = { "^PartyMemberFrame%d+$", "^PartyMemberFrame%d+PetFrame$", "^PartyFrameMemberFrame%d+$",
-    "^Boss%d+TargetFrame$", "^ArenaEnemyFrame%d+$", "^ArenaEnemyFrame%d+PetFrame$", "^CompactRaidFrame%d+$",
+    "^Boss%d+TargetFrame$", "^ArenaEnemyMatchFrame%d+$", "^ArenaEnemyMatchFrame%d+PetFrame$", "^CompactRaidFrame%d+$",
     "^CompactRaidGroup%d+Member%d+$", "^CompactRaidGroup%d+Pet%d+$", "^CompactPartyFrameMember%d+$",
     "^CompactPartyFramePet%d+$", "^CompactArenaFrameMember%d+$" }
 local BLIZZARD_NAMES = { PlayerFrame = true, TargetFrame = true, FocusFrame = true, PetFrame = true,
@@ -180,8 +180,8 @@ local function discoverBlizzard()
         blizzard(_G["CompactPartyFramePet" .. i])
         blizzard(_G["CompactArenaFrameMember" .. i])
         blizzard(_G["Boss" .. i .. "TargetFrame"])
-        blizzard(_G["ArenaEnemyFrame" .. i])
-        blizzard(_G["ArenaEnemyFrame" .. i .. "PetFrame"])
+        blizzard(_G["ArenaEnemyMatchFrame" .. i])
+        blizzard(_G["ArenaEnemyMatchFrame" .. i .. "PetFrame"])
     end
     for i = 1, 80 do blizzard(_G["CompactRaidFrame" .. i]) end
     for group = 1, 8 do

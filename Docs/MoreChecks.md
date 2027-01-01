@@ -617,6 +617,17 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 - [ ] Click a boss frame to target it, in combat too.
 - [ ] `/auro unlock`: three sample bosses show where the line goes.
 
+### Flag carriers
+
+- [ ] In Warsong Gulch, when someone takes a flag: AuroUI's frame shows them
+  under the minimap with a Horde or Alliance badge; Blizzard's small frames
+  are gone. Both carriers show, one under the other.
+- [ ] An enemy carrier nobody near you can see: a grey frame with the name
+  and "Out of sight" takes its place. It turns back when they are seen.
+- [ ] Click a carrier to target them, in combat too.
+- [ ] The flag is dropped or captured: the frame goes. Leave the
+  battleground: none stay.
+
 ### Indicators and text
 
 - [ ] Raid frames: the name and health sit on the line above the auras

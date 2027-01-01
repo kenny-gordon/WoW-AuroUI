@@ -32,7 +32,7 @@ Overview, or with `/auro enable <module>` (`/auro enable all` for everything).
 | Module | What it does | Command |
 | --- | --- | --- |
 | AuroEngine | Profiles with dual spec, the `/auro` window, the layout editor, look and fonts | `/auro` |
-| AuroFrames | Player, target, focus, pet, party, raid and boss frames, cast bars, auras, raid tools | `/auro frames` |
+| AuroFrames | Player, target, focus, pet, party, raid, boss and flag carrier frames, cast bars, auras, raid tools | `/auro frames` |
 | AuroBars | Blizzard's action buttons on AuroUI's bars, the micro menu, bags, XP and reputation bars | `/auro bars` |
 | AuroTips | Flat tooltips with unit, item and ID details | `/auro tips` |
 | AuroClick | Click casting on AuroUI's, Blizzard's and other addons' unit frames | `/auro click` |

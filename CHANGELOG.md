@@ -13,6 +13,10 @@ GitHub come from this file.
   finished and, with Questie installed, also for items you were given or
   collected for one. Search `finished` to find them. It is only a hint:
   nothing is sold or deleted for it. Two switches under Bags, Item cues.
+- Unit Frames: battleground flag carriers get AuroUI frames under the minimap,
+  in place of Blizzard's small ones with the crammed numbers. Each shows the
+  carrier's health, side and casts, and turns grey while they are out of
+  sight. Settings are under Unit Frames, Edit frame, Flag carriers.
 
 ### Fixed
 
@@ -21,6 +25,7 @@ GitHub come from this file.
   later could land on top of another player. They are a straight grid again.
 - Chat: a battleground can hide the chat window's lines from addons. The chat
   history saved before is now kept instead of being replaced by nothing.
+- Click Casting: Blizzard's own flag carrier frames are found again.
 
 ## 0.2.1 (2026-12-31)
 

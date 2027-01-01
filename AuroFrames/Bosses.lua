@@ -10,6 +10,9 @@
 -- state handler moves them from offsets worked out beforehand.
 -- Otherwise they are aligned out of combat only, and a boss
 -- that appears in combat takes its slot from the start of the line.
+--
+-- The flag carriers (FlagCarriers.lua) are built here too, on arena1 to arena5,
+-- always from the start of their line.
 local _, frames = ...
 local engine = AuroEngine
 local UnitFrame, CastBar = engine.UnitFrame, engine.CastBar
@@ -43,7 +46,7 @@ end
 -- Where boss i of n sits in the grid's container: its corner and offsets.
 function frames:BossPoint(info, db, i, n)
     local layout = self:GridLayout(info, db)
-    local slot = frames.BossSlot(db.units[info.unit].align, i, n, info.count)
+    local slot = frames.BossSlot(db.units[info.unit].align or "start", i, n, info.count)
     return layout.corner, slot * layout.along[1], slot * layout.along[2]
 end
 
@@ -69,7 +72,7 @@ end
 
 -- Places the bosses now (out of combat), and gives the handler every slot.
 function frames:PlaceBosses(grid, info, db)
-    local handler = handlerOf(grid)
+    local handler = db.units[info.unit].align and handlerOf(grid)
     if handler then
         handler:SetAttribute("corner", self:GridLayout(info, db).corner)
         for n = 0, info.count do
@@ -81,7 +84,7 @@ function frames:PlaceBosses(grid, info, db)
         end
         RegisterStateDriver(handler, "bosscount", BOSS_COUNT)
     end
-    local n = present(info.count)
+    local n = db.units[info.unit].align and present(info.count) or 0
     for i, frame in ipairs(grid.bosses) do
         local point, x, y = self:BossPoint(info, db, i, n)
         frame:ClearAllPoints()
@@ -89,14 +92,17 @@ function frames:PlaceBosses(grid, info, db)
     end
 end
 
-local function createBoss(grid, i)
-    local frame = UnitFrame:Create("AuroFrames", "AuroFramesBoss" .. i, "boss" .. i, {
+local function createBoss(grid, info, i)
+    local frame = UnitFrame:Create("AuroFrames", "AuroFrames" .. info.name .. i, (info.token or "boss") .. i, {
         parent = grid.container,
         onUpdate = function(self)
             if self.castBar then CastBar:Update(self.castBar) end
+            if self.note then frames:UpdateCarrier(self) end
         end,
     })
     frame.castBar = CastBar:Create("AuroFrames", frame, frame.unit)
+    frame.note = false
+    if info.unit == "flag" then frames:DecorateCarrier(frame) end
     return frame
 end
 
@@ -106,10 +112,11 @@ function frames:StartBosses(grid, info, db)
     grid.bosses = grid.bosses or {}
     grid.container:Show()
     for i = 1, info.count do
-        local frame = grid.bosses[i] or createBoss(grid, i)
+        local frame = grid.bosses[i] or createBoss(grid, info, i)
         grid.bosses[i] = frame
         UnitFrame:Configure(frame, cfg, shared)
         if UnitFrame:IsActive(frame) then UnitFrame:Update(frame) else UnitFrame:Activate(frame) end
+        if frame.note then self:ConfigureCarrier(frame, cfg, db.textStyle) end
         if self.handle then self.handle:RegisterClickFrame(frame) end
         -- Blizzard's boss frames cast to their left on a bar as wide as the frame. In a row
         -- (Aurochs) the bar sits above each boss instead, clear of its neighbour.
@@ -124,6 +131,7 @@ function frames:StartBosses(grid, info, db)
         self:ConfigureFrameCast(frame, db, db.showCastBars and cfg.showCast)
     end
     grid.active = true
+    if info.unit == "flag" then self:ShowCarriers() end
     self:PlaceGroups(db)
     return true
 end

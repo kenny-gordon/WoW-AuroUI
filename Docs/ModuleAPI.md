@@ -357,7 +357,7 @@ window where the player dragged it.
 A module that replaces a Blizzard frame hides it with
 `module:HideBlizzard(group)` and gets it back with `module:RestoreBlizzard(group)`.
 Groups are `player`, `target`, `targettarget`, `focus`, `focustarget`, `pet`,
-`boss`, `party`, `raid`, `castbar`, `raidManager`, `buffs`, `bars`, `bags` and
+`boss`, `flagCarriers`, `party`, `raid`, `castbar`, `raidManager`, `buffs`, `bars`, `bags` and
 `containerFrames`.
 
 - A frame stays hidden while any module wants it hidden. A module that turns
