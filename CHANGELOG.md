@@ -4,7 +4,11 @@ What changed in each release, newest first. While the top section says
 "unreleased", it is still being built on `main`. The release zip's notes on
 GitHub come from this file.
 
-## 0.2.2 (unreleased)
+## 0.2.2 (2027-01-02)
+
+A small fix for raid frames and chat history in raids and battlegrounds. AuroUI
+is still an early baseline: most of its in-game checks were not tested step by
+step yet. Type `/auro bug` and what you saw when something is wrong.
 
 ### Fixed
 
