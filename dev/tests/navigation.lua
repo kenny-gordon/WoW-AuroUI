@@ -1094,6 +1094,33 @@ coordsFeed.OnClick(nil, "RightButton")
 assert(opened == 2 and mapCalls == 0, "the coordinates feed opens the settings")
 engine.ToggleOptions, env.ToggleWorldMap = openOptions, nil
 
+-- Battlegrounds: the arrow hides, taken over or not, and keeps its waypoint -------------------------
+
+local kept = TomTom:AddWaypoint(1429, 0.5, 0.4, { title = "Kept" })
+tick()
+assert(arrow:IsShown(), "shown in the open world")
+env.IsInInstance = function() return true, "pvp" end
+tick()
+assert(not arrow:IsShown() and nav.arrow == kept, "hidden in a battleground, its waypoint kept")
+nav:Changed()
+assert(not arrow:IsShown(), "a waypoint change does not bring it back")
+local taken = 0
+TomTom:HijackCrazyArrow(function() taken = taken + 1 end)
+tick()
+assert(not arrow:IsShown() and taken == 0, "hidden while another addon has it")
+TomTom:ReleaseCrazyArrow()
+assert(not arrow:IsShown(), "released: still hidden")
+local followed, whyNot = nav:FollowUnit("party1")
+assert(not followed and whyNot:find("battlegrounds", 1, true), "following says why it can't")
+env.IsInInstance = function() return true, "party" end
+tick()
+assert(arrow:IsShown(), "a dungeon keeps the arrow")
+env.IsInInstance = function() return false, "none" end
+tick()
+assert(arrow:IsShown() and nav.arrow == kept, "back on the same waypoint after leaving")
+TomTom:ClearAllWaypoints()
+tick()
+
 -- Turning it off ------------------------------------------------------------------------------------
 
 env.SlashCmdList.AUROENGINE("nav disable")

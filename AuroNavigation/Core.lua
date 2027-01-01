@@ -107,7 +107,8 @@ local function routesOff() return nav.db and not nav.db.routes end
 local settings = {
     { type = "header", label = "General" },
     setting({ type = "toggle", key = "showArrow", label = "Show the arrow",
-      description = "The arrow points to the waypoint, or to the next step of the route." }),
+      description = "The arrow points to the waypoint, or to the next step of the route. It hides in "
+          .. "battlegrounds and comes back when you leave." }),
     setting({ type = "range", key = "arrowScale", label = "Arrow size", min = 0.5, max = 2, step = 0.05,
       format = function(value) return math.floor(value * 100 + 0.5) .. "%" end, disabled = arrowOff,
       disabledReason = "Turn on Show the arrow first.",
