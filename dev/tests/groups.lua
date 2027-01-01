@@ -532,6 +532,37 @@ set("units.raid.showPets", false)
 assert(raidPets.hidden and not engine.UnitFrame:IsActive(raidPets.cells[1]))
 assert(not engine.ClickFrames:IsRegistered(raidPets.cells[1]))
 
+-- A login or /reload inside a raid: the headers are made with members already
+-- there. Each cell keeps one anchor, the row's; a second one from before the
+-- settings were in ran the rows down like a staircase. The same after the
+-- arrangement changes.
+local function onlyAnchor(headers, point)
+    for index, rowHeader in pairs(headers) do
+        -- Stopped headers (the pets, off now) keep what they had until used again.
+        for i, raidCell in ipairs(rowHeader.used and rowHeader.cells or {}) do
+            local points = raidCell.points or {}
+            if raidCell.hidden then
+                assert(#points == 0, "a spare cell has no anchor")
+            else
+                assert(#points == 1 and points[1][1] == point, "header " .. tostring(index) .. " cell " .. i .. ": "
+                    .. #points .. " anchors")
+            end
+        end
+    end
+end
+set("units.raid.arrangement", "columns")
+onlyAnchor(frames.grids.raid.headers, "TOP")
+set("units.raid.arrangement", "rows")
+onlyAnchor(frames.grids.raid.headers, "LEFT")
+local before = frames.grids.raid.headers
+frames.grids.raid.headers = {}
+frames:ApplyGroups(frames.db, true)
+local remade = frames.grids.raid.headers
+assert(remade[1] ~= before[1] and shownCells(remade[1]) == "raid1,raid2,raid3,raid4,raid5", "made again in the raid")
+onlyAnchor(remade, "LEFT")
+frames.grids.raid.headers = before
+frames:ApplyGroups(frames.db, true)
+
 -- Leaving the raid.
 env.groupInRaid = nil
 env.RefreshStateDrivers()
