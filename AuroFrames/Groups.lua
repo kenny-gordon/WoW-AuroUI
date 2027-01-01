@@ -360,6 +360,19 @@ local function configureHeader(header, info, cfg, layout, spec)
     header:SetAttribute("point", layout.point)
 end
 
+-- Blizzard's header adds anchors to the buttons it uses but never clears the
+-- old ones. With members already there (a login or /reload inside a raid, or
+-- a new arrangement) a cell would keep its anchor for the last growth beside
+-- the new one, and the rows would run down like a staircase. So the header is
+-- hidden (its update waits) with its cells' anchors cleared while it changes,
+-- and lays them out once when it shows again. Out of combat.
+local function reconfigureHeader(header, ...)
+    header:Hide()
+    for _, cell in ipairs(header.cells) do cell:ClearAllPoints() end
+    configureHeader(header, ...)
+    header:Show()
+end
+
 local function stopHeader(header)
     header:Hide()
     header.used = false
@@ -556,8 +569,7 @@ local function startGrid(self, grid, info, db)
                     if self.handle then self.handle:UnregisterClickFrame(cell) end
                 end
             end
-            configureHeader(header, info, cfg, spec.pet and petLayout(self, info, db) or layout, spec)
-            header:Show()
+            reconfigureHeader(header, info, cfg, spec.pet and petLayout(self, info, db) or layout, spec)
         end
     end
     -- Headers the current sort does not use (the raid's groups 2 to 8 while

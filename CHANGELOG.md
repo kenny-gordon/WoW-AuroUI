@@ -4,6 +4,16 @@ What changed in each release, newest first. While the top section says
 "unreleased", it is still being built on `main`. The release zip's notes on
 GitHub come from this file.
 
+## 0.2.2 (unreleased)
+
+### Fixed
+
+- Unit Frames: after a login or `/reload` inside a raid or battleground, the
+  raid frames ran down the screen like a staircase, and someone who joined
+  later could land on top of another player. They are a straight grid again.
+- Chat: a battleground can hide the chat window's lines from addons. The chat
+  history saved before is now kept instead of being replaced by nothing.
+
 ## 0.2.1 (2026-12-31)
 
 Two small fixes, and the first version on CurseForge. AuroUI is still an early

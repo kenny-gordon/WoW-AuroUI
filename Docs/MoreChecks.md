@@ -577,6 +577,8 @@ Step 1 (the engine pieces) shows only through the groups that use it.
 - [ ] Join a raid: AuroUI's raid frames show at the top left, below where
   the party sits, each group a row of five. Blizzard's raid frames are gone;
   its raid manager on the left stays.
+- [ ] `/reload` inside a raid or battleground: the raid frames stay a straight
+  grid, and someone who joins after that gets a place of their own.
 - [ ] Your own heals over time and the debuffs show inside each frame's
   health bar. Members out of range fade.
 - [ ] Healers (or, without roles, mana users) have a thin power bar; the
