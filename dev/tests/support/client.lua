@@ -247,7 +247,11 @@ function methods:GetRotation() return self.rotation or 0 end
 -- OnAttributeChanged), shows the used ones and hides the rest. The party is
 -- env.groupRoster (units other than the player). In a raid (env.groupInRaid)
 -- a showRaid header lists env.raidRoster, raid1 first, five to a group,
--- filtered by groupFilter. header.updates counts runs.
+-- filtered by groupFilter. header.updates counts runs. As in the client, a
+-- used button is anchored by the header's point (and a new column by
+-- columnAnchorPoint) without clearing its older anchors; only spare buttons
+-- are cleared.
+local OPPOSITE = { TOP = "BOTTOM", BOTTOM = "TOP", LEFT = "RIGHT", RIGHT = "LEFT" }
 function client.groupHeader(header, env)
     header.updates = 0
     local setAttribute = methods.SetAttribute
@@ -285,6 +289,8 @@ function client.groupHeader(header, env)
         local perColumn = a.unitsPerColumn or #units
         local finish = math.min(start - 1 + perColumn * (a.maxColumns or 1), #units)
         local n = 0
+        local point, columnPoint = a.point or "TOP", a.columnAnchorPoint
+        local multiColumn = #units > perColumn and (a.maxColumns or 1) > 1
         for i = start, finish do
             n = n + 1
             local button = a["child" .. n]
@@ -292,6 +298,14 @@ function client.groupHeader(header, env)
                 button = env.CreateFrame(a.templateType or "Button", (self.name or "Header") .. "UnitButton" .. n,
                     self, a.template)
                 setAttribute(self, "child" .. n, button)
+            end
+            if n == 1 then
+                button:SetPoint(point, self, point, 0, 0)
+                if multiColumn then button:SetPoint(columnPoint, self, columnPoint, 0, 0) end
+            elseif multiColumn and (n - 1) % perColumn == 0 then
+                button:SetPoint(columnPoint, a["child" .. (n - perColumn)], OPPOSITE[columnPoint], 0, 0)
+            else
+                button:SetPoint(point, a["child" .. (n - 1)], OPPOSITE[point], a.xOffset or 0, a.yOffset or 0)
             end
             setAttribute(button, "unit", units[i])
             if button.scripts.OnAttributeChanged then button.scripts.OnAttributeChanged(button, "unit", units[i]) end
@@ -303,6 +317,7 @@ function client.groupHeader(header, env)
             setAttribute(button, "unit", nil)
             if button.scripts.OnAttributeChanged then button.scripts.OnAttributeChanged(button, "unit", nil) end
             button:Hide()
+            button:ClearAllPoints()
             extra = extra + 1
         end
     end

@@ -683,6 +683,18 @@ assert(#typedChar.typed == 1 and typedChar.typed[1] == "/say a", "repaired typed
 fire("PLAYER_LEAVING_WORLD")
 assert(#chat.store.char.history == 10, "the marker is never saved")
 for _, line in ipairs(chat.store.char.history) do assert(line.text ~= chat.HISTORY_MARKER) end
+-- A battleground can keep the whole window from addons: the saved lines stay.
+do
+    local readInfo, countLines = frame1.GetMessageInfo, frame1.GetNumMessages
+    rawset(frame1, "GetMessageInfo", function() error("a table that cannot be accessed while tainted") end)
+    fire("PLAYER_LEAVING_WORLD")
+    assert(#chat.store.char.history == 10, "unreadable lines do not empty the history")
+    rawset(frame1, "GetNumMessages", function() error("a table that cannot be accessed while tainted") end)
+    fire("PLAYER_LEAVING_WORLD")
+    assert(#chat.store.char.history == 10, "nor does an unreadable count")
+    rawset(frame1, "GetMessageInfo", readInfo)
+    rawset(frame1, "GetNumMessages", countLines)
+end
 command("clear")
 assert(#chat.store.char.history == 0 and hasOutput("chat history cleared"))
 assert(chat.store.char.historyDue == nil, "cleared by hand: nothing owed")

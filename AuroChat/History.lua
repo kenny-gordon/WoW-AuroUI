@@ -34,6 +34,12 @@ function chat.ReadLines(frame, limit)
     return lines
 end
 
+-- Whether a window has messages, or may have: a count that can't be read counts as some.
+function chat.HoldsMessages(frame)
+    local ok, count = chat.Try(frame, "GetNumMessages")
+    return not ok or SafeNumber(count, 1) > 0
+end
+
 local function keepable(text)
     return not text:find("|K", 1, true) and not text:find(chat.HISTORY_MARKER, 1, true)
 end
@@ -53,6 +59,9 @@ function chat:SaveHistory()
         if keepable(line.text) then kept[#kept + 1] = line end
     end
     local saved = {}
+    -- In a battleground the client can keep a whole window's lines from addons:
+    -- it holds messages, yet none can be read. The history saved before stays.
+    if #kept == 0 and chat.HoldsMessages(frame) then return end
     for i = math.max(1, #kept - self.db.historyLines + 1), #kept do saved[#saved + 1] = kept[i] end
     store.char.history = saved
 end
